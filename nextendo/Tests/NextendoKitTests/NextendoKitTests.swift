@@ -154,6 +154,7 @@ final class NextendoKitTests: XCTestCase {
         XCTAssertEqual(session.notice, .notAllowed(.discordUnlinked))
     }
 
+    @MainActor
     private func stubbed(_ routes: [String: (Int, String)], deadline: TimeInterval = 8) -> NextendoSession {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubProtocol.self]
