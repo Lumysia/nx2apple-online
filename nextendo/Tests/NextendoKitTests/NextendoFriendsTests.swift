@@ -4,15 +4,17 @@ import XCTest
 
 @MainActor
 final class NextendoFriendsTests: XCTestCase {
-    private func signedIn(_ routes: [String: (Int, String)]) -> NextendoSession {
+    private func signedIn(_ routes: [String: (Int, String)], startWait: TimeInterval = 120) -> NextendoSession {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubProtocol.self]
         StubProtocol.seen = []
         StubProtocol.delay = 0
         StubProtocol.routes = routes.merging(["POST /api/oauth/token": (200, #"{"access_token":"a1","refresh_token":"r2"}"#)]) { own, _ in own }
         let defaults = UserDefaults(suiteName: "nextendo.tests.\(UUID().uuidString)")!
-        defaults.set(["name": "lia", "pid": "7"], forKey: NextendoSession.accountKey)
-        let session = NextendoSession(api: NextendoAPI(session: URLSession(configuration: config)), store: MemoryStore("r1"), defaults: defaults)
+        defaults.set(["name": "lia", "pid": "7"], forKey: "online.nextendo.network.account")
+        var nextendo = NextendoConfig.standard
+        nextendo.presenceStartWait = startWait
+        let session = NextendoSession(api: NextendoAPI(config: nextendo, session: URLSession(configuration: config)), store: MemoryStore("r1"), defaults: defaults)
         session.clientIDOverride = "nxc_test"
         return session
     }
@@ -119,5 +121,29 @@ final class NextendoFriendsTests: XCTestCase {
         } catch NextendoError.http(401, _) {}
         XCTAssertEqual(StubProtocol.seen.filter { $0.url?.path == "/api/oauth/token" }.count, 2)
         XCTAssertEqual(StubProtocol.seen.filter { $0.url?.path == "/api/me" }.count, 2)
+    }
+
+    func testAPresenceWaitsForTheGameToRun() async throws {
+        let session = signedIn(["POST /api/presence": (200, #"{"ok":true}"#)], startWait: 0.5)
+        let feed = NextendoPresenceFeed(session: session, defaults: UserDefaults(suiteName: "nextendo.tests.\(UUID().uuidString)")!)
+        feed.playing("0100000000010000") { false }
+        try await Task.sleep(nanoseconds: 2_500_000_000)
+        XCTAssertFalse(StubProtocol.seen.contains { $0.url?.path == "/api/presence" }, "a game that never ran shows nothing")
+        feed.playing("0100000000010000") { true }
+        try await Task.sleep(nanoseconds: 500_000_000)
+        let sent = StubProtocol.seen.filter { $0.url?.path == "/api/presence" }.map(body)
+        XCTAssertEqual(sent.first?["status"] as? Int, 2)
+    }
+
+    func testOnlyOnlineGamesShowWhenThatIsTheSetting() async throws {
+        let session = signedIn(["POST /api/presence": (200, #"{"ok":true}"#)])
+        let feed = NextendoPresenceFeed(session: session, defaults: UserDefaults(suiteName: "nextendo.tests.\(UUID().uuidString)")!, games: .online)
+        feed.playing("0100000000010000") { true }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertFalse(StubProtocol.seen.contains { $0.url?.path == "/api/presence" })
+        session.games.set("0100000000010000", true)
+        feed.playing("0100000000010000") { true }
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertTrue(StubProtocol.seen.contains { $0.url?.path == "/api/presence" })
     }
 }

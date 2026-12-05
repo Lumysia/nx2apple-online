@@ -62,10 +62,12 @@ public struct NextendoConfig: Sendable {
     public var launchDeadline: TimeInterval
     /// Nextendo shows a player offline when their presence is not sent again within 90 seconds.
     public var presenceInterval: TimeInterval
+    /// How long a game may take to start before its presence is given up (a start that failed).
+    public var presenceStartWait: TimeInterval
 
     public static let standard = NextendoConfig(server: .nextendo, redirectHost: "127.0.0.1", redirectPath: "/callback",
                                                 requestTimeout: 20, gameTokenLife: 3600, accessTokenLife: 50 * 60, launchDeadline: 8,
-                                                presenceInterval: 60)
+                                                presenceInterval: 60, presenceStartWait: 120)
 
     /// The standard settings with the server the player configured in `folder`.
     public static func configured(in folder: URL = NextendoStores.appFolder()) -> NextendoConfig {

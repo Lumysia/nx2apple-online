@@ -51,11 +51,11 @@ jobs:
       - run: python3 -m unittest discover -s fork/tests
 
   nextendo:
-    name: NextendoKit (swift test)
+    name: NextendoKit and the online views (swift test)
     needs: stack
     if: needs.stack.outputs.is_tip == 'true'
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -63,6 +63,16 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test --package-path nextendo
+      - name: The online views in every language (NXOnlineTests, with their captures)
+        env:
+          NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
+        run: swift test --package-path frontend --filter NXOnlineTests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: online-captures-mac
+          path: ${{ runner.temp }}/captures
+          if-no-files-found: ignore
 
   ios-simulator:
     name: iOS shell on a Simulator
@@ -111,25 +121,4 @@ jobs:
         with:
           name: shell-demo-xcresult
           path: ${{ runner.temp }}/ShellDemo.xcresult
-          if-no-files-found: ignore
-
-  mac-online:
-    name: Mac online views (swift test, captures)
-    runs-on: xcode-27
-    timeout-minutes: 60
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: NXOnline tests, with the captures of every language
-        env:
-          NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
-        run: swift test --package-path frontend --filter NXOnlineTests
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: online-captures-mac
-          path: ${{ runner.temp }}/captures
           if-no-files-found: ignore

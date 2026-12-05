@@ -193,10 +193,12 @@ public final class NextendoSession: ObservableObject {
 
     /// Runs an account route with a website access token, once more with a new one when Nextendo no longer takes it.
     public func authorized<T>(_ route: (String) async throws -> T) async throws -> T {
+        let token = try await accessToken()
         do {
-            return try await route(try await accessToken())
+            return try await route(token)
         } catch NextendoError.http(401, _) {
-            access = nil
+            // a request that failed with a token another one has already replaced takes the new one
+            if access?.value == token { access = nil }
             return try await route(try await accessToken())
         }
     }
