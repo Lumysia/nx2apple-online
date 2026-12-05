@@ -1,0 +1,43 @@
+# How this fork works
+
+NX2Apple Online is NX2Apple plus three things: online play through Nextendo Network, a different name and update source so it installs next to NX2Apple, and the automation that keeps it in step with NX2Apple. Everything that is only the fork's lives in new files where it can. The few lines it has to change in NX2Apple's own files are written as rules.
+
+## The rules
+
+`fork/rewrite.py` lists every change this fork makes to a file NX2Apple owns: the update repository, the engine download address, the public key that checks the engine manifest, the bundle identifier and name, the version, the patch series and the top of the README. Each rule says what upstream has and what the fork wants.
+
+```sh
+python3 fork/rewrite.py apply    # turn upstream's text into the fork's (a no-op when it is already there)
+python3 fork/rewrite.py check    # fails when a file still has upstream's text or a rule no longer matches
+python3 fork/rewrite.py version  # the fork's version
+```
+
+A change to one of these values is a change to `fork/fork.json` or to a rule, followed by `apply`. Never edit the rewritten lines by hand, the next sync would put the rule's text back.
+
+## The daily sync
+
+`.github/workflows/fork-sync.yml` runs every day after NX2Apple's nightly engine sync, and by hand from the Actions tab.
+
+1. It disables every workflow that `fork/fork.json` does not list. NX2Apple's own project automation (issue triage, labels for its board, its nightly bump of the nxnative pin, its Pages site, the Windows build) needs its secrets or belongs to NX2Apple, so it does not run here. A workflow NX2Apple adds later is off until it is added to the list.
+2. It merges NX2Apple's `main` (`fork/sync.py merge`). A conflict in a file the rules cover is settled by taking NX2Apple's side and applying the rules again. A conflict anywhere else stops the run.
+3. It checks the rules and the patch queue (`tools/engine.py check`, which applies NX2Apple's patches and this fork's on top of the pinned nxnative commit), then runs NX2Apple's `tests.yml` on the merge and puts the merge on `main` when it is green.
+4. It publishes `main`'s engine to the `engine-experimental` pre-release, signed with this fork's key.
+5. When NX2Apple has published a final release that this fork has not followed yet, it tags a release candidate on `main`, builds it with NX2Apple's own `build-mac-app.yml`, then tags the final release on the same commit, which ships the candidate's files.
+
+When a step fails it opens one issue titled "Fork sync needs a look" (or comments on the open one) with the run link, and the next green run closes it. Fix it in a pull request: resolve the conflict by merging NX2Apple's `main` into a branch, or update the rule that no longer matches, or refresh the fork's patch (below).
+
+The fork follows NX2Apple's nxnative pin and does not move it on its own, so the engine is always NX2Apple's engine plus this fork's patch.
+
+## Versions and releases
+
+The fork's version is NX2Apple's `appVersion` plus a fourth number, the `revision` in `fork/fork.json` (1.5.4.1 is the fork's build of NX2Apple 1.5.4). The app treats only digits and dots as a release version, and the tag `v1.5.4.1` never clashes with NX2Apple's `v1.5.4`. A new NX2Apple version starts the revision at 1 again. For a release of the fork between NX2Apple releases, raise the revision in a pull request and run the sync with `release` set to `rc` or `final`.
+
+Releases are built and signed the way NX2Apple builds them (RELEASING.md): the app is signed ad hoc in CI, an IPA is signed on the player's Mac, and `latest.json` is signed with the Ed25519 key in the secret `ENGINE_SIGNING_KEY`. Its public half is `frontend/engine-signing.pub` and the key in `EngineManifest.swift`. No Apple certificate is involved.
+
+The app's bundle identifier is `io.github.lumysia.nx2apple-online` and the zip holds `NX2Apple Online.app`, so it installs beside NX2Apple and keeps its own settings. Both apps share the game library, the saves and the engine store under Application Support, which keeps engines apart by their `engine_id`.
+
+## Online play
+
+The online part is one patch in the engine queue, `patches/9000-nextendo-online.patch`, and the sign-in in the launcher and the iPhone shell. The client ID of the fork's Nextendo application comes from the repository variable `NEXTENDO_CLIENT_ID` when CI builds the app.
+
+nxnative itself keeps Nextendo out of its main branch (seedds/nxnative#951, #2589, #3257) but carries the generic parts every online game needs: real sockets, name resolution and TLS behind `DM_NETWORK=online`, the game's own errno, both `addrinfo` layouts, six cores on Switch 2 and the address of the default route. The patch adds only what is specific to Nextendo. It starts from [MJC626/nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online) (MIT), the smallest of the three published integrations and the one tested on an iPad with Mario Kart World 1.8.0, whose own plan was to move onto `DM_NETWORK=online` and keep only these parts. The closed seedds/nxnative#3257 by @cyril94440 (Super Mario Party Jamboree on a Mac) and NX Port Studio by @RobiiAragon (Splatoon 3, with signed game adapters) were read for what each game needed. They are larger because they also carry the socket layer that nxnative has since taken in.
