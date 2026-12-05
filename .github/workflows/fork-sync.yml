@@ -58,6 +58,9 @@ jobs:
         run: |
           git config user.name "$(jq -r .commit_identity.name fork/fork.json)"
           git config user.email "$(jq -r .commit_identity.email fork/fork.json)"
+          # The git hooks are for people's clones: this job's checks are tests.yml and fork-checks.yml on the merge, and the
+          # pre-push hook would run them again here without their toolchains (tools/engine.py installs it when unset).
+          git config core.hooksPath /dev/null
           git remote add upstream "https://github.com/$(jq -r .upstream fork/fork.json).git"
           git fetch --no-tags upstream main
 
