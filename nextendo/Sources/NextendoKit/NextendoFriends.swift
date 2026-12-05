@@ -17,17 +17,24 @@ public final class NextendoFriends: ObservableObject {
     @Published public var notice: NextendoNotice?
 
     public let session: NextendoSession
+    /// False for a store that only shows what it was given: it never asks Nextendo.
+    private let live: Bool
     private var signedOut: AnyCancellable?
 
-    public init(session: NextendoSession = .shared) {
+    public convenience init(session: NextendoSession = .shared) {
+        self.init(session: session, live: true)
+    }
+
+    private init(session: NextendoSession, live: Bool) {
         self.session = session
+        self.live = live
         signedOut = session.$account.filter { $0 == nil }.sink { [weak self] _ in self?.clear() }
     }
 
     /// A store that shows `me` and its lists as they are, for the design gallery and the captures.
     public convenience init(showing me: NextendoPlayer, list: NextendoFriendList, blocked: [NextendoPlayer] = [],
                             played: [NextendoPlayed] = [], histories: [Int: [NextendoPlayed]] = [:]) {
-        self.init(session: NextendoSession(showing: NextendoAccount(name: me.username, pid: String(me.pid))))
+        self.init(session: NextendoSession(showing: NextendoAccount(name: me.username, pid: String(me.pid))), live: false)
         self.me = me
         self.list = list
         self.blocked = blocked
@@ -38,7 +45,7 @@ public final class NextendoFriends: ObservableObject {
     public func avatarURL(_ player: NextendoPlayer) -> URL { session.api.avatarURL(pid: player.pid) }
 
     public func reload() async {
-        guard session.signedIn, !loading else { return }
+        guard live, session.signedIn, !loading else { return }
         loading = true
         defer { loading = false }
         await run {
@@ -83,6 +90,7 @@ public final class NextendoFriends: ObservableObject {
 
     @discardableResult
     private func run(sendingRequest: Bool = false, _ work: () async throws -> Void) async -> Bool {
+        guard live else { return false }
         do {
             try await work()
             notice = nil
