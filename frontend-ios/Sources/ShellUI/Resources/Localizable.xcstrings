@@ -1,6 +1,262 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Konto"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compte %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ アカウント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 계정"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conta %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-konto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 账号"
+          }
+        }
+      }
+    },
+    "%@ answered with an error (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat mit einem Fehler geantwortet (%@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ answered with an error (%@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respondió con un error (%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a répondu par une erreur (%@)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ha risposto con un errore (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がエラーを返しました（%@）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@가 오류를 반환했습니다(%@)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %@ respondeu com um erro (%@)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ svarade med ett fel (%@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 返回了错误（%@）。"
+          }
+        }
+      }
+    },
+    "%@ cannot be reached. Check the connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist nicht erreichbar. Prüf die Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cannot be reached. Check the connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede conectar con %@. Revisa la conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est injoignable. Vérifie la connexion."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non è raggiungibile. Controlla la connessione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に接続できません。接続を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 연결할 수 없습니다. 네트워크를 확인하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível acessar o %@. Verifique a conexão."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ går inte att nå. Kontrollera anslutningen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 %@，请检查网络。"
+          }
+        }
+      }
+    },
+    "%@ does not allow online play for this account right now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ erlaubt diesem Konto gerade keine Online-Spiele."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ does not allow online play for this account right now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no permite jugar en línea con esta cuenta ahora mismo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n'autorise pas le jeu en ligne pour ce compte pour le moment."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al momento %@ non consente il gioco online a questo account."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在このアカウントは %@ でオンラインプレイできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 %@가 이 계정의 온라인 플레이를 허용하지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No momento o %@ não permite jogo online nesta conta."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tillåter inte onlinespel för det här kontot just nu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 暂时不允许这个账号联机。"
+          }
+        }
+      }
+    },
     "%@ has no build ID in its name. Importing it saves a copy for build %@.": {
       "localizations": {
         "de": {
@@ -125,6 +381,262 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 对应版本为 %@，但当前游戏版本为 %@。确认导入将按当前版本归档保存。"
+          }
+        }
+      }
+    },
+    "%@ needs a linked Discord account for online play.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ braucht für Online-Spiele ein verknüpftes Discord-Konto."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ needs a linked Discord account for online play."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ necesita una cuenta de Discord vinculada para jugar en línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ demande un compte Discord lié pour jouer en ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ richiede un account Discord collegato per giocare online."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインプレイには %@ に Discord アカウントの連携が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 플레이에는 %@에 연결된 Discord 계정이 필요합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %@ exige uma conta do Discord vinculada para jogar online."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kräver ett länkat Discord-konto för onlinespel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 要求先绑定 Discord 账号才能联机。"
+          }
+        }
+      }
+    },
+    "%@ needs a verified e-mail address for online play.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ braucht für Online-Spiele eine bestätigte E-Mail-Adresse."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ needs a verified e-mail address for online play."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ necesita un correo verificado para jugar en línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ demande une adresse e-mail vérifiée pour jouer en ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ richiede un indirizzo e-mail verificato per giocare online."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインプレイには %@ で確認済みのメールアドレスが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 플레이에는 %@에서 인증된 이메일 주소가 필요합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %@ exige um e-mail verificado para jogar online."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kräver en verifierad e-postadress för onlinespel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 要求先验证邮箱才能联机。"
+          }
+        }
+      }
+    },
+    "%@ refused the game token. Sign in again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat das Spiel-Token verweigert. Melde dich erneut an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ refused the game token. Sign in again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rechazó el token de juego. Vuelve a iniciar sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a refusé le jeton de jeu. Reconnecte-toi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ha rifiutato il token di gioco. Accedi di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がゲームトークンを拒否しました。もう一度サインインしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@가 게임 토큰을 거부했습니다. 다시 로그인하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %@ recusou o token de jogo. Entre de novo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nekade speltoken. Logga in igen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 拒绝发放游戏令牌，请重新登录。"
+          }
+        }
+      }
+    },
+    "%@ refused the sign-in (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat die Anmeldung abgelehnt (%@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ refused the sign-in (%@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ rechazó el inicio de sesión (%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a refusé la connexion (%@)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ha rifiutato l'accesso (%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がサインインを拒否しました（%@）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@가 로그인을 거부했습니다(%@)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %@ recusou o login (%@)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nekade inloggningen (%@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 拒绝了登录（%@）。"
           }
         }
       }
@@ -24961,582 +25473,6 @@
         }
       }
     },
-    "Nextendo Network": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo Network"
-          }
-        }
-      }
-    },
-    "Nextendo account": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo-Konto"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo account"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuenta de Nextendo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compte Nextendo"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Account Nextendo"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo アカウント"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 계정"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conta Nextendo"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo-konto"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 账号"
-          }
-        }
-      }
-    },
-    "Nextendo answered with an error (%@).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo hat mit einem Fehler geantwortet (%@)."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo answered with an error (%@)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo respondió con un error (%@)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo a répondu par une erreur (%@)."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo ha risposto con un errore (%@)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo がエラーを返しました（%@）。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo가 오류를 반환했습니다(%@)."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Nextendo respondeu com um erro (%@)."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo svarade med ett fel (%@)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 返回了错误（%@）。"
-          }
-        }
-      }
-    },
-    "Nextendo cannot be reached. Check the connection.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo ist nicht erreichbar. Prüf die Verbindung."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo cannot be reached. Check the connection."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede conectar con Nextendo. Revisa la conexión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo est injoignable. Vérifie la connexion."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo non è raggiungibile. Controlla la connessione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo に接続できません。接続を確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo에 연결할 수 없습니다. 네트워크를 확인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível acessar o Nextendo. Verifique a conexão."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo går inte att nå. Kontrollera anslutningen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法连接 Nextendo，请检查网络。"
-          }
-        }
-      }
-    },
-    "Nextendo does not allow online play for this account right now.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo erlaubt diesem Konto gerade keine Online-Spiele."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo does not allow online play for this account right now."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo no permite jugar en línea con esta cuenta ahora mismo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo n'autorise pas le jeu en ligne pour ce compte pour le moment."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al momento Nextendo non consente il gioco online a questo account."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "現在このアカウントは Nextendo でオンラインプレイできません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지금은 Nextendo가 이 계정의 온라인 플레이를 허용하지 않습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No momento o Nextendo não permite jogo online nesta conta."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo tillåter inte onlinespel för det här kontot just nu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 暂时不允许这个账号联机。"
-          }
-        }
-      }
-    },
-    "Nextendo needs a linked Discord account for online play.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo braucht für Online-Spiele ein verknüpftes Discord-Konto."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo needs a linked Discord account for online play."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo necesita una cuenta de Discord vinculada para jugar en línea."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo demande un compte Discord lié pour jouer en ligne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo richiede un account Discord collegato per giocare online."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンラインプレイには Nextendo に Discord アカウントの連携が必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "온라인 플레이에는 Nextendo에 연결된 Discord 계정이 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Nextendo exige uma conta do Discord vinculada para jogar online."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo kräver ett länkat Discord-konto för onlinespel."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 要求先绑定 Discord 账号才能联机。"
-          }
-        }
-      }
-    },
-    "Nextendo needs a verified e-mail address for online play.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo braucht für Online-Spiele eine bestätigte E-Mail-Adresse."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo needs a verified e-mail address for online play."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo necesita un correo verificado para jugar en línea."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo demande une adresse e-mail vérifiée pour jouer en ligne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo richiede un indirizzo e-mail verificato per giocare online."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンラインプレイには Nextendo で確認済みのメールアドレスが必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "온라인 플레이에는 Nextendo에서 인증된 이메일 주소가 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Nextendo exige um e-mail verificado para jogar online."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo kräver en verifierad e-postadress för onlinespel."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 要求先验证邮箱才能联机。"
-          }
-        }
-      }
-    },
-    "Nextendo refused the game token. Sign in again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo hat das Spiel-Token verweigert. Melde dich erneut an."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo refused the game token. Sign in again."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo rechazó el token de juego. Vuelve a iniciar sesión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo a refusé le jeton de jeu. Reconnecte-toi."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo ha rifiutato il token di gioco. Accedi di nuovo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo がゲームトークンを拒否しました。もう一度サインインしてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo가 게임 토큰을 거부했습니다. 다시 로그인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Nextendo recusou o token de jogo. Entre de novo."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo nekade speltoken. Logga in igen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 拒绝发放游戏令牌，请重新登录。"
-          }
-        }
-      }
-    },
-    "Nextendo refused the sign-in (%@).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo hat die Anmeldung abgelehnt (%@)."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo refused the sign-in (%@)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo rechazó el inicio de sesión (%@)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo a refusé la connexion (%@)."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo ha rifiutato l'accesso (%@)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo がサインインを拒否しました（%@）。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo가 로그인을 거부했습니다(%@)."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Nextendo recusou o login (%@)."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo nekade inloggningen (%@)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nextendo 拒绝了登录（%@）。"
-          }
-        }
-      }
-    },
     "No additional content": {
       "localizations": {
         "de": {
@@ -27393,66 +27329,66 @@
         }
       }
     },
-    "Online play is turned off for this Nextendo account.": {
+    "Online play is turned off for this %@ account.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online-Spiele sind für dieses Nextendo-Konto ausgeschaltet."
+            "value": "Online-Spiele sind für dieses %@-Konto ausgeschaltet."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online play is turned off for this Nextendo account."
+            "value": "Online play is turned off for this %@ account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El juego en línea está desactivado para esta cuenta de Nextendo."
+            "value": "El juego en línea está desactivado para esta cuenta de %@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le jeu en ligne est désactivé pour ce compte Nextendo."
+            "value": "Le jeu en ligne est désactivé pour ce compte %@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il gioco online è disattivato per questo account Nextendo."
+            "value": "Il gioco online è disattivato per questo account %@."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この Nextendo アカウントではオンラインプレイがオフです。"
+            "value": "この %@ アカウントではオンラインプレイがオフです。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 Nextendo 계정은 온라인 플레이가 꺼져 있습니다."
+            "value": "이 %@ 계정은 온라인 플레이가 꺼져 있습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O jogo online está desativado nesta conta Nextendo."
+            "value": "O jogo online está desativado nesta conta %@."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onlinespel är avstängt för det här Nextendo-kontot."
+            "value": "Onlinespel är avstängt för det här %@-kontot."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这个 Nextendo 账号已关闭联机。"
+            "value": "这个 %@ 账号已关闭联机。"
           }
         }
       }
@@ -29505,66 +29441,66 @@
         }
       }
     },
-    "Plays games online through Nextendo Network, a community service with its own accounts. You sign in on Nextendo's own page, and the app never sees your password. The account needs a verified e-mail address and a linked Discord account.": {
+    "Plays games online through %@, a community service with its own accounts. You sign in on %@'s own page, and the app never sees your password. The account needs a verified e-mail address and a linked Discord account.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spielt Spiele online über Nextendo Network, einen Community-Dienst mit eigenen Konten. Du meldest dich auf der Seite von Nextendo an, die App sieht dein Passwort nie. Das Konto braucht eine bestätigte E-Mail-Adresse und ein verknüpftes Discord-Konto."
+            "value": "Spielt Spiele online über %@, einen Community-Dienst mit eigenen Konten. Du meldest dich auf der Seite von %@ an, die App sieht dein Passwort nie. Das Konto braucht eine bestätigte E-Mail-Adresse und ein verknüpftes Discord-Konto."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plays games online through Nextendo Network, a community service with its own accounts. You sign in on Nextendo's own page, and the app never sees your password. The account needs a verified e-mail address and a linked Discord account."
+            "value": "Plays games online through %@, a community service with its own accounts. You sign in on %@'s own page, and the app never sees your password. The account needs a verified e-mail address and a linked Discord account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Juega en línea a través de Nextendo Network, un servicio de la comunidad con cuentas propias. Inicias sesión en la página de Nextendo y la app nunca ve tu contraseña. La cuenta necesita un correo verificado y una cuenta de Discord vinculada."
+            "value": "Juega en línea a través de %@, un servicio de la comunidad con cuentas propias. Inicias sesión en la página de %@ y la app nunca ve tu contraseña. La cuenta necesita un correo verificado y una cuenta de Discord vinculada."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Joue en ligne via Nextendo Network, un service communautaire avec ses propres comptes. La connexion se fait sur la page de Nextendo et l'app ne voit jamais ton mot de passe. Le compte doit avoir une adresse e-mail vérifiée et un compte Discord lié."
+            "value": "Joue en ligne via %@, un service communautaire avec ses propres comptes. La connexion se fait sur la page de %@ et l'app ne voit jamais ton mot de passe. Le compte doit avoir une adresse e-mail vérifiée et un compte Discord lié."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gioca online tramite Nextendo Network, un servizio della comunità con i suoi account. Accedi sulla pagina di Nextendo e l'app non vede mai la tua password. L'account deve avere un indirizzo e-mail verificato e un account Discord collegato."
+            "value": "Gioca online tramite %@, un servizio della comunità con i suoi account. Accedi sulla pagina di %@ e l'app non vede mai la tua password. L'account deve avere un indirizzo e-mail verificato e un account Discord collegato."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "独自アカウントを使うコミュニティサービス Nextendo Network でオンラインプレイします。サインインは Nextendo のページで行い、アプリがパスワードを見ることはありません。アカウントには確認済みのメールアドレスと連携した Discord アカウントが必要です。"
+            "value": "独自アカウントを使うコミュニティサービス %@ でオンラインプレイします。サインインは %@ のページで行い、アプリがパスワードを見ることはありません。アカウントには確認済みのメールアドレスと連携した Discord アカウントが必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "자체 계정을 쓰는 커뮤니티 서비스 Nextendo Network로 온라인 플레이를 합니다. 로그인은 Nextendo 페이지에서 하며 앱은 비밀번호를 보지 않습니다. 계정에는 인증된 이메일 주소와 연결된 Discord 계정이 필요합니다."
+            "value": "자체 계정을 쓰는 커뮤니티 서비스 %@로 온라인 플레이를 합니다. 로그인은 %@ 페이지에서 하며 앱은 비밀번호를 보지 않습니다. 계정에는 인증된 이메일 주소와 연결된 Discord 계정이 필요합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Joga online pelo Nextendo Network, um serviço da comunidade com contas próprias. Você entra na página do Nextendo, e o app nunca vê sua senha. A conta precisa de um e-mail verificado e de uma conta do Discord vinculada."
+            "value": "Joga online pelo %@, um serviço da comunidade com contas próprias. Você entra na página do %@, e o app nunca vê sua senha. A conta precisa de um e-mail verificado e de uma conta do Discord vinculada."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spelar online via Nextendo Network, en tjänst som drivs av communityn och har egna konton. Du loggar in på Nextendos egen sida och appen ser aldrig ditt lösenord. Kontot behöver en verifierad e-postadress och ett länkat Discord-konto."
+            "value": "Spelar online via %@, en tjänst som drivs av communityn och har egna konton. Du loggar in på %@s egen sida och appen ser aldrig ditt lösenord. Kontot behöver en verifierad e-postadress och ett länkat Discord-konto."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "通过 Nextendo Network 联机游戏，这是一个社区运营、使用独立账号的服务。登录在 Nextendo 自己的页面上进行，本应用不会接触你的密码。账号需要已验证的邮箱并绑定 Discord。"
+            "value": "通过 %@ 联机游戏，这是一个社区运营、使用独立账号的服务。登录在 %@ 自己的页面上进行，本应用不会接触你的密码。账号需要已验证的邮箱并绑定 Discord。"
           }
         }
       }
@@ -36481,66 +36417,66 @@
         }
       }
     },
-    "Sign in to Nextendo to play online.": {
+    "Sign in to %@ to play online.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Melde dich bei Nextendo an, um online zu spielen."
+            "value": "Melde dich bei %@ an, um online zu spielen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to Nextendo to play online."
+            "value": "Sign in to %@ to play online."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sesión en Nextendo para jugar en línea."
+            "value": "Inicia sesión en %@ para jugar en línea."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecte-toi à Nextendo pour jouer en ligne."
+            "value": "Connecte-toi à %@ pour jouer en ligne."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accedi a Nextendo per giocare online."
+            "value": "Accedi a %@ per giocare online."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オンラインプレイには Nextendo へのサインインが必要です。"
+            "value": "オンラインプレイには %@ へのサインインが必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "온라인 플레이를 하려면 Nextendo에 로그인하세요."
+            "value": "온라인 플레이를 하려면 %@에 로그인하세요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre no Nextendo para jogar online."
+            "value": "Entre no %@ para jogar online."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Logga in på Nextendo för att spela online."
+            "value": "Logga in på %@ för att spela online."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "登录 Nextendo 后才能联机。"
+            "value": "登录 %@ 后才能联机。"
           }
         }
       }
@@ -36737,66 +36673,66 @@
         }
       }
     },
-    "Signed in to Nextendo. You can go back to the app.": {
+    "Signed in to %@. You can go back to the app.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bei Nextendo angemeldet. Du kannst zur App zurückkehren."
+            "value": "Bei %@ angemeldet. Du kannst zur App zurückkehren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signed in to Nextendo. You can go back to the app."
+            "value": "Signed in to %@. You can go back to the app."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesión iniciada en Nextendo. Ya puedes volver a la app."
+            "value": "Sesión iniciada en %@. Ya puedes volver a la app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecté à Nextendo. Tu peux revenir à l'app."
+            "value": "Connecté à %@. Tu peux revenir à l'app."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accesso a Nextendo effettuato. Puoi tornare all'app."
+            "value": "Accesso a %@ effettuato. Puoi tornare all'app."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nextendo にサインインしました。アプリに戻れます。"
+            "value": "%@ にサインインしました。アプリに戻れます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nextendo에 로그인했습니다. 앱으로 돌아가도 됩니다."
+            "value": "%@에 로그인했습니다. 앱으로 돌아가도 됩니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessão iniciada no Nextendo. Você já pode voltar ao app."
+            "value": "Sessão iniciada no %@. Você já pode voltar ao app."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inloggad på Nextendo. Du kan gå tillbaka till appen."
+            "value": "Inloggad på %@. Du kan gå tillbaka till appen."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已登录 Nextendo，可以回到应用了。"
+            "value": "已登录 %@，可以回到应用了。"
           }
         }
       }
@@ -40385,194 +40321,194 @@
         }
       }
     },
-    "This Nextendo account is playing online somewhere else.": {
+    "This %@ account is playing online somewhere else.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Nextendo-Konto spielt gerade woanders online."
+            "value": "Dieses %@-Konto spielt gerade woanders online."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Nextendo account is playing online somewhere else."
+            "value": "This %@ account is playing online somewhere else."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta cuenta de Nextendo está jugando en línea en otro sitio."
+            "value": "Esta cuenta de %@ está jugando en línea en otro sitio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce compte Nextendo joue déjà en ligne ailleurs."
+            "value": "Ce compte %@ joue déjà en ligne ailleurs."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo account Nextendo sta già giocando online altrove."
+            "value": "Questo account %@ sta già giocando online altrove."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この Nextendo アカウントは別の場所でオンラインプレイ中です。"
+            "value": "この %@ アカウントは別の場所でオンラインプレイ中です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 Nextendo 계정은 다른 곳에서 온라인 플레이 중입니다."
+            "value": "이 %@ 계정은 다른 곳에서 온라인 플레이 중입니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta conta Nextendo já está jogando online em outro lugar."
+            "value": "Esta conta %@ já está jogando online em outro lugar."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det här Nextendo-kontot spelar redan online någon annanstans."
+            "value": "Det här %@-kontot spelar redan online någon annanstans."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这个 Nextendo 账号正在别处联机。"
+            "value": "这个 %@ 账号正在别处联机。"
           }
         }
       }
     },
-    "This Nextendo account is suspended.": {
+    "This %@ account is suspended.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Nextendo-Konto ist gesperrt."
+            "value": "Dieses %@-Konto ist gesperrt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This Nextendo account is suspended."
+            "value": "This %@ account is suspended."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta cuenta de Nextendo está suspendida."
+            "value": "Esta cuenta de %@ está suspendida."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce compte Nextendo est suspendu."
+            "value": "Ce compte %@ est suspendu."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo account Nextendo è sospeso."
+            "value": "Questo account %@ è sospeso."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この Nextendo アカウントは停止されています。"
+            "value": "この %@ アカウントは停止されています。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 Nextendo 계정은 정지되었습니다."
+            "value": "이 %@ 계정은 정지되었습니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta conta Nextendo está suspensa."
+            "value": "Esta conta %@ está suspensa."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det här Nextendo-kontot är avstängt."
+            "value": "Det här %@-kontot är avstängt."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这个 Nextendo 账号已被停用。"
+            "value": "这个 %@ 账号已被停用。"
           }
         }
       }
     },
-    "This build has no Nextendo client ID. Enter one under Client ID.": {
+    "This build has no %@ client ID. Enter one under Client ID.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Build hat keine Nextendo-Client-ID. Trag eine unter Client-ID ein."
+            "value": "Dieser Build hat keine %@-Client-ID. Trag eine unter Client-ID ein."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build has no Nextendo client ID. Enter one under Client ID."
+            "value": "This build has no %@ client ID. Enter one under Client ID."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta versión no tiene ID de cliente de Nextendo. Escribe uno en ID de cliente."
+            "value": "Esta versión no tiene ID de cliente de %@. Escribe uno en ID de cliente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette version n'a pas d'ID client Nextendo. Saisis-en un dans ID client."
+            "value": "Cette version n'a pas d'ID client %@. Saisis-en un dans ID client."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa versione non ha un ID client Nextendo. Inseriscine uno in ID client."
+            "value": "Questa versione non ha un ID client %@. Inseriscine uno in ID client."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このビルドには Nextendo のクライアント ID がありません。クライアント ID に入力してください。"
+            "value": "このビルドには %@ のクライアント ID がありません。クライアント ID に入力してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 빌드에는 Nextendo 클라이언트 ID가 없습니다. 클라이언트 ID에 입력하세요."
+            "value": "이 빌드에는 %@ 클라이언트 ID가 없습니다. 클라이언트 ID에 입력하세요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta versão não tem ID de cliente Nextendo. Informe um em ID do cliente."
+            "value": "Esta versão não tem ID de cliente %@. Informe um em ID do cliente."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den här versionen har inget Nextendo-klient-ID. Ange ett under Klient-ID."
+            "value": "Den här versionen har inget %@-klient-ID. Ange ett under Klient-ID."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此版本没有 Nextendo 客户端 ID，请在“客户端 ID”中填写。"
+            "value": "此版本没有 %@ 客户端 ID，请在“客户端 ID”中填写。"
           }
         }
       }
@@ -43521,66 +43457,66 @@
         }
       }
     },
-    "Waiting for Nextendo…": {
+    "Waiting for %@…": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warte auf Nextendo…"
+            "value": "Warte auf %@…"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for Nextendo…"
+            "value": "Waiting for %@…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esperando a Nextendo…"
+            "value": "Esperando a %@…"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En attente de Nextendo…"
+            "value": "En attente de %@…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In attesa di Nextendo…"
+            "value": "In attesa di %@…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nextendo を待っています…"
+            "value": "%@ を待っています…"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nextendo를 기다리는 중…"
+            "value": "%@를 기다리는 중…"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aguardando o Nextendo…"
+            "value": "Aguardando o %@…"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Väntar på Nextendo…"
+            "value": "Väntar på %@…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在等待 Nextendo…"
+            "value": "正在等待 %@…"
           }
         }
       }
@@ -44669,6 +44605,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS 游戏模式"
+          }
+        }
+      }
+    },
+    "online-server.json does not read, so the app uses %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json lässt sich nicht lesen, die App nutzt deshalb %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json does not read, so the app uses %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer online-server.json, así que la app usa %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json est illisible, l’app utilise donc %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json non si legge, quindi l’app usa %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json を読み込めないため、%@ を使います。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json을 읽을 수 없어 %@을(를) 사용합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível ler online-server.json, então o app usa %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json går inte att läsa, så appen använder %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "online-server.json 无法读取，应用改用 %@。"
           }
         }
       }

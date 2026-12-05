@@ -63,6 +63,7 @@ jobs:
   # Push to main, a tag and workflow_dispatch always build. A skipped job still reports, and a failed lookup builds (fail open).
   stack:
     name: Stack (tip, packaging)
+    if: github.actor != 'nx2apple-online-sync[bot]' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

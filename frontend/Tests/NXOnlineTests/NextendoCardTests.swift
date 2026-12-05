@@ -9,14 +9,16 @@ import NextendoKit
     func testEveryNoticeHasItsText() {
         let notices: [NextendoNotice] = [.noClientID, .signedOut, .cancelled, .listener, .expired, .scope, .network, .http("500 boom"),
                                          .refused("access_denied"), .notAllowed(.unverified), .notAllowed(.discordUnlinked),
-                                         .notAllowed(.suspended), .notAllowed(.disabled), .notAllowed(.elsewhere), .notAllowed(.unknown)]
+                                         .notAllowed(.suspended), .notAllowed(.disabled), .notAllowed(.elsewhere), .notAllowed(.unknown), .serverFile]
         for lang in [Lang.en, .zh, .de, .fr] {
             let loc = Localizer(lang)
             for notice in notices {
-                let text = loc.nextendo(notice)
+                let text = loc.nextendo(notice, server: "Home server")
                 XCTAssertFalse(text.hasPrefix("nextendo."), "\(lang.code) \(notice)")
+                XCTAssertFalse(text.contains("%@"), "\(lang.code) \(notice)")
             }
-            XCTAssertTrue(loc.nextendo(.http("500 boom")).contains("500 boom"), lang.code)
+            let http = loc.nextendo(.http("500 boom"), server: "Home server")
+            XCTAssertTrue(http.contains("500 boom") && http.contains("Home server"), lang.code)
         }
     }
 }

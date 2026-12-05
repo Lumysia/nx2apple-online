@@ -122,9 +122,16 @@ class ShellCatalog:
             raise Stale(f'{self.path}: {e}')
 
 
+# The keys the fork owns: in a language file they are the fork's lines only, so a line the fork drops goes away too.
+FORK_TEXTS = ('nextendo.', 'ios.ui.nextendo.')
+
+
 def fork_texts(code, texts):
     ours = ROOT / f'fork/l10n/{code}.json'
-    return {**texts, **json.loads(ours.read_text(encoding='utf-8'))} if ours.is_file() else texts
+    if not ours.is_file():
+        return texts
+    kept = {k: v for k, v in texts.items() if not k.startswith(FORK_TEXTS)}
+    return {**kept, **json.loads(ours.read_text(encoding='utf-8'))}
 
 
 def dump_texts(texts):
@@ -154,6 +161,7 @@ TESTS_NAMING_THE_REPOSITORY = [
     'tools/tests/test_release_manifest.py',
 ]
 ZIP_STEP = 'ditto -c -k --keepParent "$APP" NX2Apple-macOS-arm64.zip'
+SYNC_PUSH_SKIP = "    if: github.actor != 'nx2apple-online-sync[bot]' || github.ref != 'refs/heads/main'\n"
 AGENTS_FIRST = '\n\n- **Install the git hooks first.**'
 AGENTS_FORK = ('- **This repository is a fork.** It is {repo}, NX2Apple ({upstream}) with online play. Read [fork/README.md](fork/README.md) '
                'first. A change to a line of a file upstream owns is a rule in `fork/rewrite.py`, never a hand edit. The `Fork sync` workflow '
@@ -217,6 +225,17 @@ def rules(fork):
           '        if let players { PlayersCard(players: players) }\n'
           '        NextendoCard(games: library.games.map { OnlineGame(titleID: $0.titleID, name: $0.displayName(loc.lang)) })\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
+        r('frontend/ARCHITECTURE.md', '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n',
+          '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n'
+          '| `NXOnline` | NX2Apple Online\'s views: online play and friends (fork/README.md) | `NXLauncher`, `NXModel`, `NXCore`, NextendoKit, SwiftUI, AppKit |\n'),
+        # the console mode's Play (a controller on the Mac) starts games the same way as the desktop's
+        r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
+        r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift',
+          '                        self.openGame(latest, environment: environment.merging(choice) { $1 }, gameID: gameID, generation: generation)\n',
+          '                        NextendoLaunch.start(latest.titleID) { [weak self] online in\n'
+          '                            guard let self, self.launchGeneration == generation, self.state.startingGameID == gameID else { return }\n'
+          '                            self.openGame(latest, environment: environment.merging(choice) { $1 }.merging(online) { $1 }, gameID: gameID, generation: generation)\n'
+          '                        }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'proceed: { startMacGame(game, environment: environment, cloudChoice: $0) },',
           'proceed: { choice in NextendoLaunch.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },'),
         r('.github/workflows/build-mac-app.yml', '      # swift build -c release with the SDK on the link,',
@@ -237,6 +256,9 @@ def rules(fork):
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', 'import Foundation\nimport Observation\n', 'import Foundation\nimport NextendoKit\nimport Observation\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        var game = baseGame\n        // Remembered when Play is triggered',
           '        var game = baseGame\n        game.environment.merge(await NextendoSession.shared.launchEnvironment(titleID: game.titleID)) { $1 }\n        // Remembered when Play is triggered'),
+        # the sync's own push to main was tested on its branch before it landed: no second round of macOS jobs (its tags still build)
+        r('.github/workflows/tests.yml', '    name: Stack (is this the tip?)\n', '    name: Stack (is this the tip?)\n' + SYNC_PUSH_SKIP),
+        r('.github/workflows/build-mac-app.yml', '    name: Stack (tip, packaging)\n', '    name: Stack (tip, packaging)\n' + SYNC_PUSH_SKIP),
         # a change to NextendoKit alone runs the Mac launcher's and the engine jobs, which build it
         r('.github/workflows/tests.yml', r"|\.upstream-ref$|frontend-ios/|\.github/workflows/tests", r"|\.upstream-ref$|frontend-ios/|nextendo/|\.github/workflows/tests"),
         r('.github/workflows/tests.yml', "grep -Eq '^(frontend/|frontend-ios/Shell/|", "grep -Eq '^(frontend/|frontend-ios/Shell/|nextendo/|"),

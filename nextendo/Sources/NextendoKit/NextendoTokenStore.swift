@@ -62,12 +62,13 @@ public struct NextendoKeychainTokenStore: NextendoTokenStore {
 }
 
 public enum NextendoStores {
-    /// The app's own: a file in its folder on the Mac, a keychain item on iPhone and iPad, named by its bundle identifier.
-    public static func platformDefault(bundle: Bundle = .main) -> NextendoTokenStore {
+    /// The app's own for `server`: a file in its folder on the Mac, a keychain item on iPhone and iPad, named by the bundle identifier
+    /// and the server, so a server never sees another one's token.
+    public static func platformDefault(for server: NextendoServer, bundle: Bundle = .main) -> NextendoTokenStore {
         #if os(macOS)
-        return NextendoFileTokenStore(url: appFolder(bundle: bundle).appendingPathComponent("nextendo-session"))
+        return NextendoFileTokenStore(url: appFolder(bundle: bundle).appendingPathComponent("\(server.key).session"))
         #else
-        return NextendoKeychainTokenStore(service: (bundle.bundleIdentifier ?? "NextendoKit") + ".nextendo")
+        return NextendoKeychainTokenStore(service: "\(bundle.bundleIdentifier ?? "NextendoKit").online.\(server.key)")
         #endif
     }
 

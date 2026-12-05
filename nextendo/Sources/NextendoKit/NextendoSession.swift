@@ -14,6 +14,8 @@ public enum NextendoNotice: Equatable, Sendable {
     case refused(String)
     /// The account may not play online.
     case notAllowed(NextendoRefusal)
+    /// online-server.json does not read: the app uses Nextendo Network.
+    case serverFile
 
     init(_ error: Error) {
         switch error as? NextendoError {
@@ -46,14 +48,12 @@ public enum NextendoRefusal: String, Sendable {
 @MainActor
 public final class NextendoSession: ObservableObject {
     public static let shared = NextendoSession()
-    public static let overrideKey = "nextendo.clientID"
-    static let accountKey = "nextendo.account"
 
     @Published public private(set) var account: NextendoAccount?
     @Published public private(set) var busy = false
     @Published public var notice: NextendoNotice?
     @Published public var clientIDOverride: String {
-        didSet { defaults.set(clientIDOverride.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.overrideKey) }
+        didSet { defaults.set(clientIDOverride.trimmingCharacters(in: .whitespacesAndNewlines), forKey: overrideKey) }
     }
 
     public let games: NextendoGames
@@ -67,16 +67,22 @@ public final class NextendoSession: ObservableObject {
     private var ready: (env: [NextendoEnv: String], until: Date)?
     private var preparing: Task<[NextendoEnv: String], Error>?
 
-    public init(api: NextendoAPI = NextendoAPI(), store: NextendoTokenStore = NextendoStores.platformDefault(), defaults: UserDefaults = .standard) {
+    /// `store`: where the refresh token lives, by default the app's own for the API's server.
+    public init(api: NextendoAPI = NextendoAPI(), store: NextendoTokenStore? = nil, defaults: UserDefaults = .standard) {
         self.api = api
-        self.store = store
+        self.store = store ?? NextendoStores.platformDefault(for: api.config.server)
         self.defaults = defaults
         games = NextendoGames(defaults: defaults)
-        clientIDOverride = defaults.string(forKey: Self.overrideKey) ?? ""
-        if store.load() != nil, let saved = defaults.dictionary(forKey: Self.accountKey) as? [String: String] {
+        clientIDOverride = defaults.string(forKey: "online.\(api.config.server.key).clientID") ?? ""
+        if self.store.load() != nil, let saved = defaults.dictionary(forKey: accountKey) as? [String: String] {
             account = NextendoAccount(name: saved["name"] ?? "", pid: saved["pid"] ?? "")
         }
+        if api.config.serverFileUnreadable { notice = .serverFile }
     }
+
+    /// The settings of the session are the server's: another server has its own account and client ID.
+    private var overrideKey: String { "online.\(server.key).clientID" }
+    var accountKey: String { "online.\(server.key).account" }
 
     /// The client ID typed in the launcher, else the configured server's, else the one built in for Nextendo Network.
     public var clientID: String {
@@ -146,15 +152,18 @@ public final class NextendoSession: ObservableObject {
         if let ready, ready.until > Date() { return ready.env }
         let task = preparing ?? Task { try await prepare() }
         preparing = task
-        return try await withThrowingTaskGroup(of: [NextendoEnv: String]?.self) { group in
-            group.addTask { try await task.value }
-            group.addTask {
-                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                return nil
-            }
-            defer { group.cancelAll() }
-            guard let first = try await group.next(), let env = first else { throw NextendoError.timedOut }
-            return env
+        return try await Self.first(of: task, within: seconds)
+    }
+
+    /// The task's value, or NextendoError.timedOut after `seconds`, whichever comes first. The task goes on either way.
+    private nonisolated static func first<T: Sendable>(of task: Task<T, Error>, within seconds: TimeInterval) async throws -> T {
+        let race = Race<T>()
+        return try await withCheckedThrowingContinuation { continuation in
+            race.start(continuation, timer: Task {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                race.finish(.failure(NextendoError.timedOut))
+            })
+            Task { race.finish(await task.result) }
         }
     }
 
@@ -214,15 +223,46 @@ public final class NextendoSession: ObservableObject {
 
     private func remember(_ token: NextendoGameToken) {
         let next = NextendoAccount(name: token.username, pid: token.pid)
-        defaults.set(["name": next.name, "pid": next.pid], forKey: Self.accountKey)
+        defaults.set(["name": next.name, "pid": next.pid], forKey: accountKey)
         account = next
     }
 
     private func forget() {
         store.save(nil)
-        defaults.removeObject(forKey: Self.accountKey)
+        defaults.removeObject(forKey: accountKey)
         account = nil
         access = nil
         ready = nil
+    }
+}
+
+/// Two outcomes racing for one continuation: the first one resumes it, the later one is dropped.
+private final class Race<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+    private var outcome: Result<T, Error>?
+    private var timer: Task<Void, Never>?
+
+    func start(_ continuation: CheckedContinuation<T, Error>, timer: Task<Void, Never>) {
+        lock.lock()
+        let early = outcome
+        if early == nil { self.continuation = continuation }
+        self.timer = timer
+        lock.unlock()
+        if let early {
+            timer.cancel()
+            continuation.resume(with: early)
+        }
+    }
+
+    func finish(_ result: Result<T, Error>) {
+        lock.lock()
+        guard outcome == nil else { lock.unlock(); return }
+        outcome = result
+        let waiting = continuation
+        continuation = nil
+        timer?.cancel()
+        lock.unlock()
+        waiting?.resume(with: result)
     }
 }

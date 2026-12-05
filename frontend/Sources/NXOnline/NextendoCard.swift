@@ -30,8 +30,8 @@ package struct NextendoCard: View {
     }
 
     package var body: some View {
-        CardGroup(loc.t("nextendo.title"), footnote: loc.t("nextendo.note")) {
-            CardRow(loc.t("nextendo.account"), detail: accountDetail, message: session.notice.map { .warning(loc.nextendo($0)) }) {
+        CardGroup(loc.t("nextendo.title"), footnote: String(format: loc.t("nextendo.note"), server, server)) {
+            CardRow(String(format: loc.t("nextendo.account"), server), detail: accountDetail, message: session.notice.map { .warning(loc.nextendo($0, server: server)) }) {
                 if session.busy {
                     ProgressView().controlSize(.small)
                 } else if session.signedIn {
@@ -55,7 +55,7 @@ package struct NextendoCard: View {
                 }
             }
             CardDivider()
-            CardRow(loc.t("nextendo.clientID"), detail: loc.t("nextendo.clientIDNote")) {
+            CardRow(loc.t("nextendo.clientID"), detail: String(format: loc.t("nextendo.clientIDNote"), server)) {
                 TextField(session.hasBakedClientID ? "" : "nxc_…", text: $session.clientIDOverride)
                     .textFieldStyle(.roundedBorder).frame(width: 180)
             }
@@ -64,13 +64,14 @@ package struct NextendoCard: View {
     }
 
     private var accountDetail: String {
-        if session.busy { return loc.t("nextendo.working") }
+        if session.busy { return String(format: loc.t("nextendo.working"), server) }
         guard let account = session.account else { return loc.t("nextendo.notSignedIn") }
-        let name = account.name.isEmpty ? account.pid : account.name
-        return session.server.isNextendo ? name : "\(name) · \(session.server.name)"
+        return account.name.isEmpty ? account.pid : account.name
     }
 
-    private func signIn() { Task { await session.signIn(doneTitle: loc.t("nextendo.doneTitle")) } }
+    private func signIn() { Task { await session.signIn(doneTitle: String(format: loc.t("nextendo.doneTitle"), server)) } }
+
+    private var server: String { session.server.name }
 
     private func binding(_ key: String) -> Binding<Bool> {
         Binding(get: { enabled.contains(key) }, set: { on in
@@ -90,24 +91,25 @@ package enum NextendoLaunch {
 }
 
 extension Localizer {
-    /// What a Nextendo notice says, in the launcher's language.
-    func nextendo(_ notice: NextendoNotice) -> String {
+    /// What a notice of `server`'s session says, in the launcher's language.
+    func nextendo(_ notice: NextendoNotice, server: String) -> String {
         switch notice {
-        case .noClientID: return t("nextendo.error.noClientID")
-        case .signedOut: return t("nextendo.error.signedOut")
+        case .noClientID: return String(format: t("nextendo.error.noClientID"), server)
+        case .signedOut: return String(format: t("nextendo.error.signedOut"), server)
         case .cancelled: return t("nextendo.error.cancelled")
         case .listener: return t("nextendo.error.listener")
         case .expired: return t("nextendo.error.expired")
-        case .scope: return t("nextendo.error.scope")
-        case .network: return t("nextendo.error.network")
-        case .http(let what): return String(format: t("nextendo.error.http"), what)
-        case .refused(let why): return String(format: t("nextendo.error.refused"), why)
-        case .notAllowed(.unverified): return t("nextendo.reason.unverified")
-        case .notAllowed(.discordUnlinked): return t("nextendo.reason.discordUnlinked")
-        case .notAllowed(.suspended): return t("nextendo.reason.suspended")
-        case .notAllowed(.disabled): return t("nextendo.reason.disabled")
-        case .notAllowed(.elsewhere): return t("nextendo.reason.elsewhere")
-        case .notAllowed(.unknown): return t("nextendo.reason.unknown")
+        case .scope: return String(format: t("nextendo.error.scope"), server)
+        case .network: return String(format: t("nextendo.error.network"), server)
+        case .http(let what): return String(format: t("nextendo.error.http"), server, what)
+        case .refused(let why): return String(format: t("nextendo.error.refused"), server, why)
+        case .serverFile: return String(format: t("nextendo.error.serverFile"), server)
+        case .notAllowed(.unverified): return String(format: t("nextendo.reason.unverified"), server)
+        case .notAllowed(.discordUnlinked): return String(format: t("nextendo.reason.discordUnlinked"), server)
+        case .notAllowed(.suspended): return String(format: t("nextendo.reason.suspended"), server)
+        case .notAllowed(.disabled): return String(format: t("nextendo.reason.disabled"), server)
+        case .notAllowed(.elsewhere): return String(format: t("nextendo.reason.elsewhere"), server)
+        case .notAllowed(.unknown): return String(format: t("nextendo.reason.unknown"), server)
         }
     }
 }

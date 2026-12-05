@@ -195,7 +195,9 @@ final class NextendoKitTests: XCTestCase {
     func testASlowNextendoStartsTheGameOfflineAndServesTheNextStart() async throws {
         let session = stubbed(Self.ready, deadline: 0.2)
         StubProtocol.delay = 0.3
+        let start = Date()
         let env = await session.launchEnvironment(titleID: "0100000000010000")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1, "the start waits for the deadline, not for Nextendo's four answers")
         XCTAssertEqual(env, [:])
         XCTAssertEqual(session.notice, .network)
         StubProtocol.delay = 0
@@ -206,8 +208,11 @@ final class NextendoKitTests: XCTestCase {
 
     func testTheTokenStoreIsTheAppsOwn() {
         #if os(macOS)
-        let store = NextendoStores.platformDefault(bundle: .main) as? NextendoFileTokenStore
-        XCTAssertEqual(store?.url.lastPathComponent, "nextendo-session")
+        let store = NextendoStores.platformDefault(for: .nextendo, bundle: .main) as? NextendoFileTokenStore
+        XCTAssertEqual(store?.url.lastPathComponent, "nextendo.network.session")
+        let other = NextendoServer(name: "Home", api: URL(string: "https://online.example/api")!, clientID: nil)
+        XCTAssertEqual((NextendoStores.platformDefault(for: other, bundle: .main) as? NextendoFileTokenStore)?.url.lastPathComponent,
+                       "online.example.session", "another server never gets Nextendo's token")
         XCTAssertEqual(store?.url.deletingLastPathComponent().lastPathComponent, Bundle.main.bundleIdentifier ?? "NextendoKit")
         #endif
     }
@@ -216,19 +221,22 @@ final class NextendoKitTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        XCTAssertEqual(NextendoServer.configured(in: folder), .nextendo, "no file: Nextendo Network")
+        XCTAssertEqual(NextendoConfig.configured(in: folder).server, .nextendo, "no file: Nextendo Network")
+        XCTAssertFalse(NextendoConfig.configured(in: folder).serverFileUnreadable)
         let file = folder.appendingPathComponent(NextendoServer.fileName)
         try Data(#"{"name":"Home server","api":"https://online.example/api","client_id":"own_1"}"#.utf8).write(to: file)
-        let server = NextendoServer.configured(in: folder)
+        let server = NextendoConfig.configured(in: folder).server
         XCTAssertEqual(server, NextendoServer(name: "Home server", api: URL(string: "https://online.example/api")!, clientID: "own_1"))
         XCTAssertFalse(server.isNextendo)
-        var config = NextendoConfig.standard
-        config.server = server
-        let url = NextendoAPI(config: config).authorizeURL(clientID: "own_1", redirect: "http://127.0.0.1:1/callback", challenge: "c", state: "s", scope: "x")
+        let url = NextendoAPI(config: NextendoConfig.configured(in: folder)).authorizeURL(clientID: "own_1", redirect: "http://127.0.0.1:1/callback", challenge: "c", state: "s", scope: "x")
         XCTAssertEqual(url.absoluteString.components(separatedBy: "?").first, "https://online.example/api/oauth/authorize")
-        try Data(#"{"api":"ftp://online.example"}"#.utf8).write(to: file)
-        XCTAssertEqual(NextendoServer.configured(in: folder), .nextendo, "a file that is not a web server is ignored")
-        try Data(#"{"api":"https://online.example/api"}"#.utf8).write(to: file)
-        XCTAssertEqual(NextendoServer.configured(in: folder).name, "online.example", "the name defaults to the host")
+        for broken in [#"{"api":"ftp://online.example"}"#, #"{"api":"http://online.example/api"}"#, "not json"] {
+            try Data(broken.utf8).write(to: file)
+            let config = NextendoConfig.configured(in: folder)
+            XCTAssertEqual(config.server, .nextendo, broken)
+            XCTAssertTrue(config.serverFileUnreadable, "the session says the file does not read: \(broken)")
+        }
+        try Data(#"{"api":"http://127.0.0.1:8080/api"}"#.utf8).write(to: file)
+        XCTAssertEqual(NextendoConfig.configured(in: folder).server.name, "127.0.0.1", "http to this machine, the name defaults to the host")
     }
 }

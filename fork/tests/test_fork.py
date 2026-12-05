@@ -92,6 +92,7 @@ class Releases(unittest.TestCase):
     def test_a_release_main_has_moved_past_is_missed(self):
         self.assertEqual(sync.release_plan('v1.5.4', '1.5.5', 1, [])['release'], 'missed')
         self.assertEqual(sync.release_plan('v1.5.4', '1.5.5', 1, ['v1.5.4.1'])['release'], 'none')
+        self.assertEqual(sync.release_plan('v1.5.4', '1.5.5', 1, [], skipped=['v1.5.4'])['release'], 'none', 'a skipped release is not missed')
 
     def test_no_final_release_upstream_or_one_main_has_not_reached(self):
         self.assertEqual(sync.release_plan('', '1.5.4', 1, [])['release'], 'none')

@@ -43,6 +43,7 @@ jobs:
   # would never report and the merge of the stack would wait for them. A failed lookup counts as the tip.
   stack:
     name: Stack (is this the tip?)
+    if: github.actor != 'nx2apple-online-sync[bot]' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -24,23 +24,32 @@ public struct NextendoServer: Equatable, Sendable, Decodable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         api = try c.decode(URL.self, forKey: .api)
-        guard ["https", "http"].contains(api.scheme) else { throw DecodingError.dataCorruptedError(forKey: .api, in: c, debugDescription: "not a web address") }
+        // https, or http to this machine for a server being developed
+        let local = ["localhost", "127.0.0.1", "::1"].contains(api.host ?? "")
+        guard api.scheme == "https" || (api.scheme == "http" && local) else {
+            throw DecodingError.dataCorruptedError(forKey: .api, in: c, debugDescription: "not an https address")
+        }
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? api.host ?? api.absoluteString
         clientID = try c.decodeIfPresent(String.self, forKey: .clientID).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// The server `online-server.json` in `folder` names, else Nextendo Network. A file that does not read as one is ignored.
-    public static func configured(in folder: URL = NextendoStores.appFolder()) -> NextendoServer {
-        guard let data = try? Data(contentsOf: folder.appendingPathComponent(fileName)),
-              let server = try? JSONDecoder().decode(NextendoServer.self, from: data) else { return .nextendo }
-        return server
+    /// The server `online-server.json` in `folder` names, nil without the file. A file that does not read as one throws.
+    public static func load(in folder: URL = NextendoStores.appFolder()) throws -> NextendoServer? {
+        let file = folder.appendingPathComponent(fileName)
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        return try JSONDecoder().decode(NextendoServer.self, from: Data(contentsOf: file))
     }
 
     public var isNextendo: Bool { api == Self.nextendo.api }
+
+    /// What the session's files and settings of this server are named by: its host.
+    public var key: String { (api.host ?? "server").lowercased() }
 }
 
 public struct NextendoConfig: Sendable {
     public var server: NextendoServer
+    /// online-server.json is there but does not read: the app uses Nextendo Network and says so.
+    public var serverFileUnreadable = false
     public var base: URL { server.api }
     public var redirectHost: String
     public var redirectPath: String
@@ -55,10 +64,14 @@ public struct NextendoConfig: Sendable {
     public static let standard = NextendoConfig(server: .nextendo, redirectHost: "127.0.0.1", redirectPath: "/callback",
                                                 requestTimeout: 20, gameTokenLife: 3600, accessTokenLife: 50 * 60, launchDeadline: 8)
 
-    /// The standard settings with the server the player configured.
-    public static func configured() -> NextendoConfig {
+    /// The standard settings with the server the player configured in `folder`.
+    public static func configured(in folder: URL = NextendoStores.appFolder()) -> NextendoConfig {
         var config = standard
-        config.server = .configured()
+        do {
+            config.server = try NextendoServer.load(in: folder) ?? .nextendo
+        } catch {
+            config.serverFileUnreadable = true
+        }
         return config
     }
 
