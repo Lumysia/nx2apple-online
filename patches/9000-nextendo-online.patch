@@ -15,30 +15,28 @@ Based on MJC626/nxnative-nextendo-online (MIT).
 
 Upstream-Status: fork-only
 Reason: NX2Apple Online: Nextendo Network sign-in, routing, certificate authority and account for online play (seedds/nxnative#951 keeps Nextendo downstream)
-Issue: Lumysia/nx2apple-online#1
+Issue: Lumysia/nx2apple-online#2
 
 ---
- dm/host/a.out             |   0
- dm/host/hle_account.c     |  19 ++--
- dm/host/hle_friends.c     |   7 +-
- dm/host/hle_misc.c        |   5 +-
- dm/host/hle_net.c         |   5 +-
- dm/host/hle_net_backend.c |   4 +-
- dm/host/hle_net_resolve.c |   3 +
- dm/host/hle_nextendo.c    | 213 ++++++++++++++++++++++++++++++++++++++
- dm/host/hle_offline.c     |   7 +-
- dm/host/hle_sdk16.c       |   3 +-
- dm/host/hle_ssl_apple.m   |   7 ++
- dm/host/hle_time.c        |   3 +-
- dm/host/nextendo.h        |  20 ++++
- 13 files changed, 276 insertions(+), 20 deletions(-)
- create mode 100755 dm/host/a.out
+ dm/host/hle_account.c      |  19 ++--
+ dm/host/hle_friends.c      |   7 +-
+ dm/host/hle_misc.c         |   5 +-
+ dm/host/hle_net.c          |   5 +-
+ dm/host/hle_net_backend.c  |   4 +-
+ dm/host/hle_net_resolve.c  |   3 +
+ dm/host/hle_nextendo.c     | 213 +++++++++++++++++++++++++++++++++++++
+ dm/host/hle_offline.c      |   7 +-
+ dm/host/hle_sdk16.c        |   3 +-
+ dm/host/hle_ssl_apple.m    |   7 ++
+ dm/host/hle_time.c         |   3 +-
+ dm/host/nextendo.h         |  20 ++++
+ dm/host/tests/Makefile     |   5 +-
+ dm/host/tests/t_nextendo.c |  83 +++++++++++++++
+ 14 files changed, 363 insertions(+), 21 deletions(-)
  create mode 100644 dm/host/hle_nextendo.c
  create mode 100644 dm/host/nextendo.h
+ create mode 100644 dm/host/tests/t_nextendo.c
 
-diff --git a/dm/host/a.out b/dm/host/a.out
-new file mode 100755
-index 0000000..e69de29
 diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
 index e62e384..7b2de2a 100644
 --- a/dm/host/hle_account.c
@@ -560,3 +558,124 @@ index 0000000..c569d63
 +DM_NEXTENDO_FN(uint64_t, dm_nextendo_account_id, (void), { return 0; })
 +DM_NEXTENDO_FN(uint32_t, dm_nextendo_id_token, (uint64_t *n, char *buf, uint64_t cap), { (void)buf; (void)cap; if (n) *n = 0; return 1; })
 +DM_NEXTENDO_FN(const char *, dm_nextendo_nickname, (void), { return NULL; })
+diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
+index 934d40d..ee95007 100644
+--- a/dm/host/tests/Makefile
++++ b/dm/host/tests/Makefile
+@@ -12,13 +12,14 @@ QUIET = $(if $(findstring -fsanitize,$(SAN)),,2>/dev/null)
+ GINC = $(if $(strip $(GAME)),-I../gen/$(GAME) -I../../games/$(GAME),$(error GAME is not set: make GAME=<base game title ID>: $(shell python3 ../../games/game.py list | awk -F'\t' '{printf "%s (%s)  ", $$1, $$3}')))
+ $(B)/t_fs $(B)/t_fs_case $(B)/t_fs_commit_list $(B)/t_fs_commit_list_tsan: ../romfs_image.h ../programs_tsv.h
+ GAME_H = ../gen/$(GAME)/game_profile.h
+-run: $(B)/t_mii $(B)/t_net_eventfd $(B)/t_language $(B)/t_motion $(B)/t_heap_size $(B)/t_touch $(B)/t_gesture $(B)/t_oe $(B)/t_friends $(B)/t_fs $(B)/t_fs_commit_list $(B)/t_thread_leak $(B)/t_fs_case $(B)/t_audio $(B)/t_output_stream $(B)/t_audio_spsc $(B)/t_swkbd $(B)/t_altstack $(B)/t_crash_diag $(B)/t_shell_crash_teardown $(B)/t_memstat $(B)/t_condvar $(B)/t_condvar_old $(B)/t_pollwait $(B)/t_clockwait $(B)/t_pause $(B)/t_pause_stress $(B)/t_pctl $(B)/t_sf $(B)/t_audren_sv $(B)/t_time $(B)/t_shared_font $(B)/t_vorbis $(B)/t_vorbis_divides $(B)/t_hid $(B)/t_haptics $(B)/t_haptics_apple $(B)/t_cheats $(B)/t_pad_hid $(B)/t_switch2 $(B)/t_profile_runtime
++run: $(B)/t_mii $(B)/t_net_eventfd $(B)/t_language $(B)/t_motion $(B)/t_heap_size $(B)/t_touch $(B)/t_gesture $(B)/t_oe $(B)/t_friends $(B)/t_nextendo $(B)/t_fs $(B)/t_fs_commit_list $(B)/t_thread_leak $(B)/t_fs_case $(B)/t_audio $(B)/t_output_stream $(B)/t_audio_spsc $(B)/t_swkbd $(B)/t_altstack $(B)/t_crash_diag $(B)/t_shell_crash_teardown $(B)/t_memstat $(B)/t_condvar $(B)/t_condvar_old $(B)/t_pollwait $(B)/t_clockwait $(B)/t_pause $(B)/t_pause_stress $(B)/t_pctl $(B)/t_sf $(B)/t_audren_sv $(B)/t_time $(B)/t_shared_font $(B)/t_vorbis $(B)/t_vorbis_divides $(B)/t_hid $(B)/t_haptics $(B)/t_haptics_apple $(B)/t_cheats $(B)/t_pad_hid $(B)/t_switch2 $(B)/t_profile_runtime
+ 	$(B)/t_language
+ 	$(B)/t_heap_size
+ 	$(B)/t_touch
+ 	$(B)/t_gesture
+ 	$(B)/t_oe $(QUIET)
+ 	$(B)/t_friends
++	$(B)/t_nextendo
+ 	$(B)/t_fs $(QUIET)
+ 	$(B)/t_fs_mutation $(QUIET)
+ 	TMPDIR="$(abspath $(B))" $(B)/t_fs_commit_list
+@@ -474,6 +475,8 @@ $(B)/t_oe: t_oe.c ../hle_oe.c ../hle.h ../dm.h $(GAME_H) ../hle_profile.c ../hle
+ 	$(CLANG) -O1 -Wno-unused-function -I.. $(GINC) -o $@ t_oe.c ../hle_profile.c
+ $(B)/t_friends: t_friends.c ../hle_friends.c ../hle.h ../dm.h $(GAME_H) | $(B)
+ 	$(CLANG) -O1 -Wno-unused-function -I.. $(GINC) -o $@ t_friends.c
++$(B)/t_nextendo: t_nextendo.c ../hle_nextendo.c ../nextendo.h ../hle.h ../dm.h $(GAME_H) | $(B)
++	$(CLANG) -O1 -Wno-unused-function -I.. $(GINC) -o $@ t_nextendo.c
+ $(B)/t_condvar: t_condvar.c t_condvar_stub.c ../hle_thread.c ../dm.h $(GAME_H) | $(B)
+ 	$(CLANG) -O1 -Wno-unused-function -DDM_TEST_HOOKS -I.. $(GINC) -o $@ t_condvar.c t_condvar_stub.c ../hle_thread.c ../hle_profile.c
+ $(B)/t_condvar_old: t_condvar.c t_condvar_stub.c ../hle_thread.c ../dm.h $(GAME_H) | $(B)
+diff --git a/dm/host/tests/t_nextendo.c b/dm/host/tests/t_nextendo.c
+new file mode 100644
+index 0000000..71fdf0d
+--- /dev/null
++++ b/dm/host/tests/t_nextendo.c
+@@ -0,0 +1,83 @@
++// Nextendo Network's part of online play (hle_nextendo.c) with DM_NEXTENDO=1: which server names go to Nextendo, the certificate authority,
++// the account id and the claims of the id token. Expected values are hand-written from Nextendo's documentation, not taken from the
++// implementation.
++#include "../hle_nextendo.c"
++
++static int checks, fails;
++#define CHECK(c, s) do { checks++; int ok = !!(c); fails += !ok; printf("%s %s\n", ok ? "✓" : "✗", s); } while (0)
++
++static const char *route(const char *name) {
++    static char buf[256];
++    return dm_nextendo_route(name, buf, sizeof buf);
++}
++
++static size_t unb64url(const char *in, size_t n, char *out) {
++    size_t len = 0;
++    unsigned acc = 0;
++    int bits = 0;
++    for (size_t i = 0; i < n; i++) {
++        const char *k = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", *at = strchr(k, in[i]);
++        if (!at || !in[i]) return 0;
++        acc = acc << 6 | (unsigned)(at - k);
++        bits += 6;
++        if (bits >= 8) { bits -= 8; out[len++] = (char)(acc >> bits & 0xff); }
++    }
++    out[len] = 0;
++    return len;
++}
++
++static int claims_have(const char *jwt, const char *want) {
++    const char *a = strchr(jwt, '.'), *b = a ? strchr(a + 1, '.') : NULL;
++    char claims[4096];
++    return a && b && (size_t)(b - a - 1) < sizeof claims * 3 / 4 && unb64url(a + 1, (size_t)(b - a - 1), claims) && strstr(claims, want);
++}
++
++int main(void) {
++    setenv("DM_NEXTENDO", "1", 1);
++    setenv("DM_NEXTENDO_SERVER", "nex.example", 1);
++    setenv("DM_NEXTENDO_NAT", "nat.example", 1);
++    CHECK(dm_nextendo_enabled(), "DM_NEXTENDO=1 turns it on");
++    CHECK(!strcmp(route("api.lp1.npln.srv.nintendo.net"), "nex.example"), "a game server goes to Nextendo's server");
++    CHECK(!strcmp(route("e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com"), "nex.example"), "the account server goes to Nextendo's server");
++    CHECK(!strcmp(route("Accounts.Nintendo.co.jp."), "nex.example"), "case and a trailing dot do not matter");
++    CHECK(!strcmp(route("nncs2-lp1.n.n.srv.nintendo.net"), "nat.example"), "the NAT check goes to Nextendo's NAT server");
++    CHECK(!strcmp(route("g%.npln.srv.nintendo.net"), "nex.example"), "a name with the environment placeholder is Nintendo's too");
++    CHECK(!strcmp(route("cdn.%.example.org"), "cdn.lp1.example.org"), "another name gets the placeholder filled and keeps its host");
++    CHECK(!strcmp(route("example.com"), "example.com"), "any other name is left alone");
++    CHECK(!strcmp(route("notnintendo.net"), "notnintendo.net"), "a name that only ends like Nintendo's is left alone");
++
++    const uint8_t *der = NULL;
++    size_t n = dm_nextendo_ca_der(&der);
++    CHECK(n > 800 && der && der[0] == 0x30 && der[1] == 0x82, "the bundled certificate authority is a DER certificate");
++    uint32_t size = 0;
++    CHECK(dm_nextendo_builtin_size(&size) == 0 && size == sizeof(nextendo_cert_info) + n, "the built-in certificates hold the authority");
++    uint8_t buf[4096];
++    void *info = NULL;
++    uint32_t id = 7;
++    CHECK(dm_nextendo_builtin_certs(&info, buf, sizeof buf, &id, 1) == 0 && ((nextendo_cert_info *)info)->id == 7
++          && ((nextendo_cert_info *)info)->size == n && !memcmp(((nextendo_cert_info *)info)->data, der, n), "the certificate asked for is the authority");
++    CHECK(dm_nextendo_builtin_certs(&info, buf, 16, &id, 1) == 1, "a buffer too small is refused");
++
++    setenv("DM_NEXTENDO_PID", "1234", 1);
++    CHECK(dm_nextendo_account_id() == 0x4e580000000004d2ull, "the account id is NX and the Nextendo pid");
++
++    setenv("DM_NEXTENDO_TOKEN", "nx2.abc", 1);
++    setenv("DM_NEXTENDO_AUD", "ed9e2f05d286f7b8", 1);
++    setenv("DM_NEXTENDO_VERSION", "1.8.0", 1);
++    char jwt[5000];
++    uint64_t len = 0;
++    CHECK(dm_nextendo_id_token(&len, jwt, sizeof jwt) == 0 && len == strlen(jwt), "an id token is made");
++    CHECK(claims_have(jwt, "\"nnex\":\"nx2.abc\""), "it carries the game token in nnex");
++    CHECK(claims_have(jwt, "\"aud\":\"ed9e2f05d286f7b8\""), "it names the game's audience");
++    CHECK(claims_have(jwt, "\"tv\":\"1.8.0\""), "it names the game's version");
++    CHECK(claims_have(jwt, "\"sub\":\"4e580000000004d2\""), "its subject is the account id");
++    setenv("DM_NEXTENDO_TOKEN", "nx2.\"}", 1);
++    CHECK(dm_nextendo_id_token(&len, jwt, sizeof jwt) == 0 && claims_have(jwt, "\"nnex\":\"nx2.none\""), "a token that would break the JSON is not used");
++    CHECK(dm_nextendo_id_token(&len, jwt, 10) == 1, "a buffer too small for the token is refused");
++
++    setenv("DM_NEXTENDO_NAME", "lia", 1);
++    CHECK(dm_nextendo_nickname() && !strcmp(dm_nextendo_nickname(), "lia"), "the nickname is the Nextendo name");
++
++    printf("%d checks, %d failed\n", checks, fails);
++    return fails != 0;
++}
+-- 
+2.43.0
+
