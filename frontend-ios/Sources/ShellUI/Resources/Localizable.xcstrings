@@ -5825,6 +5825,70 @@
         }
       }
     },
+    "Appear offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline wirken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appear offline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparecer desconectado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paraître hors ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appari offline"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフライン表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오프라인으로 표시"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parecer offline"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa som offline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示为离线"
+          }
+        }
+      }
+    },
     "Are you sure?": {
       "localizations": {
         "de": {
@@ -16577,6 +16641,70 @@
         }
       }
     },
+    "Friends see you offline.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde sehen dich offline."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friends see you offline."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus amigos te ven desconectado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes amis te voient hors ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli amici ti vedono offline."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドにはオフラインと表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구에게 오프라인으로 표시됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus amigos veem você offline."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vänner ser dig som offline."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友看到你处于离线状态。"
+          }
+        }
+      }
+    },
     "From %@ · %@": {
       "localizations": {
         "de": {
@@ -25537,6 +25665,70 @@
         }
       }
     },
+    "My game": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Spiel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My game"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mon jeu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il mio gioco"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊んでいるゲーム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이 중인 게임"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meu jogo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitt spel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在玩的游戏"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "de": {
@@ -28605,6 +28797,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在线获取暂不可用"
+          }
+        }
+      }
+    },
+    "Online only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur online"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ligne seulement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo online"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインのみ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인만"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só online"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara online"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在线"
           }
         }
       }
@@ -38081,70 +38337,6 @@
         }
       }
     },
-    "Show what I am playing": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeigen, was ich spiele"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show what I am playing"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar a qué estoy jugando"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Montrer à quoi je joue"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostra a cosa gioco"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "遊んでいるゲームを表示"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "플레이 중인 게임 표시"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar o que estou jogando"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visa vad jag spelar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示我正在玩的游戏"
-          }
-        }
-      }
-    },
     "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60, and fast motion can smear.": {
       "localizations": {
         "de": {
@@ -45889,6 +46081,70 @@
         }
       }
     },
+    "What friends see": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Freunde sehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What friends see"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que ven tus amigos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que voient tes amis"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa vedono gli amici"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドに見える状態"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구에게 보이는 상태"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que os amigos veem"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här ser vänner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友看到的状态"
+          }
+        }
+      }
+    },
     "When NX2Apple is installed through SideStore, AltStore, or another sideload tool with a development profile, import the same .p12 certificate used to sign the app here so game frameworks in Frameworks are signed with the matching certificate on launch. Distribution or mismatched certificates cannot load from Frameworks and require reinstalling from your computer. Installs directly from Xcode on a Mac do not need this.": {
       "localizations": {
         "de": {
@@ -46081,66 +46337,130 @@
         }
       }
     },
-    "While a game runs, your friends see which one, with the app's name.": {
+    "While you play, friends see the game, with the app's name.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Während ein Spiel läuft, sehen deine Freunde, welches es ist, mit dem Namen der App."
+            "value": "Während du spielst, sehen Freunde das Spiel mit dem Namen der App."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While a game runs, your friends see which one, with the app's name."
+            "value": "While you play, friends see the game, with the app's name."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras un juego está abierto, tus amigos ven cuál es, con el nombre de la app."
+            "value": "Mientras juegas, tus amigos ven el juego, con el nombre de la app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pendant qu’un jeu tourne, tes amis voient lequel, avec le nom de l’app."
+            "value": "Pendant que tu joues, tes amis voient le jeu, avec le nom de l’app."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mentre un gioco è aperto, i tuoi amici vedono quale, con il nome dell’app."
+            "value": "Mentre giochi, gli amici vedono il gioco, con il nome dell’app."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ゲームの起動中は、どのゲームを遊んでいるかがアプリ名とともにフレンドに表示されます。"
+            "value": "プレイ中は、遊んでいるゲームがアプリ名とともにフレンドに表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "게임이 실행되는 동안 친구들에게 어떤 게임인지 앱 이름과 함께 표시됩니다."
+            "value": "플레이하는 동안 친구에게 게임이 앱 이름과 함께 표시됩니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enquanto um jogo está aberto, seus amigos veem qual é, com o nome do app."
+            "value": "Enquanto você joga, seus amigos veem o jogo, com o nome do app."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medan ett spel körs ser dina vänner vilket, med appens namn."
+            "value": "Medan du spelar ser vänner spelet, med appens namn."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "游戏运行时，好友能看到你在玩哪款游戏，以及本应用的名称。"
+          }
+        }
+      }
+    },
+    "While you play, friends see you online but not the game.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während du spielst, sehen Freunde dich online, aber nicht das Spiel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While you play, friends see you online but not the game."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras juegas, tus amigos te ven en línea, pero no el juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant que tu joues, tes amis te voient en ligne, mais pas le jeu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentre giochi, gli amici ti vedono online, ma non il gioco."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレイ中は、オンラインであることだけがフレンドに表示され、ゲームは表示されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플레이하는 동안 친구에게 온라인으로만 표시되고 게임은 보이지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enquanto você joga, seus amigos veem você online, mas não o jogo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medan du spelar ser vänner att du är online, men inte spelet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏运行时，好友只看到你在线，看不到游戏。"
           }
         }
       }

@@ -33,6 +33,11 @@ struct FriendAvatar: View {
     }
 }
 
+extension NextendoPresenceFeed.Visibility {
+    /// The dot the player's own picture shows for the choice: none when they appear offline.
+    var status: NextendoPresence.Status { self == .offline ? .offline : self == .online ? .online : .playing }
+}
+
 extension NextendoPresence.Status {
     /// Playing in the success colour, online in the info colour.
     var tone: Color { self == .playing ? DS.Color.statusSuccess : DS.Color.statusInfo }

@@ -58,7 +58,8 @@ package struct FriendsSheet: View {
     private var profile: some View {
         CardGroup("") {
             HStack(spacing: DS.Space.s) {
-                FriendAvatar(url: friends.me.map(friends.avatarURL), name: friends.me?.displayName ?? "", color: friends.me?.color, size: 48)
+                FriendAvatar(url: friends.me.map(friends.avatarURL), name: friends.me?.displayName ?? "", color: friends.me?.color,
+                             status: presence.visibility.status, size: 48)
                     .padding(.leading, DS.Space.m)
                 CardRow(friends.me?.displayName ?? "", detail: friends.me.map { "\(loc.t("nextendo.friends.code")) \($0.friendCode)" } ?? "") {
                     Button(copied ? loc.t("nextendo.friends.copied") : loc.t("nextendo.friends.copy"), action: copyCode)
@@ -67,12 +68,32 @@ package struct FriendsSheet: View {
                 }
             }
             CardDivider()
-            CardRow(loc.t("nextendo.friends.share"), detail: loc.t("nextendo.friends.shareNote")) {
-                Toggle(loc.t("nextendo.friends.share"), isOn: $presence.shares).labelsHidden().toggleStyle(LauncherSwitchStyle())
-                    .padTarget("friends.share", scope: "main") { presence.shares.toggle() }
+            CardRow(loc.t("nextendo.friends.status"), detail: visibilityNote) {
+                LauncherSegmented(options: [(NextendoPresenceFeed.Visibility.playing.rawValue, loc.t("nextendo.friends.status.playing")),
+                                            (NextendoPresenceFeed.Visibility.online.rawValue, loc.t("nextendo.friends.status.online")),
+                                            (NextendoPresenceFeed.Visibility.offline.rawValue, loc.t("nextendo.friends.status.offline"))],
+                                  selection: presence.visibility.rawValue) { value in
+                    presence.visibility = NextendoPresenceFeed.Visibility(rawValue: value) ?? .playing
+                }
+                .frame(width: 330)
+                .padTarget("friends.status", scope: "main") { cycleVisibility() }
             }
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private var visibilityNote: String {
+        switch presence.visibility {
+        case .playing: return loc.t("nextendo.friends.statusNote.playing")
+        case .online: return loc.t("nextendo.friends.statusNote.online")
+        case .offline: return loc.t("nextendo.friends.statusNote.offline")
+        }
+    }
+
+    /// A controller's A on the status goes to the next choice.
+    private func cycleVisibility() {
+        let all = NextendoPresenceFeed.Visibility.allCases
+        presence.visibility = all[((all.firstIndex(of: presence.visibility) ?? 0) + 1) % all.count]
     }
 
     private func copyCode() {

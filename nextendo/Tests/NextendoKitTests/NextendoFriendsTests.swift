@@ -135,15 +135,20 @@ final class NextendoFriendsTests: XCTestCase {
         XCTAssertEqual(sent.first?["status"] as? Int, 2)
     }
 
-    func testOnlyOnlineGamesShowWhenThatIsTheSetting() async throws {
+    func testWhatFriendsSeeIsThePlayersChoice() async throws {
         let session = signedIn(["POST /api/presence": (200, #"{"ok":true}"#)])
-        let feed = NextendoPresenceFeed(session: session, defaults: UserDefaults(suiteName: "nextendo.tests.\(UUID().uuidString)")!, games: .online)
-        feed.playing("0100000000010000") { true }
-        try await Task.sleep(nanoseconds: 300_000_000)
-        XCTAssertFalse(StubProtocol.seen.contains { $0.url?.path == "/api/presence" })
-        session.games.set("0100000000010000", true)
+        let defaults = UserDefaults(suiteName: "nextendo.tests.\(UUID().uuidString)")!
+        let feed = NextendoPresenceFeed(session: session, defaults: defaults)
+        XCTAssertEqual(feed.visibility, .playing, "friends see the game by default")
         feed.playing("0100000000010000") { true }
         try await Task.sleep(nanoseconds: 500_000_000)
-        XCTAssertTrue(StubProtocol.seen.contains { $0.url?.path == "/api/presence" })
+        feed.visibility = .online
+        try await Task.sleep(nanoseconds: 300_000_000)
+        feed.visibility = .offline
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let sent = StubProtocol.seen.filter { $0.url?.path == "/api/presence" }.map(body)
+        XCTAssertEqual(sent.map { $0["status"] as? Int }, [2, 1, 0], "a change is sent at once while the game runs")
+        XCTAssertEqual(sent[1]["app_id"] as? String, "", "online hides the game")
+        XCTAssertEqual(NextendoPresenceFeed(session: session, defaults: defaults).visibility, .offline, "the choice is kept")
     }
 }

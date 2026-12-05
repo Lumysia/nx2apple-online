@@ -53,7 +53,7 @@ struct NextendoFriendsView: View {
     private var profile: some View {
         Section {
             HStack(spacing: 12) {
-                FriendPicture(player: friends.me, friends: friends, size: 52)
+                FriendPicture(player: friends.me, friends: friends, size: 52, status: presence.visibility.status)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(friends.me?.displayName ?? "").font(.headline)
                     if let code = friends.me?.friendCode {
@@ -71,11 +71,25 @@ struct NextendoFriendsView: View {
                 .disabled(friends.me == nil)
                 .accessibilityIdentifier("friends.copy")
             }
-            Toggle(ShellStrings.text("Show what I am playing"), isOn: $presence.shares)
-                .toggleStyle(NativeCreamToggleStyle())
-                .accessibilityIdentifier("friends.share")
+            Picker(ShellStrings.text("What friends see"), selection: $presence.visibility) {
+                Text(ShellStrings.text("My game")).tag(NextendoPresenceFeed.Visibility.playing)
+                Text(ShellStrings.text("Online only")).tag(NextendoPresenceFeed.Visibility.online)
+                Text(ShellStrings.text("Appear offline")).tag(NextendoPresenceFeed.Visibility.offline)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("friends.status")
+        } header: {
+            Text(ShellStrings.text("What friends see"))
         } footer: {
-            Text(ShellStrings.text("While a game runs, your friends see which one, with the app's name."))
+            Text(visibilityNote)
+        }
+    }
+
+    private var visibilityNote: String {
+        switch presence.visibility {
+        case .playing: return ShellStrings.text("While you play, friends see the game, with the app's name.")
+        case .online: return ShellStrings.text("While you play, friends see you online but not the game.")
+        case .offline: return ShellStrings.text("Friends see you offline.")
         }
     }
 
@@ -224,6 +238,8 @@ struct FriendPicture: View {
     let player: NextendoPlayer?
     let friends: NextendoFriends
     let size: CGFloat
+    /// The dot, the player's presence unless given.
+    var status: NextendoPresence.Status?
 
     var body: some View {
         ZStack {
@@ -236,7 +252,7 @@ struct FriendPicture: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(alignment: .bottomTrailing) {
-            if let status = player?.presence.status, status != .offline {
+            if let status = status ?? player?.presence.status, status != .offline {
                 Circle().fill(status == .playing ? ShellPalette.ready : ShellPalette.cream)
                     .frame(width: size * 0.3, height: size * 0.3)
                     .overlay(Circle().stroke(ShellPalette.background, lineWidth: 2))
@@ -286,4 +302,9 @@ extension Color {
         guard let hex, hex.hasPrefix("#"), hex.count == 7, let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
         self.init(red: Double(value >> 16 & 0xff) / 255, green: Double(value >> 8 & 0xff) / 255, blue: Double(value & 0xff) / 255)
     }
+}
+
+extension NextendoPresenceFeed.Visibility {
+    /// The dot the player's own picture shows for the choice: none when they appear offline.
+    var status: NextendoPresence.Status { self == .offline ? .offline : self == .online ? .online : .playing }
 }

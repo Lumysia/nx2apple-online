@@ -1,53 +1,68 @@
 import Foundation
 
 /// Tells the player's friends which game they are playing while it runs: Nextendo shows a presence for 90 seconds, so it is sent
-/// again every minute, and set back to offline when the game ends. The player turns it off on the friends page.
+/// again every minute, and set back to offline when the game ends. The player picks what friends see on the friends page.
 @MainActor
 public final class NextendoPresenceFeed: ObservableObject {
-    /// Which games friends see when the player shares what they play.
-    public enum Games: Sendable {
-        /// Every game the launcher starts.
-        case all
-        /// The games with online play on.
+    /// What friends see while the player plays, the player's choice on the friends page.
+    public enum Visibility: String, CaseIterable, Sendable {
+        /// Online, and the game (the default, as on a console).
+        case playing
+        /// Online, without the game.
         case online
+        /// Offline.
+        case offline
     }
 
-    /// The one setting of what is shared by default.
-    public static let sharedGames: Games = .all
-
     public static let shared = NextendoPresenceFeed()
-    static let sharesKey = "nextendo.sharePresence"
+    static let visibilityKey = "nextendo.presence"
 
-    /// Friends see what the player plays. On unless the player turned it off.
-    @Published public var shares: Bool {
-        didSet { defaults.set(shares, forKey: Self.sharesKey) }
+    /// Kept, and sent at once when a game runs.
+    @Published public var visibility: Visibility {
+        didSet {
+            defaults.set(visibility.rawValue, forKey: Self.visibilityKey)
+            if let running = current { Task { await send(presence(running)) } }
+        }
     }
 
     private let session: NextendoSession
     private let defaults: UserDefaults
-    private let games: Games
     private var feed: Task<Void, Never>?
+    /// The title ID of the game the presence follows now.
+    private var current: String?
 
-    public init(session: NextendoSession = .shared, defaults: UserDefaults = .standard, games: Games = NextendoPresenceFeed.sharedGames) {
+    public init(session: NextendoSession = .shared, defaults: UserDefaults = .standard) {
         self.session = session
         self.defaults = defaults
-        self.games = games
-        shares = defaults.object(forKey: Self.sharesKey) as? Bool ?? true
+        visibility = defaults.string(forKey: Self.visibilityKey).flatMap(Visibility.init(rawValue:)) ?? .playing
     }
 
-    /// Shows `titleID` as played from when `running` first says the game runs (a start that fails shows nothing) until it says the
-    /// game ended, checked every few seconds at first, then each time the presence is sent. The game started last replaces any other.
+    /// Follows `titleID` from when `running` first says the game runs (a start that fails shows nothing) until it says the game
+    /// ended, checked every few seconds at first, then each time the presence is sent. The game started last replaces any other.
     public func playing(_ titleID: String, while running: @escaping @MainActor () -> Bool) {
-        guard shares, session.signedIn, games == .all || session.games.isEnabled(titleID) else { return }
+        guard session.signedIn else { return }
         feed?.cancel()
+        current = nil
         let config = session.api.config
+        let key = NextendoGames.key(titleID)
         feed = Task {
             guard await Self.wait(seconds: config.presenceStartWait, until: running) else { return }
+            current = key
             repeat {
-                await send(NextendoPresence(status: .playing, titleID: NextendoGames.key(titleID)))
+                await send(presence(key))
                 try? await Task.sleep(nanoseconds: UInt64(config.presenceInterval * 1_000_000_000))
-            } while !Task.isCancelled && shares && running()
-            if !Task.isCancelled { await send(.offline) }
+            } while !Task.isCancelled && running()
+            guard !Task.isCancelled else { return }
+            current = nil
+            await send(.offline)
+        }
+    }
+
+    func presence(_ titleID: String) -> NextendoPresence {
+        switch visibility {
+        case .playing: return NextendoPresence(status: .playing, titleID: titleID)
+        case .online: return NextendoPresence(status: .online)
+        case .offline: return .offline
         }
     }
 
