@@ -5,7 +5,7 @@ import UIKit
 import XCTest
 @testable import ShellUI
 
-/// The friends screen on fixture players at an iPhone's and an iPad's size, drawn on the Simulator in its language.
+/// The friends screen on fixture players, presented as the settings present it, at an iPhone's and an iPad's size, drawn on the Simulator in its language.
 /// `TEST_RUNNER_NX_ONLINE_CAPTURE_DIR=<dir> xcodebuild test -scheme ShellUI-Package …` writes the PNGs (fork-checks.yml does).
 @MainActor final class NextendoFriendsCaptureTests: XCTestCase {
     func testTheFriendsScreenDrawsOnAPhoneAndATablet() throws {
@@ -14,9 +14,13 @@ import XCTest
         for (device, size) in [("iphone", CGSize(width: 402, height: 874)), ("ipad", CGSize(width: 1032, height: 1376))] {
             let friends = NextendoFriends.sample()
             let host = UIHostingController(rootView: NextendoFriendsView(friends: friends, presence: NextendoPresenceFeed(session: friends.session)))
+            host.modalPresentationStyle = .formSheet
+            let screen = UIViewController()
+            screen.view.backgroundColor = .black
             let window = UIWindow(frame: CGRect(origin: .zero, size: size))
-            window.rootViewController = host
+            window.rootViewController = screen
             window.isHidden = false
+            screen.present(host, animated: false)
             RunLoop.main.run(until: Date().addingTimeInterval(1.5))
             host.view.layoutIfNeeded()
             // A test bundle has no window scene, so the window is never on screen and drawHierarchy draws white.
@@ -24,6 +28,7 @@ import XCTest
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { context in
                 window.layer.render(in: context.cgContext)
             }
+            host.dismiss(animated: false)
             window.isHidden = true
             XCTAssertGreaterThan(Self.colors(in: image), 8, "the friends screen draws on the \(device)")
             let png = try XCTUnwrap(image.pngData())

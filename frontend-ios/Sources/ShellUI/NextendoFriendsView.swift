@@ -48,6 +48,8 @@ struct NextendoFriendsView: View {
         }
         .tint(ShellPalette.cream)
         .preferredColorScheme(.dark)
+        .presentationSizing(.form)
+        .presentationDragIndicator(.visible)
     }
 
     private var profile: some View {
@@ -252,7 +254,7 @@ struct FriendPicture: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(profileHex: player?.color) ?? ShellPalette.surface)
+            Circle().fill(Color(profileHex: player?.color) ?? ShellPalette.muted.opacity(0.35))
             Text((player?.displayName ?? "").prefix(1).uppercased()).font(.system(size: size * 0.42, weight: .semibold))
             if let player {
                 AsyncImage(url: friends.avatarURL(player)) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }

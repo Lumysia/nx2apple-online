@@ -105,7 +105,6 @@ package struct FriendsSheet: View {
     }
 
     private var addFriend: some View {
-        // The note has the row's width and the code its own line under it, so neither squeezes the other.
         CardGroup(loc.t("nextendo.friends.add")) {
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 Text(loc.t("nextendo.friends.addNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)

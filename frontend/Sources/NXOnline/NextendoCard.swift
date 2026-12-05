@@ -63,7 +63,6 @@ package struct NextendoCard: View {
             ForEach(Array(games.enumerated()), id: \.element.titleID) { index, game in
                 if index > 0 { CardDivider() }
                 let key = NextendoGames.key(game.titleID)
-                // A caption only for a game someone has played online, with the version they played.
                 CardRow(game.name, detail: NextendoGames.tested[key].map { String(format: loc.t("nextendo.tested"), $0) } ?? "") {
                     Toggle(game.name, isOn: binding(key)).labelsHidden().toggleStyle(LauncherSwitchStyle())
                         .padTarget("nextendo.game." + key, scope: "main") { binding(key).wrappedValue.toggle() }

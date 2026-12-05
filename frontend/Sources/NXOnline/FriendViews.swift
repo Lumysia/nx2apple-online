@@ -14,7 +14,7 @@ struct FriendAvatar: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(profileHex: color) ?? DS.Color.surfaceRaised)
+            Circle().fill(Color(profileHex: color) ?? DS.Color.textTertiary.opacity(0.35))
             Text(name.prefix(1).uppercased()).font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(DS.Color.textPrimary)
             if let url {
                 AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
