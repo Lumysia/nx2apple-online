@@ -10,7 +10,7 @@ import NextendoKit
         let notices: [NextendoNotice] = [.noClientID, .signedOut, .cancelled, .listener, .expired, .scope, .network, .http("500 boom"),
                                          .refused("access_denied"), .notAllowed(.unverified), .notAllowed(.discordUnlinked),
                                          .notAllowed(.suspended), .notAllowed(.disabled), .notAllowed(.elsewhere), .notAllowed(.unknown), .serverFile]
-        for lang in [Lang.en, .zh, .de, .fr] {
+        for lang in Lang.all {
             let loc = Localizer(lang)
             for notice in notices {
                 let text = loc.nextendo(notice, server: "Home server")
