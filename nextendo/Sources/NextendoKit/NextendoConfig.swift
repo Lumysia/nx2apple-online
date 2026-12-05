@@ -60,9 +60,12 @@ public struct NextendoConfig: Sendable {
     public var accessTokenLife: TimeInterval
     /// How long a game's start waits for Nextendo before it starts offline.
     public var launchDeadline: TimeInterval
+    /// Nextendo shows a player offline when their presence is not sent again within 90 seconds.
+    public var presenceInterval: TimeInterval
 
     public static let standard = NextendoConfig(server: .nextendo, redirectHost: "127.0.0.1", redirectPath: "/callback",
-                                                requestTimeout: 20, gameTokenLife: 3600, accessTokenLife: 50 * 60, launchDeadline: 8)
+                                                requestTimeout: 20, gameTokenLife: 3600, accessTokenLife: 50 * 60, launchDeadline: 8,
+                                                presenceInterval: 60)
 
     /// The standard settings with the server the player configured in `folder`.
     public static func configured(in folder: URL = NextendoStores.appFolder()) -> NextendoConfig {
@@ -85,6 +88,19 @@ enum NextendoEndpoint: String {
     case gameToken = "nex-token"
     case networkConfig = "developers/network-config"
     case onlineStatus = "online-status"
+    case me
+    case friends
+    case accept = "friends/accept"
+    case decline = "friends/decline"
+    case remove = "friends/remove"
+    case block = "friends/block"
+    case unblock = "friends/unblock"
+    case blocked = "friends/blocked"
+    case favorite = "friends/favorite"
+    case friendHistory = "friends/history"
+    case history
+    case presence
+    case avatar
 }
 
 /// The environment a game reads online play from (the engine patch's DM_NEXTENDO switches).
