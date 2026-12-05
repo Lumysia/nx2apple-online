@@ -250,6 +250,7 @@ jobs:
           REPORTS: ${{ needs.sync.outputs.report }}${{ needs.release.outputs.report }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REF: ${{ github.ref_name }}
+          NTFY_URL: ${{ secrets.NTFY_URL }}
         run: |
           failed=$(echo "$RESULTS" | jq -r 'to_entries[] | select(.value.result == "failure") | .key' | paste -sd, -)
           if [ -z "$failed" ]; then
@@ -265,4 +266,7 @@ jobs:
             echo
             echo "main is unchanged by the failed part. A conflict in a file no rule covers, or a rule that no longer matches, is settled in a pull request (fork/README.md)."
           } > "$RUNNER_TEMP/issue.md"
-          python3 fork/sync.py issue "$RUNNER_TEMP/issue.md"
+          link=$(python3 fork/sync.py issue "$RUNNER_TEMP/issue.md")
+          echo "$link"
+          [ -z "$NTFY_URL" ] || curl -fsS -o /dev/null -H "Title: Fork sync stopped on $REF" -H "Click: ${link:-$RUN}" \
+            -d "$(echo "$steps" | head -1 | sed 's/^- //')" "$NTFY_URL"
