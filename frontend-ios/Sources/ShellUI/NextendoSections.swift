@@ -48,7 +48,8 @@ struct NextendoAccountSection: View {
     private var accountDetail: String {
         if session.busy { return ShellStrings.text("Waiting for Nextendo…") }
         guard let account = session.account else { return ShellStrings.text("Not signed in") }
-        return account.name.isEmpty ? account.pid : account.name
+        let name = account.name.isEmpty ? account.pid : account.name
+        return session.server.isNextendo ? name : "\(name) · \(session.server.name)"
     }
 
     private func signIn() { Task { await session.signIn(doneTitle: ShellStrings.text("Signed in to Nextendo. You can go back to the app.")) } }

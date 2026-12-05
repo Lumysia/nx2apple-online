@@ -78,12 +78,15 @@ public final class NextendoSession: ObservableObject {
         }
     }
 
+    /// The client ID typed in the launcher, else the configured server's, else the one built in for Nextendo Network.
     public var clientID: String {
         let own = clientIDOverride.trimmingCharacters(in: .whitespacesAndNewlines)
-        return own.isEmpty ? BakedClientID.value : own
+        return !own.isEmpty ? own : server.clientID ?? (server.isNextendo ? BakedClientID.value : "")
     }
 
-    public var hasBakedClientID: Bool { !BakedClientID.value.isEmpty }
+    public var hasBakedClientID: Bool { server.clientID != nil || (server.isNextendo && !BakedClientID.value.isEmpty) }
+
+    public var server: NextendoServer { api.config.server }
 
     public var signedIn: Bool { account != nil }
 

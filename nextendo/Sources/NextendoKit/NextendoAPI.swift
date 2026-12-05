@@ -39,7 +39,7 @@ public struct NextendoAPI: Sendable {
     public let config: NextendoConfig
     let session: URLSession
 
-    public init(config: NextendoConfig = .standard, session: URLSession = .shared) {
+    public init(config: NextendoConfig = .configured(), session: URLSession = .shared) {
         self.config = config
         self.session = session
     }

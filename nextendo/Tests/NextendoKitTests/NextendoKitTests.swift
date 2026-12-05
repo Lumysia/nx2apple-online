@@ -210,4 +210,24 @@ final class NextendoKitTests: XCTestCase {
         XCTAssertEqual(store?.url.deletingLastPathComponent().lastPathComponent, Bundle.main.bundleIdentifier ?? "NextendoKit")
         #endif
     }
+
+    func testAnotherServerIsAFileAway() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        XCTAssertEqual(NextendoServer.configured(in: folder), .nextendo, "no file: Nextendo Network")
+        let file = folder.appendingPathComponent(NextendoServer.fileName)
+        try Data(#"{"name":"Home server","api":"https://online.example/api","client_id":"own_1"}"#.utf8).write(to: file)
+        let server = NextendoServer.configured(in: folder)
+        XCTAssertEqual(server, NextendoServer(name: "Home server", api: URL(string: "https://online.example/api")!, clientID: "own_1"))
+        XCTAssertFalse(server.isNextendo)
+        var config = NextendoConfig.standard
+        config.server = server
+        let url = NextendoAPI(config: config).authorizeURL(clientID: "own_1", redirect: "http://127.0.0.1:1/callback", challenge: "c", state: "s", scope: "x")
+        XCTAssertEqual(url.absoluteString.components(separatedBy: "?").first, "https://online.example/api/oauth/authorize")
+        try Data(#"{"api":"ftp://online.example"}"#.utf8).write(to: file)
+        XCTAssertEqual(NextendoServer.configured(in: folder), .nextendo, "a file that is not a web server is ignored")
+        try Data(#"{"api":"https://online.example/api"}"#.utf8).write(to: file)
+        XCTAssertEqual(NextendoServer.configured(in: folder).name, "online.example", "the name defaults to the host")
+    }
 }

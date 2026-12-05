@@ -43,6 +43,16 @@ The online part is one patch in the engine queue, `patches/9000-nextendo-online.
 
 nxnative itself keeps Nextendo out of its main branch (seedds/nxnative#951, #2589, #3257) but carries the generic parts every online game needs: real sockets, name resolution and TLS behind `DM_NETWORK=online`, the game's own errno, both `addrinfo` layouts, six cores on Switch 2 and the address of the default route. The patch adds only what is specific to Nextendo. It starts from [MJC626/nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online) (MIT), the smallest of the three published integrations and the one tested on an iPad with Mario Kart World 1.8.0, whose own plan was to move onto `DM_NETWORK=online` and keep only these parts. The closed seedds/nxnative#3257 by @cyril94440 (Super Mario Party Jamboree on a Mac) and NX Port Studio by @RobiiAragon (Splatoon 3, with signed game adapters) were read for what each game needed. They are larger because they also carry the socket layer that nxnative has since taken in.
 
+### Another server
+
+Nextendo Network is the default server, not the only one. A server that speaks Nextendo's API (the OAuth sign-in, `nex-token`, `developers/network-config`, `online-status`) takes its place with one file, `online-server.json`, in `~/Library/Application Support/io.github.lumysia.nx2apple-online/` on the Mac or in the app's folder in the Files app on iPhone and iPad:
+
+```json
+{"name": "My server", "api": "https://online.example/api", "client_id": "the app's client ID on that server"}
+```
+
+The game servers, the NAT server and the certificate authority come from that server's `network-config`, so nothing else changes. Without the file, or with one that does not read, the app uses Nextendo Network. The launcher's Client ID field still wins over the file's.
+
 ## Windows
 
 The fork does not ship the Windows launcher. NX2Apple's Windows build is still in testing, and the online part has no Windows side, so `build-qt.yml` stays off. The only rule in `frontend-qt/` is its version, which its tests keep equal to the Mac launcher's.

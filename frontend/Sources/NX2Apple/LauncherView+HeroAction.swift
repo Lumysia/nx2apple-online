@@ -3,6 +3,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
+import NXOnline
 
 private struct HeroGlassButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

@@ -4,20 +4,32 @@ import NXLauncher
 import NXModel
 import NextendoKit
 
-/// Settings > Library > Online play: the Nextendo account, the games that play online, and the client ID for a player's own application.
-struct NextendoCard: View {
-    @ObservedObject var library: GameLibrary
-    @ObservedObject private var session = NextendoSession.shared
-    @EnvironmentObject var loc: Localizer
-    @State private var enabled = NextendoSession.shared.games.enabled
+/// A game of the library, as the online card lists it.
+package struct OnlineGame: Equatable {
+    package var titleID: String
+    package var name: String
 
-    private var games: [LibraryGame] {
+    package init(titleID: String, name: String) {
+        self.titleID = titleID
+        self.name = name
+    }
+}
+
+/// Settings > Library > Online play: the Nextendo account, the games that play online, and the client ID for a player's own application.
+package struct NextendoCard: View {
+    @ObservedObject private var session = NextendoSession.shared
+    @EnvironmentObject private var loc: Localizer
+    @State private var enabled = NextendoSession.shared.games.enabled
+    private let games: [OnlineGame]
+
+    /// `games`: the library's, one row per title ID, by name.
+    package init(games: [OnlineGame]) {
         var seen = Set<String>()
-        return library.games.filter { seen.insert(NextendoGames.key($0.titleID)).inserted }
-            .sorted { $0.displayName(loc.lang).localizedStandardCompare($1.displayName(loc.lang)) == .orderedAscending }
+        self.games = games.filter { seen.insert(NextendoGames.key($0.titleID)).inserted }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    var body: some View {
+    package var body: some View {
         CardGroup(loc.t("nextendo.title"), footnote: loc.t("nextendo.note")) {
             CardRow(loc.t("nextendo.account"), detail: accountDetail, message: session.notice.map { .warning(loc.nextendo($0)) }) {
                 if session.busy {
@@ -34,11 +46,11 @@ struct NextendoCard: View {
             if games.isEmpty {
                 CardRow(loc.t("nextendo.games"), detail: loc.t("nextendo.noGames")) { EmptyView() }
             }
-            ForEach(Array(games.enumerated()), id: \.element.id) { index, game in
+            ForEach(Array(games.enumerated()), id: \.element.titleID) { index, game in
                 if index > 0 { CardDivider() }
                 let key = NextendoGames.key(game.titleID)
-                CardRow(game.displayName(loc.lang), detail: NextendoGames.tested[key].map { String(format: loc.t("nextendo.tested"), $0) } ?? "") {
-                    Toggle(game.displayName(loc.lang), isOn: binding(key)).labelsHidden().toggleStyle(LauncherSwitchStyle())
+                CardRow(game.name, detail: NextendoGames.tested[key].map { String(format: loc.t("nextendo.tested"), $0) } ?? "") {
+                    Toggle(game.name, isOn: binding(key)).labelsHidden().toggleStyle(LauncherSwitchStyle())
                         .padTarget("nextendo.game." + key, scope: "main") { binding(key).wrappedValue.toggle() }
                 }
             }
@@ -54,7 +66,8 @@ struct NextendoCard: View {
     private var accountDetail: String {
         if session.busy { return loc.t("nextendo.working") }
         guard let account = session.account else { return loc.t("nextendo.notSignedIn") }
-        return account.name.isEmpty ? account.pid : account.name
+        let name = account.name.isEmpty ? account.pid : account.name
+        return session.server.isNextendo ? name : "\(name) · \(session.server.name)"
     }
 
     private func signIn() { Task { await session.signIn(doneTitle: loc.t("nextendo.doneTitle")) } }
@@ -69,8 +82,8 @@ struct NextendoCard: View {
 
 /// Play: a game with online play on starts once its Nextendo session is ready (NextendoSession.launchEnvironment).
 @MainActor
-enum NextendoLaunch {
-    static func start(_ titleID: String, _ go: @escaping ([String: String]) -> Void) {
+package enum NextendoLaunch {
+    package static func start(_ titleID: String, _ go: @escaping ([String: String]) -> Void) {
         guard NextendoSession.shared.games.isEnabled(titleID) else { go([:]); return }
         Task { @MainActor in go(await NextendoSession.shared.launchEnvironment(titleID: titleID)) }
     }
