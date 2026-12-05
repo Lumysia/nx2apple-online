@@ -16,7 +16,8 @@ package struct OnlineGame: Equatable {
     }
 }
 
-/// Settings > Library > Online play: the Nextendo account, the games that play online, and the client ID for a player's own application.
+/// Settings > Library > Online play: the Nextendo account, the friends and the games that play online. Another server, or a client
+/// ID of a player's own, is online-server.json's (NextendoServer).
 package struct NextendoCard: View {
     @ObservedObject private var session: NextendoSession
     @ObservedObject private var friends: NextendoFriends
@@ -62,15 +63,11 @@ package struct NextendoCard: View {
             ForEach(Array(games.enumerated()), id: \.element.titleID) { index, game in
                 if index > 0 { CardDivider() }
                 let key = NextendoGames.key(game.titleID)
+                // A caption only for a game someone has played online, with the version they played.
                 CardRow(game.name, detail: NextendoGames.tested[key].map { String(format: loc.t("nextendo.tested"), $0) } ?? "") {
                     Toggle(game.name, isOn: binding(key)).labelsHidden().toggleStyle(LauncherSwitchStyle())
                         .padTarget("nextendo.game." + key, scope: "main") { binding(key).wrappedValue.toggle() }
                 }
-            }
-            CardDivider()
-            CardRow(loc.t("nextendo.clientID"), detail: String(format: loc.t("nextendo.clientIDNote"), server)) {
-                TextField(session.hasBakedClientID ? "" : "nxc_…", text: $session.clientIDOverride)
-                    .textFieldStyle(.roundedBorder).frame(width: 180)
             }
         }
         .buttonStyle(LauncherSecondaryButtonStyle())

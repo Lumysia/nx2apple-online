@@ -78,3 +78,35 @@ extension Localizer {
         return parts.joined(separator: " · ")
     }
 }
+
+/// A player's row in the friends sheet, laid out as a card row: the name and caption on one line each, cut when the row is
+/// short of room, and a friend code (`code`) always whole, as a code read off in two parts is no code.
+struct PlayerRow<Trailing: View>: View {
+    let name: String
+    let detail: String
+    var code = false
+    var open: Bool?
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                HStack(spacing: DS.Space.xs) {
+                    Text(name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                    if let open {
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(DS.Color.textSecondary)
+                            .rotationEffect(.degrees(open ? 90 : 0))
+                    }
+                }
+                if !detail.isEmpty {
+                    Text(detail).font(DS.Font.callout).monospacedDigit().foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                        .fixedSize(horizontal: code, vertical: false).help(detail)
+                }
+            }
+            Spacer(minLength: DS.Space.s)
+            HStack(spacing: DS.Space.xs) { trailing() }.launcherRowControls()
+        }
+        .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+        .frame(minHeight: 52)
+    }
+}
