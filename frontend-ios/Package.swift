@@ -4,6 +4,7 @@ import PackageDescription
 let package = Package(
     name: "ShellUI",
     platforms: [.iOS(.v26), .macOS(.v26)],
+    dependencies: [.package(path: "../nextendo")],
     products: [
         .library(name: "ShellUI", targets: ["ShellUI"]),
         // The controller adapter: GameController input turned into ShellInput, kept apart from the views.
@@ -13,9 +14,9 @@ let package = Package(
         .executable(name: "ShellDemo", targets: ["ShellDemo"])
     ],
     targets: [
-        .target(name: "ShellUI", resources: [.process("Resources")]),
+        .target(name: "ShellUI", dependencies: [.product(name: "NextendoKit", package: "nextendo")], resources: [.process("Resources")]),
         .target(name: "ShellControllers", dependencies: ["ShellUI"]),
-        .target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"], resources: [.process("Resources")]),
+        .target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "NextendoKit", package: "nextendo")], resources: [.process("Resources")]),
         .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost"], resources: [.process("Resources")]),
         .testTarget(name: "ShellUITests", dependencies: ["ShellUI"]),
         .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellUI", "ShellControllers"], resources: [.copy("Fixtures")]),

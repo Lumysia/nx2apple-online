@@ -88,6 +88,7 @@ struct SettingsPage: View {
         LibraryFoldersCard(library: library, onAddFolder: onChooseLibraryFolder)
         if let saveSettings { GlobalSavesCard(settings: saveSettings) }
         if let players { PlayersCard(players: players) }
+        NextendoCard(library: library)
     }
 
     @ViewBuilder private var controls: some View {

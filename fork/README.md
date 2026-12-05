@@ -1,6 +1,6 @@
 # How this fork works
 
-NX2Apple Online is NX2Apple with a different name and update source, so it installs next to NX2Apple, and the automation that keeps it in step with NX2Apple. Everything that is only the fork's lives in new files where it can. The few lines it has to change in NX2Apple's own files are written as rules.
+NX2Apple Online is NX2Apple with online play through Nextendo Network, a different name and update source, so it installs next to NX2Apple, and the automation that keeps it in step with NX2Apple. Everything that is only the fork's lives in new files where it can. The few lines it has to change in NX2Apple's own files are written as rules.
 
 ## The rules
 
@@ -36,6 +36,12 @@ The fork's version is NX2Apple's `appVersion` plus a fourth number, the `revisio
 Releases are built and signed the way NX2Apple builds them (RELEASING.md): the app is signed ad hoc in CI, an IPA is signed on the player's Mac, and `latest.json` is signed with the Ed25519 key in the secret `ENGINE_SIGNING_KEY`. Its public half is `frontend/engine-signing.pub` and the key in `EngineManifest.swift`. No Apple certificate is involved.
 
 The app's bundle identifier is `io.github.lumysia.nx2apple-online` and the zip holds `NX2Apple Online.app`, so it installs beside NX2Apple and keeps its own settings. Both apps share the game library, the saves and the engine store under Application Support, which keeps engines apart by their `engine_id`.
+
+## Online play
+
+The online part is one patch in the engine queue, `patches/9000-nextendo-online.patch`, and the sign-in in the launcher and the iPhone shell. The client ID of the fork's Nextendo application comes from the repository variable `NEXTENDO_CLIENT_ID` when CI builds the app.
+
+nxnative itself keeps Nextendo out of its main branch (seedds/nxnative#951, #2589, #3257) but carries the generic parts every online game needs: real sockets, name resolution and TLS behind `DM_NETWORK=online`, the game's own errno, both `addrinfo` layouts, six cores on Switch 2 and the address of the default route. The patch adds only what is specific to Nextendo. It starts from [MJC626/nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online) (MIT), the smallest of the three published integrations and the one tested on an iPad with Mario Kart World 1.8.0, whose own plan was to move onto `DM_NETWORK=online` and keep only these parts. The closed seedds/nxnative#3257 by @cyril94440 (Super Mario Party Jamboree on a Mac) and NX Port Studio by @RobiiAragon (Splatoon 3, with signed game adapters) were read for what each game needed. They are larger because they also carry the socket layer that nxnative has since taken in.
 
 ## Windows
 

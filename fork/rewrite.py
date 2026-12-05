@@ -82,6 +82,19 @@ class SeriesTail:
         return '\n'.join(lines + self.patches) + '\n'
 
 
+class Rows:
+    """Every row of a fork-owned TSV is in an upstream TSV, keyed by its first column."""
+
+    def __init__(self, path, source):
+        self.path, self.source = path, source
+
+    def apply(self, text):
+        ours = [l for l in (ROOT / self.source).read_text(encoding='utf-8').splitlines() if l.strip()]
+        keys = {l.split('\t', 1)[0] for l in ours}
+        kept = [l for l in text.splitlines() if l.split('\t', 1)[0] not in keys]
+        return '\n'.join(kept + ours) + '\n'
+
+
 class Intro:
     path = 'README.md'
     START, END = '<!-- nx2apple-online -->\n', '<!-- /nx2apple-online -->\n'
@@ -154,6 +167,33 @@ def rules(fork):
         r('.github/ISSUE_TEMPLATE/config.yml', f'url: {github}#readme', f'url: {ours}#readme'),
         *[r(path, github, ours, every=True) for path in TESTS_NAMING_THE_REPOSITORY],
         r('AGENTS.md', AGENTS_FIRST, '\n\n' + AGENTS_FORK.format(repo=repo, upstream=upstream) + AGENTS_FIRST.lstrip('\n')),
+        # online play: NextendoKit in both apps, the Mac launcher's card and Play, the iPhone shell's sections and launch
+        r('frontend/Package.swift', '    platforms: [.macOS(.v13)],\n', '    platforms: [.macOS(.v13)],\n    dependencies: [.package(path: "../nextendo")],\n'),
+        r('frontend/Package.swift', '.executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore"],',
+          '.executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "NextendoKit", package: "nextendo")],'),
+        r('frontend/Sources/NX2Apple/SettingsPage.swift', '        if let players { PlayersCard(players: players) }\n',
+          '        if let players { PlayersCard(players: players) }\n        NextendoCard(library: library)\n'),
+        r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'proceed: { startMacGame(game, environment: environment, cloudChoice: $0) },',
+          'proceed: { choice in NextendoLaunch.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },'),
+        r('.github/workflows/build-mac-app.yml', '      # swift build -c release with the SDK on the link,',
+          '      - name: Nextendo client ID\n        env:\n          NEXTENDO_CLIENT_ID: ${{ vars.NEXTENDO_CLIENT_ID }}\n        run: python3 fork/client_id.py\n\n'
+          '      # swift build -c release with the SDK on the link,'),
+        r('.github/workflows/build-mac-app.yml', 'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/"',
+          'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm ../nextendo/ "$APP/Contents/Resources/nextendo/"'),
+        r('tools/try-local', 'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/"',
+          'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm nextendo/ "$app/Contents/Resources/nextendo/"'),
+        r('frontend-ios/Package.swift', '    platforms: [.iOS(.v26), .macOS(.v26)],\n', '    platforms: [.iOS(.v26), .macOS(.v26)],\n    dependencies: [.package(path: "../nextendo")],\n'),
+        r('frontend-ios/Package.swift', '.target(name: "ShellUI", resources:', '.target(name: "ShellUI", dependencies: [.product(name: "NextendoKit", package: "nextendo")], resources:'),
+        r('frontend-ios/Package.swift', '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"],',
+          '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "NextendoKit", package: "nextendo")],'),
+        r('frontend-ios/Sources/ShellUI/ShellSettingsView.swift', '                Section {\n                    Toggle(isOn: Binding(get: { store.audioMix }',
+          '                NextendoAccountSection()\n\n                Section {\n                    Toggle(isOn: Binding(get: { store.audioMix }'),
+        r('frontend-ios/Sources/ShellUI/GameDetailView.swift', '        if askHomeScreen != nil || actions.supportsHomeScreen {\n',
+          '        NextendoGameSection(titleID: detail.game.id, native: nativeSections)\n        if askHomeScreen != nil || actions.supportsHomeScreen {\n'),
+        r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', 'import Foundation\nimport Observation\n', 'import Foundation\nimport NextendoKit\nimport Observation\n'),
+        r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        var game = baseGame\n        // Remembered when Play is triggered',
+          '        var game = baseGame\n        game.environment.merge(await NextendoSession.shared.launchEnvironment(titleID: game.titleID)) { $1 }\n        // Remembered when Play is triggered'),
+        Rows('patches/fork_env_switches.tsv', 'fork/env_switches.tsv'),
         SeriesTail(fork['patches']),
         Intro(),
     ]
