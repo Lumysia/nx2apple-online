@@ -39,4 +39,4 @@ The app's bundle identifier is `io.github.lumysia.nx2apple-online` and the zip h
 
 ## Windows
 
-The fork does not ship the Windows launcher. NX2Apple's Windows build is still in testing, and the online part has no Windows side, so `build-qt.yml` stays off and no rule touches `frontend-qt/`.
+The fork does not ship the Windows launcher. NX2Apple's Windows build is still in testing, and the online part has no Windows side, so `build-qt.yml` stays off. The only rule in `frontend-qt/` is its version, which its tests keep equal to the Mac launcher's.

@@ -57,6 +57,20 @@ class Version:
         return APP_VERSION.sub(lambda m: f'{m.group(1)}{m.group(2)}.{self.revision}{m.group(3)}', text, count=1)
 
 
+class QtVersion:
+    """The Qt front end's version, which its tests keep equal to the Mac launcher's."""
+    path = 'frontend-qt/nspb_qt/app_update.py'
+    LINE = re.compile(r"^(APP_VERSION = ')(\d+\.\d+\.\d+)(?:\.\d+)?(')", re.M)
+
+    def __init__(self, revision):
+        self.revision = revision
+
+    def apply(self, text):
+        if not self.LINE.search(text):
+            raise Stale(f'{self.path}: no APP_VERSION line')
+        return self.LINE.sub(lambda m: f'{m.group(1)}{m.group(2)}.{self.revision}{m.group(3)}', text, count=1)
+
+
 class SeriesTail:
     path = 'patches/series'
 
@@ -108,6 +122,7 @@ def rules(fork):
     github, ours = f'https://github.com/{upstream}', f'https://github.com/{repo}'
     return [
         Version(fork['revision']),
+        QtVersion(fork['revision']),
         r('frontend/Sources/NXCore/ReleaseSource.swift', f'init(repository: String = "{upstream}")', f'init(repository: String = "{repo}")'),
         r('frontend/Sources/NXCore/ReleaseNotes.swift', f'static let repository = "{upstream}"', f'static let repository = "{repo}"'),
         r('frontend/Sources/NXCore/EngineUpdater.swift', f'"{github}/releases/download/"', f'"{ours}/releases/download/"'),
