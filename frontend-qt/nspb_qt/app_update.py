@@ -22,13 +22,13 @@ import zipfile
 from . import archive_guard as ag
 
 #: Bump together with each release tag and `AppUpdateStore.appVersion` in Swift.
-APP_VERSION = '1.5.4.1'
+APP_VERSION = '1.5.4'
 
 MAX_UPDATE_ENTRIES = 40_000
 MAX_UPDATE_BYTES = 2 * 1024 * 1024 * 1024
 
-LATEST_RELEASE_URL = 'https://api.github.com/repos/Lumysia/nx2apple-online/releases/latest'
-RELEASES_PAGE_URL = 'https://github.com/Lumysia/nx2apple-online/releases/latest'
+LATEST_RELEASE_URL = 'https://api.github.com/repos/LNPANDY/NX2Apple/releases/latest'
+RELEASES_PAGE_URL = 'https://github.com/LNPANDY/NX2Apple/releases/latest'
 
 #: Accepted Windows release zip names, newest first.
 ASSET_NAMES = (

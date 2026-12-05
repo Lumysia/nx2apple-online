@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Daily follow-up of NX2Apple: merge upstream main, keep the fork's rules applied, report what blocks.
 
-  python3 fork/sync.py merge [--upstream-ref REF]   merge REF (default upstream/main) into HEAD; prints changed=yes|no|conflict
+  python3 fork/sync.py merge [--upstream-ref REF]   merge REF (default upstream/main) into HEAD; prints changed=yes|no|conflict|stale
   python3 fork/sync.py release-plan                 what the scheduled run should release (prints key=value lines)
   python3 fork/sync.py next-rc VERSION              the next free vVERSION-rcN tag
-  python3 fork/sync.py issue TITLE BODY_FILE        open or update the one fork-sync issue
+  python3 fork/sync.py issue BODY_FILE              open or update the one fork-sync issue
   python3 fork/sync.py close-issue URL              close the fork-sync issue after a green run
   python3 fork/sync.py workflows                    disable every workflow fork.json does not list
 """
-import importlib
 import json
 import os
 import re
@@ -37,7 +36,8 @@ def fork():
 
 
 def out(**kv):
-    lines = ''.join(f'{k}={v}\n' for k, v in kv.items())
+    """Print key=value lines, and add them to the step's outputs (a value of several lines as a heredoc)."""
+    lines = ''.join(f'{k}<<EOF\n{v}\nEOF\n' if '\n' in str(v) else f'{k}={v}\n' for k, v in kv.items())
     sys.stdout.write(lines)
     target = os.environ.get('GITHUB_OUTPUT')
     if target:
@@ -45,15 +45,30 @@ def out(**kv):
             f.write(lines)
 
 
-def resolve_conflicts():
-    """Take upstream's side of every file the rules cover, then apply the rules. Returns the files no rule covers."""
-    unmerged = sorted(set(git('diff', '--name-only', '--diff-filter=U').stdout.split()))
-    covered = set(rewrite.paths())
-    left = [p for p in unmerged if p not in covered]
-    for p in unmerged:
-        if p in covered:
-            git('checkout', '--theirs', '--', p)
-    return [p for p in unmerged if p in covered], left
+def unmerged():
+    """The conflicted files, each with the stages the index has of it (1 base, 2 ours, 3 theirs)."""
+    stages = {}
+    for line in git('ls-files', '--unmerged', '-z').stdout.split('\0'):
+        if line:
+            meta, path = line.split('\t', 1)
+            stages.setdefault(path, set()).add(int(meta.split()[2]))
+    return stages
+
+
+def resolve_conflicts(rules):
+    """Take upstream's side of every conflicted file the rules cover, for the rules to be applied again. Returns
+    (taken, left, gone): the files taken, the conflicts no rule covers, and the covered files upstream deleted."""
+    covered = set(rewrite.paths(rules))
+    taken, left, gone = [], [], []
+    for path, stages in sorted(unmerged().items()):
+        if path not in covered:
+            left.append(path)
+        elif 3 not in stages:
+            gone.append(path)
+        else:
+            git('checkout', '--theirs', '--', path)
+            taken.append(path)
+    return taken, left, gone
 
 
 def reset_revision(before_version):
@@ -74,21 +89,21 @@ def cmd_merge(args):
     before = rewrite.upstream_version()
     sha = git('rev-parse', ref).stdout.strip()
     if git('merge', '--no-ff', '--no-commit', ref, check=False).returncode != 0:
-        taken, left = resolve_conflicts()
-        if left:
+        taken, left, gone = resolve_conflicts(rewrite.rules(rewrite.load(ROOT)))
+        if left or gone:
             git('merge', '--abort', check=False)
-            print('conflicts no rule covers: ' + ', '.join(left), file=sys.stderr)
-            out(changed='conflict', files=' '.join(left))
+            report = [f'- {p}: a conflict no rule covers' for p in left] + [f'- {p}: upstream deleted a file a rule rewrites' for p in gone]
+            print('\n'.join(report), file=sys.stderr)
+            out(changed='conflict', report='\n'.join(report))
             return 1
         print('took upstream for ' + ', '.join(taken) + ' and applied the rules again')
     reset_revision(before)
-    importlib.reload(rewrite)
-    _, stale = rewrite.run(rewrite.RULES)
+    _, stale = rewrite.run(rewrite.rules(rewrite.load(ROOT)))
     if stale:
-        for s in stale:
-            print(f'stale rule: {s}', file=sys.stderr)
         git('merge', '--abort', check=False)
-        out(changed='stale')
+        report = [f'- stale rule: {s}' for s in stale]
+        print('\n'.join(report), file=sys.stderr)
+        out(changed='stale', report='\n'.join(report))
         return 1
     git('add', '-u')
     git('commit', '--no-edit', '-m', f'fork: merge NX2Apple {sha[:12]}')
@@ -107,21 +122,32 @@ def upstream_latest(repo):
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
+def version_tuple(v):
+    return tuple(int(x) for x in v.split('.'))
+
+
+def release_plan(latest, base, revision, finals):
+    """What to release, from NX2Apple's latest release tag, main's upstream version, the fork's revision and the fork's final
+    release tags. The fork's build of an NX2Apple release goes out once, when main is at that version. When NX2Apple released a
+    version main has already moved past (it bumped the version the same day), the plan says `missed`: that one needs a hand."""
+    m = FINAL.match(latest)
+    if not m:
+        return {'release': 'none', 'reason': 'upstream has no final release'}
+    upstream = m.group(1)
+    followed = [t for t in finals if re.fullmatch(re.escape(f'v{upstream}.') + r'[1-9][0-9]*', t)]
+    if followed:
+        return {'release': 'none', 'reason': f'{latest} is followed by {followed[0]}'}
+    if upstream == base:
+        return {'release': 'final', 'version': f'{base}.{revision}', 'upstream_tag': latest}
+    if version_tuple(upstream) < version_tuple(base):
+        return {'release': 'missed', 'reason': f'upstream released {latest} but main is already at {base}'}
+    return {'release': 'none', 'reason': f'upstream released {latest}, main is still at {base}'}
+
+
 def cmd_release_plan(_args):
     data = fork()
-    base = rewrite.upstream_version()
-    ours = f'{base}.{data["revision"]}'
-    latest = upstream_latest(data['upstream'])
-    m = FINAL.match(latest)
-    mine = releases(data['repository'])
-    if not m:
-        out(release='none', reason='upstream has no final release')
-    elif f'v{ours}' in mine:
-        out(release='none', reason=f'v{ours} is out')
-    elif m.group(1) != base:
-        out(release='none', reason=f'upstream released {latest} but main is at {base}', missed='yes' if tuple(map(int, m.group(1).split('.'))) < tuple(map(int, base.split('.'))) else 'no')
-    else:
-        out(release='final', version=ours, upstream_tag=latest)
+    finals = [t for t, (pre, draft) in releases(data['repository']).items() if not pre and not draft]
+    out(**release_plan(upstream_latest(data['upstream']), rewrite.upstream_version(), data['revision'], finals))
     return 0
 
 

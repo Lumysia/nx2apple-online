@@ -2,7 +2,8 @@
 # rewrites), checks the patch queue with the fork's patches, runs tests.yml on the merge and lands it on main. It then publishes main's
 # engine to engine-experimental and, when NX2Apple has published a final release this fork has not followed yet, releases the fork's
 # build of it (a release candidate, then the final release on the same commit). Anything that stops it opens or updates one issue.
-# Runs on other branches merge and check without pushing anything (the way to try a change to this workflow).
+# Runs on other branches merge and check without landing anything (the way to try a change to this workflow). Pushes use the sync
+# App's token (fork/README.md), everything else the workflow's own.
 name: Fork sync
 
 on:
@@ -36,10 +37,22 @@ jobs:
     outputs:
       changed: ${{ steps.merge.outputs.changed }}
       head: ${{ steps.land.outputs.head }}
+      report: ${{ steps.merge.outputs.report }}
     steps:
+      - name: Sync token
+        id: app
+        # The GitHub App nx2apple-online-sync: a push with it may change workflows (GITHUB_TOKEN's may not, and upstream's merges
+        # often do), and it starts the workflows a push starts, as a person's push would.
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.NX2A_SYNC_APP_ID }}
+          private-key: ${{ secrets.NX2A_SYNC_APP_KEY }}
+          permission-contents: write
+          permission-workflows: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
 
       - name: Identity and upstream
         run: |
@@ -47,10 +60,6 @@ jobs:
           git config user.email "$(jq -r .commit_identity.email fork/fork.json)"
           git remote add upstream "https://github.com/$(jq -r .upstream fork/fork.json).git"
           git fetch --no-tags upstream main
-
-      - name: Workflows this fork runs
-        if: github.ref == 'refs/heads/main'
-        run: python3 fork/sync.py workflows
 
       - name: Merge NX2Apple
         id: merge
@@ -94,6 +103,11 @@ jobs:
             git push origin --delete "$BRANCH" || true
           fi
           echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Workflows this fork runs
+        # after the merge too: a workflow upstream adds is on as soon as it lands
+        if: github.ref == 'refs/heads/main' && !cancelled()
+        run: python3 fork/sync.py workflows
 
   experimental:
     needs: sync
@@ -145,11 +159,24 @@ jobs:
     if: github.ref == 'refs/heads/main' && needs.sync.result == 'success' && (github.event_name == 'schedule' || inputs.release != 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    outputs:
+      report: ${{ steps.plan.outputs.report }}
     steps:
+      - name: Sync token
+        id: app
+        # The GitHub App nx2apple-online-sync: a push with it may change workflows (GITHUB_TOKEN's may not, and upstream's merges
+        # often do), and it starts the workflows a push starts, as a person's push would.
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.NX2A_SYNC_APP_ID }}
+          private-key: ${{ secrets.NX2A_SYNC_APP_KEY }}
+          permission-contents: write
+          permission-workflows: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.sync.outputs.head }}
           fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
       - name: What to release
         id: plan
         env:
@@ -157,8 +184,15 @@ jobs:
         run: |
           version=$(python3 fork/rewrite.py version)
           if [ "$ASKED" = auto ]; then
-            python3 fork/sync.py release-plan
-            python3 fork/sync.py release-plan | grep -q '^release=final' && kind=final || kind=none
+            plan=$(python3 fork/sync.py release-plan)
+            echo "$plan"
+            kind=$(sed -n 's/^release=//p' <<< "$plan")
+            if [ "$kind" = missed ]; then
+              reason=$(sed -n 's/^reason=//p' <<< "$plan")
+              echo "report=- $reason: release the fork's build of it by hand (fork/README.md)" >> "$GITHUB_OUTPUT"
+              echo "::error::$reason"
+              exit 1
+            fi
           else
             kind="$ASKED"
           fi
@@ -172,14 +206,13 @@ jobs:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
           sha=$(git rev-parse HEAD)
-          build() {
+          build() {   # the tag's push starts build-mac-app.yml
             git tag "$1" "$sha"
             git push origin "refs/tags/$1"
-            gh workflow run build-mac-app.yml --ref "$1"
             id=""
             for _ in $(seq 30); do
               sleep 10
-              id=$(gh run list --workflow build-mac-app.yml --branch "$1" --event workflow_dispatch --json databaseId --jq '.[0].databaseId // empty')
+              id=$(gh run list --workflow build-mac-app.yml --branch "$1" --event push --json databaseId --jq '.[0].databaseId // empty')
               [ -n "$id" ] && break
             done
             [ -n "$id" ] || { echo "::error::build-mac-app.yml did not start on $1"; exit 1; }
@@ -207,6 +240,7 @@ jobs:
       - name: Open or close the issue
         env:
           RESULTS: ${{ toJSON(needs) }}
+          REPORTS: ${{ needs.sync.outputs.report }}${{ needs.release.outputs.report }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REF: ${{ github.ref_name }}
         run: |
@@ -220,6 +254,7 @@ jobs:
             echo "The fork sync on \`$REF\` stopped: $RUN"
             echo
             echo "$steps"
+            [ -z "$REPORTS" ] || printf '\n%s\n' "$REPORTS"
             echo
             echo "main is unchanged by the failed part. A conflict in a file no rule covers, or a rule that no longer matches, is settled in a pull request (fork/README.md)."
           } > "$RUNNER_TEMP/issue.md"
