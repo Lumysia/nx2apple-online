@@ -10,7 +10,7 @@ Leaving: "Forget this identity" deletes the key and the friend list. What was pu
 
 ## Transport: iroh
 
-[iroh](https://github.com/n0-computer/iroh) 1.0 (MIT/Apache-2.0): QUIC connections dialled by public key, with hole punching, and a relay when punching fails. Datagrams for game traffic, streams for everything else. Its Swift package ships a prebuilt xcframework for macOS, iOS and the Simulator, so the app takes it like any other package.
+[iroh](https://github.com/n0-computer/iroh) 1.0 (MIT/Apache-2.0): QUIC connections dialled by public key, with hole punching, and a relay when punching fails. Datagrams for game traffic, streams for everything else. Its own Swift package leaves out discovery on the Mainline DHT, so the fork builds a small Rust library of its own over iroh and [mainline](https://github.com/pubky/mainline), with Swift bindings made by uniffi, into an xcframework for macOS, iOS and the Simulator in CI.
 
 Compared with the others:
 
