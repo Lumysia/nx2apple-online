@@ -582,7 +582,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ online"
+            "value": "%@ gerade online"
           }
         },
         "en": {
@@ -606,7 +606,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ online"
+            "value": "%@ connessi"
           }
         },
         "ja": {
@@ -624,13 +624,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ online"
+            "value": "%@ conectados"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ online"
+            "value": "%@ anslutna"
           }
         },
         "zh-Hans": {
@@ -28166,7 +28166,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline"
+            "value": "Nicht online"
           }
         },
         "en": {
@@ -28190,7 +28190,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline"
+            "value": "Non connesso"
           }
         },
         "ja": {
@@ -28208,13 +28208,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline"
+            "value": "Desconectado"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline"
+            "value": "Inte ansluten"
           }
         },
         "zh-Hans": {
@@ -28550,7 +28550,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online"
+            "value": "Gerade online"
           }
         },
         "en": {
@@ -28574,7 +28574,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online"
+            "value": "Connesso"
           }
         },
         "ja": {
@@ -28592,13 +28592,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online"
+            "value": "Conectado"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online"
+            "value": "Ansluten"
           }
         },
         "zh-Hans": {

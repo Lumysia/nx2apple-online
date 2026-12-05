@@ -274,8 +274,8 @@ struct PlayedLine: View {
     }
 
     private var summary: String {
-        let duration = Duration.seconds(max(game.seconds, 60))
-            .formatted(.units(allowed: game.seconds >= 3600 ? [.hours] : [.minutes], width: .abbreviated))
+        let units: Set<Duration.UnitsFormatStyle.Unit> = game.seconds >= 3600 ? [.hours] : [.minutes]
+        let duration = Duration.seconds(max(game.seconds, 60)).formatted(.units(allowed: units, width: .abbreviated))
         let total = ShellStrings.text("\(duration) in all")
         guard let last = game.lastPlayed else { return total }
         return "\(total) · \(last.formatted(date: .abbreviated, time: .omitted))"
