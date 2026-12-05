@@ -228,6 +228,11 @@ def rules(fork):
         r('frontend/ARCHITECTURE.md', '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n',
           '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n'
           '| `NXOnline` | NX2Apple Online\'s views: online play and friends (fork/README.md) | `NXLauncher`, `NXModel`, `NXCore`, NextendoKit, SwiftUI, AppKit |\n'),
+        # the shell's log lists the game's environment: a token's value never goes there
+        r('frontend-ios/Shell/App/ShellMain.m', '        fprintf(stderr, "boot: %s=%s\\n", keys[i], values[i]);',
+          '        size_t key_len = strlen(keys[i]);   // NX2Apple Online: a token is a secret, the log says only that it is set\n'
+          '        int secret = key_len >= 6 && !strcmp(keys[i] + key_len - 6, "_TOKEN");\n'
+          '        fprintf(stderr, "boot: %s=%s\\n", keys[i], secret ? "(set)" : values[i]);'),
         # the console mode's Play (a controller on the Mac) starts games the same way as the desktop's
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift',

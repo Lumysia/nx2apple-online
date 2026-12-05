@@ -53,6 +53,10 @@ Nextendo Network is the default server, not the only one. A server that speaks N
 
 The game servers, the NAT server and the certificate authority come from that server's `network-config`, so nothing else changes. Only name a server you trust: the games trust the certificate authority it hands out, and the address must be https (http only to this Mac or device). Without the file the app uses Nextendo Network. With one that does not read it uses Nextendo Network too and says so. Each server has its own sign-in: a server never sees another one's tokens. The launcher's Client ID field still wins over the file's.
 
+## Upstream's code
+
+The fork changes NX2Apple's and nxnative's code only for its own features. A small problem upstream is left for upstream to fix, unless upstream clearly will not, so the fork's rules stay few and seldom collide with upstream's work. A fix that would clearly pay off for the fork is offered upstream as a pull request instead of being carried here.
+
 ## Windows
 
 The fork does not ship the Windows launcher. NX2Apple's Windows build is still in testing, and the online part has no Windows side, so `build-qt.yml` stays off. The only rule in `frontend-qt/` is its version, which its tests keep equal to the Mac launcher's.

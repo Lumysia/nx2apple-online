@@ -83,6 +83,14 @@ class Texts(unittest.TestCase):
         self.assertEqual(rule.apply(rule.apply('{"a": "b"}')), rule.apply('{"a": "b"}'))
 
 
+class Secrets(unittest.TestCase):
+    def test_the_shell_log_never_shows_a_token(self):
+        main = (ROOT / 'frontend-ios/Shell/App/ShellMain.m').read_text(encoding='utf-8')
+        self.assertNotIn('fprintf(stderr, "boot: %s=%s\\n", keys[i], values[i]);', main)
+        self.assertIn('secret ? "(set)" : values[i]', main)
+        self.assertIn('"_TOKEN"', main)
+
+
 class Releases(unittest.TestCase):
     def test_an_upstream_release_is_followed_once_when_main_is_at_it(self):
         plan = sync.release_plan('v1.5.4', '1.5.4', 2, ['v1.5.3.1'])
