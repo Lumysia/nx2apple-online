@@ -93,6 +93,13 @@ def r(path, old, new, every=False):
 
 GITHUB = f'https://github.com/{UPSTREAM}'
 OURS = f'https://github.com/{REPO}'
+TESTS_NAMING_THE_REPOSITORY = [
+    'frontend/Tests/NX2AppleTests/EngineUpdaterTests.swift',
+    'frontend/Tests/NX2AppleTests/ReleaseNotesTests.swift',
+    'frontend/Tests/NXCoreTests/UninstallTests.swift',
+    'frontend/Tests/NXModelTests/EngineSyncStoreTests.swift',
+    'tools/tests/test_release_manifest.py',
+]
 ZIP_STEP = 'ditto -c -k --keepParent "$APP" NX2Apple-macOS-arm64.zip'
 
 RULES = [
@@ -109,7 +116,6 @@ RULES = [
     r('frontend/Sources/NXLauncher/ToolsCard.swift', f'Link("github.com/{UPSTREAM}"', f'Link("github.com/{REPO}"'),
     r('frontend/Sources/NXLauncher/UpdateSheet.swift', f'"{GITHUB}/releases/tag/', f'"{OURS}/releases/tag/', every=True),
     r('frontend/Sources/NXCore/Uninstall.swift', f'origin.contains("{UPSTREAM}")', f'origin.contains("{REPO}")'),
-    r('frontend/Tests/NX2AppleTests/EngineUpdaterTests.swift', f'{GITHUB}/releases/download/', f'{OURS}/releases/download/', every=True),
     r('frontend-ios/Shell/App/ShellApp.swift', f'"{GITHUB}/releases"', f'"{OURS}/releases"'),
     r('.github/workflows/build-mac-app.yml', f"static let publicKey = \"{UPSTREAM_KEY[:23]}'", f"static let publicKey = \"{KEY[:23]}'"),
     r('.github/workflows/build-mac-app.yml', f'<key>CFBundleIdentifier</key><string>{UPSTREAM_BUNDLE}</string>',
@@ -126,10 +132,10 @@ RULES = [
     r('tools/try-local', UPSTREAM_BUNDLE, BUNDLE, every=True),
     r('tools/try-local', '<key>CFBundleName</key><string>NX2Apple</string>', f'<key>CFBundleName</key><string>{APP}</string>'),
     r('tools/try-local', '<key>CFBundleDisplayName</key><string>NX2Apple</string>', f'<key>CFBundleDisplayName</key><string>{APP}</string>'),
-    r('tools/tests/test_release_manifest.py', f'{GITHUB}/releases/download/', f'{OURS}/releases/download/', every=True),
     r('tools/release_manifest.py', f"GITHUB_REPO = '{UPSTREAM}'", f"GITHUB_REPO = '{REPO}'"),
     r('tools/release_notes.py', f"DEFAULT_REPO = '{UPSTREAM}'", f"DEFAULT_REPO = '{REPO}'"),
     r('.github/ISSUE_TEMPLATE/config.yml', f'url: {GITHUB}#readme', f'url: {OURS}#readme'),
+    *[r(path, GITHUB, OURS, every=True) for path in TESTS_NAMING_THE_REPOSITORY],
     SeriesTail(),
     Intro(),
 ]
