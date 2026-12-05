@@ -95,6 +95,42 @@ class Rows:
         return '\n'.join(kept + ours) + '\n'
 
 
+class Texts:
+    """The fork's launcher texts, `fork/l10n/<code>.json`, are lines of upstream's language file of the same code."""
+
+    def __init__(self, code):
+        self.code, self.path = code, f'frontend/l10n/{code}.json'
+
+    def apply(self, text):
+        return dump_texts(fork_texts(self.code, json.loads(text)))
+
+
+class ShellCatalog:
+    """The iPhone shell's string catalog, as tools/l10n_shell_catalogs.py writes it from the language files with the fork's texts."""
+
+    def __init__(self, target):
+        self.target, self.path = target, f'frontend-ios/Sources/{target}/Resources/Localizable.xcstrings'
+
+    def apply(self, text):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import l10n_shell_catalogs as catalogs
+        languages = {f.stem: {k: v for k, v in fork_texts(f.stem, json.loads(f.read_text(encoding='utf-8'))).items() if k != '_language'}
+                     for f in sorted((ROOT / 'frontend/l10n').glob('*.json'))}
+        try:
+            return catalogs.render(catalogs.build(languages, catalogs.prefixes(self.target)))
+        except SystemExit as e:
+            raise Stale(f'{self.path}: {e}')
+
+
+def fork_texts(code, texts):
+    ours = ROOT / f'fork/l10n/{code}.json'
+    return {**texts, **json.loads(ours.read_text(encoding='utf-8'))} if ours.is_file() else texts
+
+
+def dump_texts(texts):
+    return json.dumps(texts, indent=2, ensure_ascii=False, sort_keys=True) + '\n'
+
+
 class Intro:
     path = 'README.md'
     START, END = '<!-- nx2apple-online -->\n', '<!-- /nx2apple-online -->\n'
@@ -193,7 +229,12 @@ def rules(fork):
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', 'import Foundation\nimport Observation\n', 'import Foundation\nimport NextendoKit\nimport Observation\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        var game = baseGame\n        // Remembered when Play is triggered',
           '        var game = baseGame\n        game.environment.merge(await NextendoSession.shared.launchEnvironment(titleID: game.titleID)) { $1 }\n        // Remembered when Play is triggered'),
+        # a change to NextendoKit alone runs the Mac launcher's and the engine jobs, which build it
+        r('.github/workflows/tests.yml', r"|\.upstream-ref$|frontend-ios/|\.github/workflows/tests", r"|\.upstream-ref$|frontend-ios/|nextendo/|\.github/workflows/tests"),
+        r('.github/workflows/tests.yml', "grep -Eq '^(frontend/|frontend-ios/Shell/|", "grep -Eq '^(frontend/|frontend-ios/Shell/|nextendo/|"),
         Rows('patches/fork_env_switches.tsv', 'fork/env_switches.tsv'),
+        *[Texts(f.stem) for f in sorted((ROOT / 'fork/l10n').glob('*.json'))],
+        ShellCatalog('ShellUI'),
         SeriesTail(fork['patches']),
         Intro(),
     ]

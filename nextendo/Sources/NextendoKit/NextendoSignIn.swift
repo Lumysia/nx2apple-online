@@ -19,9 +19,8 @@ public struct NextendoPKCE: Sendable {
     }
 
     public static func randomVerifier() -> String {
-        var bytes = [UInt8](repeating: 0, count: 48)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        return base64url(Data(bytes))
+        var random = SystemRandomNumberGenerator()   // the system's cryptographically secure generator
+        return base64url(Data((0..<48).map { _ in UInt8.random(in: .min ... .max, using: &random) }))
     }
 
     static func base64url(_ data: Data) -> String {
@@ -134,11 +133,12 @@ final class NextendoSignIn: NSObject, ASWebAuthenticationPresentationContextProv
                 let body = Data(page.utf8)
                 let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
                 connection.send(content: Data(head.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
-                guard let callback else { return }
-                if let code = callback.code, callback.state == self.expectedState {
+                // another request to the port (a second tab, a scanner) is not the answer: the sign-in keeps waiting for it
+                guard let callback, callback.state == self.expectedState else { return }
+                if let code = callback.code {
                     self.finish(.success(code))
                 } else {
-                    self.finish(.failure(NextendoError.refused(callback.error ?? "state")))
+                    self.finish(.failure(NextendoError.refused(callback.error ?? "no code")))
                 }
             }
         }

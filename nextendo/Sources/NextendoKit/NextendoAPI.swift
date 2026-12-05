@@ -3,6 +3,10 @@ import Foundation
 public enum NextendoError: Error, Equatable, Sendable {
     case noClientID
     case signedOut
+    /// Nextendo no longer takes the refresh token (revoked, or older than 30 days): the session signed out.
+    case expired
+    /// Nextendo did not answer in time for a game's start.
+    case timedOut
     case cancelled
     case listener
     case badResponse
@@ -20,6 +24,8 @@ public struct NextendoGameToken: Equatable, Sendable {
     public var token: String
     public var pid: String
     public var username: String
+    /// Seconds the token is good for, as Nextendo says.
+    public var lifetime: TimeInterval?
 }
 
 public struct NextendoNetworkConfig: Equatable, Sendable {
@@ -69,38 +75,45 @@ public struct NextendoAPI: Sendable {
 
     public func gameToken(access: String) async throws -> NextendoGameToken {
         let j = try await call(.gameToken, bearer: access)
-        guard let token = Self.string(j, "nex_token") else { throw NextendoError.badResponse }
-        return NextendoGameToken(token: token, pid: Self.string(j, "pid") ?? "", username: Self.string(j, "username") ?? "")
+        guard let token = j.string("nex_token") else { throw NextendoError.badResponse }
+        return NextendoGameToken(token: token, pid: j.string("pid") ?? "", username: j.string("username") ?? "",
+                                 lifetime: j.int("expires_in").map { TimeInterval(max(0, $0 - 60)) })
     }
 
     public func networkConfig(access: String) async throws -> NextendoNetworkConfig {
         let j = try await call(.networkConfig, method: "GET", bearer: access)
-        let pem = Self.string(j, "ca_pem")
-        return NextendoNetworkConfig(serverHost: Self.string(j, "server_host"), natHost: Self.string(j, "nat_host"),
+        let pem = j.string("ca_pem")
+        return NextendoNetworkConfig(serverHost: j.string("server_host"), natHost: j.string("nat_host"),
                                      caPEM: pem?.contains("BEGIN CERTIFICATE") == true ? pem : nil)
     }
 
     /// nil when the account may play online, else Nextendo's reason.
     public func onlineRefusal(gameToken: String) async throws -> String? {
         let j = try await call(.onlineStatus, method: "GET", bearer: gameToken)
-        guard let allow = j["allow"] as? Bool, !allow else { return nil }
-        return Self.string(j, "reason") ?? "unknown"
+        guard j.bool("allow") == false else { return nil }
+        return j.string("reason") ?? "unknown"
     }
 
-    func call(_ endpoint: NextendoEndpoint, method: String = "POST", form: [String: String]? = nil, bearer: String? = nil) async throws -> [String: Any] {
-        var request = URLRequest(url: url(endpoint), timeoutInterval: config.requestTimeout)
+    func call(_ endpoint: NextendoEndpoint, method: String = "POST", query: [URLQueryItem] = [], form: [String: String]? = nil,
+              json: [String: Any]? = nil, bearer: String? = nil) async throws -> NextendoJSON {
+        var address = URLComponents(url: url(endpoint), resolvingAgainstBaseURL: false)!
+        if !query.isEmpty { address.queryItems = query }
+        var request = URLRequest(url: address.url!, timeoutInterval: config.requestTimeout)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let bearer { request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization") }
         if let form {
             request.httpBody = Self.formBody(form)
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        } else if let json {
+            request.httpBody = try JSONSerialization.data(withJSONObject: json, options: .sortedKeys)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        guard (200..<300).contains(status) else { throw NextendoError.http(status, Self.string(json, "error") ?? Self.string(json, "code")) }
-        return json
+        let answer = NextendoJSON(data: data)
+        guard (200..<300).contains(status) else { throw NextendoError.http(status, answer.string("error") ?? answer.string("code")) }
+        return answer
     }
 
     static func formBody(_ form: [String: String]) -> Data {
@@ -110,16 +123,8 @@ public struct NextendoAPI: Sendable {
             .joined(separator: "&").utf8)
     }
 
-    static func string(_ json: [String: Any], _ key: String) -> String? {
-        switch json[key] {
-        case let s as String: return s.isEmpty ? nil : s
-        case let n as NSNumber: return n.stringValue
-        default: return nil
-        }
-    }
-
-    private func tokens(_ j: [String: Any]) throws -> NextendoTokens {
-        guard let access = Self.string(j, "access_token") else { throw NextendoError.badResponse }
-        return NextendoTokens(access: access, refresh: Self.string(j, "refresh_token"))
+    private func tokens(_ j: NextendoJSON) throws -> NextendoTokens {
+        guard let access = j.string("access_token") else { throw NextendoError.badResponse }
+        return NextendoTokens(access: access, refresh: j.string("refresh_token"))
     }
 }

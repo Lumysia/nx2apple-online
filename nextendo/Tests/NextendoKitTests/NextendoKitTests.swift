@@ -5,12 +5,14 @@ import XCTest
 final class StubProtocol: URLProtocol {
     nonisolated(unsafe) static var routes: [String: (Int, String)] = [:]
     nonisolated(unsafe) static var seen: [URLRequest] = []
+    nonisolated(unsafe) static var delay: TimeInterval = 0
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
         Self.seen.append(request)
+        if Self.delay > 0 { Thread.sleep(forTimeInterval: Self.delay) }
         let key = "\(request.httpMethod ?? "GET") \(request.url?.path ?? "")"
         let (status, body) = Self.routes[key] ?? (404, "{}")
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
@@ -30,18 +32,6 @@ final class MemoryStore: NextendoTokenStore, @unchecked Sendable {
 }
 
 final class NextendoKitTests: XCTestCase {
-    func testEveryLanguageHasEveryText() {
-        let keys = Set(NextendoText.table["en"]!.keys)
-        for lang in NextendoText.languages {
-            XCTAssertEqual(Set(NextendoText.table[lang].map { Array($0.keys) } ?? []), keys, lang)
-            for (key, text) in NextendoText.table[lang] ?? [:] {
-                XCTAssertFalse(text.contains(";") || text.contains("；"), "\(lang) \(key)")
-                XCTAssertEqual(text.contains("%@"), NextendoText.table["en"]![key]!.contains("%@"), "\(lang) \(key)")
-            }
-        }
-        XCTAssertEqual(NextendoText.string("signIn", "xx"), "Sign in")
-    }
-
     func testTheScopeIsTheImplementedFeatures() {
         XCTAssertEqual(NextendoFeature.scope(), NextendoFeature.implemented.flatMap(\.scopes).joined(separator: " "))
         XCTAssertTrue(NextendoFeature.scope().contains("game.matchmaking"))
@@ -130,7 +120,7 @@ final class NextendoKitTests: XCTestCase {
     }
 
     @MainActor
-    func testAnExpiredSignInSignsOutAndStillStartsTheGame() async {
+    func testAnExpiredSignInSignsOutAndStartsTheGameOffline() async {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubProtocol.self]
         StubProtocol.routes = ["POST /api/oauth/token": (400, #"{"error":"invalid_grant"}"#)]
@@ -140,10 +130,10 @@ final class NextendoKitTests: XCTestCase {
         session.clientIDOverride = "nxc_test"
         session.games.set("0100000000010000", true)
         let env = await session.launchEnvironment(titleID: "0100000000010000")
-        XCTAssertEqual(env, ["DM_NEXTENDO": "1"])
+        XCTAssertEqual(env, [:], "the game starts offline")
         XCTAssertNil(store.token)
         XCTAssertFalse(session.signedIn)
-        XCTAssertEqual(session.notice?.key, "error.expired")
+        XCTAssertEqual(session.notice, .expired)
     }
 
     @MainActor
@@ -161,7 +151,63 @@ final class NextendoKitTests: XCTestCase {
         session.clientIDOverride = "nxc_test"
         session.games.set("0100000000010000", true)
         _ = await session.launchEnvironment(titleID: "0100000000010000")
-        XCTAssertEqual(session.notice, NextendoNotice("reason.discord_unlinked"))
-        XCTAssertFalse(NextendoText.notice(session.notice!, "en").isEmpty)
+        XCTAssertEqual(session.notice, .notAllowed(.discordUnlinked))
+    }
+
+    private func stubbed(_ routes: [String: (Int, String)], deadline: TimeInterval = 8) -> NextendoSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        StubProtocol.seen = []
+        StubProtocol.delay = 0
+        StubProtocol.routes = routes
+        var nextendo = NextendoConfig.standard
+        nextendo.launchDeadline = deadline
+        let defaults = UserDefaults(suiteName: "nextendo.tests.\(UUID().uuidString)")!
+        let session = NextendoSession(api: NextendoAPI(config: nextendo, session: URLSession(configuration: config)), store: MemoryStore("r1"), defaults: defaults)
+        session.clientIDOverride = "nxc_test"
+        session.games.set("0100000000010000", true)
+        return session
+    }
+
+    private static let ready: [String: (Int, String)] = [
+        "POST /api/oauth/token": (200, #"{"access_token":"a1","refresh_token":"r2"}"#),
+        "POST /api/nex-token": (200, #"{"nex_token":"nx2.abc","pid":"1","username":"lia","expires_in":3600}"#),
+        "GET /api/developers/network-config": (200, #"{}"#),
+        "GET /api/online-status": (200, #"{"allow":true}"#)
+    ]
+
+    @MainActor
+    func testTwoQuickStartsAskNextendoOnceAndTheNextStartAsksNothing() async {
+        let session = stubbed(Self.ready)
+        async let first = session.launchEnvironment(titleID: "0100000000010000")
+        async let second = session.launchEnvironment(titleID: "0100000000010000")
+        let (a, b) = await (first, second)
+        XCTAssertEqual(a["DM_NEXTENDO_TOKEN"], "nx2.abc")
+        XCTAssertEqual(a, b)
+        XCTAssertEqual(StubProtocol.seen.filter { $0.url?.path == "/api/oauth/token" }.count, 1, "one renewal: a second one would spend the rotated refresh token")
+        let asked = StubProtocol.seen.count
+        _ = await session.launchEnvironment(titleID: "0100000000010000")
+        XCTAssertEqual(StubProtocol.seen.count, asked, "the game token and the configuration serve until the token expires")
+    }
+
+    @MainActor
+    func testASlowNextendoStartsTheGameOfflineAndServesTheNextStart() async throws {
+        let session = stubbed(Self.ready, deadline: 0.2)
+        StubProtocol.delay = 0.3
+        let env = await session.launchEnvironment(titleID: "0100000000010000")
+        XCTAssertEqual(env, [:])
+        XCTAssertEqual(session.notice, .network)
+        StubProtocol.delay = 0
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        let later = await session.launchEnvironment(titleID: "0100000000010000")
+        XCTAssertEqual(later["DM_NEXTENDO_TOKEN"], "nx2.abc", "what the first start asked for went on")
+    }
+
+    func testTheTokenStoreIsTheAppsOwn() {
+        #if os(macOS)
+        let store = NextendoStores.platformDefault(bundle: .main) as? NextendoFileTokenStore
+        XCTAssertEqual(store?.url.lastPathComponent, "nextendo-session")
+        XCTAssertEqual(store?.url.deletingLastPathComponent().lastPathComponent, Bundle.main.bundleIdentifier ?? "NextendoKit")
+        #endif
     }
 }

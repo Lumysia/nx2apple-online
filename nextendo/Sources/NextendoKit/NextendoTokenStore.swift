@@ -62,13 +62,16 @@ public struct NextendoKeychainTokenStore: NextendoTokenStore {
 }
 
 public enum NextendoStores {
-    public static func platformDefault() -> NextendoTokenStore {
+    /// The app's own: a file in its Application Support folder on the Mac, a keychain item on iPhone and iPad, named by its
+    /// bundle identifier.
+    public static func platformDefault(bundle: Bundle = .main) -> NextendoTokenStore {
+        let owner = bundle.bundleIdentifier ?? "NextendoKit"
         #if os(macOS)
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        return NextendoFileTokenStore(url: support.appendingPathComponent("NX2Apple Online/nextendo-session"))
+        return NextendoFileTokenStore(url: support.appendingPathComponent(owner).appendingPathComponent("nextendo-session"))
         #else
-        return NextendoKeychainTokenStore(service: "io.github.lumysia.nx2apple-online.nextendo")
+        return NextendoKeychainTokenStore(service: owner + ".nextendo")
         #endif
     }
 }
