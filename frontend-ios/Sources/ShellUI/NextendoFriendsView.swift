@@ -196,9 +196,11 @@ struct OnlineFriendsView: View {
         Section(ShellStrings.text("Friend requests")) {
             ForEach(friends.list.requests) { player in
                 FriendLine(player: player, detail: player.friendCode, code: true, friends: friends) {
-                    Button(ShellStrings.text("Decline")) { Task { await friends.perform(.decline, on: player) } }.buttonStyle(.bordered)
+                    Button(ShellStrings.text("Decline")) { Task { await friends.perform(.decline, on: player) } }
+                        .buttonStyle(.bordered).controlSize(.small).lineLimit(1).fixedSize()
                     Button(ShellStrings.text("Accept")) { Task { await friends.perform(.accept, on: player) } }
                         .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black)
+                        .controlSize(.small).lineLimit(1).fixedSize()
                 }
             }
         }
