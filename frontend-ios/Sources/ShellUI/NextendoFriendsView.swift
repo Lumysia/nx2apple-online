@@ -115,13 +115,14 @@ struct OnlineFriendsView: View {
                     }
                 }
                 Spacer()
-                if let invite = URL(string: friends.invite), !friends.invite.isEmpty {
-                    ShareLink(item: invite) { Text(ShellStrings.text("Share invite link")) }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("friends.share")
-                }
             }
             if renaming { nameRow }
+            if let invite = URL(string: friends.invite), !friends.invite.isEmpty {
+                ShareLink(item: invite) {
+                    Label(ShellStrings.text("Share invite link"), systemImage: "square.and.arrow.up")
+                }
+                .accessibilityIdentifier("friends.share")
+            }
             Picker(ShellStrings.text("What friends see"), selection: $presence.visibility) {
                 Text(ShellStrings.text("My game")).tag(NextendoPresenceFeed.Visibility.playing)
                 Text(ShellStrings.text("Online only")).tag(NextendoPresenceFeed.Visibility.online)
