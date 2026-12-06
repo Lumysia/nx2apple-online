@@ -52,6 +52,9 @@ public final class P2PFriends: ObservableObject {
     /// True until the player keeps or changes the suggested name: the friends screen asks first.
     public var needsName: Bool { defaults.string(forKey: "p2p.name") == nil }
 
+    /// True once this device has a player: its key is kept. Nothing is made by asking.
+    public var hasPlayer: Bool { player != nil || secrets.load() != nil }
+
     /// A made-up name to start with, the same until the player chooses.
     public var suggestedName: String {
         if let kept = defaults.string(forKey: "p2p.suggestion") { return kept }

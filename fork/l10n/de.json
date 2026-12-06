@@ -145,7 +145,6 @@
   "nextendo.friends.copied": "Kopiert",
   "nextendo.friends.copy": "Einladungslink kopieren",
   "nextendo.friends.decline": "Ablehnen",
-  "nextendo.friends.done": "Fertig",
   "nextendo.friends.error.full": "Eine Freundesliste ist voll: höchstens 300 Freunde.",
   "nextendo.friends.error.notAnInvite": "Das ist kein Einladungslink. Frag nach dem Link oder melde dich bei %@ an, um per Freundescode hinzuzufügen.",
   "nextendo.friends.error.ownCode": "Das ist dein eigener Freundescode.",
@@ -159,7 +158,6 @@
   "nextendo.friends.none": "Noch keine Freunde. Schick einem Freund deinen Einladungslink oder füge seinen oben ein.",
   "nextendo.friends.offline": "Nicht online",
   "nextendo.friends.online": "Gerade online",
-  "nextendo.friends.open": "Öffnen",
   "nextendo.friends.played": "%@ insgesamt",
   "nextendo.friends.playing": "Spielt %@",
   "nextendo.friends.playingGame": "Spielt ein Spiel",
@@ -194,5 +192,9 @@
   "nextendo.signOut": "Abmelden",
   "nextendo.tested": "Online getestet mit Version %@",
   "nextendo.title": "Online spielen",
-  "nextendo.working": "Warte auf %@…"
+  "nextendo.working": "Warte auf %@…",
+  "nav.friends": "Freunde",
+  "friends.note": "Wer online ist und was gespielt wird, Einladungen und Anfragen. Die Einstellungen fürs Online-Spiel stehen ganz unten.",
+  "friends.moved": "Freunde, das Nextendo-Konto und dieses Gerät findest du im Tab „Freunde“.",
+  "friends.openTab": "Freunde öffnen"
 }

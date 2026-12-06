@@ -145,7 +145,6 @@
   "nextendo.friends.copied": "コピーしました",
   "nextendo.friends.copy": "招待リンクをコピー",
   "nextendo.friends.decline": "拒否",
-  "nextendo.friends.done": "完了",
   "nextendo.friends.error.full": "フレンドリストがいっぱいです。フレンドは最大 300 人です。",
   "nextendo.friends.error.notAnInvite": "これは招待リンクではありません。フレンドにリンクをもらうか、%@ にサインインしてフレンドコードで追加してください。",
   "nextendo.friends.error.ownCode": "これはあなた自身のフレンドコードです。",
@@ -159,7 +158,6 @@
   "nextendo.friends.none": "まだフレンドがいません。招待リンクをフレンドに送るか、相手のリンクを上に貼り付けてください。",
   "nextendo.friends.offline": "オフライン",
   "nextendo.friends.online": "オンライン",
-  "nextendo.friends.open": "開く",
   "nextendo.friends.played": "合計 %@",
   "nextendo.friends.playing": "%@ をプレイ中",
   "nextendo.friends.playingGame": "ゲームをプレイ中",
@@ -194,5 +192,9 @@
   "nextendo.signOut": "サインアウト",
   "nextendo.tested": "バージョン %@ でオンライン動作を確認済み",
   "nextendo.title": "オンラインプレイ",
-  "nextendo.working": "%@ を待っています…"
+  "nextendo.working": "%@ を待っています…",
+  "nav.friends": "フレンド",
+  "friends.note": "オンラインのフレンドと遊んでいるゲーム、招待とリクエスト。オンラインプレイの設定はいちばん下にあります。",
+  "friends.moved": "フレンド、Nextendo アカウント、このデバイスは「フレンド」タブにあります。",
+  "friends.openTab": "フレンドを開く"
 }

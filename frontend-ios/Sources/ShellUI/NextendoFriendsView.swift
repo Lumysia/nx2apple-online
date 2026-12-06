@@ -1,8 +1,8 @@
 import NextendoKit
 import SwiftUI
 
-/// Settings > Friends: the player's profile and friend code, adding a friend, the requests, the friends with what they play, the
-/// player's own recent games and the blocked players. Friends of the fork's own network, and of a Nextendo server while signed in (OnlineFriends).
+/// Friends, from the library's top bar or Settings: the player's profile and friend code, adding a friend, the requests, the friends with what they play, the
+/// player's own recent games, the blocked players, then the Nextendo account and this device. Friends of the fork's own network, and of a Nextendo server while signed in (OnlineFriends).
 struct OnlineFriendsView: View {
     @ObservedObject var friends: OnlineFriends
     @ObservedObject var presence: NextendoPresenceFeed
@@ -35,6 +35,7 @@ struct OnlineFriendsView: View {
                     }
                 }
                 if !friends.blocked.isEmpty { blocked }
+                NextendoAccountSection(friendsRow: false)
                 Section {
                     Button(ShellStrings.text("Forget this identity"), role: .destructive) { forgetting = true }
                         .accessibilityIdentifier("friends.forget")
