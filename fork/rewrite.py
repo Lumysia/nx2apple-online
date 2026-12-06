@@ -442,6 +442,23 @@ def rules(fork):
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.rescan")\n',
           '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.friends")\n'
           '        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.rescan")\n'),
+        r('frontend/Tests/NX2AppleTests/BuildNavigationTests.swift', '                let builds = try XCTUnwrap(targets.first { $0.id == "tab.builds" })\n',
+          '                let builds = try XCTUnwrap(targets.first { $0.id == "tab.friends" })\n'),
+        r('frontend/Tests/NX2AppleTests/LibraryTests.swift', '        for id in ["tab.library", "tab.builds", "top.settings"] {\n',
+          '        for id in ["tab.library", "tab.builds", "tab.friends", "top.settings"] {\n'),
+        r('frontend/Tests/NX2AppleTests/LibraryTests.swift', '        XCTAssertEqual(pad.focused, "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.update")\n',
+          '        XCTAssertEqual(pad.focused, "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.friends")\n'
+          '        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.update")\n'),
+        r('frontend/Sources/NX2Apple/DesignGallery/GalleryCoverage.swift', '         ["RootView", "ConsoleInLanguage", "ConsoleDemoView"]),\n    ]\n',
+          '         ["RootView", "ConsoleInLanguage", "ConsoleDemoView"]),\n'
+          '        ("NX2Apple Online\'s Friends tab: NXOnline\'s own captures draw it in every language.", ["LauncherPage.friends"]),\n    ]\n'),
+        r('frontend/Sources/NX2Apple/DesignGallery/COVERAGE.md', '## States: 285 of 285 in a scene\n', '## States: 285 of 286 in a scene\n'),
+        r('frontend/Sources/NX2Apple/DesignGallery/COVERAGE.md', '| `LauncherPage.builds` | `buildsIdle` |\n',
+          '| `LauncherPage.builds` | `buildsIdle` |\n'
+          '| `LauncherPage.friends` | Reason: NX2Apple Online\'s Friends tab: NXOnline\'s own captures draw it in every language. |\n'),
+        r('frontend/Sources/NX2Apple/DesignGallery/COVERAGE.md', '`RootView`, `ConsoleInLanguage`, `ConsoleDemoView`\n',
+          '`RootView`, `ConsoleInLanguage`, `ConsoleDemoView`\n'
+          '- NX2Apple Online\'s Friends tab: NXOnline\'s own captures draw it in every language. `LauncherPage.friends`\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/ARCHITECTURE.md', '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n',
           '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n'
