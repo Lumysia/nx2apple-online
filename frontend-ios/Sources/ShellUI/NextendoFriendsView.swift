@@ -196,11 +196,10 @@ struct OnlineFriendsView: View {
         Section(ShellStrings.text("Friend requests")) {
             ForEach(friends.list.requests) { player in
                 FriendLine(player: player, detail: player.friendCode, code: true, friends: friends) {
-                    Button(ShellStrings.text("Decline")) { Task { await friends.perform(.decline, on: player) } }
-                        .buttonStyle(.bordered).controlSize(.small).lineLimit(1).fixedSize()
-                    Button(ShellStrings.text("Accept")) { Task { await friends.perform(.accept, on: player) } }
-                        .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black)
-                        .controlSize(.small).lineLimit(1).fixedSize()
+                    ViewThatFits(in: .horizontal) {
+                        RequestButtons(player: player, friends: friends, iconOnly: false)
+                        RequestButtons(player: player, friends: friends, iconOnly: true)
+                    }
                 }
             }
         }
@@ -291,6 +290,40 @@ struct NextendoFriendDetail: View {
         let name = friend.displayName
         return asking == .block ? ShellStrings.text("Block \(name)? They leave your friends and cannot send you requests.")
                                 : ShellStrings.text("Remove \(name) from your friends?")
+    }
+}
+
+struct RequestButtons: View {
+    let player: OnlinePlayer
+    let friends: OnlineFriends
+    let iconOnly: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { Task { await friends.perform(.decline, on: player) } } label: {
+                Label(ShellStrings.text("Decline"), systemImage: "xmark")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(ShellStrings.text("Decline"))
+            Button { Task { await friends.perform(.accept, on: player) } } label: {
+                Label(ShellStrings.text("Accept"), systemImage: "checkmark")
+            }
+            .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black)
+            .accessibilityLabel(ShellStrings.text("Accept"))
+        }
+        .labelStyle(RequestLabelStyle(iconOnly: iconOnly))
+        .controlSize(.small)
+        .lineLimit(1)
+        .fixedSize()
+    }
+}
+
+struct RequestLabelStyle: LabelStyle {
+    let iconOnly: Bool
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if iconOnly { configuration.icon } else { configuration.title }
     }
 }
 
