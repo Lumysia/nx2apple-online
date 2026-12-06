@@ -7,10 +7,10 @@ import AppKit
 @testable import NXOnline
 import NextendoKit
 
-/// The friends sheet and the online card on fixture players, drawn the way the state gallery draws its scenes. Every language draws.
+/// The Friends tab and the Settings pointer to it on fixture players, drawn the way the state gallery draws its scenes. Every language draws.
 /// `NX_ONLINE_CAPTURE_DIR=<dir> swift test --package-path frontend --filter FriendsCaptureTests` writes one PNG per view and language.
 @MainActor final class FriendsCaptureTests: XCTestCase {
-    static let sheetSize = CGSize(width: 640, height: 720)
+    static let pageSize = CGSize(width: 1000, height: 1600)
     static let cardSize = CGSize(width: 760, height: 420)
     static let panelSize = CGSize(width: 420, height: 400)
 
@@ -21,14 +21,15 @@ import NextendoKit
         for lang in Lang.all {
             let loc = Localizer(lang)
             let friends = OnlineFriends.sample()
-            let sheet = try XCTUnwrap(Self.png(FriendsSheet(friends: friends, presence: NextendoPresenceFeed(session: friends.nextendo.session), close: {}),
-                                               loc: loc, size: Self.sheetSize), lang.code)
-            XCTAssertGreaterThan(sheet.count, 10_000, "the friends sheet draws in \(lang.code)")
-            let card = try XCTUnwrap(Self.png(CardPage { NextendoCard(games: Self.games, session: friends.nextendo.session, friends: friends) }, loc: loc, size: Self.cardSize), lang.code)
+            let sheet = try XCTUnwrap(Self.png(FriendsPage(games: Self.games, friends: friends, presence: NextendoPresenceFeed(session: friends.nextendo.session),
+                                                           session: friends.nextendo.session),
+                                               loc: loc, size: Self.pageSize), lang.code)
+            XCTAssertGreaterThan(sheet.count, 10_000, "the Friends tab draws in \(lang.code)")
+            let card = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPointer(friends: friends) }, loc: loc, size: Self.cardSize), lang.code)
             XCTAssertGreaterThan(card.count, 5_000, "the online card draws in \(lang.code)")
             if let folder {
-                try sheet.write(to: folder.appendingPathComponent("friends-sheet-\(lang.code).png"))
-                try card.write(to: folder.appendingPathComponent("online-card-\(lang.code).png"))
+                try sheet.write(to: folder.appendingPathComponent("friends-tab-\(lang.code).png"))
+                try card.write(to: folder.appendingPathComponent("online-pointer-\(lang.code).png"))
             }
             for (state, hosting) in [("start", nil), ("hosting", true), ("joined", false)] as [(String, Bool?)] {
                 let panel = PlayTogetherPanel(titleID: "0400C3F00006E000", name: "Mario Kart World", p2p: .sample(hosting: hosting), play: {})

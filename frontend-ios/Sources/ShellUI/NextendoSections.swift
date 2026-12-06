@@ -1,10 +1,12 @@
 import NextendoKit
 import SwiftUI
 
-/// Settings: the Nextendo account and the friends. Another server, or a client ID of a player's own, is online-server.json's.
+/// Settings, and the bottom of Friends: the Nextendo account, and in Settings a way to Friends. Another server, or a client ID of a
+/// player's own, is online-server.json's.
 struct NextendoAccountSection: View {
     @ObservedObject private var session = NextendoSession.shared
     @State private var showsFriends = false
+    var friendsRow = true
 
     var body: some View {
         Section {
@@ -31,12 +33,14 @@ struct NextendoAccountSection: View {
                 }
                 .labelStyle(SettingsRowLabelStyle())
             }
-            Button { showsFriends = true } label: {
-                Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
+            if friendsRow {
+                Button { showsFriends = true } label: {
+                    Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
+                }
+                .accessibilityIdentifier("shellSettings.nextendo.friends")
+                .shellTarget("shs.nextendo.friends") { showsFriends = true }
+                .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
             }
-            .accessibilityIdentifier("shellSettings.nextendo.friends")
-            .shellTarget("shs.nextendo.friends") { showsFriends = true }
-            .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
         } header: {
             Text(ShellStrings.text("Online play"))
         } footer: {
@@ -53,6 +57,35 @@ struct NextendoAccountSection: View {
     private func signIn() { Task { await session.signIn(doneTitle: ShellStrings.text("Signed in to \(server). You can go back to the app.")) } }
 
     private var server: String { session.server.name }
+}
+
+/// The library's Friends button, beside Players: the pending requests as a small count on it. The lists refresh every few minutes
+/// while the app is open, never under tests, and never make a player on a device without one.
+struct FriendsToolbarLabel: View {
+    @ObservedObject private var friends = OnlineFriends.shared
+
+    var body: some View {
+        let count = friends.list.requests.count
+        Label(ShellStrings.text("Friends"), systemImage: "person.2")
+            .overlay(alignment: .topTrailing) {
+                if count > 0 {
+                    Text(count > 9 ? "9+" : String(count))
+                        .font(.caption2.bold()).monospacedDigit().foregroundStyle(.white)
+                        .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
+                        .background(Color.red, in: Capsule())
+                        .offset(x: 8, y: -6)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityValue(count > 0 ? String(count) : "")
+            .task {
+                guard NSClassFromString("XCTestCase") == nil else { return }
+                while !Task.isCancelled {
+                    if friends.p2p.hasPlayer || friends.nextendo.session.signedIn { await friends.reload() }
+                    try? await Task.sleep(nanoseconds: 180_000_000_000)
+                }
+            }
+    }
 }
 
 /// A game's page: whether it plays online.

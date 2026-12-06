@@ -5,10 +5,10 @@ import NXLauncher
 import NXModel
 import NextendoKit
 
-/// Settings > Library > Online play > Friends: the player's profile and friend code, adding a friend, the requests, the friends with
-/// what they play and their play history, the player's own recent games and the blocked players, of the fork's own network and of a
-/// Nextendo server while signed in (OnlineFriends).
-package struct FriendsSheet: View {
+/// The Friends tab: the player's profile and friend code, adding a friend, the requests, the friends with what they play and their play
+/// history, the player's own recent games and the blocked players, of the fork's own network and of a Nextendo server while signed in
+/// (OnlineFriends). Below them the online settings: the Nextendo account and the games that use it, and this device.
+package struct FriendsPage: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var presence: NextendoPresenceFeed
     @EnvironmentObject private var loc: Localizer
@@ -19,7 +19,8 @@ package struct FriendsSheet: View {
     @State private var open: PlayerKey?
     @State private var asking: Question?
     @State private var forgetting = false
-    private let close: () -> Void
+    private let games: [OnlineGame]
+    private let session: NextendoSession
 
     /// A removal or a block waits for a yes under the friend's row.
     struct Question: Equatable {
@@ -27,14 +28,21 @@ package struct FriendsSheet: View {
         var key: PlayerKey
     }
 
-    package init(friends: OnlineFriends = .shared, presence: NextendoPresenceFeed = .shared, close: @escaping () -> Void) {
+    /// `games`: the library's, for the online card at the bottom.
+    package init(games: [OnlineGame], friends: OnlineFriends = .shared, presence: NextendoPresenceFeed = .shared, session: NextendoSession = .shared) {
         self.friends = friends
         self.presence = presence
-        self.close = close
+        self.games = games
+        self.session = session
     }
 
     package var body: some View {
-        DSScrollingSheet(width: 640, height: 720, title: loc.t("nextendo.friends.title")) {
+        LauncherPageScroll(memoryKey: "friends", header: { EmptyView() }) {
+            HStack(alignment: .firstTextBaseline) {
+                CardPageHeading(loc.t("nextendo.friends.title"), note: loc.t("friends.note"))
+                Spacer(minLength: DS.Space.s)
+                if friends.loading { ProgressView().controlSize(.small) }
+            }
             profile
             addFriend
             if !friends.list.requests.isEmpty { requests }
@@ -42,13 +50,10 @@ package struct FriendsSheet: View {
             friendList
             if !friends.played.isEmpty { recentlyPlayed }
             if !friends.blocked.isEmpty { blocked }
+            NextendoCard(games: games, session: session, friends: friends)
             identity
-        } leading: {
-            if friends.loading { ProgressView().controlSize(.small) }
-        } buttons: {
-            DSSheetPrimaryButton(loc.t("nextendo.friends.done"), action: close)
         }
-        .task {   // the lists keep themselves current while the sheet is open: no button for it
+        .task {   // the lists keep themselves current while the tab is open: no button for it
             while !Task.isCancelled {
                 await friends.reload()
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
@@ -219,11 +224,10 @@ package struct FriendsSheet: View {
         }
     }
 
-    /// Joins a friend's room and starts its game, then gets out of the way.
+    /// Joins a friend's room and starts its game.
     private func join(_ room: String) {
         Task {
             await OnlineLinks.join(room, friends: friends.p2p)
-            if friends.p2p.room != nil { close() }
         }
     }
 

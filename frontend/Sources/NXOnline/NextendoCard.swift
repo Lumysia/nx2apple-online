@@ -16,14 +16,13 @@ package struct OnlineGame: Equatable {
     }
 }
 
-/// Settings > Library > Online play: the friends, the Nextendo account and the games that play online on its server. Another server, or a client
-/// ID of a player's own, is online-server.json's (NextendoServer).
+/// The Friends tab's online settings: the Nextendo account and the games that play online on its server. Another server, or a client ID of a
+/// player's own, is online-server.json's (NextendoServer).
 package struct NextendoCard: View {
     @ObservedObject private var session: NextendoSession
     @ObservedObject private var friends: OnlineFriends
     @EnvironmentObject private var loc: Localizer
     @State private var enabled: Set<String>
-    @State private var showsFriends = false
     private let games: [OnlineGame]
 
     /// `games`: the library's, one row per title ID, by name.
@@ -38,11 +37,6 @@ package struct NextendoCard: View {
 
     package var body: some View {
         CardGroup(loc.t("nextendo.title"), footnote: String(format: loc.t("nextendo.note"), server, server)) {
-            CardRow(loc.t("nextendo.friends.title"), detail: friendsDetail) {
-                Button(loc.t("nextendo.friends.open")) { showsFriends = true }
-                    .padTarget("nextendo.friends", scope: "main") { showsFriends = true }
-            }
-            CardDivider()
             CardRow(String(format: loc.t("nextendo.account"), server), detail: accountDetail, message: session.notice.map { .warning(loc.nextendo($0, server: server)) }) {
                 if session.busy {
                     ProgressView().controlSize(.small)
@@ -68,13 +62,6 @@ package struct NextendoCard: View {
             }
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
-        .sheet(isPresented: $showsFriends) { FriendsSheet(friends: friends) { showsFriends = false } }
-    }
-
-
-    private var friendsDetail: String {
-        let online = friends.list.friends.filter { $0.presence.status != .offline }.count
-        return friends.list.friends.isEmpty ? "" : String(format: loc.t("nextendo.friends.summary"), String(online))
     }
 
     private var accountDetail: String {
@@ -92,6 +79,65 @@ package struct NextendoCard: View {
             session.games.set(key, on)
             enabled = session.games.enabled
         })
+    }
+}
+
+extension Notification.Name {
+    /// Opens the launcher's Friends tab (LauncherView+Header.swift listens).
+    package static let openFriendsTab = Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab")
+}
+
+/// Settings > Library > Online play: friends, the Nextendo account and this device live on the Friends tab, one click away.
+package struct OnlineSettingsPointer: View {
+    @ObservedObject private var friends: OnlineFriends
+    @EnvironmentObject private var loc: Localizer
+
+    package init(friends: OnlineFriends = .shared) { self.friends = friends }
+
+    package var body: some View {
+        CardGroup(loc.t("nextendo.title")) {
+            CardRow(loc.t("friends.moved"), detail: friendsDetail) {
+                Button(loc.t("friends.openTab"), action: open)
+                    .padTarget("nextendo.friends", scope: "main", activate: open)
+            }
+        }
+        .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private func open() { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
+
+    private var friendsDetail: String {
+        let online = friends.list.friends.filter { $0.presence.status != .offline }.count
+        return friends.list.friends.isEmpty ? "" : String(format: loc.t("nextendo.friends.summary"), String(online))
+    }
+}
+
+/// The Friends tab's label in the top bar: the pending requests as a small count beside it. The lists refresh every few minutes while the
+/// launcher is open, so a request shows up without opening the tab.
+package struct FriendsTabBadge: View {
+    @ObservedObject private var friends: OnlineFriends
+
+    package init(friends: OnlineFriends = .shared) { self.friends = friends }
+
+    package var body: some View {
+        let count = friends.list.requests.count
+        Group {
+            if count > 0 {
+                Text(count > 9 ? "9+" : String(count))
+                    .font(.system(size: 10, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5).frame(minWidth: 16, minHeight: 16)
+                    .background(Color.red, in: Capsule())
+                    .accessibilityLabel(String(count))
+            }
+        }
+        .task {   // never under tests, and never makes a player: a device without one has no requests to show
+            guard NSClassFromString("XCTestCase") == nil else { return }
+            while !Task.isCancelled {
+                if friends.p2p.hasPlayer || friends.nextendo.session.signedIn { await friends.reload() }
+                try? await Task.sleep(nanoseconds: 180_000_000_000)
+            }
+        }
     }
 }
 

@@ -145,7 +145,6 @@
   "nextendo.friends.copied": "Copié",
   "nextendo.friends.copy": "Copier le lien d'invitation",
   "nextendo.friends.decline": "Refuser",
-  "nextendo.friends.done": "Terminé",
   "nextendo.friends.error.full": "Une liste d’amis est pleine : 300 amis au plus.",
   "nextendo.friends.error.notAnInvite": "Ce n'est pas un lien d'invitation. Demande le sien à ton ami, ou connecte-toi à %@ pour l'ajouter avec son code ami.",
   "nextendo.friends.error.ownCode": "C’est ton propre code ami.",
@@ -159,7 +158,6 @@
   "nextendo.friends.none": "Pas encore d'amis. Envoie ton lien d'invitation à un ami, ou colle le sien ci-dessus.",
   "nextendo.friends.offline": "Hors ligne",
   "nextendo.friends.online": "En ligne",
-  "nextendo.friends.open": "Ouvrir",
   "nextendo.friends.played": "%@ au total",
   "nextendo.friends.playing": "Joue à %@",
   "nextendo.friends.playingGame": "En jeu",
@@ -194,5 +192,9 @@
   "nextendo.signOut": "Se déconnecter",
   "nextendo.tested": "Testé en ligne avec la version %@",
   "nextendo.title": "Jeu en ligne",
-  "nextendo.working": "En attente de %@…"
+  "nextendo.working": "En attente de %@…",
+  "nav.friends": "Amis",
+  "friends.note": "Qui est en ligne et à quoi il joue, invitations et demandes. Les réglages du jeu en ligne sont tout en bas.",
+  "friends.moved": "Les amis, le compte Nextendo et cet appareil sont dans l'onglet Amis.",
+  "friends.openTab": "Ouvrir Amis"
 }
