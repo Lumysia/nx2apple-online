@@ -10,7 +10,7 @@ on:
       captures:
         description: 'draw the online views in every language for review (the daily sync skips them)'
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: fork-checks-${{ github.event.pull_request.number || github.ref }}
@@ -103,11 +103,12 @@ jobs:
           BURROW_PROFILE: ci
         run: fork/burrow.sh
       - run: swift test --package-path nextendo
-      - name: The online views in every language (NXOnlineTests, with their captures)
-        if: github.event_name == 'pull_request' || inputs.captures
+      - name: The online views in every language (NXOnlineTests)
         env:
-          NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
-        run: swift test --package-path frontend --filter NXOnlineTests
+          CAPTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.captures }}
+        run: |
+          if [ "$CAPTURES" = true ]; then export NX_ONLINE_CAPTURE_DIR="$RUNNER_TEMP/captures"; fi
+          swift test --package-path frontend --filter NXOnlineTests
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -148,12 +149,13 @@ jobs:
       - name: ShellUI on the Simulator
         working-directory: frontend-ios
         env:
-          TEST_RUNNER_NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
+          CAPTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.captures }}
         run: |
+          if [ "$CAPTURES" = true ]; then export TEST_RUNNER_NX_ONLINE_CAPTURE_DIR="$RUNNER_TEMP/captures"; fi
           xcodebuild test -scheme ShellUI-Package -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath "$RUNNER_TEMP/dd-package" -quiet \
             -only-testing:ShellUITests -resultBundlePath "$RUNNER_TEMP/results/ShellUI.xcresult"
       - name: The friends screen in every other language
-        if: github.event_name == 'pull_request' || inputs.captures
+        if: github.event_name == 'workflow_dispatch' && inputs.captures
         working-directory: frontend-ios
         env:
           TEST_RUNNER_NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
