@@ -14,3 +14,4 @@ if [ "$(git -C burrow rev-parse HEAD 2>/dev/null || true)" != "$commit" ]; then
 fi
 [ "${1:-}" = --fetch-only ] && exit 0
 burrow/apple.sh
+roomserver/apple.sh
