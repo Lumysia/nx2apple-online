@@ -224,3 +224,30 @@ extension P2PFriends {
         return player
     }
 }
+
+/// A room someone the player knows has open for a game: a friend (from their presence) or another of the player's own devices.
+public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
+    public var id: String { link }
+    public let link: String
+    /// The friend's name, or the device's label for one of the player's own devices.
+    public let host: String
+    public let ownDevice: Bool
+
+    public init(link: String, host: String, ownDevice: Bool) {
+        self.link = link
+        self.host = host
+        self.ownDevice = ownDevice
+    }
+}
+
+extension P2PFriends {
+    /// The rooms open for this game that the player can join with one tap, own devices first, not the room already joined.
+    public func roomOffers(titleID: String) -> [OpenRoomOffer] {
+        let id = titleID.uppercased()
+        let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
+            guard let link = friend.presence.room, friend.presence.titleID.uppercased() == id, link != room?.link else { return nil }
+            return OpenRoomOffer(link: link, host: friend.name, ownDevice: false)
+        }
+        return ownRoomOffers.filter { OnlineRoom.read($0.link)?.titleID == id && $0.link != room?.link } + friends
+    }
+}

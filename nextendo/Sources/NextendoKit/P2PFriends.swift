@@ -54,6 +54,8 @@ public final class P2PFriends: ObservableObject {
     /// A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the
     /// player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
     @Published public internal(set) var awaitingPlayer: String?
+    /// Rooms the player's other devices host, for roomOffers.
+    @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
 
     var burrow: Burrow?
     var bridge: VlanBridge?
