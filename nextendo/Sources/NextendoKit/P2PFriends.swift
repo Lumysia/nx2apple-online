@@ -12,13 +12,16 @@ public struct OnlineDevice: Equatable, Sendable, Identifiable {
     public var added: UInt64
     public var this: Bool
     public var keeper: Bool
+    /// When this device last saw it (unix seconds, 0 never); now while connected.
+    public var lastSeen: UInt64 = 0
 
-    public init(device: String, label: String, added: UInt64, this: Bool, keeper: Bool) {
+    public init(device: String, label: String, added: UInt64, this: Bool, keeper: Bool, lastSeen: UInt64 = 0) {
         self.device = device
         self.label = label
         self.added = added
         self.this = this
         self.keeper = keeper
+        self.lastSeen = lastSeen
     }
 
     public var id: String { device }
@@ -35,6 +38,8 @@ public final class P2PFriends: ObservableObject {
         public var code = ""
         public var link = ""
         public var words: [String] = []
+        /// This side said the words match; the link finishes when the other side says so too.
+        public var confirmed = false
     }
 
     public static let shared = P2PFriends()
@@ -48,14 +53,22 @@ public final class P2PFriends: ObservableObject {
     @Published public private(set) var keeper = false
     @Published public private(set) var recoveryPhrase: String?
     @Published public private(set) var linking: Linking?
+    /// A device was just linked (on this side): the apps say so until the player moves on.
+    @Published public var justLinked = false
     @Published public private(set) var busy = false
     @Published public var notice: NextendoNotice?
     @Published public internal(set) var room: OnlineRoom?
+    /// A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the
+    /// player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
+    @Published public internal(set) var awaitingPlayer: String?
+    /// Rooms the player's other devices host, for roomOffers.
+    @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
 
     var burrow: Burrow?
     var bridge: VlanBridge?
     var roomKeeper: Task<Void, Never>?
     var lastShared: OnlinePresence?
+    var lastSharedWithFriends: OnlinePresence?
     private var setup: BurrowSetup?
     private var opening: Task<Void, Never>?
     private var linkAnswer: CheckedContinuation<Bool, Never>?
@@ -151,8 +164,12 @@ public final class P2PFriends: ObservableObject {
         }
     }
 
-    public func linkThisDevice() async {
+    /// Links this device to a player made on another device; `name` is what this device is called in the player's list
+    /// (the device's own default, numbered if taken, when empty).
+    public func linkThisDevice(name: String = "") async {
         guard let setup else { return }
+        let chosen = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        defaults.set(chosen.isEmpty ? Self.deviceLabel : chosen, forKey: Self.wantedLabelKey)
         linking = Linking()
         await work {
             let burrow = try await setup.linkThisDevice(ui: self.linkUi)
@@ -166,7 +183,8 @@ public final class P2PFriends: ObservableObject {
         guard let burrow else { return }
         linking = Linking(code: code)
         await work {
-            try await burrow.addDevice(code: code, label: label.isEmpty ? "Device" : label, asKeeper: asKeeper, ui: self.linkUi)
+            try await burrow.addDevice(code: code, label: label.isEmpty ? Self.placeholderLabel : label, asKeeper: asKeeper, ui: self.linkUi)
+            self.justLinked = true
         }
         linking = nil
         refresh()
@@ -175,6 +193,7 @@ public final class P2PFriends: ObservableObject {
     func showSample(linking: Linking) { self.linking = linking }
 
     public func answerLink(_ same: Bool) {
+        if same, linking != nil { linking?.confirmed = true }
         linkAnswer?.resume(returning: same)
         linkAnswer = nil
     }
@@ -300,16 +319,21 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    public func share(_ presence: OnlinePresence) async {
+    /// Shares what the player is doing. The player's own devices always get `presence` (rooms included, so another device
+    /// can offer Join); friends get `friends` when given (the visibility setting), else the same.
+    public func share(_ presence: OnlinePresence, friends: OnlinePresence? = nil) async {
         lastShared = presence
+        lastSharedWithFriends = friends
         guard let burrow else { return }
-        let message: Presence = switch presence.status {
-        case .offline: .offline
-        case .online: .online
-        case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: presence.game,
-                                room: room.flatMap { $0.hosting && $0.titleID == presence.titleID.uppercased() ? $0.link : nil })
+        func message(_ presence: OnlinePresence) -> Presence {
+            switch presence.status {
+            case .offline: .offline
+            case .online: .online
+            case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: presence.game,
+                                    room: room.flatMap { $0.hosting && $0.titleID == presence.titleID.uppercased() ? $0.link : nil })
+            }
         }
-        burrow.setPresence(presence: message)
+        burrow.setPresence(presence: message(presence), friends: friends.map(message))
     }
 
     public func forget() async {
@@ -359,7 +383,12 @@ public final class P2PFriends: ObservableObject {
         phase = .ready
         invite = (try? burrow.invite()) ?? ""
         refresh()
-        if let lastShared { Task { await share(lastShared) } }
+        if let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
+        if let link = awaitingPlayer {
+            awaitingPlayer = nil
+            notice = nil
+            Task { await OnlineLinks.join(link, friends: self) }
+        }
     }
 
     func refresh() {
@@ -367,7 +396,14 @@ public final class P2PFriends: ObservableObject {
         let mine = try? burrow.me()
         if mine?.removed == true { phase = .removed }
         keeper = mine?.keeper ?? false
-        devices = burrow.devices().map { OnlineDevice(device: $0.device, label: $0.label, added: $0.added, this: $0.this, keeper: $0.keeper) }
+        let known = burrow.devices()
+        nameThisDevice(known.map { (device: $0.device, label: $0.label, this: $0.this) })
+        devices = known.map { OnlineDevice(device: $0.device, label: $0.label, added: $0.added, this: $0.this, keeper: $0.keeper, lastSeen: $0.lastSeen) }
+        // Another of the player's devices hosting a room says so in its presence (Burrow 0.7 hands it to the person's own devices).
+        ownRoomOffers = known.compactMap { device in
+            guard !device.this, case .playing(_, _, let room?) = device.presence else { return nil }
+            return OpenRoomOffer(link: room, host: device.label, ownDevice: true)
+        }
         let favorites = Set(defaults.stringArray(forKey: "p2p.favorites") ?? [])
         me = mine.map { player($0.person, name: $0.profile?.name ?? "", profile: $0.profile, presence: lastShared ?? OnlinePresence(status: .online)) }
         list = FriendList(
@@ -427,14 +463,57 @@ public final class P2PFriends: ObservableObject {
         }
     }
 
+    /// A device's own default name: the Mac's computer name; on iPhone and iPad the model ("iPhone"), since iOS gives an
+    /// app the name the owner chose only with an entitlement.
     static var deviceLabel: String {
         #if canImport(AppKit)
         Host.current().localizedName ?? "Mac"
         #elseif canImport(UIKit)
-        UIDevice.current.name
+        UIDevice.current.model
         #else
         "Device"
         #endif
+    }
+
+    /// The name offered for this device while linking it.
+    public static var defaultDeviceName: String { deviceLabel }
+
+    /// Whether this device can rename `device`: any of the player's devices can rename any of them (Burrow 0.10).
+    public func canRename(_ device: OnlineDevice) -> Bool { true }
+
+    public enum Seen: Equatable { case now, at(Date), never }
+
+    /// When another device was last seen by this one: connected now (within the last minute), at a time, or never.
+    public static func seen(_ device: OnlineDevice, now: Date = Date()) -> Seen {
+        guard device.lastSeen > 0 else { return .never }
+        let date = Date(timeIntervalSince1970: TimeInterval(device.lastSeen))
+        return now.timeIntervalSince(date) < 60 ? .now : .at(date)
+    }
+
+    /// The label a keeper gives a device it adds; the device names itself as soon as it runs (nameThisDevice).
+    static let placeholderLabel = "Device"
+    static let wantedLabelKey = "p2p.wantedLabel"
+
+    /// `base`, or `base 2`, `base 3`... when another device already has it.
+    public static func uniqueLabel(_ base: String, taken: [String]) -> String {
+        let base = base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? deviceLabel : base.trimmingCharacters(in: .whitespacesAndNewlines)
+        let used = Set(taken.map { $0.lowercased() })
+        guard used.contains(base.lowercased()) else { return base }
+        var n = 2
+        while used.contains("\(base) \(n)".lowercased()) { n += 1 }
+        return "\(base) \(n)"
+    }
+
+    /// This device names itself in the player's list when it still has the keeper's placeholder (or none): the name chosen
+    /// while linking, else its default, numbered if another device has it.
+    private func nameThisDevice(_ known: [(device: String, label: String, this: Bool)]) {
+        guard let mine = known.first(where: \.this) else { return }
+        let wanted = defaults.string(forKey: Self.wantedLabelKey)
+        guard mine.label.isEmpty || mine.label == Self.placeholderLabel || wanted != nil else { return }
+        let label = Self.uniqueLabel(wanted ?? Self.deviceLabel, taken: known.filter { !$0.this }.map(\.label))
+        defaults.removeObject(forKey: Self.wantedLabelKey)
+        guard label != mine.label, let burrow else { return }
+        Task { _ = try? await burrow.renameDevice(device: mine.device, label: label); self.refresh() }
     }
 }
 

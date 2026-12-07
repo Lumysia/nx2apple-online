@@ -1,0 +1,416 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 09:39:15 -0500
+Subject: [PATCH] host/ldn: wireless communication off outside a room
+
+Outside DM_NETWORK=lan or vlan, every nn::ldn call answered the host's
+generic 0x2a2, which no console gives, so a game sent it to the error
+applet. Answer as a console in airplane mode instead: 0x2ECB (2203-0023)
+from every call, state None, and nifm::IsWirelessCommunicationEnabled and
+settings::system::IsWirelessLanEnabled off (on in lan and vlan).
+
+Clubhouse Games: 51 Worldwide Classics checks Initialize's result for
+0x2ECB and 0x30CB and shows its own message for them; anything else goes
+to err::ShowError. yuzu and its successors answer 0x2ECB with no network
+interface. Rooms are unchanged.
+
+Upstream-Status: fork-only
+Reason: Outside a room nn::ldn answers as a console with wireless communication off (2203-0023), so games show their own local communication message instead of an error code
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/games/010047700D540000/README.md |  1 +
+ dm/host/hle_ldn.c                   | 75 +++++++++++++++++------------
+ dm/host/tests/t_ldn.c               | 44 ++++++++++++++---
+ docs/reference/services.md          |  8 +++
+ 4 files changed, 88 insertions(+), 40 deletions(-)
+
+diff --git a/dm/games/010047700D540000/README.md b/dm/games/010047700D540000/README.md
+index b39efc2..f925640 100644
+--- a/dm/games/010047700D540000/README.md
++++ b/dm/games/010047700D540000/README.md
+@@ -16,6 +16,7 @@ The splitter found 27,697 shaders, including 10,755 vertex, 16,920 pixel and 22
+ ## Found on this game
+ 
+ - **Resolved.** Pixel shaders `85074e1ef52dd515` and `8667f498be65a493` from `Archive/system_boot.nx.bea` failed during translation. [Raw global memory writes in another shader function](../../../docs/reference/shaders.md#raw-global-memory-writes-in-another-shader-function)
++- **Resolved.** Local Play opened outside a room searched for lobbies, then showed error 2162-0001: every `nn::ldn` call answered `0x2a2`. It now gets the console's "wireless communication off" Result, `0x2ECB`, which the game checks for. [Local wireless with wireless communication off](../../../docs/reference/services.md#local-wireless-with-wireless-communication-off)
+ - **Resolved.** Pixel shaders `1b21987d06be98ad` and `3e566bc6dda7706b` from `System.nx.bea` lost the `BRX` at `0x2938`. Both load their three destinations from `c[1]` starting at byte `0x24`. The unsigned minimum bounds the index with `R51 = 2` and the value at `c[9][0x12c]`. [Maxwell jump tables bounded by a register](../../../docs/reference/shaders.md#maxwell-jump-tables-bounded-by-a-register)
+ 
+ All 27,697 shaders compiled for macOS and iOS with chain `5a6428b1823c`. The two recovered branches pass SPIR-V validation, and the final build reports zero unresolved bindings.
+diff --git a/dm/host/hle_ldn.c b/dm/host/hle_ldn.c
+index d149690..8750de7 100644
+--- a/dm/host/hle_ldn.c
++++ b/dm/host/hle_ldn.c
+@@ -1,4 +1,7 @@
+-// nn::ldn (local wireless): offline by default (every call fails, state is 0/None, no sockets or threads).
++// nn::ldn (local wireless): outside DM_NETWORK=lan or vlan, the answers of a console whose wireless communication is off (airplane mode): every call returns
++// 0x2ECB (2203-0023), the state stays 0/None, nifm and settings report wireless off, and no sockets or threads are made. That Result is the one a game's local
++// play layer tells apart and shows its own "local communication is unavailable" message for (Clubhouse Games: 51 Worldwide Classics checks Initialize's
++// result for 0x2ECB and 0x30CB and sends any other failure to the error applet). yuzu and its successors answer it for no network interface.
+ // Under DM_NETWORK=lan, runs both Access Point (host) and Station (joiner) roles over the standard ldn_mitm LAN protocol (UDP/TCP port 11452, 12-byte magic 0x11451400 header,
+ // zero-run compression, Scan/ScanResp/Connect/SyncNetwork). Interoperates with other nxnative instances on Wi-Fi (discovered via lan_discovery.m or DM_LAN_PEERS) and with
+ // Switches running spacemeowx2/ldn_mitm. On-link LAN isolation (IP_TTL=1, IP_BOUND_IF / IP_PKTINFO interface pinning, on-link peer admission via dm_net_lan_peer_interface) matches hle_net_backend.c.
+@@ -112,6 +115,7 @@ enum {
+     LDN_RES_INVALID_STATE = (32u << 9) | 203u,   // 0x40CB
+     LDN_RES_CONNECT_FAILED = (65u << 9) | 203u,  // 0x82CB
+     LDN_RES_INVALID_ARG = (96u << 9) | 203u,     // 0xC0CB
++    LDN_RES_WIRELESS_OFF = (23u << 9) | 203u,    // 0x2ECB, 2203-0023: wireless communication is off (airplane mode)
+ };
+ 
+ typedef struct {
+@@ -833,7 +837,7 @@ static void ldn_stop_sta_locked(ldn_ctx *ctx) {
+ 
+ // ---------- Core operations (used by HLE_FORCE hooks and unit tests) ----------
+ static Result ldn_init(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (ctx == &g_ldn) dm_net_set_ldn_peers(ldn_global_room_peers);
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_NONE) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+@@ -869,7 +873,7 @@ static int ldn_get_state(ldn_ctx *ctx) {
+ }
+ 
+ static Result ldn_open_ap(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_INIT) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+     ctx->state = LDN_AP;
+@@ -884,7 +888,7 @@ static Result ldn_open_ap(ldn_ctx *ctx) {
+ }
+ 
+ static Result ldn_close_ap(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_AP && ctx->state != LDN_AP_CREATED) {
+         pthread_mutex_unlock(&ctx->mu);
+@@ -901,7 +905,7 @@ static Result ldn_close_ap(ldn_ctx *ctx) {
+ }
+ 
+ static Result ldn_open_sta(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_INIT) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+     ctx->state = LDN_STA;
+@@ -913,7 +917,7 @@ static Result ldn_open_sta(ldn_ctx *ctx) {
+ }
+ 
+ static Result ldn_close_sta(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_STA && ctx->state != LDN_STA_CONNECTED) {
+         pthread_mutex_unlock(&ctx->mu);
+@@ -931,7 +935,7 @@ static Result ldn_close_sta(ldn_ctx *ctx) {
+ 
+ static Result ldn_create_network(ldn_ctx *ctx, const ldn_netcfg *cfg, const ldn_seccfg *sec,
+                                  const ldn_secprm *secprm, const ldn_usercfg *user) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (!cfg || !sec || !user) return LDN_RES_INVALID_ARG;
+     uint32_t ip_n = 0, mask_n = 0;
+     if (ldn_local_ip(ctx, &ip_n, &mask_n)) return RES_FAIL;
+@@ -1058,7 +1062,7 @@ static Result ldn_create_network(ldn_ctx *ctx, const ldn_netcfg *cfg, const ldn_
+ }
+ 
+ static Result ldn_destroy_network(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_AP_CREATED) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+     ldn_stop_ap_locked(ctx);
+@@ -1124,7 +1128,7 @@ static void ldn_send_scan_probes(const ldn_ctx *ctx, int fd, uint32_t local_ip_n
+ 
+ static Result ldn_scan(ldn_ctx *ctx, ldn_netinfo *out, int *out_count, int max, const ldn_filter *f, int is_private) {
+     if (out_count) *out_count = 0;
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (!out || !out_count || max <= 0) return LDN_RES_INVALID_ARG;
+     if (ldn_get_state(ctx) == LDN_NONE) return LDN_RES_INVALID_STATE;
+ 
+@@ -1225,7 +1229,7 @@ static Result ldn_scan(ldn_ctx *ctx, ldn_netinfo *out, int *out_count, int max,
+ }
+ 
+ static Result ldn_connect(ldn_ctx *ctx, const ldn_netinfo *ni, const ldn_usercfg *user, int version) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (!ni || !user) return LDN_RES_INVALID_ARG;
+     if (!ni->ldn.node_count || !ni->ldn.nodes[0].ipv4) return LDN_RES_CONNECT_FAILED;
+ 
+@@ -1337,7 +1341,7 @@ static Result ldn_connect(ldn_ctx *ctx, const ldn_netinfo *ni, const ldn_usercfg
+ }
+ 
+ static Result ldn_disconnect(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_STA_CONNECTED) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+     ldn_stop_sta_locked(ctx);
+@@ -1352,7 +1356,7 @@ static Result ldn_disconnect(ldn_ctx *ctx) {
+ }
+ 
+ static Result ldn_get_netinfo(ldn_ctx *ctx, ldn_netinfo *out, ldn_node_update *updates, int update_count) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (!out || (updates && update_count < 0)) return LDN_RES_INVALID_ARG;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_AP_CREATED && ctx->state != LDN_STA_CONNECTED) {
+@@ -1375,7 +1379,7 @@ static Result ldn_get_netinfo(ldn_ctx *ctx, ldn_netinfo *out, ldn_node_update *u
+ static Result ldn_get_ipv4(ldn_ctx *ctx, uint32_t *ip_out, uint32_t *mask_out) {
+     if (ip_out) *ip_out = 0;
+     if (mask_out) *mask_out = 0;
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (ldn_get_state(ctx) == LDN_NONE) return LDN_RES_INVALID_STATE;
+     uint32_t ip_n = 0, mask_n = 0;
+     if (ldn_local_ip(ctx, &ip_n, &mask_n)) return RES_FAIL;
+@@ -1385,7 +1389,7 @@ static Result ldn_get_ipv4(ldn_ctx *ctx, uint32_t *ip_out, uint32_t *mask_out) {
+ }
+ 
+ static Result ldn_get_secprm(ldn_ctx *ctx, ldn_secprm *out) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (!out) return LDN_RES_INVALID_ARG;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_AP_CREATED && ctx->state != LDN_STA_CONNECTED) {
+@@ -1399,7 +1403,7 @@ static Result ldn_get_secprm(ldn_ctx *ctx, ldn_secprm *out) {
+ }
+ 
+ static Result ldn_get_netcfg(ldn_ctx *ctx, ldn_netcfg *out) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (!out) return LDN_RES_INVALID_ARG;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_AP_CREATED && ctx->state != LDN_STA_CONNECTED) {
+@@ -1416,7 +1420,7 @@ static Result ldn_get_netcfg(ldn_ctx *ctx, ldn_netcfg *out) {
+ }
+ 
+ static Result ldn_set_adv(ldn_ctx *ctx, const void *data, uint64_t size) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if ((size && !data) || size > sizeof ctx->info.ldn.adv) return LDN_RES_INVALID_ARG;
+     dm_host_mutex_lock(&ctx->mu);
+     int st = ctx->state;
+@@ -1439,7 +1443,7 @@ static Result ldn_set_adv(ldn_ctx *ctx, const void *data, uint64_t size) {
+ }
+ 
+ static Result ldn_set_policy(ldn_ctx *ctx, int policy) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     if (policy < 0 || policy > 3) return LDN_RES_INVALID_ARG;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state == LDN_NONE) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+@@ -1456,7 +1460,7 @@ static Result ldn_set_policy(ldn_ctx *ctx, int policy) {
+ }
+ 
+ static Result ldn_add_filter(ldn_ctx *ctx, uint64_t mac_raw) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     ldn_mac mac;
+     for (int i = 0; i < 6; i++) mac.raw[i] = (uint8_t)((mac_raw >> (8 * i)) & 0xffu);
+     dm_host_mutex_lock(&ctx->mu);
+@@ -1470,7 +1474,7 @@ static Result ldn_add_filter(ldn_ctx *ctx, uint64_t mac_raw) {
+ }
+ 
+ static Result ldn_clear_filter(ldn_ctx *ctx) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state == LDN_NONE) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+     ctx->accept_filter_count = 0;
+@@ -1479,7 +1483,7 @@ static Result ldn_clear_filter(ldn_ctx *ctx) {
+ }
+ 
+ static Result ldn_reject(ldn_ctx *ctx, uint32_t ipv4_h) {
+-    if (!ctx->test_loopback && !dm_net_local_play()) return RES_FAIL;
++    if (!ctx->test_loopback && !dm_net_local_play()) return LDN_RES_WIRELESS_OFF;
+     dm_host_mutex_lock(&ctx->mu);
+     if (ctx->state != LDN_AP_CREATED) { pthread_mutex_unlock(&ctx->mu); return LDN_RES_INVALID_STATE; }
+     int matched = 0;
+@@ -1495,7 +1499,7 @@ static Result ldn_reject(ldn_ctx *ctx, uint32_t ipv4_h) {
+ }
+ 
+ // ---------- nn::ldn HLE_FORCE takeovers ----------
+-HLE_FORCE("_ZN2nn3ldn10InitializeEv", "local wireless: offline cut; ldn_mitm LAN protocol under DM_NETWORK=lan or vlan", Result, h_ldn_Init, void) {
++HLE_FORCE("_ZN2nn3ldn10InitializeEv", "local wireless: ldn_mitm LAN protocol under DM_NETWORK=lan or vlan, else wireless off (0x2ECB)", Result, h_ldn_Init, void) {
+     Result r = ldn_init(&g_ldn);
+     static atomic_int told;
+     if (dm_net_local_play() && !atomic_exchange(&told, 1)) LOG("ldn: Initialize for local play (%s): 0x%x", dm_net_vlan() ? "vlan" : "lan", (unsigned)r);
+@@ -1504,10 +1508,10 @@ HLE_FORCE("_ZN2nn3ldn10InitializeEv", "local wireless: offline cut; ldn_mitm LAN
+ HLE_FORCE("_ZN2nn3ldn8FinalizeEv", "local wireless: closes active AP/station sessions", void, h_ldn_Fini, void) {
+     ldn_fini(&g_ldn);
+ }
+-HLE_FORCE("_ZN2nn3ldn8GetStateEv", "local wireless: current nn::ldn::State (0 offline)", int, h_ldn_State, void) {
++HLE_FORCE("_ZN2nn3ldn8GetStateEv", "local wireless: current nn::ldn::State (0 with wireless off)", int, h_ldn_State, void) {
+     return ldn_get_state(&g_ldn);
+ }
+-HLE_FORCE("_ZN2nn3ldn22AttachStateChangeEventEPNS_2os15SystemEventTypeE", "local wireless state event: quiet offline; autoclear signaled on state/node changes in DM_NETWORK=lan",
++HLE_FORCE("_ZN2nn3ldn22AttachStateChangeEventEPNS_2os15SystemEventTypeE", "local wireless state event: never fires with wireless off; autoclear signaled on state/node changes in DM_NETWORK=lan",
+           void, h_ldn_Attach, void *ev) {
+     int lan = dm_net_local_play();
+     hle_bind_system_event(ev, lan ? 1 : 0);
+@@ -1516,13 +1520,13 @@ HLE_FORCE("_ZN2nn3ldn22AttachStateChangeEventEPNS_2os15SystemEventTypeE", "local
+     g_ldn.state_ev = ev;
+     pthread_mutex_unlock(&g_ldn.mu);
+ }
+-HLE_FORCE("_ZN2nn3ldn11OpenStationEv", "local wireless: station role under DM_NETWORK=lan, else offline cut", Result, h_ldn_OpenSta, void) {
++HLE_FORCE("_ZN2nn3ldn11OpenStationEv", "local wireless: station role under DM_NETWORK=lan, else wireless off (0x2ECB)", Result, h_ldn_OpenSta, void) {
+     return ldn_open_sta(&g_ldn);
+ }
+ HLE_FORCE("_ZN2nn3ldn12CloseStationEv", "local wireless: closes station role", Result, h_ldn_CloseSta, void) {
+     return ldn_close_sta(&g_ldn);
+ }
+-HLE_FORCE("_ZN2nn3ldn15OpenAccessPointEv", "local wireless: access point role under DM_NETWORK=lan, else offline cut", Result, h_ldn_OpenAp, void) {
++HLE_FORCE("_ZN2nn3ldn15OpenAccessPointEv", "local wireless: access point role under DM_NETWORK=lan, else wireless off (0x2ECB)", Result, h_ldn_OpenAp, void) {
+     return ldn_open_ap(&g_ldn);
+ }
+ HLE_FORCE("_ZN2nn3ldn16CloseAccessPointEv", "local wireless: closes access point role", Result, h_ldn_CloseAp, void) {
+@@ -1534,37 +1538,37 @@ HLE_FORCE("_ZN2nn3ldn10DisconnectEv", "local wireless: leaves joined network", R
+ HLE_FORCE("_ZN2nn3ldn14DestroyNetworkEv", "local wireless: tears down hosted network", Result, h_ldn_Destroy, void) {
+     return ldn_destroy_network(&g_ldn);
+ }
+-HLE_FORCE("_ZN2nn3ldn4ScanEPNS0_11NetworkInfoEPiiRKNS0_10ScanFilterEi", "local wireless scan: ldn_mitm UDP Scan under DM_NETWORK=lan, else 0 found (cut)",
++HLE_FORCE("_ZN2nn3ldn4ScanEPNS0_11NetworkInfoEPiiRKNS0_10ScanFilterEi", "local wireless scan: ldn_mitm UDP Scan under DM_NETWORK=lan, else 0 found and wireless off (0x2ECB)",
+           Result, h_ldn_Scan, void *out, int *n, int max, const void *f, int ch) {
+     (void)ch;
+     return ldn_scan(&g_ldn, out, n, max, f, 0);
+ }
+-HLE_FORCE("_ZN2nn3ldn11ScanPrivateEPNS0_11NetworkInfoEPiiRKNS0_10ScanFilterEi", "local wireless private scan: shares Scan under DM_NETWORK=lan, else 0 found (cut)",
++HLE_FORCE("_ZN2nn3ldn11ScanPrivateEPNS0_11NetworkInfoEPiiRKNS0_10ScanFilterEi", "local wireless private scan: shares Scan under DM_NETWORK=lan, else 0 found and wireless off (0x2ECB)",
+           Result, h_ldn_ScanP, void *out, int *n, int max, const void *f, int ch) {
+     (void)ch;
+     return ldn_scan(&g_ldn, out, n, max, f, 1);
+ }
+-HLE_FORCE("_ZN2nn3ldn13CreateNetworkERKNS0_13NetworkConfigERKNS0_14SecurityConfigERKNS0_10UserConfigE", "local wireless: creates hosted LAN room under DM_NETWORK=lan, else offline cut",
++HLE_FORCE("_ZN2nn3ldn13CreateNetworkERKNS0_13NetworkConfigERKNS0_14SecurityConfigERKNS0_10UserConfigE", "local wireless: creates hosted LAN room under DM_NETWORK=lan, else wireless off (0x2ECB)",
+           Result, h_ldn_Create, const void *cfg, const void *sec, const void *user) {
+     return ldn_create_network(&g_ldn, cfg, sec, NULL, user);
+ }
+ HLE_FORCE("_ZN2nn3ldn20CreateNetworkPrivateERKNS0_13NetworkConfigERKNS0_14SecurityConfigERKNS0_17SecurityParameterERKNS0_10UserConfigEiPKNS0_12AddressEntryE",
+-          "local wireless: creates hosted private LAN room under DM_NETWORK=lan, else offline cut",
++          "local wireless: creates hosted private LAN room under DM_NETWORK=lan, else wireless off (0x2ECB)",
+           Result, h_ldn_CreateP, const void *cfg, const void *sec, const void *secprm, const void *user, int n, const void *addr_list) {
+     (void)n; (void)addr_list;
+     return ldn_create_network(&g_ldn, cfg, sec, secprm, user);
+ }
+ HLE_FORCE("_ZN2nn3ldn7ConnectERKNS0_11NetworkInfoERKNS0_14SecurityConfigERKNS0_10UserConfigEiNS0_13ConnectOptionE",
+-          "local wireless: connects to scanned host over TCP 11452 under DM_NETWORK=lan, else offline cut",
++          "local wireless: connects to scanned host over TCP 11452 under DM_NETWORK=lan, else wireless off (0x2ECB)",
+           Result, h_ldn_Connect, const void *ni, const void *sec, const void *user, int version, int opt) {
+     (void)sec; (void)opt;
+     return ldn_connect(&g_ldn, ni, user, version);
+ }
+ HLE_FORCE("_ZN2nn3ldn14ConnectPrivateERKNS0_13NetworkConfigERKNS0_14SecurityConfigERKNS0_17SecurityParameterERKNS0_10UserConfigEiNS0_13ConnectOptionE",
+-          "local wireless private connect (unsupported by ldn_mitm LAN protocol)",
++          "local wireless private connect: unsupported by the ldn_mitm LAN protocol, wireless off (0x2ECB) outside DM_NETWORK=lan or vlan",
+           Result, h_ldn_ConnectP, const void *a, const void *b, const void *c, const void *d, int v, int o) {
+     (void)a; (void)b; (void)c; (void)d; (void)v; (void)o;
+-    return RES_FAIL;
++    return dm_net_local_play() ? RES_FAIL : LDN_RES_WIRELESS_OFF;
+ }
+ HLE_FORCE("_ZN2nn3ldn14GetNetworkInfoEPNS0_11NetworkInfoE", "local wireless: current NetworkInfo", Result, h_ldn_NetInfo, void *o) {
+     return ldn_get_netinfo(&g_ldn, o, NULL, 0);
+@@ -1604,6 +1608,13 @@ HLE_FORCE("_ZN2nn3ldn6RejectENS0_11Ipv4AddressE", "local wireless: disconnects s
+ HLE_FORCE("_ZN2nn3ldn16GetNetworkConfigEPNS0_13NetworkConfigE", "local wireless: network config of active room", Result, h_ldn_NetCfg, void *o) {
+     return ldn_get_netcfg(&g_ldn, o);
+ }
++// The console's wireless switch, as nifm and the system settings report it: on where local wireless runs (DM_NETWORK=lan or vlan), else off as in airplane mode.
++HLE_FORCE("_ZN2nn4nifm30IsWirelessCommunicationEnabledEv", "wireless communication: on under DM_NETWORK=lan or vlan, else off (airplane mode)", unsigned, h_nifm_WirelessOn, void) {
++    return dm_net_local_play() ? 1u : 0u;
++}
++HLE_FORCE("_ZN2nn8settings6system20IsWirelessLanEnabledEv", "wireless LAN setting: on under DM_NETWORK=lan or vlan, else off (airplane mode)", unsigned, h_set_WlanOn, void) {
++    return dm_net_local_play() ? 1u : 0u;
++}
+ void dm_ldn_teardown(void) {
+     ldn_fini(&g_ldn);
+ }
+diff --git a/dm/host/tests/t_ldn.c b/dm/host/tests/t_ldn.c
+index 0cf876d..c0b31d0 100644
+--- a/dm/host/tests/t_ldn.c
++++ b/dm/host/tests/t_ldn.c
+@@ -1,4 +1,4 @@
+-// nn::ldn over DM_NETWORK=lan (hle_ldn.c): offline cut verification, ldn_mitm wire codec / malformed-input bounds,
++// nn::ldn over DM_NETWORK=lan (hle_ldn.c): the wireless-off answers outside a room (ldn, nifm, settings), ldn_mitm wire codec / malformed-input bounds,
+ // and full loopback AP + multi-station lifecycle (Scan + ScanFilter, Connect + SyncNetwork, NodeLatestUpdate,
+ // SetAdvertiseData, AcceptPolicy / AcceptFilter, Reject, Disconnect, DestroyNetwork, and room peer roster).
+ #include "../hle_ldn.c"
+@@ -130,23 +130,51 @@ static void check_offline_hooks(void) {
+         "_ZN2nn3ldn16GetNetworkConfigEPNS0_13NetworkConfigE",
+     };
+     for (size_t i = 0; i < sizeof names / sizeof *names; i++) (void)hook(names[i]);
++    unsigned (*wireless_on)(void) = (unsigned (*)(void))hook("_ZN2nn4nifm30IsWirelessCommunicationEnabledEv");
++    unsigned (*wlan_on)(void) = (unsigned (*)(void))hook("_ZN2nn8settings6system20IsWirelessLanEnabledEv");
+ 
++    CHECK(LDN_RES_WIRELESS_OFF == 0x2ecbu, "wireless off is module 203, description 23");
+     const dm_net_mode_t non_lan[] = {DM_NET_OFF, DM_NET_ONLINE};
+     for (size_t i = 0; i < 2; i++) {
+         g_test_mode = non_lan[i];
+         int count = 7;
+         uint32_t ip = 1, mask = 2;
+         ldn_netinfo ni;
+-        CHECK(h_ldn_Init() == RES_FAIL, "Initialize fails outside DM_NETWORK=lan");
+-        CHECK(h_ldn_State() == 0, "GetState is 0 outside DM_NETWORK=lan");
+-        CHECK(h_ldn_OpenAp() == RES_FAIL && h_ldn_OpenSta() == RES_FAIL, "OpenAp/OpenSta fail outside DM_NETWORK=lan");
+-        CHECK(h_ldn_Scan(&ni, &count, 1, NULL, 0) == RES_FAIL && count == 0, "Scan fails and zeros count outside DM_NETWORK=lan");
+-        CHECK(h_ldn_Ip(&ip, &mask) == RES_FAIL && ip == 0 && mask == 0, "GetIpv4Address fails and zeros outputs outside DM_NETWORK=lan");
+-        CHECK(h_ldn_NetInfo(&ni) == RES_FAIL && h_ldn_NetInfoUpd(&ni, NULL, 0) == RES_FAIL, "GetNetworkInfo fails outside DM_NETWORK=lan");
+-        CHECK(h_ldn_DiscReason() == 0, "GetDisconnectReason is 0 outside DM_NETWORK=lan");
++        ldn_netcfg cfg = {0};
++        ldn_seccfg sec = {0};
++        ldn_usercfg user = {0};
++        ldn_secprm prm = {0};
++        uint8_t adv[4] = {0};
++        CHECK(h_ldn_Init() == LDN_RES_WIRELESS_OFF, "Initialize answers wireless off outside a room");
++        CHECK(h_ldn_State() == 0, "GetState stays None outside a room");
++        CHECK(h_ldn_OpenAp() == LDN_RES_WIRELESS_OFF && h_ldn_OpenSta() == LDN_RES_WIRELESS_OFF, "OpenAccessPoint and OpenStation answer wireless off");
++        CHECK(h_ldn_CloseAp() == LDN_RES_WIRELESS_OFF && h_ldn_CloseSta() == LDN_RES_WIRELESS_OFF, "CloseAccessPoint and CloseStation answer wireless off");
++        CHECK(h_ldn_Scan(&ni, &count, 1, NULL, 0) == LDN_RES_WIRELESS_OFF && count == 0, "Scan answers wireless off and finds nothing");
++        count = 7;
++        CHECK(h_ldn_ScanP(&ni, &count, 1, NULL, 0) == LDN_RES_WIRELESS_OFF && count == 0, "ScanPrivate answers wireless off and finds nothing");
++        CHECK(h_ldn_Create(&cfg, &sec, &user) == LDN_RES_WIRELESS_OFF && h_ldn_CreateP(&cfg, &sec, &prm, &user, 0, NULL) == LDN_RES_WIRELESS_OFF,
++              "CreateNetwork and CreateNetworkPrivate answer wireless off");
++        CHECK(h_ldn_Connect(&ni, &sec, &user, 1, 0) == LDN_RES_WIRELESS_OFF && h_ldn_ConnectP(&cfg, &sec, &prm, &user, 1, 0) == LDN_RES_WIRELESS_OFF,
++              "Connect and ConnectPrivate answer wireless off");
++        CHECK(h_ldn_Disc() == LDN_RES_WIRELESS_OFF && h_ldn_Destroy() == LDN_RES_WIRELESS_OFF, "Disconnect and DestroyNetwork answer wireless off");
++        CHECK(h_ldn_Ip(&ip, &mask) == LDN_RES_WIRELESS_OFF && ip == 0 && mask == 0, "GetIpv4Address answers wireless off and zeros outputs");
++        CHECK(h_ldn_NetInfo(&ni) == LDN_RES_WIRELESS_OFF && h_ldn_NetInfoUpd(&ni, NULL, 0) == LDN_RES_WIRELESS_OFF, "GetNetworkInfo answers wireless off");
++        CHECK(h_ldn_SecPrm(&prm) == LDN_RES_WIRELESS_OFF && h_ldn_NetCfg(&cfg) == LDN_RES_WIRELESS_OFF, "GetSecurityParameter and GetNetworkConfig answer wireless off");
++        CHECK(h_ldn_Adv(adv, sizeof adv) == LDN_RES_WIRELESS_OFF && h_ldn_Policy(0) == LDN_RES_WIRELESS_OFF, "SetAdvertiseData and SetStationAcceptPolicy answer wireless off");
++        CHECK(h_ldn_Filter(0) == LDN_RES_WIRELESS_OFF && h_ldn_ClearFilter() == LDN_RES_WIRELESS_OFF && h_ldn_Reject(0) == LDN_RES_WIRELESS_OFF,
++              "accept filter calls and Reject answer wireless off");
++        CHECK(h_ldn_DiscReason() == 0, "GetDisconnectReason is 0 outside a room");
++        CHECK(wireless_on && wireless_on() == 0 && wlan_on && wlan_on() == 0, "nifm and settings report wireless off outside a room");
+         h_ldn_Fini();
++        CHECK(h_ldn_State() == 0, "GetState stays None after Finalize");
+     }
+     CHECK(g_unexpected == 0, "offline LDN checks never touch ipconfig");
++    const dm_net_mode_t rooms[] = {DM_NET_LAN, DM_NET_VLAN};
++    for (size_t i = 0; i < 2; i++) {
++        g_test_mode = rooms[i];
++        CHECK(wireless_on && wireless_on() == 1 && wlan_on && wlan_on() == 1, "nifm and settings report wireless on in a room");
++        CHECK(h_ldn_ConnectP(NULL, NULL, NULL, NULL, 1, 0) == RES_FAIL, "ConnectPrivate stays unsupported in a room");
++    }
+     g_test_mode = DM_NET_LAN;
+ }
+ 
+diff --git a/docs/reference/services.md b/docs/reference/services.md
+index db4896b..b5d97ca 100644
+--- a/docs/reference/services.md
++++ b/docs/reference/services.md
+@@ -1673,6 +1673,14 @@ Other games with a built-in IPv4 LAN mode can reuse this backend when their Swit
+ - **Origins:** station wire verification and Animal Crossing: New Horizons 3.0.3 diagnosis (`pctl`, `nifm::SetLocalNetworkMode`, `friends::GetPlayHistoryRegistrationKey`) from [Skeletron72, PR #871](https://github.com/seedds/nxnative/pull/871); AP pre-create advertise/policy, `AutoLocalCommunicationId`, `SO_BROADCAST` tolerance, and `IP_BOUND_IF` / `IP_PKTINFO` pinning fixes from [issue #3615](https://github.com/seedds/nxnative/issues/3615).
+ - **Found on:** [Animal Crossing: New Horizons](../../dm/games/01006F8002326000/README.md) 3.0.3 (station join against a Switch running `ldn_mitm` verified in PR #871; full AP/station live two-device hardware retest on `main` pending).
+ 
++### Local wireless with wireless communication off
++
++- **Symptom:** outside `DM_NETWORK=lan` or `vlan`, opening a game's local wireless mode shows an error code instead of the game's own "local communication is unavailable" message: Clubhouse Games: 51 Worldwide Classics shows "Searching for lobbies...", then `err::ShowError` with Result `0x2a2` (2162-0001).
++- **Cause:** every `nn::ldn` call answered the host's generic failure `0x2a2`, a Result no console gives. A game's local play layer tells only the console's own "wireless off" Results apart and hands any other failure to the error applet: Clubhouse Games checks `nn::ldn::Initialize`'s Result for `0x2ECB` (203-23) and `0x30CB` (203-24) and maps each to its own message (main build `6c4bc35d955fabde`, main+0xaa44e4).
++- **Fix:** `hle_ldn.c` answers as a console in airplane mode. `Initialize` and every other `nn::ldn` call that returns a Result give `0x2ECB` (2203-0023, the Result yuzu and its successors answer when no network interface is available), `Scan` and `ScanPrivate` also report 0 found, `GetState` stays 0 (None), and the state change event never fires. `nn::nifm::IsWirelessCommunicationEnabled` and `nn::settings::system::IsWirelessLanEnabled` report off, and on under `DM_NETWORK=lan` or `vlan`, where every answer is as before. `0x2CCB` (203-22, Ryujinx's answer without a network) is not used: on a console `ldn` returns it when the platform service refuses the application ([switchbrew](https://switchbrew.org/wiki/Error_codes)), and Clubhouse Games sends it to the error applet.
++- **Check:** `t_ldn` (offline and `online` mode: `0x2ECB` from every call, state 0, wireless off from `nifm` and settings, and on in `lan`).
++- **Found on:** [Clubhouse Games: 51 Worldwide Classics](../../dm/games/010047700D540000/README.md) (local play opened without a room on iOS).
++
+ ### Network mode: the game's sockets on the host's own
+ 
+ - **Symptom:** with every socket served inside the process, a game's LAN mode finds no other console: `Socket` works, but nothing it sends leaves the Mac, and `nifm` reports no network, so a LAN menu stays empty or refuses to open.

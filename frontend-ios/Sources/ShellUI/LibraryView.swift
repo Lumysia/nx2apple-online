@@ -200,6 +200,8 @@ public struct LibraryView: View {
             }
             .toolbar { libraryToolbarItems }
             .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }
+            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
         }
         .environment(\.shellNativeBars, true)
         .environment(\.shellFocus, focus)

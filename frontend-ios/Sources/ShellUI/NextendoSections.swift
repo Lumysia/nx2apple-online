@@ -184,6 +184,14 @@ struct RoomControls: View {
         } else if p2p.phase == .needsSetup {
             Text(ShellStrings.text("Create your player in Friends first, then open a room here.")).font(.footnote).foregroundStyle(.secondary)
         } else {
+            ForEach(p2p.roomOffers(titleID: titleID)) { offer in
+                HStack {
+                    Text(offer.ownDevice ? ShellStrings.text("Your \(offer.host) is hosting this game.") : ShellStrings.text("\(offer.host) is hosting this game."))
+                    Spacer()
+                    Button(ShellStrings.text("Join")) { join(offer.link) }.buttonStyle(.borderedProminent).disabled(busy)
+                        .accessibilityIdentifier("room.offer")
+                }
+            }
             Button(ShellStrings.text("Open a room"), action: open).disabled(busy).accessibilityIdentifier("room.open")
                 .task { await p2p.open() }
             HStack {
@@ -205,10 +213,12 @@ struct RoomControls: View {
         }
     }
 
-    private func join() {
+    private func join() { join(link) }
+
+    private func join(_ text: String) {
         busy = true
         Task {
-            if await p2p.joinRoom(link, titleID: titleID) {
+            if await p2p.joinRoom(text, titleID: titleID) {
                 link = ""
                 play?()
             }
@@ -251,6 +261,7 @@ extension NextendoNotice {
         case .unreachable: return ShellStrings.text("Other players cannot be reached right now. Check the connection.")
         case .noRoom: return ShellStrings.text("No room with this link is open right now. Ask the host for a new one.")
         case .roomClosed: return ShellStrings.text("The host closed the room.")
+        case .needsPlayer: return ShellStrings.text("Make your player first. As soon as it is ready you join the room and the game starts.")
         case .friends(let reason): return reason
         }
     }

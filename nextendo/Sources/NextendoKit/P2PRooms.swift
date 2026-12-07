@@ -64,6 +64,7 @@ extension P2PFriends {
     public func hostRoom(titleID: String, game: String = "") async -> Bool {
         leaveRoom()
         await open()
+        if phase == .needsSetup { notice = .needsPlayer; return false }
         guard let burrow else { notice = .unreachable; return false }
         let titleID = titleID.uppercased()
         let code = OnlineRoom.makeCode()
@@ -72,9 +73,10 @@ extension P2PFriends {
             try await burrow.node().publishRoom(topic: titleID, passphrase: code)
             try attach(opened, OnlineRoom(titleID: titleID, code: code, hosting: true, players: 0))
             bridge?.say("opened the room \(code)")
-            if NextendoPresenceFeed.shared.visibility == .playing {
-                await share(OnlinePresence(status: .playing, titleID: titleID, game: game))
-            }
+            // The player's own devices always see the room (to offer Join); friends as the visibility setting says.
+            let feed = NextendoPresenceFeed.shared
+            await share(OnlinePresence(status: .playing, titleID: titleID, game: game),
+                        friends: feed.visibility == .playing ? nil : feed.presence(titleID))
             return true
         } catch {
             notice = .unreachable
@@ -87,6 +89,12 @@ extension P2PFriends {
         guard let read = OnlineRoom.read(text, titleID: titleID) else { notice = .noRoom; return false }
         leaveRoom()
         await open()
+        if phase == .needsSetup {
+            awaitingPlayer = OnlineRoom(titleID: read.titleID, code: read.code, hosting: false, players: 1).link
+            notice = .needsPlayer
+            NotificationCenter.default.post(name: OnlineLinks.showFriends, object: nil)
+            return false
+        }
         guard let burrow else { notice = .unreachable; return false }
         guard let host = await burrow.node().findRoom(topic: read.titleID, passphrase: read.code) else { notice = .noRoom; return false }
         do {
@@ -109,7 +117,7 @@ extension P2PFriends {
         room = nil
         defaults.removeObject(forKey: Self.roomKey)
         if let burrow { Task { _ = await burrow.roomLeave() } }
-        if hosted, let lastShared { Task { await share(lastShared) } }
+        if hosted, let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
     }
 
     public enum RoomLaunch: Equatable {
@@ -127,12 +135,12 @@ extension P2PFriends {
     public func roomLaunch(titleID: String) async -> RoomLaunch {
         let id = titleID.uppercased()
         if let room, room.titleID == id {
-            return bridge.map { .ready($0.environment) } ?? .lost
+            return bridge.map { .ready(gameEnvironment($0)) } ?? .lost
         }
         guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.first == id else { return .none }
         await open()
         await roomOpenedAgain()
-        if let room, room.titleID == id, let bridge { return .ready(bridge.environment) }
+        if let room, room.titleID == id, let bridge { return .ready(gameEnvironment(bridge)) }
         defaults.removeObject(forKey: Self.roomKey)
         notice = .roomClosed
         return .lost
@@ -140,10 +148,25 @@ extension P2PFriends {
 
     public func roomEnvironment(titleID: String) -> [String: String]? {
         guard let room, room.titleID == titleID.uppercased() else { return nil }
-        return bridge?.environment
+        return bridge.map(gameEnvironment)
     }
 
     private static let roomKey = "p2p.room"
+
+    /// The bridge's environment plus the player's name and picture as the game's user profile (RoomProfile).
+    func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
+        var environment = bridge.environment
+        #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
+        let key = me?.key.p2p ?? name
+        let animal: String = {
+            if case .animal(let animal)? = avatar { return animal }
+            return AvatarAnimals.animal(forKey: key)
+        }()
+        environment.merge(RoomProfile.environment(name: name, picture: picture(of: avatar), animal: animal,
+                                                  color: AvatarAnimals.color(forKey: key), in: NextendoStores.appFolder())) { _, profile in profile }
+        #endif
+        return environment
+    }
 
     private func attach(_ opened: BurrowRoom, _ room: OnlineRoom) throws {
         bridge = try VlanBridge(room: opened)
@@ -215,5 +238,32 @@ extension P2PFriends {
                             color: AvatarAnimals.color(forKey: member.id))
         player.presence = member.connected ? OnlinePresence(status: .online) : .offline
         return player
+    }
+}
+
+/// A room someone the player knows has open for a game: a friend (from their presence) or another of the player's own devices.
+public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
+    public var id: String { link }
+    public let link: String
+    /// The friend's name, or the device's label for one of the player's own devices.
+    public let host: String
+    public let ownDevice: Bool
+
+    public init(link: String, host: String, ownDevice: Bool) {
+        self.link = link
+        self.host = host
+        self.ownDevice = ownDevice
+    }
+}
+
+extension P2PFriends {
+    /// The rooms open for this game that the player can join with one tap, own devices first, not the room already joined.
+    public func roomOffers(titleID: String) -> [OpenRoomOffer] {
+        let id = titleID.uppercased()
+        let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
+            guard let link = friend.presence.room, friend.presence.titleID.uppercased() == id, link != room?.link else { return nil }
+            return OpenRoomOffer(link: link, host: friend.name, ownDevice: false)
+        }
+        return ownRoomOffers.filter { OnlineRoom.read($0.link)?.titleID == id && $0.link != room?.link } + friends
     }
 }

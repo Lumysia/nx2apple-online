@@ -79,7 +79,7 @@ package struct NextendoCard: View {
 }
 
 extension Notification.Name {
-    package static let openFriendsTab = Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab")
+    package static let openFriendsTab = OnlineLinks.showFriends
 }
 
 package struct OnlineSettingsPointer: View {
@@ -205,6 +205,7 @@ extension Localizer {
         case .unreachable: return t("nextendo.error.unreachable")
         case .noRoom: return t("nextendo.error.noRoom")
         case .roomClosed: return t("nextendo.error.roomClosed")
+        case .needsPlayer: return t("nextendo.error.needsPlayer")
         case .friends(let reason): return reason
         }
     }

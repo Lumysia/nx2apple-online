@@ -20,7 +20,9 @@
     "9007-host-net-the-traced-imports-come-from-a-list-in.patch",
     "9008-host-net-unanswered-only-for-a-failed-nn-result.patch",
     "9009-host-account-users-belong-to-the-device-the-netw.patch",
-    "9010-host-net-answer-from-the-local-play-table-on-ios.patch"
+    "9010-host-net-answer-from-the-local-play-table-on-ios.patch",
+    "9011-host-ldn-wireless-communication-off-outside-a-ro.patch",
+    "9012-host-account-in-a-room-user-1-is-the-player-thei.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
@@ -36,7 +38,7 @@
   ],
   "burrow": {
     "repo": "Lumysia/burrow",
-    "tag": "v0.5.1",
-    "commit": "c0b26816b5bf7228671c35dfe137c52433bd61e2"
+    "tag": "v0.10.0",
+    "commit": "42fce6df6d1ae8198399cd2c731730acd5ba034c"
   }
 }

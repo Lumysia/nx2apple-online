@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 09:43:22 -0500
+Subject: [PATCH] host/account: in a room, user 1 is the player: their name and
+ picture
+
+DM_ROOM_NICK sets user 1's nickname and DM_ROOM_PICTURE (a JPEG of at most 128 KiB)
+its profile image, which games show to the other players in local play.
+
+Upstream-Status: fork-only
+Reason: Rooms: players saw no names or pictures of each other in local play
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_account.c     | 30 ++++++++++++++++++++++++++++--
+ dm/host/tests/t_account.c | 14 ++++++++++++++
+ 2 files changed, 42 insertions(+), 2 deletions(-)
+
+diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
+index 288a33f..120b8b5 100644
+--- a/dm/host/hle_account.c
++++ b/dm/host/hle_account.c
+@@ -10,6 +10,9 @@ typedef struct { uint64_t v[2]; } Uid;
+ typedef struct { uint64_t v[3]; } UserHandle;
+ _Static_assert(sizeof(Uid) == 16 && sizeof(UserHandle) == 24, "account ABI");
+ static Uid user_uid(int i) { return (Uid){{DM_UID0 + (uint64_t)i, DM_UID1}}; }
++// User 1's UID (its upper half is the device's, so it is made at run time, not a constant).
++static const Uid *first_uid(void) { static Uid u; u = user_uid(0); return &u; }
++#define k_uid (*first_uid())
+ #define RES_ACC_CANCELED (124u | 1u << 9)
+ 
+ // The SDK's third handle word owns a session. Give each open a unique token:
+@@ -165,6 +168,8 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nick
+     int i = dm_account_user(uid); if (i < 0) return RES_FAIL;
+     user_nickname(nick, i);
+     const char *online = i == 0 ? dm_nextendo_nickname() : NULL;
++    const char *room = i == 0 ? getenv("DM_ROOM_NICK") : NULL;   // in a room, the player's name (the launcher keeps it to 32 bytes)
++    if (room && *room && dm_account_nick_valid(room)) online = room;
+     if (online) { memset(nick, 0, 33); snprintf(nick, 33, "%s", online); }
+     return RES_OK;
+ }
+@@ -262,9 +267,30 @@ static const char k_profile_jpeg[] =
+     "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+     "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+     "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x3f\xff\xd9";
++// In a room the launcher gives user 1 the player's picture as a 256x256 JPEG (DM_ROOM_PICTURE), so the other players see who they play with; a file that is
++// not a JPEG or is over 128 KiB (a console's limit for a profile image) keeps the plain one. Read once.
++static const uint8_t *room_picture(size_t *len) {
++    static int read_once; static uint8_t *data; static size_t size;
++    if (!read_once) {
++        read_once = 1;
++        const char *path = getenv("DM_ROOM_PICTURE");
++        FILE *f = path && *path ? fopen(path, "rb") : NULL;
++        if (f) {
++            uint8_t *buf = malloc(131072 + 1);
++            size_t got = buf ? fread(buf, 1, 131072 + 1, f) : 0;
++            fclose(f);
++            if (buf && got >= 4 && got <= 131072 && buf[0] == 0xff && buf[1] == 0xd8 && buf[got - 2] == 0xff && buf[got - 1] == 0xd9) { data = buf; size = got; }
++            else { free(buf); LOG("[RED] account: DM_ROOM_PICTURE %s is not a JPEG of at most 128 KiB, the plain profile image stays", path); }
++        }
++    }
++    *len = size;
++    return data;
++}
+ HLE_FORCE("_ZN2nn7account16LoadProfileImageEPmPvmRKNS0_3UidE", "user profile image: the local user's, a plain 256x256 JPEG", Result, h_acc_LoadImage, uint64_t *n, void *buf, uint64_t sz, const Uid *uid) {
+-    (void)uid; uint64_t len = sizeof k_profile_jpeg - 1;
+-    if (buf) memcpy(buf, k_profile_jpeg, sz < len ? sz : len);
++    const uint8_t *image = (const uint8_t *)k_profile_jpeg; uint64_t len = sizeof k_profile_jpeg - 1;
++    size_t room_len = 0; const uint8_t *room = dm_account_user(uid) == 0 ? room_picture(&room_len) : NULL;
++    if (room) { image = room; len = room_len; }
++    if (buf) memcpy(buf, image, sz < len ? sz : len);
+     if (n) *n = len; return RES_OK;
+ }
+ // The save-data thumbnail is what the system's data management screen shows next to a save (The Great Ace Attorney Chronicles, SDK 10); the host has no such screen and keeps none
+diff --git a/dm/host/tests/t_account.c b/dm/host/tests/t_account.c
+index 6e875f6..aa7209a 100644
+--- a/dm/host/tests/t_account.c
++++ b/dm/host/tests/t_account.c
+@@ -328,5 +328,19 @@ int main(int argc, char **argv) {
+         assert(front_user_default_index(all_open, 2, 1) == 2 && front_user_default_index(all_open, 2, 0) == 0);
+     }
+     puts("t_account: OK (selection, sessions, concurrent closes, fresh-process persistence)");
++    // In a room user 1 is the player: DM_ROOM_NICK names them, DM_ROOM_PICTURE is their profile image; other users and bad files keep the plain ones.
++    {
++        char tmpl[] = "/tmp/t_account_room.XXXXXX"; int fd = mkstemp(tmpl); assert(fd >= 0);
++        const uint8_t jpeg[] = {0xff, 0xd8, 0x01, 0x02, 0xff, 0xd9};
++        assert(write(fd, jpeg, sizeof jpeg) == (ssize_t)sizeof jpeg); close(fd);
++        setenv("DM_ROOM_NICK", "Room Hero", 1); setenv("DM_ROOM_PICTURE", tmpl, 1);
++        char room_nick[33] = "";
++        assert(h_acc_GetNick(room_nick, &k_uid) == RES_OK && !strcmp(room_nick, "Room Hero"));
++        uint64_t len = 0; uint8_t got[16] = {0};
++        assert(h_acc_LoadImage(&len, got, sizeof got, &k_uid) == RES_OK && len == sizeof jpeg && !memcmp(got, jpeg, sizeof jpeg));
++        Uid second = user_uid(1);
++        assert(h_acc_LoadImage(&len, NULL, 0, &second) == RES_OK && len == sizeof k_profile_jpeg - 1);
++        unsetenv("DM_ROOM_NICK"); unsetenv("DM_ROOM_PICTURE"); unlink(tmpl);
++    }
+     return 0;
+ }

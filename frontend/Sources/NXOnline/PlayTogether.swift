@@ -72,6 +72,16 @@ package struct PlayTogetherPanel: View {
 
     private var start: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
+            ForEach(p2p.roomOffers(titleID: titleID)) { offer in
+                HStack(spacing: DS.Space.s) {
+                    Text(String(format: loc.t(offer.ownDevice ? "nextendo.rooms.deviceHosting" : "nextendo.rooms.friendHosting"), offer.host))
+                        .font(DS.Font.callout).foregroundStyle(DS.Color.textPrimary).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: DS.Space.s)
+                    Button(loc.t("nextendo.rooms.friendJoin")) { join(offer.link) }
+                        .disabled(busy)
+                        .padTarget("rooms.offer.\(offer.link)", scope: "main") { join(offer.link) }
+                }
+            }
             Text(String(format: loc.t("nextendo.rooms.hostNote"), name)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: host) { LauncherHeroActionLabel(title: loc.t("nextendo.rooms.open"), symbol: "person.2.fill", loading: busy) }
@@ -152,10 +162,12 @@ package struct PlayTogetherPanel: View {
         }
     }
 
-    private func join() {
+    private func join() { join(link) }
+
+    private func join(_ text: String) {
         busy = true
         Task {
-            if await p2p.joinRoom(link, titleID: titleID) {
+            if await p2p.joinRoom(text, titleID: titleID) {
                 link = ""
                 play()
             }

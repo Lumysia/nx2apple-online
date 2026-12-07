@@ -6,6 +6,7 @@ struct PlayerSetupSection: View {
     @ObservedObject var p2p: P2PFriends
     @State private var name = ""
     @State private var having = false
+    @State private var deviceName = P2PFriends.defaultDeviceName
     @State private var phrase = ""
 
     var body: some View {
@@ -61,7 +62,9 @@ struct PlayerSetupSection: View {
     private var haveOne: some View {
         Text(ShellStrings.text("On a device that already has your player, open Friends, then This device, and add this one with the code it shows here."))
             .foregroundStyle(.secondary)
-        Button(ShellStrings.text("Link from another device")) { Task { await p2p.linkThisDevice() } }
+        TextField(ShellStrings.text("This device's name"), text: $deviceName)
+            .accessibilityIdentifier("friends.setup.deviceName")
+        Button(ShellStrings.text("Link from another device")) { Task { await p2p.linkThisDevice(name: deviceName) } }
             .disabled(p2p.busy)
             .accessibilityIdentifier("friends.setup.link")
         Text(ShellStrings.text("No other device left? Type the 24 words of your recovery key."))
@@ -128,10 +131,17 @@ struct LinkingRows: View {
                         .background(.quaternary, in: Capsule())
                 }
             }
-            Button(ShellStrings.text("They match")) { p2p.answerLink(true) }
-                .accessibilityIdentifier("friends.link.same")
-            Button(ShellStrings.text("They don't match"), role: .destructive) { p2p.answerLink(false) }
-                .accessibilityIdentifier("friends.link.different")
+            if linking.confirmed {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text(ShellStrings.text("Waiting for your other device to confirm…")).foregroundStyle(.secondary)
+                }
+            } else {
+                Button(ShellStrings.text("They match")) { p2p.answerLink(true) }
+                    .accessibilityIdentifier("friends.link.same")
+                Button(ShellStrings.text("They don't match"), role: .destructive) { p2p.answerLink(false) }
+                    .accessibilityIdentifier("friends.link.different")
+            }
         }
     }
 }
@@ -175,20 +185,30 @@ struct RecoveryPhraseSection: View {
 
 struct DevicesSection: View {
     @ObservedObject var p2p: P2PFriends
-    @State private var code = ""
-    @State private var asKeeper = false
+    @State private var adding = false
     @State private var removing: String?
+    @State private var renaming: OnlineDevice?
+    @State private var newName = ""
 
     var body: some View {
         Section {
+            if p2p.keeper {
+                Button { p2p.justLinked = false; adding = true } label: { Label(ShellStrings.text("Add a device"), systemImage: "plus.circle.fill") }
+                    .disabled(p2p.busy || p2p.linking != nil)
+                    .accessibilityIdentifier("friends.devices.add")
+            }
             ForEach(p2p.devices, id: \.device) { device in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: device.label)
-                        Text(verbatim: detail(this: device.this, keeper: device.keeper, added: device.added))
-                            .font(.footnote).foregroundStyle(.secondary)
+                        Text(verbatim: detail(device)).font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer()
+                    if p2p.canRename(device) {
+                        Button(ShellStrings.text("Rename")) { newName = device.label; renaming = device }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("friends.devices.rename.\(device.device)")
+                    }
                     if p2p.keeper, !device.this {
                         Button(ShellStrings.text("Remove"), role: .destructive) { removing = device.device }
                             .buttonStyle(.borderless)
@@ -196,29 +216,19 @@ struct DevicesSection: View {
                     }
                 }
             }
-            if let linking = p2p.linking {
-                LinkingRows(p2p: p2p, linking: linking)
-            } else if p2p.keeper {
-                TextField("XXXX-XXXX", text: $code)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.characters)
-                    #endif
-                    .onSubmit(add)
-                    .accessibilityIdentifier("friends.devices.code")
-                Toggle(ShellStrings.text("Make it the keeper"), isOn: $asKeeper)
-                    .accessibilityIdentifier("friends.devices.asKeeper")
-                Button(ShellStrings.text("Add device"), action: add)
-                    .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || p2p.busy)
-                    .accessibilityIdentifier("friends.devices.add")
-            } else {
+            if !p2p.keeper {
                 Text(ShellStrings.text("Devices are added and removed on your keeper device.")).foregroundStyle(.secondary)
             }
         } header: {
             Text(ShellStrings.text("This device"))
-        } footer: {
-            if p2p.keeper, p2p.linking == nil {
-                Text(ShellStrings.text("Add another device: open Friends there, choose I already have one, then type the code it shows."))
+        }
+        .sheet(isPresented: $adding) { AddDeviceSheet(p2p: p2p) { adding = false } }
+        .alert(ShellStrings.text("Rename"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField(ShellStrings.text("Name"), text: $newName)
+            Button(ShellStrings.text("Cancel"), role: .cancel) {}
+            Button(ShellStrings.text("Save")) {
+                let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let device = renaming, !name.isEmpty { Task { await p2p.renameDevice(device.device, label: name) } }
             }
         }
         .confirmationDialog(removeQuestion, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -235,21 +245,80 @@ struct DevicesSection: View {
         return ShellStrings.text("Remove \(label) from your player?")
     }
 
-    private func detail(this: Bool, keeper: Bool, added: UInt64) -> String {
+    private func detail(_ device: OnlineDevice) -> String {
         var parts: [String] = []
-        if this { parts.append(ShellStrings.text("This device")) }
-        if keeper { parts.append(ShellStrings.text("Keeper")) }
-        parts.append(Date(timeIntervalSince1970: TimeInterval(added)).formatted(date: .abbreviated, time: .omitted))
+        if device.this { parts.append(ShellStrings.text("This device")) }
+        if device.keeper { parts.append(ShellStrings.text("Keeper")) }
+        if !device.this {
+            switch P2PFriends.seen(device) {
+            case .now: parts.append(ShellStrings.text("Online now"))
+            case .at(let date): parts.append(ShellStrings.text("Last seen \(date.formatted(date: .abbreviated, time: .shortened))"))
+            case .never: parts.append(ShellStrings.text("Not seen yet"))
+            }
+        }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// "Add a device": what to do on the other device, its code and (secondary) the keeper choice; then the link's words, the
+/// wait for the other side, and that it worked.
+struct AddDeviceSheet: View {
+    @ObservedObject var p2p: P2PFriends
+    let close: () -> Void
+    @State private var code = ""
+    @State private var asKeeper = false
+    @State private var started = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let linking = p2p.linking {
+                    Section { LinkingRows(p2p: p2p, linking: linking) }
+                } else if started && p2p.justLinked {
+                    Section { Label(ShellStrings.text("Device added."), systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                } else {
+                    Section {
+                        TextField("XXXX-XXXX", text: $code)
+                            .autocorrectionDisabled()
+                            #if os(iOS)
+                            .textInputAutocapitalization(.characters)
+                            #endif
+                            .onSubmit(add)
+                            .accessibilityIdentifier("friends.devices.code")
+                        Button(ShellStrings.text("Add device"), action: add)
+                            .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || p2p.busy)
+                            .accessibilityIdentifier("friends.devices.addConfirm")
+                    } footer: {
+                        Text(ShellStrings.text("On the other device, open Friends, choose I already have one, and type the code it shows here."))
+                    }
+                    Section {
+                        Toggle(ShellStrings.text("Make it the keeper"), isOn: $asKeeper)
+                            .font(.footnote)
+                            .accessibilityIdentifier("friends.devices.asKeeper")
+                    }
+                }
+            }
+            .navigationTitle(ShellStrings.text("Add a device"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(started && p2p.justLinked ? ShellStrings.text("Done") : ShellStrings.text("Cancel"), action: finish)
+                }
+            }
+        }
     }
 
     private func add() {
         let typed = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return }
-        Task {
-            await p2p.addDevice(code: typed, asKeeper: asKeeper)
-            code = ""
-        }
+        started = true
+        p2p.justLinked = false
+        Task { await p2p.addDevice(code: typed, asKeeper: asKeeper) }
+    }
+
+    private func finish() {
+        if p2p.linking != nil { p2p.cancelLink() }
+        p2p.justLinked = false
+        close()
     }
 }
 

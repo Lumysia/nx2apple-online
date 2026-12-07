@@ -14,7 +14,7 @@ public final class NextendoPresenceFeed: ObservableObject {
     @Published public var visibility: Visibility {
         didSet {
             defaults.set(visibility.rawValue, forKey: Self.visibilityKey)
-            if let running = current { Task { await send(presence(running)) } }
+            if let running = current { Task { await send(OnlinePresence(status: .playing, titleID: running), friends: presence(running)) } }
         }
     }
 
@@ -40,7 +40,7 @@ public final class NextendoPresenceFeed: ObservableObject {
             guard await Self.wait(seconds: config.presenceStartWait, until: running) else { return }
             current = key
             repeat {
-                await send(presence(key))
+                await send(OnlinePresence(status: .playing, titleID: key), friends: presence(key))
                 try? await Task.sleep(nanoseconds: UInt64(config.presenceInterval * 1_000_000_000))
             } while !Task.isCancelled && running()
             guard !Task.isCancelled else { return }
@@ -67,10 +67,13 @@ public final class NextendoPresenceFeed: ObservableObject {
         return false
     }
 
-    private func send(_ presence: OnlinePresence) async {
-        await p2p.share(presence)
+    /// `presence` goes to the player's own devices, `friends` (the visibility setting's view, default the same) to friends
+    /// and to the Nextendo server.
+    private func send(_ presence: OnlinePresence, friends: OnlinePresence? = nil) async {
+        await p2p.share(presence, friends: friends)
         guard session.signedIn else { return }
         let api = session.api
-        _ = try? await session.authorized { try await api.publish(presence, access: $0) }
+        let visible = friends ?? presence
+        _ = try? await session.authorized { try await api.publish(visible, access: $0) }
     }
 }
