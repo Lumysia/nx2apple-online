@@ -21,7 +21,10 @@ struct OnlineFriendsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if p2p.ready {
+                if p2p.offline {
+                    OfflineProfileSection()
+                    NextendoAccountSection(friendsRow: false)
+                } else if p2p.ready {
                     if let phrase = p2p.recoveryPhrase { RecoveryPhraseSection(p2p: p2p, phrase: phrase) }
                     profile
                     addFriend

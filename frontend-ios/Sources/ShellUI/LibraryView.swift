@@ -71,6 +71,7 @@ public struct LibraryView: View {
     @State var activityLogOpen: Bool
     @State var controllersOpen: Bool
     @State var playersOpen: Bool = false
+    @ObservedObject var profileSwitch = ProfileSwitch.shared
     /// The game whose How to fix or How to update explanation is open.
     @State var helpGameID: String?
     /// The game whose save-backup restore confirmation is open, and its backup timestamp label.
@@ -372,6 +373,8 @@ public struct LibraryView: View {
             onModalPresentedChange?(presented)
         }
         .onDisappear { targets.values.removeAll(); targets.libraryValues.removeAll() }
+        .onChange(of: profileSwitch.askNow, initial: true) { _, ask in if ask { profileSwitch.askNow = false; openPlayers() } }
+        .onChange(of: profileSwitch.focusRequest) { _, id in if let id { profileSwitch.focusRequest = nil; focus.id = id; focusRefresh &+= 1 } }
         .onChange(of: settingsOpen) { _, open in
             settingsArrived = false
             settingsOpenings += 1
@@ -618,43 +621,24 @@ public struct LibraryView: View {
                 .disabled(menuPresented).accessibilityHidden(menuPresented)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
-        if !games.isEmpty || players.count > 1 {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    ForEach(players) { profile in
-                        let name = profile.name.isEmpty ? ShellStrings.text("Player 1") : profile.name
-                        Button {
-                            if !fromSystemEcho { actions.onSelectPlayer(profile.slot) }
-                        } label: {
-                            if profile.slot == activePlayerSlot {
-                                Label(name, systemImage: "checkmark")
-                            } else {
-                                Text(name)
-                            }
-                        }
-                    }
-                    Divider()
-                    Button {
-                        if !fromSystemEcho { openPlayers() }
-                    } label: {
-                        Label(ShellStrings.text("Manage players…"), systemImage: "person.2")
-                    }
-                } label: {
-                    if players.count > 1 || activePlayerSlot != 1 {
-                        Label(activePlayerDisplayName, systemImage: "person.crop.circle")
-                            .labelStyle(.titleAndIcon)
-                    } else {
-                        Label(ShellStrings.text("Players"), systemImage: "person.crop.circle")
-                    }
-                }
-                .accessibilityLabel(ShellStrings.text("Players") + ", " + activePlayerDisplayName)
-                .accessibilityIdentifier("players.picker")
-                .shellTarget("lib.players", radius: 22) { openPlayers() }
-                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: openPlayers))
+        ToolbarItem(placement: .primaryAction) {
+            Button { if !fromSystemEcho { friendsOpen = true } } label: { FriendsToolbarLabel() }
+                .accessibilityIdentifier("friends.open")
+                .shellTarget("lib.friends", radius: 22) { friendsOpen = true }
+                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.friends", action: { friendsOpen = true }))
                 .disabled(menuPresented).accessibilityHidden(menuPresented)
-            }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            Button { if !fromSystemEcho { openPlayers() } } label: {
+                ProfileToolbarLabel(id: players.first { $0.slot == activePlayerSlot }?.id ?? ShellPlayerProfile.defaultID, name: activePlayerDisplayName)
+            }
+            .accessibilityIdentifier("players.picker")
+            .shellTarget("lib.players", radius: 22) { openPlayers() }
+            .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: openPlayers))
+            .disabled(menuPresented).accessibilityHidden(menuPresented)
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
 
         if let item = libraryActions.first(where: { $0.id == "activityLog.open" }) {
             ToolbarItem(placement: .primaryAction) {
@@ -686,7 +670,7 @@ public struct LibraryView: View {
     var rootMenuToolbarActions: [ToolbarAction] {
         guard hasRootMenu else { return toolbarActions }
         if playersOpen && !settingsOpen && !controllersOpen && !shellSettingsOpen && !activityLogOpen {
-            return [.init(title: "Close", symbol: "xmark", id: "players.close", target: "ply.close", placement: .close, action: closePlayers)]
+            return [.init(title: profileSwitch.page == .pick ? "Close" : "Back", symbol: profileSwitch.page == .pick ? "xmark" : "chevron.left", id: "players.close", target: "ply.close", placement: .close, action: closePlayers)]
         }
         if activityLogOpen { return [.init(title: "Done", symbol: "checkmark", id: "activityLog.close", target: "act.close", placement: .done, action: closeActivityLog)] }
         if controllersOpen { return [.init(title: "Close controllers", symbol: "xmark", id: "controllers.close", target: "ctl.close", placement: .close, action: back)] }
@@ -738,7 +722,7 @@ public struct LibraryView: View {
         if restoreBackupGameID != nil { return [] }
         if deleteGameID != nil { return [] }
         if playersOpen {
-            let pushed = settingsOpen || controllersOpen || shellSettingsOpen || activityLogOpen
+            let pushed = settingsOpen || controllersOpen || shellSettingsOpen || activityLogOpen || profileSwitch.page != .pick
             return [.init(title: pushed ? "Back" : "Close", symbol: pushed ? "chevron.left" : "xmark", id: "players.close", target: "ply.close", placement: .close, action: closePlayers)]
         }
         if activityLogOpen { return [.init(title: "Done", symbol: "checkmark", id: "activityLog.close", target: "act.close", placement: .done, action: closeActivityLog)] }
@@ -750,9 +734,7 @@ public struct LibraryView: View {
 
     var libraryActions: [ToolbarAction] {
         var items: [ToolbarAction] = []
-        if !games.isEmpty || players.count > 1 {
-            items.append(.init(title: "Players", symbol: "person.crop.circle", id: "players.picker", target: "lib.players", placement: .actions, action: openPlayers))
-        }
+        items.append(.init(title: "Players", symbol: "person.crop.circle", id: "players.picker", target: "lib.players", placement: .actions, action: openPlayers))
         items.append(.init(title: "Activity log", symbol: "chart.bar.xaxis", id: "activityLog.open", target: "lib.activityLog", placement: .actions, action: openActivityLog))
         items.append(.init(title: "Controllers", symbol: controllers.isEmpty ? "gamecontroller" : "gamecontroller.fill", id: "controllers.open", target: "lib.controllers", placement: .actions, action: openControllers))
         items.append(.init(title: "Settings", symbol: "gearshape", id: "shellSettings.open", target: "lib.shellSettings", placement: .actions, action: openShellSettings))

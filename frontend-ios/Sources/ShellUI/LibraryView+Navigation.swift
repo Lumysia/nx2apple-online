@@ -107,7 +107,7 @@ extension LibraryView {
             }
         case .players:
             playersScreen
-                .navigationTitle(ShellStrings.text("Players"))
+                .navigationTitle(profileSwitch.title)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
@@ -286,13 +286,15 @@ extension LibraryView {
     }
 
     var playersScreen: some View {
-        ShellPlayersView(
+        ProfileSwitcherView(
             players: players,
             activeSlot: activePlayerSlot,
             onSelect: { guardedActions.onSelectPlayer($0) },
             onCreate: { guardedActions.onCreatePlayer($0) },
             onRename: { guardedActions.onRenamePlayer($0, $1) },
             onRemove: { guardedActions.onRemovePlayer($0) },
+            onClose: closePlayers,
+            onOpenFriends: { handOffMenu { friendsOpen = true } },
             onModalPresentedChange: { childModalPresented = $0 }
         )
     }
@@ -395,7 +397,7 @@ extension LibraryView {
         guard choice == nil, padMapping == nil, keyMapping == nil, !buttonTestOpen, helpGameID == nil, saveImportPrompt == nil, restoreBackupGameID == nil, homeScreenGameID == nil, deleteGameID == nil else { return "" }
         if !hasRootMenu, cheatsGameID != nil { return ShellStrings.text("Cheats") }
         if cheatsGameID != nil { return "" }
-        if playersOpen && !playersPushedAsSecondary { return ShellStrings.text("Players") }
+        if playersOpen && !playersPushedAsSecondary { return profileSwitch.title }
         if activityLogOpen { return ShellStrings.text("Activity log") }
         if controllersOpen { return ShellStrings.text("Controllers") }
         if shellSettingsOpen { return ShellStrings.text("Settings") }

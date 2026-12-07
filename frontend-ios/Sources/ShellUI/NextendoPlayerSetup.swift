@@ -43,6 +43,7 @@ struct PlayerSetupSection: View {
                 Text(ShellStrings.text("Friends find you by a key made on this device. Make a new player, or bring the one you already have from another device."))
             }
         }
+        .onAppear(perform: suggestName)
     }
 
     @ViewBuilder
@@ -83,7 +84,18 @@ struct PlayerSetupSection: View {
             .accessibilityIdentifier("friends.setup.cancel")
     }
 
-    private func create() { Task { await p2p.create(name: name) } }
+    private func create() {
+        Task {
+            await p2p.create(name: name)
+            await ProfileSwitch.shared.shareCurrentPicture()
+        }
+    }
+
+    private func suggestName() {
+        let profiles = OnlineProfiles.shared
+        guard name.isEmpty, profiles.current != OnlineProfiles.defaultID else { return }
+        name = profiles.known.first { $0.id == profiles.current }?.name ?? ""
+    }
 }
 
 struct LinkingRows: View {

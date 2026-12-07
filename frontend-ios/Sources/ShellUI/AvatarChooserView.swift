@@ -64,11 +64,11 @@ struct AvatarChooserView: View {
 }
 
 enum AvatarSquare {
-    static let side = 128
-
-    static func jpeg(_ data: Data) -> Data? {
+    static func jpeg(_ data: Data, side: Int = 128) -> Data? {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceThumbnailMaxPixelSize: side * 4] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
         let edge = min(image.width, image.height)
         let crop = CGRect(x: (image.width - edge) / 2, y: (image.height - edge) / 2, width: edge, height: edge)
         guard let square = image.cropping(to: crop),

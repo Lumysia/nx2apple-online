@@ -187,6 +187,14 @@ struct RoomControls: View {
                         .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
                 }
             }
+        } else if p2p.offline {
+            Text(ShellStrings.text("This profile plays offline. Go online to play in rooms.")).font(.footnote).foregroundStyle(.secondary)
+            Button(ShellStrings.text("Go online")) {
+                let profiles = OnlineProfiles.shared
+                let id = profiles.current
+                Task { await profiles.goOnline(id) }
+            }
+            .accessibilityIdentifier("room.goOnline")
         } else if p2p.phase == .needsSetup {
             Text(ShellStrings.text("Create your player in Friends first, then open a room here.")).font(.footnote).foregroundStyle(.secondary)
         } else {

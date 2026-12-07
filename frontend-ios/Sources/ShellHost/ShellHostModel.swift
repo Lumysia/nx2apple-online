@@ -291,6 +291,7 @@ public struct ShellHostConfig: Sendable {
         globalPadMap = shellSettings.padMap
         globalKeyMap = shellSettings.keyMap
         padMerge = shellSettings.padMerge
+        ProfileSwitch.shared.start(settings: shellSettings, defaultName: hostText("Player 1"))
         players = shellSettings.players
         activePlayerSlot = shellSettings.activePlayerSlot
         reload(afterClaim: true)
@@ -379,6 +380,7 @@ public struct ShellHostConfig: Sendable {
         padMerge = shellSettings.padMerge
         players = shellSettings.players
         activePlayerSlot = shellSettings.activePlayerSlot
+        ProfileSwitch.shared.follow(players: players, activeSlot: activePlayerSlot, defaultName: hostText("Player 1"))
         shellChoices = Self.choices(of: shellSettings)
         startShellScan()
         if previousSlot != activePlayerSlot {
