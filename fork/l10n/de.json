@@ -424,7 +424,7 @@
   "nextendo.lobby.looking": "Räume werden gesucht …",
   "nextendo.lobby.open": "Öffentlichen Raum öffnen",
   "nextendo.lobby.openAndPlay": "Öffnen und spielen",
-  "nextendo.lobby.players": "%@/%@",
+  "nextendo.lobby.players": "%@ von %@",
   "nextendo.lobby.full": "Voll",
   "nextendo.lobby.joinFor": "Dem Raum von %@ beitreten",
   "nextendo.lobby.places": "Plätze: %@",

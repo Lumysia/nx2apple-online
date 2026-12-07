@@ -3061,7 +3061,7 @@
   "nextendo.lobby.places": "Plätze: %@",
   "nextendo.lobby.placesLabel": "Plätze",
   "nextendo.lobby.placesNote": "Dein eigener Platz zählt mit. Von 2 bis 64.",
-  "nextendo.lobby.players": "%@/%@",
+  "nextendo.lobby.players": "%@ von %@",
   "nextendo.lobby.public": "Öffentlich",
   "nextendo.lobby.title": "Öffentliche Räume",
   "nextendo.noGames": "Noch kein Spiel in der Bibliothek",
