@@ -40,12 +40,7 @@ struct FriendAvatar: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().strokeBorder(DS.Color.separator))
-        .overlay(alignment: .bottomTrailing) {
-            if let status, status != .offline {
-                Circle().fill(status.tone).frame(width: size * 0.3, height: size * 0.3)
-                    .overlay(Circle().strokeBorder(DS.Color.background, lineWidth: 2))
-            }
-        }
+        .statusDot(status.flatMap { $0 == .offline ? nil : $0.tone }, diameter: size * 0.3, avatar: size)
         .accessibilityHidden(true)
     }
 }
@@ -130,5 +125,36 @@ struct PlayerRow<Trailing: View>: View {
         }
         .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
         .frame(minHeight: 52)
+    }
+}
+
+/// The status dot on every avatar: drawn above the picture (a glass or clipped picture must not hide it), with a ring in
+/// the colour behind it so it reads on any avatar colour, centred on the circle's edge at half past four.
+struct StatusDot: ViewModifier {
+    let color: Color?
+    let diameter: CGFloat
+    let avatar: CGFloat
+    var ring: Color = DS.Color.background
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            content
+            if let color {
+                Circle().fill(color).frame(width: diameter, height: diameter)
+                    .background(Circle().fill(ring).padding(-2))
+                    .offset(x: Self.inset(diameter, avatar), y: Self.inset(diameter, avatar))
+                    .zIndex(1)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// From the box's corner to the point of the circle at 45°: (1 - 1/√2) of the radius in, the dot centred there.
+    static func inset(_ diameter: CGFloat, _ avatar: CGFloat) -> CGFloat { diameter / 2 - avatar / 2 * (1 - 1 / 2.squareRoot()) }
+}
+
+extension View {
+    func statusDot(_ color: Color?, diameter: CGFloat, avatar: CGFloat, ring: Color = DS.Color.background) -> some View {
+        modifier(StatusDot(color: color, diameter: diameter, avatar: avatar, ring: ring))
     }
 }

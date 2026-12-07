@@ -16,7 +16,7 @@ struct PlayTogetherButton: View {
 
     var body: some View {
         Button { open = true } label: {
-            Label(label, systemImage: inRoom == nil ? "person.2" : "person.2.fill")
+            Label(label, systemImage: "shareplay")   // not person.2: that is Friends in the top bar
                 .labelStyle(.iconOnly)
                 .frame(minWidth: 26, minHeight: 26)
                 .overlay(alignment: .topTrailing) {

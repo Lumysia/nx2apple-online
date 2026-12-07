@@ -382,13 +382,8 @@ struct FriendPicture: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(alignment: .bottomTrailing) {
-            if let status = status ?? player?.presence.status, status != .offline {
-                Circle().fill(status == .playing ? ShellPalette.ready : ShellPalette.cream)
-                    .frame(width: size * 0.3, height: size * 0.3)
-                    .overlay(Circle().stroke(ShellPalette.background, lineWidth: 2))
-            }
-        }
+        .statusDot((status ?? player?.presence.status).flatMap { $0 == .offline ? nil : $0 == .playing ? ShellPalette.ready : ShellPalette.cream },
+                   diameter: size * 0.3, avatar: size)
         .accessibilityHidden(true)
     }
 }

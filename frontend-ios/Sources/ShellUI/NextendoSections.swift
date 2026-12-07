@@ -138,7 +138,6 @@ struct RoomControls: View {
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var link = ""
     @State private var busy = false
-    @State private var copied = false
 
     var body: some View {
         if let room = p2p.room, room.titleID == titleID.uppercased() {
@@ -174,7 +173,7 @@ struct RoomControls: View {
                             ShareLink(item: url) { Label(ShellStrings.text("Share link"), systemImage: "square.and.arrow.up") }
                                 .buttonStyle(.borderedProminent).accessibilityIdentifier("room.share")
                         }
-                        Button(copied ? ShellStrings.text("Copied") : ShellStrings.text("Copy link")) { copy(room) }
+                        CopyButton(id: "room.copy", title: ShellStrings.text("Copy link"), copiedTitle: ShellStrings.text("Copied")) { copy(room) }
                             .buttonStyle(.bordered).accessibilityIdentifier("room.copy")
                     }
                 }
@@ -244,7 +243,7 @@ struct RoomControls: View {
         #if os(iOS)
         UIPasteboard.general.string = room.link
         #endif
-        copied = true
+        CopyFeedback.shared.flash("room.copy")
     }
 }
 

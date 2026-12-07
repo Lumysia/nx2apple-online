@@ -61,13 +61,7 @@ struct ProfileToolbarLabel: View {
 
     var body: some View {
         profiles.face(id, size: 30)
-            .overlay(alignment: .bottomTrailing) {
-                if connected {
-                    Circle().fill(ShellPalette.ready).frame(width: 10, height: 10)
-                        .overlay(Circle().stroke(ShellPalette.background, lineWidth: 2))
-                        .offset(x: 2, y: 2)
-                }
-            }
+            .statusDot(connected ? ShellPalette.ready : nil, diameter: 10, avatar: 30)
             .frame(minWidth: 30, minHeight: 30)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(ShellStrings.text("Playing as \(name)"))
@@ -110,5 +104,36 @@ struct OfflineProfileSection: View {
     private func goOnline() {
         let id = profiles.current
         Task { await profiles.goOnline(id) }
+    }
+}
+
+/// The status dot on every avatar: drawn above the picture (a glass or clipped picture must not hide it), with a ring in
+/// the colour behind it so it reads on any avatar colour, centred on the circle's edge at half past four.
+struct StatusDot: ViewModifier {
+    let color: Color?
+    let diameter: CGFloat
+    let avatar: CGFloat
+    var ring: Color = ShellPalette.background
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            content
+            if let color {
+                Circle().fill(color).frame(width: diameter, height: diameter)
+                    .background(Circle().fill(ring).padding(-2))
+                    .offset(x: Self.inset(diameter, avatar), y: Self.inset(diameter, avatar))
+                    .zIndex(1)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// From the box's corner to the point of the circle at 45°: (1 - 1/√2) of the radius in, the dot centred there.
+    static func inset(_ diameter: CGFloat, _ avatar: CGFloat) -> CGFloat { diameter / 2 - avatar / 2 * (1 - 1 / 2.squareRoot()) }
+}
+
+extension View {
+    func statusDot(_ color: Color?, diameter: CGFloat, avatar: CGFloat, ring: Color = ShellPalette.background) -> some View {
+        modifier(StatusDot(color: color, diameter: diameter, avatar: avatar, ring: ring))
     }
 }

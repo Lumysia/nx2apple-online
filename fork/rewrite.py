@@ -45,6 +45,28 @@ class Replace:
         return text.replace(self.old, self.new)
 
 
+GENERIC_LINES = ('.frame(', '.padding(', '.font(', '.foregroundStyle(')   # layout any view may repeat
+
+
+def duplicated_lines(path, text, rules):
+    """Lines the rules add that the file has more often than the rules write them. When a rule's output keeps upstream's
+    text and the output changes, apply finds upstream's text again and adds the new output beside the old one (two Friends
+    buttons and two Friends sheets once): that is an error to fix by hand, not a state to keep."""
+    expected = {}
+    for rule in rules:
+        if rule.path != path or not isinstance(rule, Replace) or rule.every:
+            continue
+        for line in rule.new.splitlines():
+            if len(line.strip()) >= 40 and line not in rule.old and not line.strip().startswith(GENERIC_LINES):
+                expected[line] = expected.get(line, 0) + 1
+    if not path.endswith('.swift'):
+        return []   # workflows repeat their step guards on purpose
+    upstream = [rule.old for rule in rules if rule.path == path and isinstance(rule, Replace)]
+    lines = text.splitlines()
+    # A line upstream has too (in some rule's upstream text) may repeat: the count says nothing about the fork then.
+    return [line for line, n in expected.items() if lines.count(line) > n and not any(line.strip() in old for old in upstream)]
+
+
 class Version:
     path = APP_VERSION_FILE
 
@@ -837,6 +859,8 @@ def run(rules, only=None, write=True):
             continue
         before = f.read_text(encoding='utf-8')
         text = before
+        for line in duplicated_lines(path, text, rules):
+            stale.append(f'{path}: a line the rules add is there {text.splitlines().count(line)} times: {line.strip()[:90]!r}')
         for rule in rules:
             if rule.path != path:
                 continue

@@ -100,7 +100,7 @@ package struct ProfileButton: View {
             profiles.picture(of: active, size: LauncherControl.height - 6)
                 .padding(3)
                 .launcherGlass(in: Circle())
-                .overlay(alignment: .bottomTrailing) { dot(10) }
+                .statusDot(connected ? DS.Color.statusSuccess : nil, diameter: 10, avatar: LauncherControl.height)
                 .contentShape(Circle())
         case .console:
             profiles.picture(of: active, size: DS.Console.Control.topBar - 8)
@@ -108,18 +108,11 @@ package struct ProfileButton: View {
                 .launcherControlSurface(in: Circle())
                 .overlay { if focused { Circle().strokeBorder(DS.Color.accent, lineWidth: DS.Console.Control.focusRing) } }
                 .launcherGlassLayer()
-                .overlay(alignment: .bottomTrailing) { dot(14) }
+                .statusDot(connected ? DS.Color.statusSuccess : nil, diameter: 14, avatar: DS.Console.Control.topBar)
                 .contentShape(Circle())
         }
     }
 
-    @ViewBuilder private func dot(_ size: CGFloat) -> some View {
-        if connected {
-            Circle().fill(DS.Color.statusSuccess).frame(width: size, height: size)
-                .overlay(Circle().strokeBorder(DS.Color.background, lineWidth: 2))
-                .accessibilityHidden(true)
-        }
-    }
 }
 
 struct OfflineProfileCard: View {

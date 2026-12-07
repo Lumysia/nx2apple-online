@@ -19,9 +19,21 @@ public enum AvatarAnimals {
         ("Rabbit", "🐰"), ("Turtle", "🐢"), ("Squid", "🦑"), ("Hedgehog", "🦔"), ("Dolphin", "🐬"), ("Lynx", "🐱"),
     ]
 
+    /// Animals other Burrow apps may set that the picker does not offer: shown as themselves, never as another animal.
+    /// (`all` stays as it is: a player without a chosen animal gets one from it by key, and that must not change.)
+    static let known: [(name: String, emoji: String)] = [
+        ("Cat", "🐱"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
+        ("Mouse", "🐭"), ("Hamster", "🐹"), ("Chick", "🐥"), ("Unicorn", "🦄"), ("Whale", "🐳"), ("Octopus", "🐙"),
+        ("Duck", "🦆"), ("Sloth", "🦥"), ("Raccoon", "🦝"), ("Cow", "🐮"), ("Pig", "🐷"), ("Wolf", "🐺"), ("Bee", "🐝"),
+    ]
+
     public static var names: [String] { all.map(\.name) }
 
-    public static func emoji(_ name: String) -> String? { all.first { $0.name == name }?.emoji }
+    /// The animal's emoji, matched without regard to case ("cat" from a command line is Cat). Nil for a name no list has:
+    /// the apps then show the player's initial, never a different animal.
+    public static func emoji(_ name: String) -> String? {
+        (all + known).first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.emoji
+    }
 
     public static func animal(inName name: String) -> String? {
         let last = name.split(separator: " ").last.map(String.init) ?? ""
@@ -63,7 +75,7 @@ public enum AvatarAnimals {
 extension OnlinePlayer {
     public var avatarEmoji: String? {
         guard let id = key.p2p else { return nil }
-        if case .animal(let name) = avatar, let emoji = AvatarAnimals.emoji(name) { return emoji }
+        if case .animal(let name) = avatar { return AvatarAnimals.emoji(name) }   // unknown: nil, the initial shows
         return AvatarAnimals.emoji(AvatarAnimals.animal(forKey: id))
     }
 }
