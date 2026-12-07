@@ -280,8 +280,9 @@ def flaky_wait_rules():
           '        // A test passes its own defaults, and its device scan finds nothing at once instead of asking devicectl,\n'
           '        // so a sheet that scans when it appears cannot race the devices the test sets.\n'
           '        let realScan = defaults === UserDefaults.standard\n'
-          '        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults,\n'
-          '                                  listDevices: realScan ? nil : { _ in [] }, readTeams: realScan ? nil : { [] })\n'),
+          '        let noDevices: (@Sendable (String) -> [AppleDevice])? = realScan ? nil : { _ in [] }\n'
+          '        let noTeams: (@Sendable () -> [SigningTeam])? = realScan ? nil : { [] }\n'
+          '        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults, listDevices: noDevices, readTeams: noTeams)\n'),
         r(imgs, '        guideWindow.orderFront(nil)\n        RunLoop.main.run(until: Date().addingTimeInterval(0.15))\n        guideHost.layoutSubtreeIfNeeded()\n',
           '        guideWindow.orderFront(nil)\n'
           f'        spinUntil {{ guideHost.layoutSubtreeIfNeeded(); return !{pull} }}\n'),
