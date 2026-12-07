@@ -4,7 +4,7 @@ import Foundation
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 @MainActor
 package final class ProfileSync: ObservableObject {

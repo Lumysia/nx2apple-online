@@ -318,7 +318,7 @@ import NXModel
                         guard self.launchGeneration == generation, self.state.startingGameID == gameID else { return }
                         if let error { self.clearLaunchOverrideAndFail(error.localizedDescription); return }
                         self.pendingLaunchUpstreamOverride = nil
-                        NextendoLaunch.start(latest.titleID) { [weak self] online in
+                        OnlineGameStart.start(latest.titleID) { [weak self] online in
                             guard let self, self.launchGeneration == generation, self.state.startingGameID == gameID else { return }
                             self.openGame(latest, environment: environment.merging(choice) { $1 }.merging(online) { $1 }, gameID: gameID, generation: generation)
                         }

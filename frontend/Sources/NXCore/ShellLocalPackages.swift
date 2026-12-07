@@ -1,12 +1,12 @@
 import Foundation
 
 /// The shell project reaches the frontend-ios package through the `<project>/frontend-ios` link (ShellExport.refreshProjectLinks),
-/// and SwiftPM resolves that package's local dependencies (`.package(path: "../nextendo")`, and nextendo's `../burrow/apple`) next
+/// and SwiftPM resolves that package's local dependencies (`.package(path: "../online")`, and online's `../burrow/apple`) next
 /// to the link, not next to the real folder. This puts a link beside it for every such sibling, pointing at the sibling of the real
 /// package (the launcher's Contents/Resources or the checkout), so the package graph resolves offline from what the launcher carries.
 package enum ShellLocalPackages {
     /// The top folder of each `../<name>` local dependency of the package at `package`, following local dependencies inside the
-    /// package's own folder tree (`../nextendo` -> nextendo's `../burrow/apple` -> `burrow`).
+    /// package's own folder tree (`../online` -> online's `../burrow/apple` -> `burrow`).
     package static func siblings(of package: String, fm: FileManager = .default) -> [String] {
         let parent = (package as NSString).deletingLastPathComponent
         var found: [String] = [], queue = [package]

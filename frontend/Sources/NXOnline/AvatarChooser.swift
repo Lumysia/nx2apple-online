@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct AvatarChooser: View {
     @ObservedObject var p2p: P2PFriends

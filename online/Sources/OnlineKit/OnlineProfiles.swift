@@ -1,0 +1,268 @@
+import Foundation
+
+/// What NX2Apple Online keeps for each of the device's player profiles, beside the launcher's own profile list (the Mac's
+/// PlayerProfileStore, the iPhone's ShellPlayerProfile; a profile there has an id, a user slot 1...8 and a name): whether it plays
+/// online, with which online identity (a Burrow identity of its own: data folder and keychain service), its picture, and which
+/// profile plays now. Switching profile switches the online identity with it (P2PFriends.rebind).
+///
+/// The default profile keeps the identity, folders and keychain items NX2Apple Online had before profiles, so nothing changes
+/// for a player who never adds one.
+@MainActor
+public final class OnlineProfiles: ObservableObject {
+    public enum Mode: String, Codable, Sendable { case online, local }
+
+    public struct Profile: Codable, Equatable, Sendable {
+        public var mode: Mode
+        /// The online player's person id, once known (the save sync names files after it).
+        public var person: String? = nil
+        /// The profile's animal when it has no picture.
+        public var animal: String? = nil
+        /// Edited while another profile played: the online player takes it when the profile next plays.
+        public var pendingName: String? = nil
+        public var pendingPicture: Bool? = nil
+    }
+
+    /// The app renames its own player record (the launcher's player list belongs to the app). Set by ProfileSync and ProfileSwitch.
+    public var renamePlayer: ((_ id: String, _ name: String) -> Void)?
+    /// The app shares the profile's picture with its online player (the app scales it). Set by ProfileSync and ProfileSwitch.
+    public var sharePicture: ((_ id: String) async -> Void)?
+
+    public static let shared = OnlineProfiles()
+    /// The upstream stores' id of the default profile (slot 1) on the Mac and the iPhone.
+    public static let defaultID = "default"
+
+    @Published public private(set) var current: String
+    @Published public private(set) var profiles: [String: Profile]
+    @Published public var askAtLaunch: Bool { didSet { defaults.set(askAtLaunch, forKey: Self.askKey) } }
+
+    /// A profile of the launcher's own list (id, user slot 1...8, shown name), as the launcher last reported it.
+    public struct Known: Equatable, Sendable {
+        public let id: String, slot: Int, name: String
+        public init(id: String, slot: Int, name: String) { self.id = id; self.slot = slot; self.name = name }
+    }
+    @Published public private(set) var known: [Known] = []
+
+    /// The launcher reports its profile list whenever it changes (and at start), so games and the save sync know who is who.
+    public func update(_ list: [Known]) { if list != known { known = list } }
+
+    private let defaults: UserDefaults
+    private let root: URL
+    private let p2p: P2PFriends
+    private static let listKey = "profiles.online", currentKey = "profiles.current", askKey = "profiles.askAtLaunch"
+
+    public init(defaults: UserDefaults = .standard, root: URL = OnlineStores.appFolder(), p2p: P2PFriends = .shared) {
+        self.defaults = defaults
+        self.root = root
+        self.p2p = p2p
+        profiles = defaults.data(forKey: Self.listKey).flatMap { try? JSONDecoder().decode([String: Profile].self, from: $0) } ?? [:]
+        current = defaults.string(forKey: Self.currentKey) ?? Self.defaultID
+        askAtLaunch = defaults.bool(forKey: Self.askKey)
+    }
+
+    // MARK: Reading
+
+    /// A profile plays online unless it was made or turned local-only. The default profile is online, as before profiles.
+    public func mode(_ id: String) -> Mode { profiles[id]?.mode ?? (id == Self.defaultID ? .online : .local) }
+    public func isOnline(_ id: String) -> Bool { mode(id) == .online }
+    public var currentIsOnline: Bool { isOnline(current) }
+
+    /// The profile's own folder: its online identity's data and its picture. The default profile's is the app folder itself.
+    public func folder(_ id: String) -> URL {
+        id == Self.defaultID ? root : root.appendingPathComponent("profiles", isDirectory: true).appendingPathComponent(Self.safe(id), isDirectory: true)
+    }
+
+    /// The keychain service of the profile's identity (nil: the one used before profiles).
+    public func service(_ id: String) -> String? {
+        id == Self.defaultID ? nil : "\(Bundle.main.bundleIdentifier ?? "nx2a-online").burrow.\(Self.safe(id))"
+    }
+
+    public func picture(_ id: String) -> URL? {
+        let url = folder(id).appendingPathComponent("profile-picture.jpg")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// What a profile's look derives from: its online player's person once known, the same key friends, rooms and the game's
+    /// picture use (so the colour behind the animal is one colour everywhere), else the profile id.
+    public func lookKey(_ id: String) -> String { (isOnline(id) ? profiles[id]?.person : nil) ?? id }
+    public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.animal(forKey: lookKey(id)) }
+    public func color(_ id: String) -> String { AvatarAnimals.color(forKey: lookKey(id)) }
+
+    // MARK: Changing
+
+    /// Plays as `id` from now on: its online identity replaces the current one (a local-only profile closes it).
+    public func switchTo(_ id: String) async {
+        guard id != current else { return }
+        current = id
+        defaults.set(id, forKey: Self.currentKey)
+        await bindIdentity()
+    }
+
+    /// Opens the current profile's identity (at launch, and after a switch). Local-only profiles open none.
+    public func bindIdentity() async {
+        await p2p.rebind(folder: folder(current), service: service(current), offline: !isOnline(current))
+    }
+
+    /// Makes a new profile's record (the launcher made the profile in its own store first).
+    public func add(_ id: String, mode: Mode, animal: String? = nil, picture: Data? = nil) {
+        profiles[id] = Profile(mode: mode, person: nil, animal: animal)
+        save()
+        if let picture { setPicture(id, jpeg: picture) }
+    }
+
+    public func setPicture(_ id: String, jpeg: Data?) {
+        let url = folder(id).appendingPathComponent("profile-picture.jpg")
+        if let jpeg {
+            try? FileManager.default.createDirectory(at: folder(id), withIntermediateDirectories: true)
+            try? jpeg.write(to: url, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: url)
+        }
+        objectWillChange.send()
+    }
+
+    public func setAnimal(_ id: String, _ animal: String) {
+        var profile = profiles[id] ?? Profile(mode: mode(id))
+        profile.animal = animal
+        profiles[id] = profile
+        save()
+    }
+
+    /// Lets a local-only profile play online: the Friends page then offers to make its player or link it from another device.
+    public func goOnline(_ id: String) async {
+        var profile = profiles[id] ?? Profile(mode: .online)
+        profile.mode = .online
+        profiles[id] = profile
+        save()
+        if id == current { await bindIdentity() }
+    }
+
+    /// Makes an online profile local-only on this device: this device leaves the profile's online player (the player and its
+    /// other devices stay), and its saves stop syncing.
+    public func goLocal(_ id: String) async {
+        if id == current, isOnline(id) { await p2p.forget() }
+        var profile = profiles[id] ?? Profile(mode: .local)
+        profile.mode = .local
+        profile.person = nil
+        profiles[id] = profile
+        save()
+        if id == current { await bindIdentity() }
+    }
+
+    /// The launcher removed a profile: its record, picture and identity folder go too (this device leaves its player first).
+    public func remove(_ id: String) async {
+        guard id != Self.defaultID else { return }
+        if id == current { await switchTo(Self.defaultID) }
+        profiles[id] = nil
+        save()
+        try? FileManager.default.removeItem(at: folder(id))
+    }
+
+    /// Remembers who the current profile is online once its player is ready (called by the apps when P2PFriends is ready).
+    public func noteCurrentPerson(_ person: String?) {
+        guard let person, isOnline(current), profiles[current]?.person != person else { return }
+        var profile = profiles[current] ?? Profile(mode: .online)
+        profile.person = person
+        profiles[current] = profile
+        save()
+    }
+
+    // MARK: One name and one picture
+
+    /// The profile manager renamed a profile. An online profile's name is its online player's: it goes out to friends now when
+    /// the profile plays, else when it next plays.
+    public func renamed(_ id: String, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isOnline(id), !name.isEmpty else { return }
+        if id == current, p2p.ready {
+            guard p2p.name != name else { return }
+            Task { await p2p.setName(name) }
+        } else {
+            var profile = profiles[id] ?? Profile(mode: .online)
+            profile.pendingName = name
+            profiles[id] = profile
+            save()
+        }
+    }
+
+    /// The profile manager changed an online profile's picture while another profile plays: shared when it next plays.
+    public func pictureChangedLater(_ id: String) {
+        guard isOnline(id), id != current || !p2p.ready else { return }
+        var profile = profiles[id] ?? Profile(mode: .online)
+        profile.pendingPicture = true
+        profiles[id] = profile
+        save()
+    }
+
+    /// The current online profile's player as Burrow has it (each refresh): its name and picture are the profile's, the
+    /// same record friends see. Edits made while the profile was not playing go out first instead.
+    public func adoptOnline(name: String, picture: Data?, animal: String?) {
+        let id = current
+        guard isOnline(id), !name.isEmpty else { return }
+        var profile = profiles[id] ?? Profile(mode: .online)
+        if let pending = profile.pendingName {
+            profile.pendingName = nil
+            profiles[id] = profile
+            save()
+            if pending != name { Task { await p2p.setName(pending) } }
+        } else if known.first(where: { $0.id == id })?.name != name {
+            renamePlayer?(id, name)
+        }
+        if profile.pendingPicture == true {
+            profile.pendingPicture = nil
+            profiles[id] = profile
+            save()
+            if let sharePicture { Task { await sharePicture(id) } }
+            return
+        }
+        if let picture {
+            if self.picture(id).flatMap({ try? Data(contentsOf: $0) }) != picture { setPicture(id, jpeg: picture) }
+        } else if let animal {
+            if profiles[id]?.animal != animal { setAnimal(id, animal) }
+            if self.picture(id) != nil { setPicture(id, jpeg: nil) }
+        }
+    }
+
+    // MARK: The game's environment
+
+    /// DM_SAVE_SYNC_USERS for the device's profiles by slot: an online profile syncs under its player ("p_<hash>"; the default
+    /// profile takes over its file from before profiles), a local-only one does not sync, an unknown slot keeps the old name.
+    public func saveSyncUsers(slots: [(id: String, slot: Int)]) -> String {
+        var entries = Array(repeating: "", count: 8)
+        for (id, slot) in slots where (1...8).contains(slot) {
+            if !isOnline(id) { entries[slot - 1] = "-"; continue }
+            guard let person = profiles[id]?.person else { continue }
+            let stem = "p_" + VlanBridge.networkAccountID(person: person)
+            entries[slot - 1] = slot == 1 ? stem + ":save" : stem + ":save_user\(slot)"
+        }
+        while entries.last == "" { entries.removeLast() }
+        return entries.joined(separator: ",")
+    }
+
+    /// The environment a game starts with for the current profile: its slot as user 1's preselection is the launcher's
+    /// (DM_USER); this adds the save sync names and, outside rooms too, the profile's name and picture as the user's.
+    public func gameEnvironment(name: String, slot: Int, slots: [(id: String, slot: Int)]) -> [String: String] {
+        var environment: [String: String] = [:]
+        let sync = saveSyncUsers(slots: slots)
+        if !sync.isEmpty { environment["DM_SAVE_SYNC_USERS"] = sync }
+        #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
+        environment.merge(RoomProfile.environment(name: name, picture: picture(current), animal: animal(current), color: color(current),
+                                                  ring: p2p.devices.first(where: \.this)?.color, in: folder(current))) { _, new in new }
+        #endif
+        return environment
+    }
+
+    /// What a game started now adds for the profile that plays: the save sync names of every profile, and the profile's name
+    /// and picture as the user's (DM_USER itself is the launcher's, from its own selected profile).
+    public func launchEnvironment() -> [String: String] {
+        guard let me = known.first(where: { $0.id == current }) else { return [:] }
+        return gameEnvironment(name: me.name, slot: me.slot, slots: known.map { ($0.id, $0.slot) })
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(profiles) { defaults.set(data, forKey: Self.listKey) }
+    }
+
+    private static func safe(_ id: String) -> String {
+        String(id.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_" ? Character($0) : "_" })
+    }
+}

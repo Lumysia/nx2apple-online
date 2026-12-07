@@ -3,7 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct DeviceRow: View {
     @ObservedObject var p2p: P2PFriends

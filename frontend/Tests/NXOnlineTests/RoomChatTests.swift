@@ -1,6 +1,6 @@
 import XCTest
 @testable import NXOnline
-import NextendoKit
+import OnlineKit
 
 @MainActor final class RoomChatTests: XCTestCase {
     func testTheDotShowsForOtherPlayersLinesUntilTheChatIsSeen() throws {

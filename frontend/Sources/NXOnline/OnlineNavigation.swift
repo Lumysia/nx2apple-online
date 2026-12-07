@@ -2,7 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 extension Notification.Name {
     package static let openChatsTab = Notification.Name("io.github.lumysia.nx2apple-online.openChatsTab")
@@ -37,18 +37,16 @@ package final class OnlineNavigation: ObservableObject {
 
 package struct OnlinePage: View {
     private let chats: Bool
-    private let games: [OnlineGame]
 
-    package init(chats: Bool, games: [OnlineGame]) {
+    package init(chats: Bool) {
         self.chats = chats
-        self.games = games
     }
 
     package var body: some View {
         if chats {
             ChatsPage()
         } else {
-            FriendsPage(games: games)
+            FriendsPage()
         }
     }
 }

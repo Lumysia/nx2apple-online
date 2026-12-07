@@ -5,7 +5,7 @@ import AppKit
 @testable import NXLauncher
 @testable import NXModel
 @testable import NXOnline
-import NextendoKit
+import OnlineKit
 
 @MainActor final class FriendsCaptureTests: XCTestCase {
     static let pageSize = CGSize(width: 1000, height: 2200)
@@ -19,16 +19,14 @@ import NextendoKit
         for lang in Lang.all {
             let loc = Localizer(lang)
             let friends = OnlineFriends.sample()
-            let sheet = try XCTUnwrap(Self.png(FriendsPage(games: Self.games, friends: friends, presence: NextendoPresenceFeed(session: friends.nextendo.session),
-                                                           session: friends.nextendo.session)
+            let sheet = try XCTUnwrap(Self.png(FriendsPage(friends: friends, presence: OnlinePresenceFeed(p2p: friends.p2p))
                                                    .background(DS.Color.background).launcherAppearance(),
                                                loc: loc, size: Self.pageSize), lang.code)
             XCTAssertGreaterThan(sheet.count, 10_000, "the Friends tab draws in \(lang.code)")
             let card = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPointer(friends: friends) }, loc: loc, size: Self.cardSize), lang.code)
             XCTAssertGreaterThan(card.count, 5_000, "the online card draws in \(lang.code)")
-            let newcomer = OnlineFriends(p2p: .sampleSetup(), nextendo: NextendoFriends.sample())
-            let setup = try XCTUnwrap(Self.png(FriendsPage(games: Self.games, friends: newcomer, presence: NextendoPresenceFeed(session: newcomer.nextendo.session),
-                                                           session: newcomer.nextendo.session)
+            let newcomer = OnlineFriends(p2p: .sampleSetup())
+            let setup = try XCTUnwrap(Self.png(FriendsPage(friends: newcomer, presence: OnlinePresenceFeed(p2p: newcomer.p2p))
                                                    .background(DS.Color.background).launcherAppearance(),
                                                loc: loc, size: Self.pageSize), lang.code)
             XCTAssertGreaterThan(setup.count, 10_000, "the Friends tab before a player draws in \(lang.code)")
@@ -95,8 +93,6 @@ import NextendoKit
         XCTAssertGreaterThan(chooser.count, 5_000, "the chooser draws")
         if let folder { try chooser.write(to: folder.appendingPathComponent("avatar-chooser.png")) }
     }
-
-    static let games = [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World"), OnlineGame(titleID: "0100000000010000", name: "Super Mario Odyssey")]
 
     struct CardPage<Content: View>: View {
         @ViewBuilder let content: Content

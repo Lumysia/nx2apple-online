@@ -2,7 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct FriendAvatar: View {
     let url: URL?
@@ -45,7 +45,7 @@ struct FriendAvatar: View {
     }
 }
 
-extension NextendoPresenceFeed.Visibility {
+extension OnlinePresenceFeed.Visibility {
     var status: OnlinePresence.Status { self == .offline ? .offline : self == .online ? .online : .playing }
 }
 
@@ -63,26 +63,13 @@ extension Color {
 extension Localizer {
     func presence(_ presence: OnlinePresence) -> String {
         switch presence.status {
-        case .offline: return t("nextendo.friends.offline")
-        case .online: return t("nextendo.friends.online")
+        case .offline: return t("online.friends.offline")
+        case .online: return t("online.friends.online")
         case .playing:
             let game = presence.game.isEmpty ? presence.titleID : presence.game
-            let line = game.isEmpty ? t("nextendo.friends.playingGame") : String(format: t("nextendo.friends.playing"), game)
+            let line = game.isEmpty ? t("online.friends.playingGame") : String(format: t("online.friends.playing"), game)
             return presence.detail.isEmpty ? line : "\(line) · \(presence.detail)"
         }
-    }
-
-    func played(_ game: PlayedGame) -> String {
-        let locale = Locale(identifier: lang.locales.first ?? lang.code)
-        var calendar = Calendar.current
-        calendar.locale = locale
-        let duration = DateComponentsFormatter()
-        duration.calendar = calendar
-        duration.unitsStyle = .abbreviated
-        duration.allowedUnits = game.seconds >= 3600 ? [.hour] : [.minute]
-        var parts = [String(format: t("nextendo.friends.played"), duration.string(from: TimeInterval(max(game.seconds, 60))) ?? "")]
-        if let last = game.lastPlayed { parts.append(last.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))) }
-        return parts.joined(separator: " · ")
     }
 }
 

@@ -34,30 +34,31 @@ Tout le monde doit avoir le même jeu, dans la même version. Le salon montre qu
 
 Les amis ont leur propre onglet. Créez-y votre joueur en un clic, puis ajoutez un ami avec le lien d’invitation qu’il vous envoie. Vous voyez qui joue et pouvez rejoindre leur salon directement depuis la liste. Votre joueur est une clé créée sur votre appareil, donc il n’y a rien à quoi s’inscrire. Associez vos autres appareils avec un code court, et gardez la clé de récupération de 24 mots qui ne s’affiche qu’une fois, au cas où vous perdriez tous vos appareils.
 
-## Jeux avec serveurs en ligne
+## Jeux avec mode en ligne
 
-Certains jeux demandent un vrai service en ligne plutôt que le jeu en local. Pour ceux-là, vous pouvez vous connecter à [Nextendo Network](https://nextendo.network), un service communautaire avec ses propres comptes. C’est facultatif, et désactivé tant que vous ne l’activez pas pour un jeu.
+Certains jeux ont leur propre mode en ligne au lieu du jeu sans fil local. Il fonctionne dans un salon. L’hôte du salon fait tourner un petit serveur de jeu pour le salon, et le trafic en ligne du jeu va vers lui : tout le monde dans le salon peut donc utiliser ensemble le mode en ligne du jeu. En dehors d’un salon, un jeu qui demande du jeu en ligne n’en a tout simplement pas. La prise en charge dépend du jeu.
 
 ## Ce qui passe par les ordinateurs d’autres personnes
 
 Nous n’avons aucun serveur. Les appareils se trouvent sur le réseau local et grâce à des services publics gérés par d’autres, et chaque connexion est chiffrée de bout en bout.
 
 - **Se trouver** : vos appareils publient des enregistrements d’adresse chiffrés, lisibles seulement par vos amis ou par quelqu’un qui a votre lien d’invitation, sur la DHT Mainline (le réseau public qu’utilise BitTorrent) et sur quatre relais Nostr publics. Ceux-ci voient votre adresse IP, mais pas qui vous êtes ni qui sont vos amis. Sur le même Wi-Fi, les appareils se trouvent aussi directement, sous des noms qui changent chaque jour.
-- **Relais** : quand deux appareils ne peuvent pas se connecter directement, la connexion passe par un relais. Par défaut, c’est le relais public gratuit de n0. Un relais voit votre adresse IP et la quantité de données que vous envoyez, mais jamais à quoi vous jouez ni ce que vous dites. Vous pouvez indiquer votre propre relais, ou aucun, dans `online-server.json` ([comment](fork/README.md#another-server)).
+- **Relais** : quand deux appareils ne peuvent pas se connecter directement, la connexion passe par un relais. Par défaut, c’est le relais public gratuit de n0. Un relais voit votre adresse IP et la quantité de données que vous envoyez, mais jamais à quoi vous jouez ni ce que vous dites. Vous pouvez indiquer votre propre relais, ou aucun, dans `online-server.json` ([comment](fork/README.md#relays)).
 - **Proxys** : l’app n’envoie rien de tout cela par un proxy. Un VPN les couvre comme n’importe quel autre trafic.
-- Nextendo Network ne sert qu’aux jeux pour lesquels vous vous y connectez.
+- **Le serveur du salon** : le trafic en ligne du jeu va vers l’hôte par les connexions chiffrées du salon, jamais vers un serveur à nous.
 
 ## Remerciements
 
 - [NX2Apple](https://github.com/LNPANDY/NX2Apple) de LNPANDY et ses contributeurs : l’app sur laquelle celle-ci est construite. Les jeux qui tournent bien sont sur [la liste de compatibilité de NX2Apple](https://lnpandy.github.io/NX2Apple/).
 - [nxnative](https://github.com/seedds/nxnative) de seedds, qui fait tourner les jeux nativement, et tout ce sur quoi il repose.
 - [Burrow](https://github.com/Lumysia/burrow) : les joueurs, les amis, les salons et les connexions entre eux, sur [iroh](https://github.com/n0-computer/iroh) de n0.
-- Les travaux en ligne sur lesquels ce projet s’appuie : [nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online) de MJC626, seedds/nxnative#3257 de cyril94440 et [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio) de RobiiAragon.
+- Les travaux en ligne sur lesquels ce projet s’appuie : le correctif en ligne de [MJC626](https://github.com/MJC626), seedds/nxnative#3257 de cyril94440 et [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio) de RobiiAragon.
+- [NintendoClients](https://github.com/kinnay/NintendoClients) de kinnay, dont les notes sur les serveurs de jeu de Nintendo ont servi à écrire le serveur du salon.
 
 La façon dont ce dépôt suit NX2Apple est décrite dans [fork/README.md](fork/README.md), et le fonctionnement du jeu en ligne dans [fork/p2p.md](fork/p2p.md) (tous deux en anglais).
 
 ## Licence et mentions légales
 
-MIT, voir [LICENSE](LICENSE) et [NOTICE](NOTICE).
+NX2Apple Online est un logiciel libre sous GNU Affero General Public License, version 3 ou (à votre choix) toute version ultérieure, voir [LICENSE](LICENSE). Les parties issues de NX2Apple restent aussi disponibles sous licence MIT, dont la mention de copyright et de permission est conservée dans [NOTICE](NOTICE). [Burrow](https://github.com/Lumysia/burrow) est sous MPL-2.0.
 
-C’est un outil pour les jeux que vous possédez déjà. Il ne contient aucun jeu, aucune clé ni aucun code de Nintendo, et ne vous les procure pas. Sans lien avec Nintendo ni Nextendo Network. Les lois sur les copies de sauvegarde personnelles varient selon les pays : respectez celles du vôtre, et ne partagez jamais de fichiers de jeu ni de clés.
+C’est un outil pour les jeux que vous possédez déjà. Il ne contient aucun jeu, aucune clé ni aucun code de Nintendo, et ne vous les procure pas. Sans lien avec Nintendo. Les lois sur les copies de sauvegarde personnelles varient selon les pays : respectez celles du vôtre, et ne partagez jamais de fichiers de jeu ni de clés.

@@ -1,6 +1,6 @@
 import Combine
 import Foundation
-import NextendoKit
+import OnlineKit
 
 @MainActor
 public final class ProfileSwitch: ObservableObject {

@@ -2,7 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 package enum LobbyVersion {
     package static func usable(_ version: String?) -> String? {
@@ -29,9 +29,9 @@ struct LobbySection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            Text(loc.t("nextendo.lobby.title")).font(DS.Font.bodyStrong).foregroundStyle(DS.Color.textPrimary)
+            Text(loc.t("online.lobby.title")).font(DS.Font.bodyStrong).foregroundStyle(DS.Color.textPrimary)
             if let version {
-                Text(String(format: loc.t("nextendo.lobby.note"), version)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                Text(String(format: loc.t("online.lobby.note"), version)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if opening {
                     form(version)
@@ -42,7 +42,7 @@ struct LobbySection: View {
                     DSRowMessageView(.warning(reason))
                 }
             } else {
-                Text(loc.t("nextendo.lobby.noVersion")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                Text(loc.t("online.lobby.noVersion")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -58,7 +58,7 @@ struct LobbySection: View {
         if p2p.lobby.isEmpty {
             HStack(spacing: DS.Space.s) {
                 if !p2p.lobbyWatching { ProgressView().controlSize(.small) }
-                Text(loc.t(p2p.lobbyWatching ? "nextendo.lobby.empty" : "nextendo.lobby.looking"))
+                Text(loc.t(p2p.lobbyWatching ? "online.lobby.empty" : "online.lobby.looking"))
                     .font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary)
             }
         } else {
@@ -74,7 +74,7 @@ struct LobbySection: View {
             .fixedSize(horizontal: false, vertical: p2p.lobby.count <= 3)
             .background(DS.Color.surface, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         }
-        Button { opening = true } label: { Label(loc.t("nextendo.lobby.open"), systemImage: "globe") }
+        Button { opening = true } label: { Label(loc.t("online.lobby.open"), systemImage: "globe") }
             .disabled(busy)
             .padTarget("lobby.open", scope: "main") { opening = true }
     }
@@ -90,11 +90,11 @@ struct LobbySection: View {
                 }
             }
             Spacer(minLength: DS.Space.s)
-            Text(String(format: loc.t("nextendo.lobby.players"), String(listing.players), String(listing.places)))
+            Text(String(format: loc.t("online.lobby.players"), String(listing.players), String(listing.places)))
                 .font(DS.Font.callout).monospacedDigit().foregroundStyle(listing.full ? DS.Color.textTertiary : DS.Color.textSecondary)
-            Button(loc.t(listing.full ? "nextendo.lobby.full" : "nextendo.rooms.friendJoin")) { join(listing) }
+            Button(loc.t(listing.full ? "online.lobby.full" : "online.rooms.friendJoin")) { join(listing) }
                 .disabled(listing.full || busy)
-                .accessibilityLabel(String(format: loc.t("nextendo.lobby.joinFor"), listing.host))
+                .accessibilityLabel(String(format: loc.t("online.lobby.joinFor"), listing.host))
                 .padTarget("lobby.join." + listing.id, scope: "main", enabled: !listing.full && !busy) { join(listing) }
         }
         .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
@@ -103,23 +103,23 @@ struct LobbySection: View {
     private func form(_ version: String) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(spacing: DS.Space.s) {
-                Text(String(format: loc.t("nextendo.lobby.places"), String(places))).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary)
+                Text(String(format: loc.t("online.lobby.places"), String(places))).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary)
                     .monospacedDigit()
                 Spacer(minLength: DS.Space.s)
-                Stepper(loc.t("nextendo.lobby.placesLabel"), value: $places, in: P2PFriends.lobbyPlaces).labelsHidden()
+                Stepper(loc.t("online.lobby.placesLabel"), value: $places, in: P2PFriends.lobbyPlaces).labelsHidden()
                     .padTarget("lobby.places", scope: "main", adjust: step)
             }
-            Text(loc.t("nextendo.lobby.placesNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
+            Text(loc.t("online.lobby.placesNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
-            OnlineField(placeholder: loc.t("nextendo.lobby.notePlaceholder"), text: $note, label: loc.t("nextendo.lobby.noteLabel"),
+            OnlineField(placeholder: loc.t("online.lobby.notePlaceholder"), text: $note, label: loc.t("online.lobby.noteLabel"),
                         onSubmit: { host(version) })
                 .onChange(of: note) { value in if value.count > Self.noteLimit { note = String(value.prefix(Self.noteLimit)) } }
             HStack(spacing: DS.Space.s) {
-                Button(loc.t("nextendo.lobby.cancel")) { opening = false }
+                Button(loc.t("online.lobby.cancel")) { opening = false }
                     .padTarget("lobby.cancel", scope: "main") { opening = false }
                 Spacer(minLength: DS.Space.s)
                 Button { host(version) } label: {
-                    LauncherHeroActionLabel(title: loc.t("nextendo.lobby.openAndPlay"), symbol: "globe", loading: busy)
+                    LauncherHeroActionLabel(title: loc.t("online.lobby.openAndPlay"), symbol: "globe", loading: busy)
                 }
                 .buttonStyle(LauncherActionButtonStyle())
                 .disabled(busy)

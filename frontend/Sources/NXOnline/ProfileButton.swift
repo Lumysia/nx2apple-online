@@ -3,7 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct ProfilePicture: View {
     let image: NSImage?

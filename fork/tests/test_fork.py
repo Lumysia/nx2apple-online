@@ -80,16 +80,10 @@ class Texts(unittest.TestCase):
         rule = rewrite.Texts('en')
         merged = json.loads(rule.apply(json.dumps({'_language': {'name': 'English'}, 'a.b': 'x'})))
         self.assertEqual(merged['a.b'], 'x')
-        self.assertEqual(merged['nextendo.signIn'], 'Sign in')
+        self.assertEqual(merged['online.title'], 'Online play')
         self.assertEqual(rule.apply(rule.apply('{"a": "b"}')), rule.apply('{"a": "b"}'))
 
 
-class Secrets(unittest.TestCase):
-    def test_the_shell_log_never_shows_a_token(self):
-        main = (ROOT / 'frontend-ios/Shell/App/ShellMain.m').read_text(encoding='utf-8')
-        self.assertNotIn('fprintf(stderr, "boot: %s=%s\\n", keys[i], values[i]);', main)
-        self.assertIn('secret ? "(set)" : values[i]', main)
-        self.assertIn('"_TOKEN"', main)
 class Icon(unittest.TestCase):
     def test_the_icon_has_every_asset_it_names(self):
         icon = json.loads((ROOT / 'fork/icon/AppIcon.icon/icon.json').read_text(encoding='utf-8'))

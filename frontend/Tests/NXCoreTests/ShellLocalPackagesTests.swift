@@ -28,10 +28,10 @@ final class ShellLocalPackagesTests: XCTestCase {
         """.write(to: dir.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
     }
 
-    /// Resources/frontend-ios -> ../nextendo -> ../burrow/apple, as the launcher's Contents/Resources holds them.
+    /// Resources/frontend-ios -> ../online -> ../burrow/apple, as the launcher's Contents/Resources holds them.
     private func resources() throws -> String {
-        try package("Resources/frontend-ios", name: "ShellUI", dependency: "../nextendo")
-        try package("Resources/nextendo", name: "NextendoKit", dependency: "../burrow/apple")
+        try package("Resources/frontend-ios", name: "ShellUI", dependency: "../online")
+        try package("Resources/online", name: "OnlineKit", dependency: "../burrow/apple")
         try package("Resources/burrow/apple", name: "BurrowKit", dependency: nil)
         try fm.createDirectory(at: temp.appendingPathComponent("Resources/frontend-ios/Shell/App"), withIntermediateDirectories: true)
         return temp.appendingPathComponent("Resources").path
@@ -39,7 +39,7 @@ final class ShellLocalPackagesTests: XCTestCase {
 
     func testTheSiblingsAreEveryLocalDependencyOutsideThePackage() throws {
         let res = try resources()
-        XCTAssertEqual(ShellLocalPackages.siblings(of: res + "/frontend-ios"), ["nextendo", "burrow"])
+        XCTAssertEqual(ShellLocalPackages.siblings(of: res + "/frontend-ios"), ["online", "burrow"])
         XCTAssertEqual(ShellLocalPackages.localPaths(in: #"dependencies: [.package(path: "../a"), .package(name: "b", path: "../b/c"), .package(url: "x", from: "1.0.0")]"#),
                        ["../a", "../b/c"])
     }
@@ -54,7 +54,7 @@ final class ShellLocalPackagesTests: XCTestCase {
         ShellInstall.refreshProjectLinks(root: root, resources: res, repo: "")
 
         XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: project + "/frontend-ios"), res + "/frontend-ios")
-        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: project + "/nextendo"), res + "/nextendo")
+        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: project + "/online"), res + "/online")
         XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: project + "/burrow"), res + "/burrow")
         XCTAssertTrue(fm.fileExists(atPath: project + "/burrow/apple/Package.swift"))
 

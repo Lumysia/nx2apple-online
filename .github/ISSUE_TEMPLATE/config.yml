@@ -1,8 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions about online play and Nextendo accounts
-    url: https://discord.gg/XPfeCMwnzQ
-    about: Nextendo Network's community answers questions about accounts, servers and the games that play online.
   - name: Questions and ideas about NX2Apple
     url: https://github.com/LNPANDY/NX2Apple/discussions
     about: NX2Apple's discussions, for how the launcher works and ideas for it. This fork has no discussions of its own.

@@ -1,262 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ account": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@-Konto"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ account"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuenta de %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compte %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Account %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ アカウント"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 계정"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conta %@"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@-konto"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 账号"
-          }
-        }
-      }
-    },
-    "%@ answered with an error (%@).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hat mit einem Fehler geantwortet (%@)."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ answered with an error (%@)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ respondió con un error (%@)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ a répondu par une erreur (%@)."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ha risposto con un errore (%@)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ がエラーを返しました（%@）。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@가 오류를 반환했습니다(%@)."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O %@ respondeu com um erro (%@)."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ svarade med ett fel (%@)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 返回了错误（%@）。"
-          }
-        }
-      }
-    },
-    "%@ cannot be reached. Check the connection.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ist nicht erreichbar. Prüf die Verbindung."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ cannot be reached. Check the connection."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede conectar con %@. Revisa la conexión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ est injoignable. Vérifie la connexion."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ non è raggiungibile. Controlla la connessione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ に接続できません。接続を確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@에 연결할 수 없습니다. 네트워크를 확인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível acessar o %@. Verifique a conexão."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ går inte att nå. Kontrollera anslutningen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法连接 %@，请检查网络。"
-          }
-        }
-      }
-    },
-    "%@ does not allow online play for this account right now.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ erlaubt diesem Konto gerade keine Online-Spiele."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ does not allow online play for this account right now."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no permite jugar en línea con esta cuenta ahora mismo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ n'autorise pas le jeu en ligne pour ce compte pour le moment."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al momento %@ non consente il gioco online a questo account."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "現在このアカウントは %@ でオンラインプレイできません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지금은 %@가 이 계정의 온라인 플레이를 허용하지 않습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No momento o %@ não permite jogo online nesta conta."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ tillåter inte onlinespel för det här kontot just nu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 暂时不允许这个账号联机。"
-          }
-        }
-      }
-    },
     "%@ has no build ID in its name. Importing it saves a copy for build %@.": {
       "localizations": {
         "de": {
@@ -317,70 +61,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件名 %@ 不包含构建 ID。确认导入将自动归档为当前版本 %@。"
-          }
-        }
-      }
-    },
-    "%@ in all": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ insgesamt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ in all"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ en total"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ au total"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ in tutto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "合計 %@"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "총 %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no total"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ totalt"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共 %@"
           }
         }
       }
@@ -705,134 +385,6 @@
         }
       }
     },
-    "%@ needs a linked Discord account for online play.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ braucht für Online-Spiele ein verknüpftes Discord-Konto."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ needs a linked Discord account for online play."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ necesita una cuenta de Discord vinculada para jugar en línea."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ demande un compte Discord lié pour jouer en ligne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ richiede un account Discord collegato per giocare online."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンラインプレイには %@ に Discord アカウントの連携が必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "온라인 플레이에는 %@에 연결된 Discord 계정이 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O %@ exige uma conta do Discord vinculada para jogar online."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kräver ett länkat Discord-konto för onlinespel."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 要求先绑定 Discord 账号才能联机。"
-          }
-        }
-      }
-    },
-    "%@ needs a verified e-mail address for online play.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ braucht für Online-Spiele eine bestätigte E-Mail-Adresse."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ needs a verified e-mail address for online play."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ necesita un correo verificado para jugar en línea."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ demande une adresse e-mail vérifiée pour jouer en ligne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ richiede un indirizzo e-mail verificato per giocare online."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンラインプレイには %@ で確認済みのメールアドレスが必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "온라인 플레이에는 %@에서 인증된 이메일 주소가 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O %@ exige um e-mail verificado para jogar online."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kräver en verifierad e-postadress för onlinespel."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 要求先验证邮箱才能联机。"
-          }
-        }
-      }
-    },
     "%@ of %@": {
       "localizations": {
         "de": {
@@ -1021,134 +573,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已连接 %@ 位其他玩家"
-          }
-        }
-      }
-    },
-    "%@ refused the game token. Sign in again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hat das Spiel-Token verweigert. Melde dich erneut an."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ refused the game token. Sign in again."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ rechazó el token de juego. Vuelve a iniciar sesión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ a refusé le jeton de jeu. Reconnecte-toi."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ha rifiutato il token di gioco. Accedi di nuovo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ がゲームトークンを拒否しました。もう一度サインインしてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@가 게임 토큰을 거부했습니다. 다시 로그인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O %@ recusou o token de jogo. Entre de novo."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ nekade speltoken. Logga in igen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 拒绝发放游戏令牌，请重新登录。"
-          }
-        }
-      }
-    },
-    "%@ refused the sign-in (%@).": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hat die Anmeldung abgelehnt (%@)."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ refused the sign-in (%@)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ rechazó el inicio de sesión (%@)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ a refusé la connexion (%@)."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ha rifiutato l'accesso (%@)."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ がサインインを拒否しました（%@）。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@가 로그인을 거부했습니다(%@)."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O %@ recusou o login (%@)."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ nekade inloggningen (%@)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 拒绝了登录（%@）。"
           }
         }
       }
@@ -4477,134 +3901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已交换 A 和 B"
-          }
-        }
-      }
-    },
-    "A friend list is full: 300 friends at most.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Freundesliste ist voll: höchstens 300 Freunde."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A friend list is full: 300 friends at most."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una lista de amigos está llena: 300 amigos como máximo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une liste d’amis est pleine : 300 amis au plus."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una lista amici è piena: al massimo 300 amici."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フレンドリストがいっぱいです。フレンドは最大 300 人です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "친구 목록이 가득 찼습니다. 친구는 최대 300명입니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma lista de amigos está cheia: no máximo 300 amigos."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En vänlista är full: högst 300 vänner."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友列表已满，最多 300 位好友。"
-          }
-        }
-      }
-    },
-    "A game plays online only when it is on here. Its other settings stay as they are.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Spiel geht nur online, wenn es hier eingeschaltet ist. Seine anderen Einstellungen bleiben, wie sie sind."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A game plays online only when it is on here. Its other settings stay as they are."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un juego solo se conecta si está activado aquí. Sus demás ajustes no cambian."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un jeu ne va en ligne que s'il est activé ici. Ses autres réglages ne changent pas."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un gioco va online solo se è attivo qui. Le sue altre impostazioni restano come sono."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ここでオンにしたゲームだけがオンラインになります。ほかの設定は変わりません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "여기서 켠 게임만 온라인에 연결됩니다. 다른 설정은 그대로입니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um jogo só fica online se estiver ativado aqui. As outras configurações dele não mudam."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ett spel går bara online när det är påslaget här. Dess andra inställningar ändras inte."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有在这里打开的游戏才会联机，其他设置保持不变。"
           }
         }
       }
@@ -32257,70 +31553,6 @@
         }
       }
     },
-    "No games played yet": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Spiele gespielt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No games played yet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todavía no ha jugado a nada"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun jeu pour l’instant"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessun gioco"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "まだ遊んだゲームはありません"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아직 플레이한 게임이 없습니다"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum jogo ainda"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inga spel än"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有玩过游戏"
-          }
-        }
-      }
-    },
     "No limit": {
       "localizations": {
         "de": {
@@ -32701,70 +31933,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂无游玩记录"
-          }
-        }
-      }
-    },
-    "No player has this friend code.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Spieler hat diesen Freundescode."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No player has this friend code."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ningún jugador tiene este código de amigo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun joueur n’a ce code ami."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nessun giocatore ha questo codice amico."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このフレンドコードのプレイヤーはいません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 친구 코드를 가진 플레이어가 없습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nenhum jogador tem este código de amigo."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ingen spelare har den här vänkoden."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有玩家使用这个好友码。"
           }
         }
       }
@@ -33277,70 +32445,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有见过"
-          }
-        }
-      }
-    },
-    "Not signed in": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht angemeldet"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not signed in"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin iniciar sesión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non connecté"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accesso non effettuato"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインしていません"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "로그인하지 않음"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem sessão"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inte inloggad"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未登录"
           }
         }
       }
@@ -34429,70 +33533,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "联机游戏"
-          }
-        }
-      }
-    },
-    "Online play is turned off for this %@ account.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Online-Spiele sind für dieses %@-Konto ausgeschaltet."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Online play is turned off for this %@ account."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El juego en línea está desactivado para esta cuenta de %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le jeu en ligne est désactivé pour ce compte %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il gioco online è disattivato per questo account %@."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この %@ アカウントではオンラインプレイがオフです。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 %@ 계정은 온라인 플레이가 꺼져 있습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O jogo online está desativado nesta conta %@."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Onlinespel är avstängt för det här %@-kontot."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个 %@ 账号已关闭联机。"
           }
         }
       }
@@ -35649,66 +34689,66 @@
         }
       }
     },
-    "Paste the invite link a friend sent you, or their friend code on %@ while you are signed in.": {
+    "Paste the invite link a friend sent you.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge den Einladungslink ein, den dir jemand geschickt hat, oder angemeldet bei %@ dessen Freundescode."
+            "value": "Füge den Einladungslink ein, den dir jemand geschickt hat."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste the invite link a friend sent you, or their friend code on %@ while you are signed in."
+            "value": "Paste the invite link a friend sent you."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega el enlace de invitación que te envió tu amigo, o su código de amigo en %@ si has iniciado sesión."
+            "value": "Pega el enlace de invitación que te envió tu amigo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Colle le lien d'invitation qu'un ami t'a envoyé, ou son code ami sur %@ si tu es connecté."
+            "value": "Colle le lien d'invitation qu'un ami t'a envoyé."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incolla il link d'invito che ti ha mandato un amico, oppure il suo codice amico su %@ se hai effettuato l'accesso."
+            "value": "Incolla il link d'invito che ti ha mandato un amico."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "フレンドから届いた招待リンクを貼り付けてください。%@ にサインイン中ならフレンドコードでも追加できます。"
+            "value": "フレンドから届いた招待リンクを貼り付けてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "친구가 보낸 초대 링크를 붙여 넣으세요. %@에 로그인했다면 친구 코드로도 추가할 수 있어요."
+            "value": "친구가 보낸 초대 링크를 붙여 넣으세요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cole o link de convite que seu amigo enviou, ou o código de amigo dele no %@ se você estiver conectado."
+            "value": "Cole o link de convite que seu amigo enviou."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klistra in inbjudningslänken du fått av en vän, eller vännens vänkod på %@ när du är inloggad."
+            "value": "Klistra in inbjudningslänken du fått av en vän."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴好友发给你的邀请链接。登录 %@ 后也可以输入对方的好友码。"
+            "value": "粘贴好友发给你的邀请链接。"
           }
         }
       }
@@ -38141,70 +37181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "让游戏声音与其他 App 的音频同时播放，而不是中断它们。"
-          }
-        }
-      }
-    },
-    "Plays games online through %@, a community service with its own accounts. You sign in on %@'s own page, and the app never sees your password. The account needs a verified e-mail address and a linked Discord account.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spielt Spiele online über %@, einen Community-Dienst mit eigenen Konten. Du meldest dich auf der Seite von %@ an, die App sieht dein Passwort nie. Das Konto braucht eine bestätigte E-Mail-Adresse und ein verknüpftes Discord-Konto."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plays games online through %@, a community service with its own accounts. You sign in on %@'s own page, and the app never sees your password. The account needs a verified e-mail address and a linked Discord account."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Juega en línea a través de %@, un servicio de la comunidad con cuentas propias. Inicias sesión en la página de %@ y la app nunca ve tu contraseña. La cuenta necesita un correo verificado y una cuenta de Discord vinculada."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Joue en ligne via %@, un service communautaire avec ses propres comptes. La connexion se fait sur la page de %@ et l'app ne voit jamais ton mot de passe. Le compte doit avoir une adresse e-mail vérifiée et un compte Discord lié."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gioca online tramite %@, un servizio della comunità con i suoi account. Accedi sulla pagina di %@ e l'app non vede mai la tua password. L'account deve avere un indirizzo e-mail verificato e un account Discord collegato."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "独自アカウントを使うコミュニティサービス %@ でオンラインプレイします。サインインは %@ のページで行い、アプリがパスワードを見ることはありません。アカウントには確認済みのメールアドレスと連携した Discord アカウントが必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자체 계정을 쓰는 커뮤니티 서비스 %@로 온라인 플레이를 합니다. 로그인은 %@ 페이지에서 하며 앱은 비밀번호를 보지 않습니다. 계정에는 인증된 이메일 주소와 연결된 Discord 계정이 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Joga online pelo %@, um serviço da comunidade com contas próprias. Você entra na página do %@, e o app nunca vê sua senha. A conta precisa de um e-mail verificado e de uma conta do Discord vinculada."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spelar online via %@, en tjänst som drivs av communityn och har egna konton. Du loggar in på %@s egen sida och appen ser aldrig ditt lösenord. Kontot behöver en verifierad e-postadress och ett länkat Discord-konto."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过 %@ 联机游戏，这是一个社区运营、使用独立账号的服务。登录在 %@ 自己的页面上进行，本应用不会接触你的密码。账号需要已验证的邮箱并绑定 Discord。"
           }
         }
       }
@@ -47041,326 +46017,6 @@
         }
       }
     },
-    "Sign in": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anmelden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iniciar sesión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se connecter"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accedi"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインイン"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "로그인"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrar"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Logga in"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录"
-          }
-        }
-      }
-    },
-    "Sign in to %@ to play online.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Melde dich bei %@ an, um online zu spielen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign in to %@ to play online."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicia sesión en %@ para jugar en línea."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecte-toi à %@ pour jouer en ligne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accedi a %@ per giocare online."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンラインプレイには %@ へのサインインが必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "온라인 플레이를 하려면 %@에 로그인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entre no %@ para jogar online."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Logga in på %@ för att spela online."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录 %@ 后才能联机。"
-          }
-        }
-      }
-    },
-    "Sign out": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abmelden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign out"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cerrar sesión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se déconnecter"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esci"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインアウト"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "로그아웃"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sair"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Logga ut"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出登录"
-          }
-        }
-      }
-    },
-    "Sign out and sign in again to let the app see your friends.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Melde dich ab und wieder an, damit die App deine Freunde sehen darf."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign out and sign in again to let the app see your friends."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cierra sesión y vuelve a iniciarla para que la app pueda ver a tus amigos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déconnecte-toi puis reconnecte-toi pour que l’app puisse voir tes amis."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esci e accedi di nuovo per permettere all’app di vedere i tuoi amici."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アプリがフレンドを表示できるよう、サインアウトしてもう一度サインインしてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "앱이 친구를 볼 수 있도록 로그아웃한 뒤 다시 로그인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saia e entre de novo para que o app possa ver seus amigos."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Logga ut och in igen så att appen får se dina vänner."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请退出登录后重新登录，让应用可以查看你的好友。"
-          }
-        }
-      }
-    },
-    "Sign-in cancelled.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anmeldung abgebrochen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign-in cancelled."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio de sesión cancelado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connexion annulée."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accesso annullato."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインをキャンセルしました。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "로그인을 취소했습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Login cancelado."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inloggningen avbröts."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已取消登录。"
-          }
-        }
-      }
-    },
     "Signed for %@, but this app uses %@. iOS will block folder pickers for Game data and Cloud saves until you re-export the IPA with a matching Bundle ID.": {
       "localizations": {
         "de": {
@@ -47421,70 +46077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前证书对应 %@，但应用 Bundle ID 为 %@。在用匹配的 Bundle ID 重新导出 IPA 前，iOS 会阻止“游戏数据”和“云存档”的文件夹选择。"
-          }
-        }
-      }
-    },
-    "Signed in to %@. You can go back to the app.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei %@ angemeldet. Du kannst zur App zurückkehren."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signed in to %@. You can go back to the app."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesión iniciada en %@. Ya puedes volver a la app."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecté à %@. Tu peux revenir à l'app."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accesso a %@ effettuato. Puoi tornare all'app."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ にサインインしました。アプリに戻れます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@에 로그인했습니다. 앱으로 돌아가도 됩니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessão iniciada no %@. Você já pode voltar ao app."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inloggad på %@. Du kan gå tillbaka till appen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已登录 %@，可以回到应用了。"
           }
         }
       }
@@ -50305,70 +48897,6 @@
         }
       }
     },
-    "Tested online with version %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Online getestet mit Version %@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tested online with version %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Probado en línea con la versión %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Testé en ligne avec la version %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Provato online con la versione %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "バージョン %@ でオンライン動作を確認済み"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 버전으로 온라인 테스트됨"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Testado online com a versão %@"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Testat online med version %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已用 %@ 版测试过联机"
-          }
-        }
-      }
-    },
     "Texture filtering": {
       "localizations": {
         "de": {
@@ -50621,70 +49149,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "一行放不下这么长的内容。"
-          }
-        }
-      }
-    },
-    "The app could not receive the sign-in on this Mac or device. Try again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die App konnte die Anmeldung auf diesem Gerät nicht empfangen. Versuch es noch einmal."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The app could not receive the sign-in on this Mac or device. Try again."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app no pudo recibir el inicio de sesión en este dispositivo. Inténtalo de nuevo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'app n'a pas pu recevoir la connexion sur cet appareil. Réessaie."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'app non è riuscita a ricevere l'accesso su questo dispositivo. Riprova."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このデバイスでサインイン結果を受け取れませんでした。もう一度お試しください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 기기에서 로그인 결과를 받지 못했습니다. 다시 시도하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O app não conseguiu receber o login neste dispositivo. Tente de novo."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appen kunde inte ta emot inloggningen på den här enheten. Försök igen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用无法在这台设备上接收登录结果，请重试。"
           }
         }
       }
@@ -51265,70 +49729,6 @@
         }
       }
     },
-    "The sign-in has expired. Sign in again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Anmeldung ist abgelaufen. Melde dich erneut an."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sign-in has expired. Sign in again."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La sesión ha caducado. Vuelve a iniciar sesión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La connexion a expiré. Reconnecte-toi."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'accesso è scaduto. Accedi di nuovo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サインインの期限が切れました。もう一度サインインしてください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "로그인이 만료되었습니다. 다시 로그인하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A sessão expirou. Entre de novo."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inloggningen har gått ut. Logga in igen."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录已过期，请重新登录。"
-          }
-        }
-      }
-    },
     "The size of the on-screen controls. Controls move toward medium when a size does not fit the screen.": {
       "localizations": {
         "de": {
@@ -51773,198 +50173,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "一样"
-          }
-        }
-      }
-    },
-    "This %@ account is playing online somewhere else.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses %@-Konto spielt gerade woanders online."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This %@ account is playing online somewhere else."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta cuenta de %@ está jugando en línea en otro sitio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce compte %@ joue déjà en ligne ailleurs."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo account %@ sta già giocando online altrove."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この %@ アカウントは別の場所でオンラインプレイ中です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 %@ 계정은 다른 곳에서 온라인 플레이 중입니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta conta %@ já está jogando online em outro lugar."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det här %@-kontot spelar redan online någon annanstans."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个 %@ 账号正在别处联机。"
-          }
-        }
-      }
-    },
-    "This %@ account is suspended.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses %@-Konto ist gesperrt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This %@ account is suspended."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta cuenta de %@ está suspendida."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce compte %@ est suspendu."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo account %@ è sospeso."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この %@ アカウントは停止されています。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 %@ 계정은 정지되었습니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta conta %@ está suspensa."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det här %@-kontot är avstängt."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个 %@ 账号已被停用。"
-          }
-        }
-      }
-    },
-    "This build has no %@ client ID. Name one as client_id in online-server.json.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Build hat keine %@-Client-ID. Trag eine als client_id in online-server.json ein."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This build has no %@ client ID. Name one as client_id in online-server.json."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta versión no tiene ID de cliente de %@. Escribe uno como client_id en online-server.json."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette version n'a pas d'ID client %@. Indiques-en un comme client_id dans online-server.json."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa versione non ha un ID client %@. Indicane uno come client_id in online-server.json."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このビルドには %@ のクライアント ID がありません。online-server.json の client_id に指定してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 빌드에는 %@ 클라이언트 ID가 없습니다. online-server.json의 client_id에 지정하세요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta versão não tem ID de cliente %@. Informe um como client_id em online-server.json."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den här versionen har inget %@-klient-ID. Ange ett som client_id i online-server.json."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此版本没有 %@ 客户端 ID，请在 online-server.json 的 client_id 中填写。"
           }
         }
       }
@@ -52481,66 +50689,66 @@
         }
       }
     },
-    "This is not an invite link. Ask your friend for theirs, or sign in to %@ to add them by friend code.": {
+    "This is not an invite link. Ask your friend for theirs.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das ist kein Einladungslink. Frag nach dem Link oder melde dich bei %@ an, um per Freundescode hinzuzufügen."
+            "value": "Das ist kein Einladungslink. Frag nach dem Link."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is not an invite link. Ask your friend for theirs, or sign in to %@ to add them by friend code."
+            "value": "This is not an invite link. Ask your friend for theirs."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto no es un enlace de invitación. Pídele el suyo a tu amigo o inicia sesión en %@ para añadirlo con su código."
+            "value": "Esto no es un enlace de invitación. Pídele el suyo a tu amigo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce n'est pas un lien d'invitation. Demande le sien à ton ami, ou connecte-toi à %@ pour l'ajouter avec son code ami."
+            "value": "Ce n'est pas un lien d'invitation. Demande le sien à ton ami."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo non è un link d'invito. Chiedi il suo al tuo amico, oppure accedi a %@ per aggiungerlo con il codice amico."
+            "value": "Questo non è un link d'invito. Chiedi il suo al tuo amico."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "これは招待リンクではありません。フレンドにリンクをもらうか、%@ にサインインしてフレンドコードで追加してください。"
+            "value": "これは招待リンクではありません。フレンドにリンクをもらってください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "초대 링크가 아닙니다. 친구에게 링크를 받거나 %@에 로그인해 친구 코드로 추가하세요."
+            "value": "초대 링크가 아닙니다. 친구에게 링크를 받으세요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isto não é um link de convite. Peça o link ao seu amigo ou entre no %@ para adicioná-lo pelo código de amigo."
+            "value": "Isto não é um link de convite. Peça o link ao seu amigo."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det här är ingen inbjudningslänk. Be din vän om länken eller logga in på %@ för att lägga till med vänkod."
+            "value": "Det här är ingen inbjudningslänk. Be din vän om länken."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这不是邀请链接。请向好友要他们的邀请链接，或登录 %@ 后用好友码添加。"
+            "value": "这不是邀请链接。请向好友要他们的邀请链接。"
           }
         }
       }
@@ -56065,70 +54273,6 @@
         }
       }
     },
-    "Waiting for %@…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warte auf %@…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for %@…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando a %@…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En attente de %@…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In attesa di %@…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ を待っています…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@를 기다리는 중…"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aguardando o %@…"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Väntar på %@…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在等待 %@…"
-          }
-        }
-      }
-    },
     "Waiting for an answer": {
       "localizations": {
         "de": {
@@ -58557,70 +56701,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS 游戏模式"
-          }
-        }
-      }
-    },
-    "online-server.json does not read, so the app uses %@.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json lässt sich nicht lesen, die App nutzt deshalb %@."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json does not read, so the app uses %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se puede leer online-server.json, así que la app usa %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json est illisible, l’app utilise donc %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json non si legge, quindi l’app usa %@."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json を読み込めないため、%@ を使います。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json을 읽을 수 없어 %@을(를) 사용합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível ler online-server.json, então o app usa %@."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json går inte att läsa, så appen använder %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "online-server.json 无法读取，应用改用 %@。"
           }
         }
       }

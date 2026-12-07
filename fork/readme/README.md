@@ -34,30 +34,31 @@ Everyone needs the same game, at the same version. The room shows who is in it, 
 
 Friends have their own tab. Create your player there in one click, add a friend with the invite link they send you, and see who is playing and join their room from the list. Your player is a key made on your device, so there is nothing to sign up for. Link your other devices with a short code, and keep the 24-word recovery key you are shown once in case every device is lost.
 
-## Games with online servers
+## Games with an Online mode
 
-Some games want a real online service rather than local play. For those you can sign in to [Nextendo Network](https://nextendo.network), a community service with its own accounts. It is optional and off until you turn it on for a game.
+Some games have an Online mode of their own instead of local wireless play. Those work inside a room. The room's host runs a small game server for the room, and the game's online traffic goes to it, so everyone in the room can use the game's Online mode together. Outside a room, a game that asks for online simply has none. Support depends on the game.
 
 ## What goes through other people's computers
 
 There is no server of ours. Devices find each other on the local network and through public services run by others, and every connection is end to end encrypted.
 
 - **Finding each other**: your devices publish sealed address records, readable only by your friends or someone holding your invite, on the Mainline DHT (the public network BitTorrent uses) and on four public Nostr relays. Those see your IP address but not who you are or who your friends are. On the same Wi-Fi, devices also find each other directly, under names that change every day.
-- **Relays**: when two devices cannot connect directly, the connection goes through a relay, by default n0's free public one. A relay sees your IP address and how much you send, never what you play or say. You can name your own relay, or none at all, in `online-server.json` ([how](fork/README.md#another-server)).
+- **Relays**: when two devices cannot connect directly, the connection goes through a relay, by default n0's free public one. A relay sees your IP address and how much you send, never what you play or say. You can name your own relay, or none at all, in `online-server.json` ([how](fork/README.md#relays)).
 - **Proxies**: the app sends none of this through a proxy. A VPN covers it like any other traffic.
-- Nextendo Network is only used for the games you sign in to it with.
+- **The room server**: in-game online traffic goes to the room's host over the room's own encrypted connections, never to a server of ours.
 
 ## Credits
 
 - [NX2Apple](https://github.com/LNPANDY/NX2Apple) by LNPANDY and its contributors: the app this one is built on. Which games run well is on [NX2Apple's compatibility list](https://lnpandy.github.io/NX2Apple/).
 - [nxnative](https://github.com/seedds/nxnative) by seedds, which runs the games natively, and everything it builds on.
 - [Burrow](https://github.com/Lumysia/burrow): players, friends, rooms and the connections between them, on [iroh](https://github.com/n0-computer/iroh) by n0.
-- The online work this builds on: [nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online) by MJC626, seedds/nxnative#3257 by cyril94440, and [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio) by RobiiAragon.
+- The online work this builds on: the online patch by [MJC626](https://github.com/MJC626), seedds/nxnative#3257 by cyril94440, and [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio) by RobiiAragon.
+- [NintendoClients](https://github.com/kinnay/NintendoClients) by kinnay, whose notes on Nintendo's game servers the room server is written from.
 
 How this repository follows NX2Apple is in [fork/README.md](fork/README.md), and how online play works in [fork/p2p.md](fork/p2p.md).
 
 ## Licence and legal
 
-MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+NX2Apple Online is free software under the GNU Affero General Public License, version 3 or (at your option) any later version, see [LICENSE](LICENSE). The parts that come from NX2Apple stay available under the MIT License, and their copyright and permission notice is kept in [NOTICE](NOTICE). [Burrow](https://github.com/Lumysia/burrow) is under the MPL-2.0.
 
-This is a tool for games you already own. It ships no games, keys or Nintendo code, and it does not get them for you. Not affiliated with Nintendo or Nextendo Network. Laws on personal backups differ by country: follow yours, and never share game files or keys.
+This is a tool for games you already own. It ships no games, keys or Nintendo code, and it does not get them for you. Not affiliated with Nintendo. Laws on personal backups differ by country: follow yours, and never share game files or keys.

@@ -2,24 +2,22 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct FriendProfilePage: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
     private let target: OnlineNavigation.Profile
-    private let games: [OnlineGame]
     @EnvironmentObject private var loc: Localizer
     @State private var renaming = false
     @State private var nameDraft = ""
-    @State private var asking: NextendoFriendAction?
+    @State private var asking: FriendAction?
     @State private var invited = false
 
-    init(friends: OnlineFriends, target: OnlineNavigation.Profile, games: [OnlineGame]) {
+    init(friends: OnlineFriends, target: OnlineNavigation.Profile) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
         self.target = target
-        self.games = games
     }
 
     private var friend: OnlinePlayer? { friends.list.friends.first { $0.key == target.key } }
@@ -46,9 +44,6 @@ struct FriendProfilePage: View {
                 Text(loc.t("friends.profile.gone")).font(DS.Font.body).foregroundStyle(DS.Color.textSecondary)
             }
         }
-        .onAppear {
-            if let friend, friends.histories[friend.key] == nil { Task { await friends.loadHistory(of: friend) } }
-        }
     }
 
     private func back() { OnlineNavigation.shared.closeProfile() }
@@ -60,7 +55,7 @@ struct FriendProfilePage: View {
                 Text(player.displayName).font(DS.Font.title).foregroundStyle(DS.Color.textPrimary).lineLimit(2)
                 Text(loc.presence(player.presence)).font(DS.Font.body).foregroundStyle(DS.Color.textSecondary)
                 if !player.friendCode.isEmpty {
-                    Text("\(loc.t("nextendo.friends.code")) \(player.friendCode)").font(DS.Font.callout).monospacedDigit()
+                    Text("\(loc.t("online.friends.code")) \(player.friendCode)").font(DS.Font.callout).monospacedDigit()
                         .foregroundStyle(DS.Color.textTertiary).textSelection(.enabled)
                 }
                 if friend != nil, player.key.p2p != nil { calledName(player) }
@@ -74,10 +69,10 @@ struct FriendProfilePage: View {
                 OnlineField(placeholder: player.displayName, text: $nameDraft, label: loc.t("friends.profile.calledLabel"), onSubmit: { rename(player) })
                     .frame(maxWidth: 260)
                     .onExitCommand { renaming = false }
-                Button(loc.t("nextendo.friends.nameSave")) { rename(player) }
+                Button(loc.t("online.friends.nameSave")) { rename(player) }
                     .buttonStyle(LauncherSecondaryButtonStyle())
                     .padTarget("profile.rename.save", scope: "main") { rename(player) }
-                Button(loc.t("nextendo.friends.cancel")) { renaming = false }
+                Button(loc.t("online.friends.cancel")) { renaming = false }
                     .buttonStyle(LauncherSecondaryButtonStyle())
             }
         } else {
@@ -113,7 +108,7 @@ struct FriendProfilePage: View {
                 .padTarget("profile.message", scope: "main") { OnlineNavigation.shared.openChat(with: person) }
             }
             if let room = player.presence.room, p2p.room?.link != room {
-                Button(loc.t("nextendo.rooms.friendJoin")) { join(room) }
+                Button(loc.t("online.rooms.friendJoin")) { join(room) }
                     .buttonStyle(LauncherSecondaryButtonStyle())
                     .padTarget("profile.join", scope: "main") { join(room) }
             }
@@ -137,26 +132,7 @@ struct FriendProfilePage: View {
     }
 
     private func details(_ friend: OnlinePlayer) -> some View {
-        let history = friends.histories[friend.key] ?? []
-        let mine = Set(games.map { $0.titleID.uppercased() })
-        let both = history.filter { mine.contains($0.titleID.uppercased()) }
-        return VStack(alignment: .leading, spacing: DS.Space.l) {
-            if !both.isEmpty {
-                CardGroup(loc.t("friends.profile.bothHave")) {
-                    ForEach(Array(both.prefix(8).enumerated()), id: \.element.id) { index, game in
-                        if index > 0 { CardDivider() }
-                        CardRow(game.name, detail: loc.played(game)) { EmptyView() }
-                    }
-                }
-            }
-            if !history.isEmpty {
-                CardGroup(loc.t("nextendo.friends.history")) {
-                    ForEach(Array(history.prefix(5).enumerated()), id: \.element.id) { index, game in
-                        if index > 0 { CardDivider() }
-                        CardRow(game.name, detail: loc.played(game)) { EmptyView() }
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: DS.Space.l) {
             if let since = friend.since {
                 CardGroup("") {
                     CardRow(loc.t("friends.profile.since"), detail: since.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(locale))) { EmptyView() }
@@ -171,15 +147,15 @@ struct FriendProfilePage: View {
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 if let asking {
                     let blocking = asking == .block
-                    DSRowMessageView(.warning(String(format: loc.t(blocking ? "nextendo.friends.blockAsk" : "nextendo.friends.removeAsk"),
+                    DSRowMessageView(.warning(String(format: loc.t(blocking ? "online.friends.blockAsk" : "online.friends.removeAsk"),
                                                      friend.displayName)))
-                    DSSheetConfirmButtons(cancelTitle: loc.t("nextendo.friends.cancel"),
-                                          confirmTitle: loc.t(blocking ? "nextendo.friends.block" : "nextendo.friends.remove"),
+                    DSSheetConfirmButtons(cancelTitle: loc.t("online.friends.cancel"),
+                                          confirmTitle: loc.t(blocking ? "online.friends.block" : "online.friends.remove"),
                                           role: .destructive, scope: "friends.confirm", cancel: { self.asking = nil },
                                           confirm: { act(asking, friend) })
                 } else {
                     HStack(spacing: DS.Space.s) {
-                        Button(loc.t(friend.favorite ? "nextendo.friends.unfavorite" : "nextendo.friends.favorite")) {
+                        Button(loc.t(friend.favorite ? "online.friends.unfavorite" : "online.friends.favorite")) {
                             Task { await friends.setFavorite(!friend.favorite, for: friend) }
                         }
                         .padTarget("profile.favorite", scope: "main") { Task { await friends.setFavorite(!friend.favorite, for: friend) } }
@@ -190,9 +166,9 @@ struct FriendProfilePage: View {
                             .padTarget("profile.mute", scope: "main") { Task { await p2p.setMuted(!friend.muted, for: friend) } }
                         }
                         Spacer(minLength: DS.Space.s)
-                        Button(loc.t("nextendo.friends.block")) { asking = .block }
+                        Button(loc.t("online.friends.block")) { asking = .block }
                             .padTarget("profile.block", scope: "main") { asking = .block }
-                        Button(loc.t("nextendo.friends.remove")) { asking = .remove }
+                        Button(loc.t("online.friends.remove")) { asking = .remove }
                             .padTarget("profile.remove", scope: "main") { asking = .remove }
                     }
                 }
@@ -202,7 +178,7 @@ struct FriendProfilePage: View {
         .buttonStyle(LauncherSecondaryButtonStyle())
     }
 
-    private func act(_ action: NextendoFriendAction, _ friend: OnlinePlayer) {
+    private func act(_ action: FriendAction, _ friend: OnlinePlayer) {
         asking = nil
         Task {
             await friends.perform(action, on: friend)

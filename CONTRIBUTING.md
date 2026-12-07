@@ -4,7 +4,7 @@ Thanks for helping. NX2Apple Online is [NX2Apple](https://github.com/LNPANDY/NX2
 
 ## Reporting a problem
 
-- **Online play, rooms, friends, Nextendo sign-in, or anything that only happens in NX2Apple Online**: open an [issue here](https://github.com/Lumysia/nx2apple-online/issues/new/choose).
+- **Online play, rooms, friends, a game's Online mode in a room, or anything that only happens in NX2Apple Online**: open an [issue here](https://github.com/Lumysia/nx2apple-online/issues/new/choose).
 - **The same problem in plain NX2Apple** (building, the library, a game that does not run): report it to [NX2Apple](https://github.com/LNPANDY/NX2Apple/issues). It is fixed there, and this repository picks the fix up on its own.
 - **A game's own bug or profile**: that is the engine, [nxnative](https://github.com/seedds/nxnative).
 

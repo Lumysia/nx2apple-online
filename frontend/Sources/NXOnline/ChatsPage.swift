@@ -2,7 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 extension OnlineFriends {
     func player(person: String) -> OnlinePlayer? {

@@ -10,7 +10,7 @@
     "email": "40706446+Lumysia@users.noreply.github.com"
   },
   "patches": [
-    "9000-nextendo-online.patch",
+    "9000-online-play.patch",
     "9001-virtual-lan.patch",
     "9002-host-net-trace-the-game-s-network-service-calls.patch",
     "9003-tools-tests-wait-for-a-test-disk-image-to-take-w.patch",
@@ -25,7 +25,8 @@
     "9012-host-account-in-a-room-user-1-is-the-player-thei.patch",
     "9013-host-save-sync-and-account-saves-sync-by-who-pla.patch",
     "9014-ios-end-the-app-cleanly-when-ios-revokes-gpu-acc.patch",
-    "9015-host-mac-in-a-room-a-controller-disconnect-shows.patch"
+    "9015-host-mac-in-a-room-a-controller-disconnect-shows.patch",
+    "9016-host-net-in-game-online-goes-to-the-room-s-own-s.patch"
   ],
   "skipped_releases": [
     "v1.5.3"

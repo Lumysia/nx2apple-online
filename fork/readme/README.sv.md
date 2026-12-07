@@ -34,30 +34,31 @@ Alla behöver samma spel i samma version. Rummet visar vilka som är med, och en
 
 Vänner har en egen flik. Skapa din spelare där med ett klick och lägg sedan till en vän med inbjudningslänken som hen skickar dig. Du ser vilka som spelar och kan gå med i deras rum direkt från listan. Din spelare är en nyckel som skapas på din enhet, så det finns inget att registrera sig för. Koppla ihop dina andra enheter med en kort kod och spara återställningsnyckeln på 24 ord som visas en enda gång, ifall alla enheter försvinner.
 
-## Spel med onlineservrar
+## Spel med onlineläge
 
-Vissa spel kräver en riktig onlinetjänst i stället för lokalt spel. För dem kan du logga in på [Nextendo Network](https://nextendo.network), en communitytjänst med egna konton. Det är frivilligt och avstängt tills du slår på det för ett spel.
+Vissa spel har ett eget onlineläge i stället för lokalt trådlöst spel. Det fungerar inne i ett rum. Rummets värd kör en liten spelserver för rummet, och spelets onlinetrafik går dit, så alla i rummet kan använda spelets onlineläge tillsammans. Utanför ett rum har ett spel som ber om online helt enkelt inget. Vilka spel som fungerar beror på spelet.
 
 ## Vad som går via andras datorer
 
 Vi har ingen egen server. Enheterna hittar varandra på det lokala nätverket och via publika tjänster som andra driver, och varje anslutning är krypterad hela vägen.
 
 - **Hitta varandra**: dina enheter publicerar krypterade adressposter, som bara dina vänner eller den som har din inbjudningslänk kan läsa, i Mainline-DHT (det publika nätverk som BitTorrent använder) och på fyra publika Nostr-reläer. Dessa ser din IP-adress men inte vem du är eller vilka dina vänner är. På samma Wi-Fi hittar enheterna också varandra direkt, under namn som byts varje dag.
-- **Reläer**: när två enheter inte kan ansluta direkt går anslutningen via ett relä. Som standard är det n0:s kostnadsfria publika relä. Ett relä ser din IP-adress och hur mycket du skickar, men aldrig vad du spelar eller säger. Du kan ange ett eget relä, eller inget alls, i `online-server.json` ([hur](fork/README.md#another-server)).
+- **Reläer**: när två enheter inte kan ansluta direkt går anslutningen via ett relä. Som standard är det n0:s kostnadsfria publika relä. Ett relä ser din IP-adress och hur mycket du skickar, men aldrig vad du spelar eller säger. Du kan ange ett eget relä, eller inget alls, i `online-server.json` ([hur](fork/README.md#relays)).
 - **Proxy**: appen skickar inget av detta via en proxy. Ett VPN omfattar det på samma sätt som all annan trafik.
-- Nextendo Network används bara för de spel du loggar in på det med.
+- **Rumsservern**: spelets onlinetrafik går till värden över rummets egna krypterade anslutningar, aldrig till en server hos oss.
 
 ## Tack
 
 - [NX2Apple](https://github.com/LNPANDY/NX2Apple) av LNPANDY och bidragsgivarna: appen som den här bygger på. Vilka spel som fungerar bra står i [NX2Apples kompatibilitetslista](https://lnpandy.github.io/NX2Apple/).
 - [nxnative](https://github.com/seedds/nxnative) av seedds, som kör spelen nativt, och allt det bygger på.
 - [Burrow](https://github.com/Lumysia/burrow): spelarna, vännerna, rummen och anslutningarna mellan dem, på [iroh](https://github.com/n0-computer/iroh) av n0.
-- Onlinearbetet som det här bygger på: [nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online) av MJC626, seedds/nxnative#3257 av cyril94440 och [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio) av RobiiAragon.
+- Onlinearbetet som det här bygger på: onlinepatchen av [MJC626](https://github.com/MJC626), seedds/nxnative#3257 av cyril94440 och [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio) av RobiiAragon.
+- [NintendoClients](https://github.com/kinnay/NintendoClients) av kinnay, vars anteckningar om Nintendos spelservrar rumsservern är skriven efter.
 
 Hur det här repositoriet följer NX2Apple står i [fork/README.md](fork/README.md), och hur onlinespelet fungerar i [fork/p2p.md](fork/p2p.md) (båda på engelska).
 
 ## Licens och juridik
 
-MIT, se [LICENSE](LICENSE) och [NOTICE](NOTICE).
+NX2Apple Online är fri programvara under GNU Affero General Public License, version 3 eller (om du vill) en senare version, se [LICENSE](LICENSE). De delar som kommer från NX2Apple finns kvar även under MIT-licensen, och deras upphovsrätts- och tillståndsmeddelande finns i [NOTICE](NOTICE). [Burrow](https://github.com/Lumysia/burrow) har MPL-2.0.
 
-Det här är ett verktyg för spel du redan äger. Det innehåller inga spel, nycklar eller Nintendo-kod och skaffar dem inte åt dig. Inte knutet till Nintendo eller Nextendo Network. Lagar om privata säkerhetskopior skiljer sig mellan länder: följ dina, och dela aldrig spelfiler eller nycklar.
+Det här är ett verktyg för spel du redan äger. Det innehåller inga spel, nycklar eller Nintendo-kod och skaffar dem inte åt dig. Inte knutet till Nintendo. Lagar om privata säkerhetskopior skiljer sig mellan länder: följ dina, och dela aldrig spelfiler eller nycklar.

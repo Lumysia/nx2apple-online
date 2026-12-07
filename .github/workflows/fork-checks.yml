@@ -80,8 +80,8 @@ jobs:
       - run: python3 fork/rewrite.py check
       - run: python3 -m unittest discover -s fork/tests
 
-  nextendo:
-    name: NextendoKit and the online views (swift test)
+  online:
+    name: OnlineKit and the online views (swift test)
     needs: stack
     if: needs.stack.outputs.is_tip == 'true'
     runs-on: xcode-27
@@ -102,7 +102,7 @@ jobs:
         env:
           BURROW_PROFILE: ci
         run: fork/burrow.sh
-      - run: swift test --package-path nextendo
+      - run: swift test --package-path online
       - name: The online views in every language (NXOnlineTests)
         env:
           CAPTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.captures }}
@@ -162,7 +162,7 @@ jobs:
         run: |
           for lang in zh-Hans:CN de:DE es:ES fr:FR it:IT ja:JP ko:KR pt-BR:BR sv:SE; do
             xcodebuild test -scheme ShellUI-Package -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath "$RUNNER_TEMP/dd-package" -quiet \
-              -testLanguage "${lang%%:*}" -testRegion "${lang##*:}" -only-testing:ShellUITests/NextendoFriendsCaptureTests \
+              -testLanguage "${lang%%:*}" -testRegion "${lang##*:}" -only-testing:ShellUITests/OnlineFriendsCaptureTests \
               -resultBundlePath "$RUNNER_TEMP/results/ShellUI-${lang%%:*}.xcresult"
           done
       - name: ShellDemo and its tests build for the Simulator

@@ -154,7 +154,7 @@ class ShellCatalog:
         except SystemExit as e:
             raise Stale(f'{self.path}: {e}')
 
-FORK_TEXTS = ('nextendo.', 'ios.ui.nextendo.')
+FORK_TEXTS = ('online.', 'ios.ui.online.')
 
 APP_WORD = re.compile(r'(?<![A-Za-z0-9])NX2Apple(?![A-Za-z0-9-]| Online)')
 
@@ -264,10 +264,7 @@ QUESTIONS = """  - name: Questions and ideas
     url: {github}/discussions
     about: Ask how something works in Q&A, or suggest and talk over an idea in Ideas. Bugs stay as issues, with the forms here.
 """
-FORK_QUESTIONS = """  - name: Questions about online play and Nextendo accounts
-    url: https://discord.gg/XPfeCMwnzQ
-    about: Nextendo Network's community answers questions about accounts, servers and the games that play online.
-  - name: Questions and ideas about NX2Apple
+FORK_QUESTIONS = """  - name: Questions and ideas about NX2Apple
     url: {github}/discussions
     about: NX2Apple's discussions, for how the launcher works and ideas for it. This fork has no discussions of its own.
 """
@@ -283,7 +280,7 @@ ALSO_UPSTREAM = """  - type: dropdown
       required: true
 """
 AGENTS_FIRST = '\n\n- **Install the git hooks first.**'
-AGENTS_QUICK = "- **The fork's quick checks.** Before a change to `fork/l10n`, `fork/rewrite.py` or `patches/` goes into a PR, run `fork/precheck.sh` (Linux, seconds). A string nothing uses, a semicolon or a word left in English fails the macOS jobs much later otherwise. The friends and rooms library is Burrow (Lumysia/burrow), which `fork/burrow.sh` fetches into `burrow/` at the tag `fork/fork.json` pins and builds: change it there, then move the pin.\n" + "- **No comments in the fork's code** (`fork/`, `nextendo/`, `frontend/Sources/NXOnline`, the iPhone shell's `Nextendo*` files, `fork-sync.yml` and `fork-checks.yml`). Names and structure explain it. Keep one only when the code cannot be understood without it, or a file header must carry it (licence, tool directive, shebang). Never add a comment that restates a line, narrates a change or describes the setup. What a reader needs beyond the code goes in `fork/README.md` or `fork/p2p.md`. Upstream's files keep their own style.\n"
+AGENTS_QUICK = "- **The fork's quick checks.** Before a change to `fork/l10n`, `fork/rewrite.py` or `patches/` goes into a PR, run `fork/precheck.sh` (Linux, seconds). A string nothing uses, a semicolon or a word left in English fails the macOS jobs much later otherwise. The friends and rooms library is Burrow (Lumysia/burrow), which `fork/burrow.sh` fetches into `burrow/` at the tag `fork/fork.json` pins and builds: change it there, then move the pin.\n" + "- **No comments in the fork's code** (`fork/`, `online/`, `frontend/Sources/NXOnline`, the iPhone shell's `Online*` files, `fork-sync.yml` and `fork-checks.yml`). Names and structure explain it. Keep one only when the code cannot be understood without it, or a file header must carry it (licence, tool directive, shebang). Never add a comment that restates a line, narrates a change or describes the setup. What a reader needs beyond the code goes in `fork/README.md` or `fork/p2p.md`. Upstream's files keep their own style.\n"
 AGENTS_FORK = ('- **This repository is a fork.** It is {repo}, NX2Apple ({upstream}) with online play. Read [fork/README.md](fork/README.md) '
                'first. A change to a line of a file upstream owns is a rule in `fork/rewrite.py`, never a hand edit. The `Fork sync` workflow '
                'merges upstream every day and pushes `main` itself: "never push main" below is for people and agents, not for it.\n')
@@ -607,9 +604,9 @@ def rules(fork):
         r('AGENTS.md', AGENTS_FIRST, '\n\n' + AGENTS_FORK.format(repo=repo, upstream=upstream) + AGENTS_FIRST.lstrip('\n')),
         r('AGENTS.md', '- **Language and text.** Everything is in English', AGENTS_QUICK + '- **Language and text.** Everything is in English'),
         r('.gitignore', '/engine/\n', '/engine/\n/burrow/\n'),
-        r('frontend/Package.swift', '    platforms: [.macOS(.v13)],\n', '    platforms: [.macOS(.v13)],\n    dependencies: [.package(path: "../nextendo")],\n'),
+        r('frontend/Package.swift', '    platforms: [.macOS(.v13)],\n', '    platforms: [.macOS(.v13)],\n    dependencies: [.package(path: "../online")],\n'),
         r('frontend/Package.swift', '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore"],',
-          '        .target(name: "NXOnline", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "NextendoKit", package: "nextendo")], path: "Sources/NXOnline"),\n'
+          '        .target(name: "NXOnline", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "OnlineKit", package: "online")], path: "Sources/NXOnline"),\n'
           '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore", "NXOnline"],'),
         r('frontend/Package.swift', '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"])',
           '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"]),\n'
@@ -644,7 +641,7 @@ def rules(fork):
           '                    if !m.running && !completedActivityVisible { activityBar }\n                }\n            } else {\n',
           '                    if !m.running && !completedActivityVisible { activityBar }\n                }\n'
           '            } else if page == .friends || page == .chats {\n'
-          '                OnlinePage(chats: page == .chats, games: library.games.map { OnlineGame(titleID: $0.titleID, name: $0.displayName(loc.lang)) })\n'
+          '                OnlinePage(chats: page == .chats)\n'
           '                    .frame(maxWidth: .infinity, maxHeight: .infinity)\n'
           '            } else {\n'),
         # the iPhone shell: Friends beside the profile button in the library's top bar, a sheet as Settings' Controllers is
@@ -703,23 +700,18 @@ def rules(fork):
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/ARCHITECTURE.md', '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n',
           '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n'
-          '| `NXOnline` | NX2Apple Online\'s views: online play and friends (fork/README.md) | `NXLauncher`, `NXModel`, `NXCore`, NextendoKit, SwiftUI, AppKit |\n'),
-        r('frontend-ios/Shell/App/ShellMain.m', '        fprintf(stderr, "boot: %s=%s\\n", keys[i], values[i]);',
-          '        size_t key_len = strlen(keys[i]);\n'
-          '        int secret = key_len >= 6 && !strcmp(keys[i] + key_len - 6, "_TOKEN");\n'
-          '        fprintf(stderr, "boot: %s=%s\\n", keys[i], secret ? "(set)" : values[i]);'),
+          '| `NXOnline` | NX2Apple Online\'s views: online play and friends (fork/README.md) | `NXLauncher`, `NXModel`, `NXCore`, OnlineKit, SwiftUI, AppKit |\n'),
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift',
           '                        self.openGame(latest, environment: environment.merging(choice) { $1 }, gameID: gameID, generation: generation)\n',
-          '                        NextendoLaunch.start(latest.titleID) { [weak self] online in\n'
+          '                        OnlineGameStart.start(latest.titleID) { [weak self] online in\n'
           '                            guard let self, self.launchGeneration == generation, self.state.startingGameID == gameID else { return }\n'
           '                            self.openGame(latest, environment: environment.merging(choice) { $1 }.merging(online) { $1 }, gameID: gameID, generation: generation)\n'
           '                        }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'proceed: { startMacGame(game, environment: environment, cloudChoice: $0) },',
-          'proceed: { choice in NextendoLaunch.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },'),
+          'proceed: { choice in OnlineGameStart.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },'),
         r('.github/workflows/build-mac-app.yml', '      # swift build -c release with the SDK on the link,',
-          '      - name: Nextendo client ID\n        env:\n          NEXTENDO_CLIENT_ID: ${{ vars.NEXTENDO_CLIENT_ID }}\n        run: python3 fork/client_id.py\n\n'
-          + P2P_STEP + '\n'
+          P2P_STEP + '\n'
           '      # swift build -c release with the SDK on the link,'),
         r('.github/workflows/build-mac-app.yml', 'cp .build/release/NX2Apple "$APP/Contents/MacOS/NSPortBuilder"\n',
           'cp .build/release/NX2Apple "$APP/Contents/MacOS/NSPortBuilder"\n' + P2P_FRAMEWORK.format(app='$APP', build='.build')),
@@ -734,34 +726,34 @@ def rules(fork):
           "        env:\n          BURROW_PROFILE: ci\n        run: fork/burrow.sh\n"
           '      - name: iOS shell package (frontend-ios, swift test)\n'),
         r('.github/workflows/build-mac-app.yml', 'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/"',
-          'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm ../nextendo/ "$APP/Contents/Resources/nextendo/"'
+          'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm ../online/ "$APP/Contents/Resources/online/"'
           ' && rsync -a --exclude .build --exclude .swiftpm ../burrow/apple/ "$APP/Contents/Resources/burrow/apple/"'),
         r('tools/try-local', 'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/"',
-          'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm nextendo/ "$app/Contents/Resources/nextendo/"'
+          'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm online/ "$app/Contents/Resources/online/"'
           ' && rsync -a --exclude .build --exclude .swiftpm burrow/apple/ "$app/Contents/Resources/burrow/apple/"'),
-        r('frontend-ios/Package.swift', '    ],\n    targets: [\n', '    ],\n    dependencies: [.package(path: "../nextendo")],\n    targets: [\n'),
-        r('frontend-ios/Package.swift', '.target(name: "ShellUI", resources:', '.target(name: "ShellUI", dependencies: [.product(name: "NextendoKit", package: "nextendo")], resources:'),
+        r('frontend-ios/Package.swift', '    ],\n    targets: [\n', '    ],\n    dependencies: [.package(path: "../online")],\n    targets: [\n'),
+        r('frontend-ios/Package.swift', '.target(name: "ShellUI", resources:', '.target(name: "ShellUI", dependencies: [.product(name: "OnlineKit", package: "online")], resources:'),
         r('frontend-ios/Package.swift', '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"],',
-          '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "NextendoKit", package: "nextendo")],'),
+          '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "OnlineKit", package: "online")],'),
         r('frontend-ios/Package.swift', '.testTarget(name: "ShellUITests", dependencies: ["ShellUI"]),',
-          '.testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "NextendoKit", package: "nextendo")]),'),
+          '.testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online")]),'),
         r('frontend-ios/Sources/ShellUI/ShellSettingsView.swift', '                Section {\n                    Toggle(isOn: Binding(get: { store.audioMix }',
-          '                NextendoAccountSection()\n\n                Section {\n                    Toggle(isOn: Binding(get: { store.audioMix }'),
+          '                FriendsSettingsSection()\n\n                Section {\n                    Toggle(isOn: Binding(get: { store.audioMix }'),
         r('frontend-ios/Sources/ShellUI/GameDetailView.swift', '        if askHomeScreen != nil || actions.supportsHomeScreen {\n',
-          '        NextendoGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, play: { actions.onPlay(detail.id) })\n'
+          '        RoomGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, play: { actions.onPlay(detail.id) })\n'
           '        if askHomeScreen != nil || actions.supportsHomeScreen {\n'),
-        r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', 'import Foundation\nimport Observation\n', 'import Foundation\nimport NextendoKit\nimport Observation\n'),
+        r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', 'import Foundation\nimport Observation\n', 'import Foundation\nimport OnlineKit\nimport Observation\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        var game = baseGame\n        // Remembered when Play is triggered',
-          '        var game = baseGame\n        game.environment.merge(await NextendoSession.shared.launchEnvironment(titleID: game.titleID)) { $1 }\n'
-          '        NextendoPresenceFeed.shared.playing(game.titleID) { [config, titleID = game.titleID] in config.activeRunningGameID() == titleID }\n'
+          '        var game = baseGame\n'
+          '        OnlinePresenceFeed.shared.playing(game.titleID) { [config, titleID = game.titleID] in config.activeRunningGameID() == titleID }\n'
           '        // Remembered when Play is triggered'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        env["DM_SCREENSHOT_TEXT"] = Self.screenshotText()\n',
           '        env["DM_SCREENSHOT_TEXT"] = Self.screenshotText()\n'
           '        env["DM_GPU_LOST_TEXT"] = [hostText("The graphics processor stopped responding. Reopen the game."), hostText("OK")].joined(separator: "\\n")\n'),
         r('.github/workflows/tests.yml', '    name: Stack (is this the tip?)\n', '    name: Stack (is this the tip?)\n' + SYNC_PUSH_SKIP),
         r('.github/workflows/build-mac-app.yml', '    name: Stack (tip, packaging)\n', '    name: Stack (tip, packaging)\n' + SYNC_PUSH_SKIP),
-        r('.github/workflows/tests.yml', r"|\.upstream-ref$|frontend-ios/|\.github/workflows/tests", r"|\.upstream-ref$|frontend-ios/|nextendo/|fork/fork\.json|\.github/workflows/tests"),
-        r('.github/workflows/tests.yml', "grep -Eq '^(frontend/|frontend-ios/Shell/|", "grep -Eq '^(frontend/|frontend-ios/Shell/|nextendo/|fork/fork\\.json|"),
+        r('.github/workflows/tests.yml', r"|\.upstream-ref$|frontend-ios/|\.github/workflows/tests", r"|\.upstream-ref$|frontend-ios/|online/|fork/fork\.json|\.github/workflows/tests"),
+        r('.github/workflows/tests.yml', "grep -Eq '^(frontend/|frontend-ios/Shell/|", "grep -Eq '^(frontend/|frontend-ios/Shell/|online/|fork/fork\\.json|"),
         r('.github/workflows/build-mac-app.yml', 'gh release create "$GITHUB_REF_NAME" --prerelease --latest=false --verify-tag --title "NX2Apple Online $VERSION release candidate $RC"',
           'gh release create "$GITHUB_REF_NAME" --draft --prerelease --latest=false --verify-tag --title "NX2Apple Online $VERSION release candidate $RC"'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        scheduleJoinAndClaim(isStartup: true)\n',
@@ -778,7 +770,7 @@ def rules(fork):
           '    @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {\n'
           '        if game.isReady && game.primary != .openOnDevice {\n'
           '            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {\n'
-          '                heroUtilityButton("person.2.fill", label: loc.t("nextendo.rooms.title"), id: "hero.together", action: $0)\n'
+          '                heroUtilityButton("person.2.fill", label: loc.t("online.rooms.title"), id: "hero.together", action: $0)\n'
           '            }\n'
           '            .onAppear {\n'
           '                OnlineLinkHandler.play { titleID in\n'
@@ -836,6 +828,8 @@ def rules(fork):
         SeriesTail(fork['patches']),
         *[Copy(f.name, f'fork/readme/{f.name}') for f in sorted((ROOT / 'fork/readme').glob('README*.md'))],
         Copy('CONTRIBUTING.md', 'fork/CONTRIBUTING.md'),
+        Copy('LICENSE', 'fork/LICENSE'),
+        Copy('NOTICE', 'fork/NOTICE'),
         Gone('CONTRIBUTING.it.md'), Gone('CONTRIBUTING.zh-CN.md'),
     ]
 

@@ -232,7 +232,7 @@ struct ShellSettingsView: View {
                     sideloadCertificateSection
                 }
 
-                NextendoAccountSection()
+                FriendsSettingsSection()
 
                 Section {
                     Toggle(isOn: Binding(get: { store.audioMix }, set: { on in
