@@ -3520,6 +3520,7 @@
   "rooms.lost.offline": "Spela offline",
   "rooms.lost.title": "Rummet är inte längre öppet",
   "rooms.needsPlayer": "Skapa först din spelare på fliken Vänner, öppna sedan ett rum här.",
+  "rooms.padGone": "Handkontrollen kopplades från. Spelet fortsätter för de andra i rummet.",
   "saves.askNote": "Stäng först spelet på %1$@: ett spel som körs skriver senare över kopian med sin egen sparfil. Sparfilen som ersätts sparas först i %2$@.",
   "saves.askToDevice": "Ersätt sparfilen på %@ med den från den här Mac-datorn?",
   "saves.askToMac": "Ersätt sparfilen på den här Mac-datorn med den från %@?",

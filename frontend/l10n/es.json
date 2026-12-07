@@ -3520,6 +3520,7 @@
   "rooms.lost.offline": "Jugar sin conexión",
   "rooms.lost.title": "La sala ya no está abierta",
   "rooms.needsPlayer": "Primero crea tu jugador en la pestaña Amigos y después abre una sala aquí.",
+  "rooms.padGone": "Mando desconectado. El juego sigue en marcha para los demás en la sala.",
   "saves.askNote": "Cierra primero el juego en %1$@: un juego en ejecución escribe su propia partida sobre la copia más tarde. La partida que se reemplaza se guarda antes en %2$@.",
   "saves.askToDevice": "¿Reemplazar la partida de %@ por la de este Mac?",
   "saves.askToMac": "¿Reemplazar la partida de este Mac por la de %@?",

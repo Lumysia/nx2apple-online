@@ -3519,6 +3519,7 @@
   "rooms.lost.offline": "Play offline",
   "rooms.lost.title": "The room is no longer open",
   "rooms.needsPlayer": "Create your player on the Friends tab first, then open a room here.",
+  "rooms.padGone": "Controller disconnected. The game keeps running for the others in the room.",
   "saves.askNote": "Close the game on %1$@ first: a running game writes its own save over the copy later. The save being replaced is kept in %2$@ first.",
   "saves.askToDevice": "Replace the save on %@ with the one from this Mac?",
   "saves.askToMac": "Replace the save on this Mac with the one from %@?",

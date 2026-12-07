@@ -3520,6 +3520,7 @@
   "rooms.lost.offline": "离线游玩",
   "rooms.lost.title": "房间已经关闭",
   "rooms.needsPlayer": "先在“好友”标签页创建你的玩家，再回来这里开房间。",
+  "rooms.padGone": "手柄已断开。为了房间里的其他人，游戏会继续运行。",
   "saves.askNote": "请先在 %1$@ 上关闭游戏：正在运行的游戏之后会用自己的存档覆盖复制过去的存档。被替换的存档会先保存到 %2$@。",
   "saves.askToDevice": "用这台 Mac 的存档替换 %@ 上的存档？",
   "saves.askToMac": "用 %@ 的存档替换这台 Mac 上的存档？",

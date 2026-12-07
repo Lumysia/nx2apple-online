@@ -265,6 +265,7 @@
   "rooms.lost.message": "NX2Apple Online이 방을 다시 열지 못해 게임이 방 없이 시작됩니다. 함께 하기에서 새 방을 열거나 오프라인으로 플레이하세요.",
   "rooms.lost.offline": "오프라인으로 플레이",
   "rooms.lost.cancel": "취소",
+  "rooms.padGone": "컨트롤러 연결이 끊겼습니다. 방에 있는 다른 사람들을 위해 게임은 계속 진행됩니다.",
   "rooms.needsPlayer": "먼저 친구 탭에서 플레이어를 만든 다음, 여기서 방을 여세요.",
   "ios.ui.nextendo.setup.title": "내 플레이어",
   "ios.ui.nextendo.setup.namePlaceholder": "이름(선택)",

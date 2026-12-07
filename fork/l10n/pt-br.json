@@ -265,6 +265,7 @@
   "rooms.lost.message": "O NX2Apple Online não conseguiu reabrir sua sala, então o jogo começaria sem ela. Abra uma sala nova em Jogar juntos ou jogue offline.",
   "rooms.lost.offline": "Jogar offline",
   "rooms.lost.cancel": "Cancelar",
+  "rooms.padGone": "Controle desconectado. O jogo continua para os outros na sala.",
   "rooms.needsPlayer": "Primeiro crie seu jogador na aba Amigos e depois abra uma sala aqui.",
   "ios.ui.nextendo.setup.title": "Seu jogador",
   "ios.ui.nextendo.setup.namePlaceholder": "Nome (opcional)",

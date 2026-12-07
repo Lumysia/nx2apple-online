@@ -3520,6 +3520,7 @@
   "rooms.lost.offline": "Jouer hors ligne",
   "rooms.lost.title": "Le salon n’est plus ouvert",
   "rooms.needsPlayer": "Crée d'abord ton joueur dans l'onglet Amis, puis ouvre un salon ici.",
+  "rooms.padGone": "Manette déconnectée. Le jeu continue pour les autres dans le salon.",
   "saves.askNote": "Fermez d’abord le jeu sur %1$@ : un jeu en cours réécrit plus tard sa propre sauvegarde par-dessus la copie. La sauvegarde remplacée est d’abord conservée dans %2$@.",
   "saves.askToDevice": "Remplacer la sauvegarde sur %@ par celle de ce Mac ?",
   "saves.askToMac": "Remplacer la sauvegarde de ce Mac par celle de %@ ?",

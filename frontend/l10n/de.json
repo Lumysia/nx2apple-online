@@ -3521,6 +3521,7 @@
   "rooms.lost.offline": "Offline spielen",
   "rooms.lost.title": "Der Raum ist nicht mehr offen",
   "rooms.needsPlayer": "Erstelle zuerst im Tab „Freunde“ deinen Spieler, dann kannst du hier einen Raum öffnen.",
+  "rooms.padGone": "Controller getrennt. Das Spiel läuft für die anderen im Raum weiter.",
   "saves.askNote": "Beende das Spiel zuerst auf %1$@. Ein laufendes Spiel schreibt später seinen eigenen Spielstand über die Kopie. Der zu ersetzende Spielstand wird vorher in %2$@ gesichert.",
   "saves.askToDevice": "Spielstand auf %@ durch den von diesem Mac ersetzen?",
   "saves.askToMac": "Spielstand auf diesem Mac durch den von %@ ersetzen?",

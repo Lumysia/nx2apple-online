@@ -131,6 +131,7 @@ package struct FriendsTabBadge: View {
 @MainActor
 package enum NextendoLaunch {
     package static func start(_ titleID: String, _ go: @escaping ([String: String]) -> Void) {
+        let go = { (environment: [String: String]) in go(withRoomTexts(environment)) }
         // The decision is OnlineLaunch's, shared with the iPhone shell; a game that needs nothing opened starts at once.
         if let now = OnlineLaunch.immediate(titleID: titleID) {
             go(now)
@@ -147,6 +148,14 @@ package enum NextendoLaunch {
             }
             share(titleID)
         }
+    }
+
+    /// In a room the game keeps running when the controllers go, under a notice in the player's language (front_mac.m).
+    static func withRoomTexts(_ environment: [String: String]) -> [String: String] {
+        guard let ip = environment["DM_VLAN_IP"], !ip.isEmpty else { return environment }
+        var environment = environment
+        environment["DM_DISCONNECT_ROOM_TEXT"] = L10n.string("rooms.padGone", Lang.interface)
+        return environment
     }
 
     private static func playOffline() -> Bool {
