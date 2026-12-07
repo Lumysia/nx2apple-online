@@ -178,4 +178,8 @@ package enum OnlineLinkHandler {
     @MainActor package static func play(_ start: @escaping (String) -> Void) {
         OnlineLinks.play = start
     }
+
+    @MainActor package static func refresh(_ start: @escaping (String) -> Void) {
+        OnlineLinks.refresh = start
+    }
 }

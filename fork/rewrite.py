@@ -626,6 +626,17 @@ def rules(fork):
           for part in ('AppIcon.icon/icon.json', 'AppIcon.icon/Assets/glow-soft.svg')],
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
         *flaky_wait_rules(),
+        r('frontend/Sources/NX2Apple/LauncherView.swift',
+          '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n',
+          '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
+          '        .onAppear {\n'
+          '            // nx2a-online://refresh/<title ID> on a Mac that opted in: the Refresh button for that game\'s Mac app\n'
+          '            OnlineLinkHandler.refresh { titleID in\n'
+          '                guard let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.nxnativeMacBuildForRefresh != nil })\n'
+          '                else { return }\n'
+          '                triggerSingleRefresh(game, targets: [BuildTarget.mac])\n'
+          '            }\n'
+          '        }\n'),
         SeriesTail(fork['patches']),
         *[Copy(f.name, f'fork/readme/{f.name}') for f in sorted((ROOT / 'fork/readme').glob('README*.md'))],
         Copy('CONTRIBUTING.md', 'fork/CONTRIBUTING.md'),

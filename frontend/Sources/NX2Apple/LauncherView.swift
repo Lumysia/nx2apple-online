@@ -472,6 +472,14 @@ struct LauncherView: View {
                 .environmentObject(loc).environmentObject(padFocus)
         }
         .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }
+        .onAppear {
+            // nx2a-online://refresh/<title ID> on a Mac that opted in: the Refresh button for that game's Mac app
+            OnlineLinkHandler.refresh { titleID in
+                guard let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.nxnativeMacBuildForRefresh != nil })
+                else { return }
+                triggerSingleRefresh(game, targets: [BuildTarget.mac])
+            }
+        }
         .refreshSheetsWiring(batchOpen: $batchRefreshOpen, imgGuide: $missingImgGuideFor, rebuildGame: $rebuildSheetGame, stores: stores, library: library, toolsAge: toolsAge, page: $page, buildEditorOpen: $buildEditorOpen, editingBuildResult: $editingBuildResult, buildStep: $buildStep, pad: padFocus, scope: { currentPadScope }, onRebuildWithSeed: handleRebuildWithSeed, onRebuildChooseImg: handleRebuildChooseImg, onRebuildFromPackage: handleRebuildFromPackage)
         .shellCopySheetWiring(devices: devices, loc: loc, pad: padFocus, scope: { currentPadScope }).deviceFrameworkSyncWiring(devices: devices, library: library, build: m, performStartupChecks: performStartupChecks, checkTools: checkTools)
         .onChange(of: selectingGames) { _ in padFocus.scope = currentPadScope }
