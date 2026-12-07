@@ -407,5 +407,13 @@
   "friends.chat.tooBig": "Esta imagem é grande demais. Dá para enviar imagens de até %@.",
   "friends.chat.unavailable": "Imagem indisponível agora",
   "friends.chat.unread": "%@ não lidas",
-  "friends.chat.you": "Você: %@"
+  "friends.chat.you": "Você: %@",
+  "nextendo.rooms.chat.title": "Chat da sala",
+  "nextendo.rooms.chat.empty": "Ainda não há mensagens. Diga oi para a sala.",
+  "nextendo.rooms.chat.placeholder": "Diga algo para a sala",
+  "nextendo.rooms.chat.returnSends": "Return envia a linha.",
+  "nextendo.rooms.chat.left": "Restam %@ bytes",
+  "nextendo.rooms.chat.tooLong": "Longo demais para uma linha. Encurte um pouco.",
+  "nextendo.rooms.chat.failed": "A linha não foi enviada. Tente de novo.",
+  "nextendo.rooms.chat.unread": "Novas linhas no chat da sala"
 }

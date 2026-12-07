@@ -407,5 +407,13 @@
   "friends.chat.tooBig": "这张图片太大，无法发送。图片最大 %@。",
   "friends.chat.unavailable": "图片暂时无法显示",
   "friends.chat.unread": "%@ 条未读",
-  "friends.chat.you": "我：%@"
+  "friends.chat.you": "我：%@",
+  "nextendo.rooms.chat.title": "房间聊天",
+  "nextendo.rooms.chat.empty": "还没有消息。和房间里的人打个招呼吧。",
+  "nextendo.rooms.chat.placeholder": "对房间说点什么",
+  "nextendo.rooms.chat.returnSends": "按 Return 发送。",
+  "nextendo.rooms.chat.left": "还剩 %@ 字节",
+  "nextendo.rooms.chat.tooLong": "一行太长了，请稍微删短一些。",
+  "nextendo.rooms.chat.failed": "这句没有发出去，请再试一次。",
+  "nextendo.rooms.chat.unread": "房间聊天有新消息"
 }

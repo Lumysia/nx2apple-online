@@ -7,6 +7,8 @@ import NextendoKit
 
 package struct PlayTogether<Label: View>: View {
     @ObservedObject private var p2p: P2PFriends
+    @ObservedObject private var seen = RoomChatSeen.shared
+    @EnvironmentObject private var loc: Localizer
     @State private var open = false
     private let titleID: String
     private let name: String
@@ -24,6 +26,15 @@ package struct PlayTogether<Label: View>: View {
 
     package var body: some View {
         label { open = true }
+            .overlay(alignment: .topTrailing) {
+                if !open, let room = p2p.room, room.titleID == titleID.uppercased(), seen.unread(room) {
+                    Circle().fill(DS.Color.accent).frame(width: 9, height: 9)
+                        .overlay(Circle().strokeBorder(DS.Color.background, lineWidth: 1.5))
+                        .offset(x: -2, y: 2)
+                        .allowsHitTesting(false)
+                        .accessibilityLabel(loc.t("nextendo.rooms.chat.unread"))
+                }
+            }
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 PlayTogetherPanel(titleID: titleID, name: name, p2p: p2p, play: play)
             }
@@ -136,8 +147,8 @@ package struct PlayTogetherPanel: View {
         }
     }
 
-    @ViewBuilder private func roomChat(_ room: OnlineRoom) -> some View {
-        EmptyView()
+    private func roomChat(_ room: OnlineRoom) -> some View {
+        RoomChat(p2p: p2p, room: room)
     }
 
     private func members(_ room: OnlineRoom) -> some View {

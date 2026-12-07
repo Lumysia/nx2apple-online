@@ -407,5 +407,13 @@
   "friends.chat.tooBig": "이 사진은 너무 커서 보낼 수 없어요. %@까지 보낼 수 있어요.",
   "friends.chat.unavailable": "지금은 사진을 볼 수 없어요",
   "friends.chat.unread": "읽지 않음 %@개",
-  "friends.chat.you": "나: %@"
+  "friends.chat.you": "나: %@",
+  "nextendo.rooms.chat.title": "방 채팅",
+  "nextendo.rooms.chat.empty": "아직 메시지가 없어요. 방에 인사해 보세요.",
+  "nextendo.rooms.chat.placeholder": "방에 한마디",
+  "nextendo.rooms.chat.returnSends": "Return 키로 보냅니다.",
+  "nextendo.rooms.chat.left": "%@바이트 남음",
+  "nextendo.rooms.chat.tooLong": "한 줄로는 너무 길어요. 조금 줄여 주세요.",
+  "nextendo.rooms.chat.failed": "보내지 못했어요. 다시 시도해 주세요.",
+  "nextendo.rooms.chat.unread": "방 채팅에 새 메시지"
 }

@@ -407,5 +407,13 @@
   "friends.chat.tooBig": "Dieses Bild ist zu groß zum Senden. Bilder bis %@ gehen durch.",
   "friends.chat.unavailable": "Bild gerade nicht verfügbar",
   "friends.chat.unread": "%@ ungelesen",
-  "friends.chat.you": "Du: %@"
+  "friends.chat.you": "Du: %@",
+  "nextendo.rooms.chat.title": "Raum-Chat",
+  "nextendo.rooms.chat.empty": "Noch keine Nachrichten. Sag dem Raum Hallo.",
+  "nextendo.rooms.chat.placeholder": "Etwas in den Raum schreiben",
+  "nextendo.rooms.chat.returnSends": "Mit der Eingabetaste wird die Zeile gesendet.",
+  "nextendo.rooms.chat.left": "Noch %@ Byte",
+  "nextendo.rooms.chat.tooLong": "Zu lang für eine Zeile. Kürze sie ein wenig.",
+  "nextendo.rooms.chat.failed": "Die Zeile kam nicht an. Versuch es noch einmal.",
+  "nextendo.rooms.chat.unread": "Neue Zeilen im Raum-Chat"
 }
