@@ -63,6 +63,12 @@ public final class P2PFriends: ObservableObject {
     @Published public internal(set) var awaitingPlayer: String?
     /// Rooms the player's other devices host, for roomOffers.
     @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
+    /// Chats (P2PChat.swift): the list with unread counts, the messages read in so far per person, the one on screen.
+    @Published public internal(set) var chatList: [ChatConversation] = []
+    @Published public internal(set) var chats: [String: [ChatMessage]] = [:]
+    @Published public internal(set) var chatError: String?
+    var chatHasEarlier: [String: Bool] = [:]
+    var openChat: String?
 
     var burrow: Burrow?
     var bridge: VlanBridge?
@@ -407,6 +413,7 @@ public final class P2PFriends: ObservableObject {
         me = nil; invite = ""; list = FriendList(); blocked = []; devices = []; keeper = false
         recoveryPhrase = nil; notice = nil; awaitingPlayer = nil; ownRoomOffers = []; justLinked = false
         lastShared = nil; lastSharedWithFriends = nil
+        clearChats()
         phase = .closed
         self.folder = folder
         self.service = service
@@ -427,6 +434,8 @@ public final class P2PFriends: ObservableObject {
         burrow = nil
         setup = nil
         try? FileManager.default.removeItem(at: pictures)
+        try? FileManager.default.removeItem(at: chatFiles)
+        clearChats()
         me = nil
         list = FriendList()
         blocked = []
@@ -461,6 +470,7 @@ public final class P2PFriends: ObservableObject {
         phase = .ready
         invite = (try? burrow.invite()) ?? ""
         refresh()
+        Task { await loadConversations() }
         if let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
         if let link = awaitingPlayer {
             awaitingPlayer = nil
@@ -524,6 +534,10 @@ public final class P2PFriends: ObservableObject {
             roomEvent(event)
         case .roomOpenedAgain:
             Task { await roomOpenedAgain() }
+        case .message(let person, let entry, _):
+            chatMessage(from: person, entry)
+        case .delivered(let person, let ids):
+            chatDelivered(to: person, ids: ids)
         default:
             break
         }
