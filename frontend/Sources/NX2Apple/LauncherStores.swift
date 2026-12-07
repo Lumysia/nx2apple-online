@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import NXCore
 import NXModel
+import NXOnline
 
 /// The app's wiring (LNPANDY/NX2Apple#387, step 7): it creates the services and the stores, connects them and hands them to the views.
 /// It holds no logic and no state of its own. Every store is a `let`, and a view takes the stores it shows as its own parameters, so a
@@ -234,6 +235,7 @@ import NXModel
             MainActor.assumeIsolated { updates?.appWillTerminate() }
         }
         wirePanels()
+        if defaults === UserDefaults.standard { ProfileSync.shared.attach(players, localizer: localizer) }
     }
 
     /// The process groups of the builds are `ProcessGroups` (NXCore). Quitting the app ends them: the notification is AppKit's.

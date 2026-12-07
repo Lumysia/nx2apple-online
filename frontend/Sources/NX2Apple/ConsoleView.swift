@@ -2,6 +2,7 @@ import SwiftUI
 import Combine
 import NXCore
 import NXLauncher
+import NXOnline
 
 /// Semantic inputs from a future controller adapter; the view does not discover hardware.
 enum ConsoleInput: Equatable {
@@ -660,6 +661,19 @@ enum ConsoleInput: Equatable {
     }
     private func handle(_ input: ConsoleInput, fromKeyboard: Bool = false) {
         if editingOption != nil, input == .back || input == .activate { editingOption = nil; return }   // A or B lets a slider go
+        if ProfileSync.shared.switcherOpen {
+            pad.show(default: pad.focused)
+            switch input {
+            case .back: ProfileSync.shared.back()
+            case .activate: pad.activate()
+            case .left: pad.horizontal(-1)
+            case .right: pad.horizontal(1)
+            case .up: pad.move(dx: 0, dy: -1)
+            case .down: pad.move(dx: 0, dy: 1)
+            default: break
+            }
+            return
+        }
         // Supported-games search retains B-to-delete. Library search uses its dedicated Delete key.
         // The Mac's Escape always leaves: its keyboard has Delete.
         if input == .back, !fromKeyboard, ConsoleSearchBack.deletes(state) {

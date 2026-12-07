@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import NXCore
 import NXLauncher
+import NXOnline
 
 /// A button and what it does, as the hint strip and the pages show it: the glyph of the button that does it now, its label, and the
 /// cream pill for the main one. Also a pad target, so the mouse and the focus reach it.
@@ -154,6 +155,7 @@ enum ConsoleHomeMotion {
             ConsoleControllerButton(controllers: state.controllers, merged: state.padMerge, lang: lang, compact: compact, showsPlayers: players) { driver.openControllers() }
             barButton("magnifyingglass", id: "console.searchButton", label: t("console.search")) { driver.openSearch() }
             barButton("line.3.horizontal", id: "console.menuButton", label: t("console.menu")) { driver.openMenu() }
+            ProfileButton(.console)
         }
         .fixedSize(horizontal: true, vertical: false)
     }
