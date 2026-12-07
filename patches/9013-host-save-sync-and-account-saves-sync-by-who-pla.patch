@@ -160,7 +160,7 @@ index 0000000..5ddafc7
 +    path(1, "/tmp/cloud/010047700D540000/p_0123abcd.dmsync");
 +    path(2, NULL);
 +    path(3, "/tmp/cloud/010047700D540000/save_user4.dmsync");
-+    setenv("DM_SAVE_SYNC_USERS", "../evil,toolong_toolong_toolong_toolong_toolong", 1);
++    setenv("DM_SAVE_SYNC_USERS", "../evil,toolong_toolong_toolong_toolong_toolong_toolong_x", 1);
 +    path(0, "/tmp/cloud/010047700D540000/save.dmsync");
 +    path(1, "/tmp/cloud/010047700D540000/save_user2.dmsync");
 +    // A profile's file still under its old name is taken over once.
