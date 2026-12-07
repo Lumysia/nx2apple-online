@@ -10,6 +10,7 @@ public final class OnlinePresenceFeed: ObservableObject {
 
     public static let shared = OnlinePresenceFeed()
     static let visibilityKey = "online.presence"
+    static let earlierVisibilityKey = "nextendo.presence"
     static let interval: TimeInterval = 60
 
     @Published public var visibility: Visibility {
@@ -29,6 +30,10 @@ public final class OnlinePresenceFeed: ObservableObject {
         self.p2p = p2p
         self.defaults = defaults
         self.startWait = startWait
+        if defaults.object(forKey: Self.visibilityKey) == nil, let earlier = defaults.string(forKey: Self.earlierVisibilityKey) {
+            defaults.set(earlier, forKey: Self.visibilityKey)
+        }
+        defaults.removeObject(forKey: Self.earlierVisibilityKey)
         visibility = defaults.string(forKey: Self.visibilityKey).flatMap(Visibility.init(rawValue:)) ?? .playing
     }
 
