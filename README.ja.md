@@ -59,6 +59,6 @@ NX2Apple Online は、あなたが持っている Switch ゲームを Mac・iPho
 
 ## ライセンスと法的事項
 
-NX2Apple Online は GNU Affero General Public License バージョン 3、または（選択により）それ以降のバージョンのもとで公開されるフリーソフトウェアです。[LICENSE](LICENSE) をご覧ください。NX2Apple に由来する部分は引き続き MIT ライセンスでも利用でき、その著作権表示と許諾表示は [NOTICE](NOTICE) に残してあります。[Burrow](https://github.com/Lumysia/burrow) は MPL-2.0 です。
+NX2Apple Online は GNU Affero General Public License バージョン 3、または（選択により）それ以降のバージョンのもとで公開されるフリーソフトウェアです。[LICENSE](LICENSE) をご覧ください。NX2Apple に由来する部分は引き続き MIT ライセンスでも利用でき、その著作権表示と許諾表示は [LICENSES/MIT-upstream.txt](LICENSES/MIT-upstream.txt) に残してあります。[Burrow](https://github.com/Lumysia/burrow) は MPL-2.0 です。
 
 これは、すでに持っているゲームのためのツールです。ゲーム・キー・任天堂のコードは一切含まず、それらを入手する手段も提供しません。任天堂とは関係ありません。個人のバックアップに関する法律は国によって異なります。お住まいの地域の法律に従い、ゲームファイルやキーを決して共有しないでください。

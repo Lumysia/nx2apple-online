@@ -59,6 +59,6 @@ Wie dieses Repository NX2Apple folgt, steht in [fork/README.md](fork/README.md),
 
 ## Lizenz und Rechtliches
 
-NX2Apple Online ist freie Software unter der GNU Affero General Public License, Version 3 oder (nach deiner Wahl) jeder späteren Version, siehe [LICENSE](LICENSE). Die Teile, die von NX2Apple stammen, bleiben auch unter der MIT-Lizenz verfügbar, ihr Urheberrechts- und Erlaubnishinweis steht in [NOTICE](NOTICE). [Burrow](https://github.com/Lumysia/burrow) steht unter der MPL-2.0.
+NX2Apple Online ist freie Software unter der GNU Affero General Public License, Version 3 oder (nach deiner Wahl) jeder späteren Version, siehe [LICENSE](LICENSE). Die Teile, die von NX2Apple stammen, bleiben auch unter der MIT-Lizenz verfügbar, ihr Urheberrechts- und Erlaubnishinweis steht in [LICENSES/MIT-upstream.txt](LICENSES/MIT-upstream.txt). [Burrow](https://github.com/Lumysia/burrow) steht unter der MPL-2.0.
 
 Dies ist ein Werkzeug für Spiele, die du bereits besitzt. Es enthält keine Spiele, Schlüssel oder Nintendo-Code und beschafft sie dir auch nicht. Nicht mit Nintendo verbunden. Die Gesetze zu privaten Sicherungskopien sind von Land zu Land verschieden: Halte dich an deine, und gib niemals Spieldateien oder Schlüssel weiter.
