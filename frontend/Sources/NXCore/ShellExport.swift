@@ -102,6 +102,7 @@ extension ShellInstall {
                 }
             }
         }
+        ShellLocalPackages.link(project: proj, package: shellPackage(resources: resources, repo: repo, fm: fm), fm: fm)
         for item in ["Sources", "tools"] {
             let itemLink = proj + "/" + item
             if (try? fm.attributesOfItem(atPath: itemLink))?[.type] as? FileAttributeType == .typeSymbolicLink,
