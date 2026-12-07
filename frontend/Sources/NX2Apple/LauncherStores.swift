@@ -96,9 +96,12 @@ import NXModel
         // A test passes its own defaults, and its device scan finds nothing at once instead of asking devicectl,
         // so a sheet that scans when it appears cannot race the devices the test sets.
         let realScan = defaults === UserDefaults.standard
-        let noDevices: (@Sendable (String) -> [AppleDevice])? = realScan ? nil : { _ in [] }
-        let noTeams: (@Sendable () -> [SigningTeam])? = realScan ? nil : { [] }
-        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults, listDevices: noDevices, readTeams: noTeams)
+        let devices: DeviceStore
+        if realScan {
+            devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults)
+        } else {
+            devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults, listDevices: { _ in [] }, readTeams: { [] })
+        }
         let updates = AppUpdateStore(
             localizer: localizer, runner: runner, releases: releases, defaults: defaults,
             buildRunning: { (laterBuild.value?.running ?? false) || ProcessGroups.buildProcessesAlive },
