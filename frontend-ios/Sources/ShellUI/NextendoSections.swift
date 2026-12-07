@@ -149,19 +149,22 @@ struct RoomControls: View {
                 if room.members.isEmpty {
                     Text(ShellStrings.text("Waiting for friends to join…")).font(.footnote).foregroundStyle(.secondary)
                 }
-                ForEach(room.members) { member in
+                ForEach(room.everyone) { member in
+                    let mine = room.isMe(member)
                     HStack(spacing: 10) {
                         FriendPicture(player: p2p.player(for: member), friends: .shared, size: 28)
                         Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
-                        if member.host {
-                            Text(ShellStrings.text("Host")).font(.caption).foregroundStyle(.secondary)
-                                .padding(.horizontal, 6).padding(.vertical, 1).overlay(Capsule().stroke(.secondary.opacity(0.5)))
-                        }
+                        if member.host { RoomBadge(text: ShellStrings.text("Host")) }
+                        if mine { RoomBadge(text: ShellStrings.text("You")) }
                         Spacer()
                         if !member.connected {
                             Text(ShellStrings.text("Reconnecting…")).font(.footnote).foregroundStyle(.secondary)
+                        } else if let link = member.link {
+                            RoomLinkLabel(link: link)
                         }
                     }
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                     .opacity(member.connected ? 1 : 0.6)
                 }
                 if room.hosting {
@@ -268,5 +271,42 @@ extension NextendoNotice {
         case .roomBack: return ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")
         case .friends(let reason): return reason
         }
+    }
+}
+
+private struct RoomBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text).font(.caption).foregroundStyle(.secondary)
+            .padding(.horizontal, 6).padding(.vertical, 1).overlay(Capsule().stroke(.secondary.opacity(0.5)))
+    }
+}
+
+/// A member's link to the host: round trip, direct or through a relay (and where), with a quality dot.
+private struct RoomLinkLabel: View {
+    let link: RoomLink
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(text).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var color: Color {
+        switch link.quality {
+        case .good: .green
+        case .ok: .yellow
+        case .poor: .red
+        }
+    }
+
+    private var text: String {
+        let ms = String(link.milliseconds)
+        if link.direct { return ShellStrings.text("\(ms) ms · direct") }
+        if let region = link.regionLabel { return ShellStrings.text("\(ms) ms · relay \(region)") }
+        return ShellStrings.text("\(ms) ms · relay")
     }
 }

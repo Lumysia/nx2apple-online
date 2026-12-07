@@ -17,6 +17,15 @@ public struct OnlineRoom: Equatable, Sendable {
     }
 
     public var link: String { "nx2a-online://room/\(titleID.uppercased())/\(code)" }
+    /// This device's own row (its slot, its link to the host when a guest).
+    public var me: RoomMember?
+
+    /// Everyone in the room including this device, the host first, then by slot.
+    public var everyone: [RoomMember] {
+        (members + (me.map { [$0] } ?? [])).sorted { ($0.host ? 0 : 1, $0.slot) < ($1.host ? 0 : 1, $1.slot) }
+    }
+
+    public func isMe(_ member: RoomMember) -> Bool { me?.slot == member.slot }
 
     public static func read(_ text: String, titleID: String? = nil) -> (titleID: String, code: String)? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -43,15 +52,55 @@ public struct OnlineRoom: Equatable, Sendable {
     }
 }
 
+/// A member's link to the room's host (a room is a star through the host): round trip and path, as the QUIC connection
+/// measures it on its selected path.
+public struct RoomLink: Equatable, Sendable {
+    public enum Quality: Sendable { case good, ok, poor }
+    public var rttMs: Double
+    public var direct: Bool
+    /// The relay's host name when relayed (n0's carry the region: "use1-1.relay.n0.iroh.link").
+    public var relay: String?
+
+    public init(rttMs: Double, direct: Bool, relay: String?) { self.rttMs = rttMs; self.direct = direct; self.relay = relay }
+
+    init(_ path: BurrowPath) { self.init(rttMs: path.rttMs, direct: path.direct, relay: path.relay) }
+
+    public var quality: Quality { rttMs < 60 ? .good : rttMs < 120 ? .ok : .poor }
+    public var milliseconds: Int { Int(rttMs.rounded()) }
+
+    /// The relay's region code from its host name ("use1"), nil when direct or unknown.
+    public var region: String? {
+        guard !direct, let relay, let first = relay.split(separator: ".").first else { return nil }
+        let code = first.split(separator: "-").first.map(String.init) ?? String(first)
+        return code.isEmpty ? nil : code
+    }
+
+    /// A short place name for the relay region ("EU"), the code itself when it is not one of n0's.
+    public var regionLabel: String? {
+        guard let region else { return nil }
+        switch region.lowercased() {
+        case "use1": return "US-E"
+        case "usw1": return "US-W"
+        case "euc1", "euw1": return "EU"
+        case "aps1", "ap1", "apn1": return "AP"
+        default: return region.uppercased()
+        }
+    }
+}
+
 public struct RoomMember: Equatable, Sendable, Identifiable {
-    public var id: String
+    /// One row per slot: one person can be in a room from two devices.
+    public var id: UInt16 { slot }
+    public var person: String
     public var name: String
     public var host: Bool
     public var connected: Bool
     public var slot: UInt16
+    /// This member's link to the host (nil for the host, or until measured).
+    public var link: RoomLink?
 
-    public init(id: String, name: String, host: Bool, connected: Bool, slot: UInt16 = 0) {
-        self.id = id
+    public init(person: String, name: String, host: Bool, connected: Bool, slot: UInt16 = 0) {
+        self.person = person
         self.slot = slot
         self.name = name
         self.host = host
@@ -110,6 +159,8 @@ extension P2PFriends {
 
     public func leaveRoom() {
         let hosted = room?.hosting == true
+        linkPoller?.cancel()
+        linkPoller = nil
         roomKeeper?.cancel()
         roomKeeper = nil
         bridge?.close()
@@ -165,6 +216,7 @@ extension P2PFriends {
         let burrow = self.burrow
         let done = DispatchSemaphore(value: 0)
         Task.detached { _ = await burrow?.roomLeave(); done.signal() }
+        linkPoller?.cancel(); linkPoller = nil
         bridge?.close(); bridge = nil; room = nil
         let deadline = Date().addingTimeInterval(1.5)
         while done.wait(timeout: .now()) == .timedOut && Date() < deadline {
@@ -183,7 +235,7 @@ extension P2PFriends {
         }()
         // Two devices of one player in one room: each says which it is ("Livia (iPhone)"); friends never see a suffix otherwise.
         let mine = me?.key.p2p
-        let twice = mine != nil && (room?.members.contains { $0.id == mine } ?? false)
+        let twice = mine != nil && (room?.members.contains { $0.person == mine } ?? false)
         let device = twice ? devices.first(where: \.this)?.label : nil
         environment.merge(RoomProfile.environment(name: name, device: device, picture: picture(of: avatar), animal: animal,
                                                   color: AvatarAnimals.color(forKey: key), in: NextendoStores.appFolder())) { _, profile in profile }
@@ -195,6 +247,13 @@ extension P2PFriends {
         bridge = try VlanBridge(room: opened)
         self.room = room
         members(of: opened)
+        linkPoller?.cancel()
+        linkPoller = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.measureLinks(opened)
+                try? await Task.sleep(nanoseconds: 3 * 1_000_000_000)
+            }
+        }
         if room.hosting {
             defaults.set([room.titleID, room.code], forKey: Self.roomKey)
             defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
@@ -212,12 +271,39 @@ extension P2PFriends {
         }
     }
 
+    /// Every few seconds. The roster carries the host's measurement of each member's link, the same numbers on every device;
+    /// until it arrives, this device's own measurement fills in (a host measures every guest, a guest its link to the host).
+    private func measureLinks(_ opened: BurrowRoom) {
+        guard var current = withMembers(of: opened) else { return }
+        let measured = Dictionary(opened.paths().map { ($0.slot, RoomLink($0)) }) { a, _ in a }
+        if current.hosting {
+            for i in current.members.indices where current.members[i].link == nil {
+                current.members[i].link = measured[current.members[i].slot]
+            }
+        } else if current.me?.link == nil {
+            current.me?.link = measured[0]
+        }
+        if current != room { room = current }
+    }
+
     private func members(of opened: BurrowRoom) {
+        if let updated = withMembers(of: opened), updated != room { room = updated }
+    }
+
+    private func withMembers(of opened: BurrowRoom) -> OnlineRoom? {
+        guard var room else { return nil }
         let mine = opened.slot()
-        let members = opened.members().filter { $0.slot != mine }
-            .map { RoomMember(id: $0.person, name: $0.name, host: $0.host, connected: $0.connected, slot: $0.slot) }
-        room?.members = members
-        room?.players = members.filter(\.connected).count
+        let known = room.members + (room.me.map { [$0] } ?? [])
+        let everyone = opened.members().map { member -> RoomMember in
+            var row = RoomMember(person: member.person, name: member.name, host: member.host, connected: member.connected, slot: member.slot)
+            row.link = member.link.map(RoomLink.init) ?? (member.host ? nil : known.first { $0.slot == member.slot }?.link)
+            return row
+        }
+        let members = everyone.filter { $0.slot != mine }
+        room.me = everyone.first { $0.slot == mine }
+        room.members = members
+        room.players = members.filter(\.connected).count
+        return room
     }
 
     func roomEvent(_ event: BurrowRoomEvent) {
@@ -266,9 +352,9 @@ extension P2PFriends {
 
 extension P2PFriends {
     public func player(for member: RoomMember) -> OnlinePlayer {
-        var player = list.friends.first { $0.key.p2p == member.id }
-            ?? OnlinePlayer(key: .p2p(member.id), username: member.name, friendCode: (try? personFriendCode(id: member.id)) ?? "",
-                            color: AvatarAnimals.color(forKey: member.id))
+        var player = list.friends.first { $0.key.p2p == member.person }
+            ?? OnlinePlayer(key: .p2p(member.person), username: member.name, friendCode: (try? personFriendCode(id: member.person)) ?? "",
+                            color: AvatarAnimals.color(forKey: member.person))
         player.presence = member.connected ? OnlinePresence(status: .online) : .offline
         return player
     }
