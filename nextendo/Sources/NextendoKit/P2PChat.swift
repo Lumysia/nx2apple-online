@@ -223,7 +223,7 @@ extension P2PFriends {
         if let i = chatList.firstIndex(where: { $0.person == person }) { chatList[i].unread = 0 }
     }
 
-    static func mime(of file: URL) -> String {
+    nonisolated static func mime(of file: URL) -> String {
         switch file.pathExtension.lowercased() {
         case "png": "image/png"
         case "jpg", "jpeg": "image/jpeg"
@@ -234,7 +234,7 @@ extension P2PFriends {
         }
     }
 
-    static func fileExtension(_ attachment: ChatAttachment) -> String {
+    nonisolated static func fileExtension(_ attachment: ChatAttachment) -> String {
         let ext = (attachment.name as NSString).pathExtension
         if !ext.isEmpty, ext.count <= 5 { return ext.lowercased() }
         switch attachment.mime {
