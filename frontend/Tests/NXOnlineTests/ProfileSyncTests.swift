@@ -84,4 +84,43 @@ import NextendoKit
         sync.back()
         XCTAssertFalse(sync.switcherOpen)
     }
+
+    // One name and one picture per profile: the top-bar button (players' name, profile picture) and Friends (the online
+    // player) read the same record once the online player is known.
+    func testAnOnlineProfileTakesItsOnlinePlayersNameAndPicture() async {
+        let (sync, players, profiles) = stores()
+        defer { withExtendedLifetime(sync) {} }   // the sync renames through weak references
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])
+        profiles.adoptOnline(name: "Livia", picture: jpeg, animal: nil)
+        await settle()
+        XCTAssertEqual(players.displayName(players.active), "Livia")
+        XCTAssertEqual(profiles.known.first?.name, "Livia")
+        XCTAssertEqual(profiles.picture(OnlineProfiles.defaultID).flatMap { try? Data(contentsOf: $0) }, jpeg)
+
+        profiles.adoptOnline(name: "Livia", picture: nil, animal: "Otter")
+        XCTAssertNil(profiles.picture(OnlineProfiles.defaultID))
+        XCTAssertEqual(profiles.animal(OnlineProfiles.defaultID), "Otter")
+    }
+
+    func testALocalOnlyProfileKeepsItsOwnNameAndPicture() async {
+        let (sync, players, profiles) = stores()
+        XCTAssertTrue(sync.create(name: "Mia", online: false, animal: "Fox", photo: nil))
+        await settle()
+        profiles.adoptOnline(name: "Livia", picture: nil, animal: "Otter")
+        await settle()
+        XCTAssertEqual(players.displayName(players.active), "Mia")
+        XCTAssertEqual(profiles.animal("mia"), "Fox")
+    }
+
+    func testAnEditWhileAnotherProfilePlaysWaitsForItsPlayer() async {
+        let (sync, _, profiles) = stores()
+        XCTAssertTrue(sync.create(name: "Kai", online: true, animal: "Fox", photo: nil))
+        await settle()
+        sync.select(OnlineProfiles.defaultID)
+        await settle()
+        sync.rename("kai", to: "Kaito")
+        sync.setPicture("kai", animal: "Owl", photo: nil)
+        XCTAssertEqual(profiles.profiles["kai"]?.pendingName, "Kaito")
+        XCTAssertEqual(profiles.profiles["kai"]?.pendingPicture, true)
+    }
 }

@@ -75,6 +75,7 @@ public final class P2PFriends: ObservableObject {
     var roomKeeper: Task<Void, Never>?
     var linkPoller: Task<Void, Never>?
     var openedRoom: BurrowRoom?
+    var ownPictureTried: Set<String> = []
     var publicEvents: Task<Void, Never>?
     /// The public lobby on screen (P2PLobby.swift).
     @Published public internal(set) var lobby: [LobbyListing] = []
@@ -330,6 +331,39 @@ public final class P2PFriends: ObservableObject {
 
     private var pictures: URL { folder.appendingPathComponent("avatars", isDirectory: true) }
 
+    nonisolated static func bytes(hex: String) -> Data? {
+        guard hex.count % 2 == 0 else { return nil }
+        var data = Data(capacity: hex.count / 2)
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            guard let byte = UInt8(hex[index..<next], radix: 16) else { return nil }
+            data.append(byte)
+            index = next
+        }
+        return data
+    }
+
+    /// The profile that plays takes this player's name and picture (one record, OnlineProfiles.adoptOnline).
+    private func adoptIdentity(_ me: OnlinePlayer) {
+        switch me.avatar {
+        case .picture(let hash)?:
+            if let url = picture(of: me.avatar), let data = try? Data(contentsOf: url) {
+                OnlineProfiles.shared.adoptOnline(name: me.name, picture: data, animal: nil)
+            } else {
+                OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: nil)
+                if !ownPictureTried.contains(hash), let bytes = Self.bytes(hex: hash) {
+                    ownPictureTried.insert(hash)
+                    Task { await keepPicture(bytes); refresh() }
+                }
+            }
+        case .animal(let animal)?:
+            OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: animal)
+        case nil:
+            OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: nil)
+        }
+    }
+
     private func keepPicture(_ hash: Data) async {
         let url = pictures.appendingPathComponent(hash.hex + ".img")
         guard !FileManager.default.fileExists(atPath: url.path), let burrow,
@@ -491,7 +525,9 @@ public final class P2PFriends: ObservableObject {
         guard let burrow else { return }
         let mine = try? burrow.me()
         if mine?.removed == true { phase = .removed }
-        if self === P2PFriends.shared { OnlineProfiles.shared.noteCurrentPerson(mine?.person) }
+        // Only the identity of the profile that plays speaks for it (a switch changes the profile before this identity closes).
+        let speaksForCurrent = self === P2PFriends.shared && folder == OnlineProfiles.shared.folder(OnlineProfiles.shared.current)
+        if speaksForCurrent { OnlineProfiles.shared.noteCurrentPerson(mine?.person) }
         keeper = mine?.keeper ?? false
         let known = burrow.devices()
         nameThisDevice(known.map { (device: $0.device, label: $0.label, this: $0.this) })
@@ -503,6 +539,7 @@ public final class P2PFriends: ObservableObject {
         }
         let favorites = Set(defaults.stringArray(forKey: "p2p.favorites") ?? [])
         me = mine.map { player($0.person, name: $0.profile?.name ?? "", profile: $0.profile, presence: lastShared ?? OnlinePresence(status: .online)) }
+        if speaksForCurrent, let me { adoptIdentity(me) }
         list = FriendList(
             friends: burrow.friends().map { friend in
                 var player = self.player(friend.person, name: friend.name, profile: friend.profile, presence: Self.presence(friend.presence))

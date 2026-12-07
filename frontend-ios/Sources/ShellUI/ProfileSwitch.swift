@@ -17,9 +17,15 @@ public final class ProfileSwitch: ObservableObject {
 
     init(profiles: OnlineProfiles = .shared) { self.profiles = profiles }
 
-    public func start(settings: ShellSettingsStore, defaultName: String) {
+    public func start(settings: ShellSettingsStore, defaultName: String, rename: @escaping (Int, String) -> Bool = { _, _ in false }) {
         guard !attached, NSClassFromString("XCTestCase") == nil, settings.defaults === UserDefaults.standard else { return }
         attached = true
+        // One name and one picture per profile: an online profile's are its online player's (OnlineProfiles.adoptOnline).
+        profiles.renamePlayer = { [weak settings] id, name in
+            guard let settings, let slot = settings.players.first(where: { $0.id == id })?.slot else { return }
+            _ = rename(slot, name)
+        }
+        profiles.sharePicture = { [weak self] _ in await self?.shareCurrentPicture() }
         if let mine = settings.players.first(where: { $0.id == profiles.current }), mine.slot != settings.activePlayerSlot {
             settings.selectPlayer(slot: mine.slot)
         }
@@ -91,7 +97,7 @@ public final class ProfileSwitch: ObservableObject {
     func setPicture(_ id: String, animal: String, photo: Data?) {
         profiles.setAnimal(id, animal)
         profiles.setPicture(id, jpeg: photo)
-        guard id == profiles.current else { return }
+        guard id == profiles.current, P2PFriends.shared.ready else { profiles.pictureChangedLater(id); return }
         Task { await shareCurrentPicture() }
     }
 

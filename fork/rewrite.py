@@ -363,7 +363,8 @@ def ios_profile_rules():
           '                                Label(ShellStrings.text("Profiles"), systemImage: "person.crop.circle")\n'),
         r(settings, '                        .shellTarget("shs.players", action: onOpenPlayers)\n                    } footer: {\n',
           '                        .shellTarget("shs.players", action: onOpenPlayers)\n                        ProfileAskToggle()\n                    } footer: {\n'),
-        r(host, host_start, '        ProfileSwitch.shared.start(settings: shellSettings, defaultName: hostText("Player 1"))\n' + host_start),
+        r(host, host_start, '        ProfileSwitch.shared.start(settings: shellSettings, defaultName: hostText("Player 1"))'
+          ' { [weak self] slot, name in self?.renamePlayer(slot: slot, to: name) ?? false }\n' + host_start),
         r(host, '        activePlayerSlot = shellSettings.activePlayerSlot\n        shellChoices = Self.choices(of: shellSettings)\n',
           '        activePlayerSlot = shellSettings.activePlayerSlot\n'
           '        ProfileSwitch.shared.follow(players: players, activeSlot: activePlayerSlot, defaultName: hostText("Player 1"))\n'

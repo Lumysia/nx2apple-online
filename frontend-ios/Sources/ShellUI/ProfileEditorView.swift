@@ -220,7 +220,7 @@ struct ProfileEditorView: View {
             return
         }
         let joining = !wasOnline && online && editing.id == profiles.current
-        if trimmed != shown(editing) { _ = onRename(editing.slot, trimmed) }
+        if trimmed != shown(editing), onRename(editing.slot, trimmed) { profiles.renamed(editing.id, to: trimmed) }
         if pictureChanged { model.setPicture(editing.id, animal: animal, photo: photo) }
         model.setOnline(editing.id, online)
         if joining {
