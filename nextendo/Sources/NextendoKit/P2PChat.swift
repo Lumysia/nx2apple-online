@@ -246,7 +246,7 @@ extension P2PFriends {
 
     static let chatFilesPerMessage = 16
 
-    nonisolated static func isNetwork(_ error: Error) -> Bool {
+    static func isNetwork(_ error: Error) -> Bool {
         let text = reason(error).lowercased()
         return ["connect", "timed out", "timeout", "unreachable", "closed", "reset", "no route", "offline"].contains { text.contains($0) }
     }
