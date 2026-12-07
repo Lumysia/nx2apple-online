@@ -25,6 +25,8 @@
   "ios.ui.nextendo.error.needsPlayer": "Crée d'abord ton joueur. Dès qu'il est prêt, tu rejoins le salon et le jeu démarre.",
   "ios.ui.nextendo.rooms.friendHosting": "%@ a ouvert un salon pour ce jeu.",
   "ios.ui.nextendo.rooms.deviceHosting": "Ton %@ a ouvert un salon pour ce jeu.",
+  "ios.ui.nextendo.rooms.openHere": "Ton salon est ouvert",
+  "ios.ui.nextendo.rooms.inRoom": "Tu es dans un salon",
   "ios.ui.nextendo.friends.share": "Partager le lien d'invitation",
   "ios.ui.nextendo.rooms.share": "Partager le lien",
   "ios.ui.nextendo.rooms.footerHosting": "Tes amis touchent le lien, ou Rejoindre sur ta ligne dans leur liste d'amis.",

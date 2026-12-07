@@ -25,6 +25,8 @@
   "ios.ui.nextendo.error.needsPlayer": "Erstelle zuerst deinen Spieler. Sobald er bereit ist, betrittst du den Raum und das Spiel startet.",
   "ios.ui.nextendo.rooms.friendHosting": "%@ hostet dieses Spiel.",
   "ios.ui.nextendo.rooms.deviceHosting": "Dein %@ hostet dieses Spiel.",
+  "ios.ui.nextendo.rooms.openHere": "Dein Raum ist offen",
+  "ios.ui.nextendo.rooms.inRoom": "Du bist in einem Raum",
   "ios.ui.nextendo.friends.share": "Einladungslink teilen",
   "ios.ui.nextendo.rooms.share": "Link teilen",
   "ios.ui.nextendo.rooms.footerHosting": "Freunde tippen auf den Link oder auf Beitreten in deiner Zeile ihrer Freundesliste.",

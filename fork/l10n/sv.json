@@ -25,6 +25,8 @@
   "ios.ui.nextendo.error.needsPlayer": "Skapa din spelare först. När den är klar går du in i rummet och spelet startar.",
   "ios.ui.nextendo.rooms.friendHosting": "%@ har ett rum öppet för det här spelet.",
   "ios.ui.nextendo.rooms.deviceHosting": "Din %@ har ett rum öppet för det här spelet.",
+  "ios.ui.nextendo.rooms.openHere": "Ditt rum är öppet",
+  "ios.ui.nextendo.rooms.inRoom": "Du är i ett rum",
   "ios.ui.nextendo.friends.share": "Dela inbjudningslänk",
   "ios.ui.nextendo.rooms.share": "Dela länk",
   "ios.ui.nextendo.rooms.footerHosting": "Vännerna trycker på länken, eller på Gå med på din rad i sin vänlista.",

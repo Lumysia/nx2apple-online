@@ -55,6 +55,11 @@ struct GameLaunchActions: View {
             .accessibilityLabel(game.state.actionTitle + ", " + game.title)
             .accessibilityIdentifier("state.action")
             .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)
+            if settings != nil {
+                PlayTogetherButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)
+                    .glassEffectID("together", in: namespace)
+                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+            }
             if let settings {
                 Button(action: settings) {
                     Label(ShellStrings.text("Game settings"), systemImage: "slider.horizontal.3")

@@ -25,6 +25,8 @@
   "ios.ui.nextendo.error.needsPlayer": "먼저 플레이어를 만들어 주세요. 준비되면 바로 방에 들어가고 게임이 시작돼요.",
   "ios.ui.nextendo.rooms.friendHosting": "%@ 님이 이 게임의 방을 열었어요.",
   "ios.ui.nextendo.rooms.deviceHosting": "내 %@에서 이 게임의 방을 열었어요.",
+  "ios.ui.nextendo.rooms.openHere": "내 방이 열려 있어요",
+  "ios.ui.nextendo.rooms.inRoom": "방에 들어와 있어요",
   "ios.ui.nextendo.friends.share": "초대 링크 공유",
   "ios.ui.nextendo.rooms.share": "링크 공유",
   "ios.ui.nextendo.rooms.footerHosting": "친구는 링크를 누르거나 친구 목록의 내 줄에서 '참가'를 누르면 들어와요.",

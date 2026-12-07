@@ -632,6 +632,14 @@ def rules(fork):
           for part in ('AppIcon.icon/icon.json', 'AppIcon.icon/Assets/glow-soft.svg')],
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
         *flaky_wait_rules(),
+        r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
+          '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n'
+          '            if settings != nil {\n'
+          '                PlayTogetherButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)\n'
+          '                    .glassEffectID("together", in: namespace)\n'
+          '                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)\n'
+          '            }\n'
+          '            if let settings {\n'),
         r('frontend/Sources/NXCore/ShellExport.swift', '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n',
           '        ShellLocalPackages.link(project: proj, package: shellPackage(resources: resources, repo: repo, fm: fm), fm: fm)\n'
           '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n'),

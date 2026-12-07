@@ -25,6 +25,8 @@
   "ios.ui.nextendo.error.needsPlayer": "请先创建你的玩家。创建好后会马上进入房间并开始游戏。",
   "ios.ui.nextendo.rooms.friendHosting": "%@ 正在主持这个游戏的房间。",
   "ios.ui.nextendo.rooms.deviceHosting": "你的 %@ 正在主持这个游戏的房间。",
+  "ios.ui.nextendo.rooms.openHere": "你的房间已开启",
+  "ios.ui.nextendo.rooms.inRoom": "你在房间里",
   "ios.ui.nextendo.friends.share": "分享邀请链接",
   "ios.ui.nextendo.rooms.share": "分享链接",
   "ios.ui.nextendo.rooms.footerHosting": "朋友点开链接，或在好友列表里你的那一行点「加入」就能进来。",
