@@ -60,7 +60,7 @@ package struct PlayTogetherPanel: View {
             } else {
                 start
             }
-            if let notice = p2p.notice, notice == .noRoom || notice == .unreachable || notice == .roomClosed {
+            if let notice = p2p.notice, notice == .noRoom || notice == .unreachable || notice == .roomClosed || notice == .roomBack {
                 DSRowMessageView(.warning(loc.nextendo(notice, server: "")))
             }
         }

@@ -18,6 +18,7 @@ public enum NextendoNotice: Equatable, Sendable {
     case noRoom
     case roomClosed
     case needsPlayer
+    case roomBack
     case friends(String)
 
     init(_ error: Error) {

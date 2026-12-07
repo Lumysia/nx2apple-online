@@ -152,6 +152,25 @@ extension P2PFriends {
     }
 
     private static let roomKey = "p2p.room"
+    private static let roomAliveKey = "p2p.roomAlive"
+    /// How long a room outlives an app that ended without leaving it (a crash, iOS stopping the app).
+    static let roomKeepFor: TimeInterval = 10 * 60
+
+    /// The player quit the app on purpose: their part of the room ends now (a host closes it for everyone, a member leaves),
+    /// and the next start has no room. Waits briefly so the others hear it before the process ends.
+    public func leaveRoomForQuit() {
+        guard room != nil else { return }
+        defaults.removeObject(forKey: Self.roomKey)
+        defaults.removeObject(forKey: Self.roomAliveKey)
+        let burrow = self.burrow
+        let done = DispatchSemaphore(value: 0)
+        Task.detached { _ = await burrow?.roomLeave(); done.signal() }
+        bridge?.close(); bridge = nil; room = nil
+        let deadline = Date().addingTimeInterval(1.5)
+        while done.wait(timeout: .now()) == .timedOut && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
 
     /// The bridge's environment plus the player's name and picture as the game's user profile (RoomProfile).
     func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
@@ -178,11 +197,16 @@ extension P2PFriends {
         members(of: opened)
         if room.hosting {
             defaults.set([room.titleID, room.code], forKey: Self.roomKey)
+            defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
             roomKeeper = Task { [weak self] in
+                var minutes = 0
                 while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 30 * 60 * 1_000_000_000)
+                    try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
                     guard let self, let burrow = self.burrow, self.room?.hosting == true else { return }
-                    try? await burrow.node().publishRoom(topic: room.titleID, passphrase: room.code)
+                    // The room is alive: if the app ends without leaving (a crash, iOS stopping it), it is kept for roomKeepFor after this.
+                    self.defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
+                    minutes += 1
+                    if minutes % 30 == 0 { try? await burrow.node().publishRoom(topic: room.titleID, passphrase: room.code) }
                 }
             }
         }
@@ -222,13 +246,18 @@ extension P2PFriends {
 
     func roomOpenedAgain() async {
         guard room == nil, let burrow, let opened = await burrow.room() else { return }
-        guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.count == 2 else {
+        let alive = defaults.double(forKey: Self.roomAliveKey)
+        guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.count == 2,
+              Date().timeIntervalSince1970 - alive < Self.roomKeepFor else {
+            // No room kept, or the app ended over ten minutes ago: start without one.
+            defaults.removeObject(forKey: Self.roomKey)
             _ = await burrow.roomLeave()
             return
         }
         do {
             try attach(opened, OnlineRoom(titleID: kept[0], code: kept[1], hosting: true, players: 0))
             try? await burrow.node().publishRoom(topic: kept[0], passphrase: kept[1])
+            notice = .roomBack
         } catch {
             _ = await burrow.roomLeave()
         }
