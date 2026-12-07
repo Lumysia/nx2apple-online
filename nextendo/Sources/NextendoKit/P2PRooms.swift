@@ -7,6 +7,8 @@ public struct OnlineRoom: Equatable, Sendable {
     public var hosting: Bool
     public var players: Int
     public var members: [RoomMember] = []
+    /// Listed in the game's public lobby (anyone may join, there is no code or link to share).
+    public var isPublic = false
 
     public init(titleID: String, code: String, hosting: Bool, players: Int, members: [RoomMember] = []) {
         self.titleID = titleID
@@ -178,6 +180,10 @@ extension P2PFriends {
 
     public func leaveRoom() {
         let hosted = room?.hosting == true
+        let opened = openedRoom, wasPublic = room?.isPublic == true
+        openedRoom = nil
+        publicEvents?.cancel()
+        publicEvents = nil
         linkPoller?.cancel()
         linkPoller = nil
         roomKeeper?.cancel()
@@ -186,7 +192,11 @@ extension P2PFriends {
         bridge = nil
         room = nil
         defaults.removeObject(forKey: Self.roomKey)
-        if let burrow { Task { _ = await burrow.roomLeave() } }
+        if wasPublic {
+            opened?.close()   // a public room is not the identity's own room: it ends here
+        } else if let burrow {
+            Task { _ = await burrow.roomLeave() }
+        }
         if hosted, let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
     }
 
@@ -230,6 +240,10 @@ extension P2PFriends {
     /// and the next start has no room. Waits briefly so the others hear it before the process ends.
     public func leaveRoomForQuit() {
         guard room != nil else { return }
+        if room?.isPublic == true {
+            leaveRoom()
+            return
+        }
         defaults.removeObject(forKey: Self.roomKey)
         defaults.removeObject(forKey: Self.roomAliveKey)
         let burrow = self.burrow
@@ -262,9 +276,10 @@ extension P2PFriends {
         return environment
     }
 
-    private func attach(_ opened: BurrowRoom, _ room: OnlineRoom) throws {
+    func attach(_ opened: BurrowRoom, _ room: OnlineRoom) throws {
         bridge = try VlanBridge(room: opened)
         self.room = room
+        openedRoom = opened
         members(of: opened)
         linkPoller?.cancel()
         linkPoller = Task { [weak self] in
@@ -273,7 +288,15 @@ extension P2PFriends {
                 try? await Task.sleep(nanoseconds: 3 * 1_000_000_000)
             }
         }
-        if room.hosting {
+        if room.isPublic {
+            // Its events come from the room itself; Burrow hands only the identity's own room to the app's events.
+            publicEvents = Task { [weak self] in
+                while let event = await opened.nextEvent() {
+                    guard let self, self.openedRoom === opened else { return }
+                    self.roomEvent(event)
+                }
+            }
+        } else if room.hosting {
             defaults.set([room.titleID, room.code], forKey: Self.roomKey)
             defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
             roomKeeper = Task { [weak self] in
@@ -350,10 +373,7 @@ extension P2PFriends {
             notice = .roomClosed
             return
         }
-        Task { [weak self] in
-            guard let self, let opened = await self.burrow?.room() else { return }
-            self.members(of: opened)
-        }
+        if let opened = openedRoom { members(of: opened) }
     }
 
     static let roomLinesKept = 200
@@ -364,7 +384,7 @@ extension P2PFriends {
     @discardableResult
     public func say(_ text: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text.utf8.count <= Self.roomLineLimit, room != nil, let opened = await burrow?.room() else { return false }
+        guard !text.isEmpty, text.utf8.count <= Self.roomLineLimit, room != nil, let opened = openedRoom else { return false }
         do {
             try await opened.say(text: text)
             return true

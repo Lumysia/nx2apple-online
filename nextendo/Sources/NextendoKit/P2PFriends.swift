@@ -74,6 +74,14 @@ public final class P2PFriends: ObservableObject {
     var bridge: VlanBridge?
     var roomKeeper: Task<Void, Never>?
     var linkPoller: Task<Void, Never>?
+    var openedRoom: BurrowRoom?
+    var publicEvents: Task<Void, Never>?
+    /// The public lobby on screen (P2PLobby.swift).
+    @Published public internal(set) var lobby: [LobbyListing] = []
+    @Published public internal(set) var lobbyWatching = false
+    var lobbyWatch: BurrowLobbyWatch?
+    var lobbyPump: Task<Void, Never>?
+    var lobbyTickets: [String: BurrowListing] = [:]
     var lastShared: OnlinePresence?
     var lastSharedWithFriends: OnlinePresence?
     private var setup: BurrowSetup?
