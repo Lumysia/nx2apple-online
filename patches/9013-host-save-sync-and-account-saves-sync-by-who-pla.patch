@@ -1,0 +1,176 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 10:16:58 -0500
+Subject: [PATCH] host/save sync and account: saves sync by who plays, the
+ playing profile's name and picture
+
+DM_SAVE_SYNC_USERS names the cloud file for each of users 1..8 (a stem, "-" for a user
+who plays on this device only, empty for the slot's own name, "<stem>:<old stem>" to take
+over a file still under its old name), so saves sync by who the player is: slot 2 on one
+device and slot 2 on another can be two people. DM_ROOM_NICK and DM_ROOM_PICTURE now name
+the preselected user (DM_USER), the profile that plays, not always user 1.
+
+Upstream-Status: fork-only
+Reason: Profiles: saves sync by the profile's online identity, and games see the playing profile
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_account.c        |  4 +--
+ dm/host/save_sync.c          | 53 +++++++++++++++++++++++++++++++++---
+ dm/host/tests/Makefile       |  6 ++++
+ dm/host/tests/t_sync_users.c | 34 +++++++++++++++++++++++
+ 4 files changed, 91 insertions(+), 6 deletions(-)
+ create mode 100644 dm/host/tests/t_sync_users.c
+
+diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
+index 120b8b5..7d2607e 100644
+--- a/dm/host/hle_account.c
++++ b/dm/host/hle_account.c
+@@ -168,7 +168,7 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nick
+     int i = dm_account_user(uid); if (i < 0) return RES_FAIL;
+     user_nickname(nick, i);
+     const char *online = i == 0 ? dm_nextendo_nickname() : NULL;
+-    const char *room = i == 0 ? getenv("DM_ROOM_NICK") : NULL;   // in a room, the player's name (the launcher keeps it to 32 bytes)
++    const char *room = i == dm_account_preselected_user() ? getenv("DM_ROOM_NICK") : NULL;   // the playing profile's name (the launcher keeps it to 32 bytes)
+     if (room && *room && dm_account_nick_valid(room)) online = room;
+     if (online) { memset(nick, 0, 33); snprintf(nick, 33, "%s", online); }
+     return RES_OK;
+@@ -288,7 +288,7 @@ static const uint8_t *room_picture(size_t *len) {
+ }
+ HLE_FORCE("_ZN2nn7account16LoadProfileImageEPmPvmRKNS0_3UidE", "user profile image: the local user's, a plain 256x256 JPEG", Result, h_acc_LoadImage, uint64_t *n, void *buf, uint64_t sz, const Uid *uid) {
+     const uint8_t *image = (const uint8_t *)k_profile_jpeg; uint64_t len = sizeof k_profile_jpeg - 1;
+-    size_t room_len = 0; const uint8_t *room = dm_account_user(uid) == 0 ? room_picture(&room_len) : NULL;
++    size_t room_len = 0; const uint8_t *room = dm_account_user(uid) == dm_account_preselected_user() ? room_picture(&room_len) : NULL;
+     if (room) { image = room; len = room_len; }
+     if (buf) memcpy(buf, image, sz < len ? sz : len);
+     if (n) *n = len; return RES_OK;
+diff --git a/dm/host/save_sync.c b/dm/host/save_sync.c
+index b9ce23e..546dbd5 100644
+--- a/dm/host/save_sync.c
++++ b/dm/host/save_sync.c
+@@ -791,9 +791,42 @@ static void keep_start_copy_n(const char *save, int nfolders, const ss_meta *kno
+     BLOG("the save as the game starts from it (%d files) is kept in %s", now->files, made);
+ }
+ 
++// Which cloud file a user's save goes to. Slot numbers differ between devices (user 2 on the Mac and on the iPhone can be two people), so a
++// launcher that knows who each user is names the files: DM_SAVE_SYNC_USERS is a comma-separated list for users 1..8, each entry empty (the
++// slot's own name below), "-" (this user plays on this device only: no sync) or a stem of 1..40 letters, digits, '_' or '-' (<stem>.dmsync, the
++// same on every device of the same online player). "<stem>:<old stem>" also takes over a file still under the old name: the first time the
++// named file is missing and the old one is there, the old one is renamed (a profile's saves keep syncing when the launcher starts naming them).
++// 1: named (with *old set when given), 0: default, -1: no sync.
++static int stem_ok(const char *p, size_t len) {
++    if (len == 0 || len > 40) return 0;
++    for (size_t i = 0; i < len; i++) {
++        char c = p[i];
++        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return 0;
++    }
++    return 1;
++}
++static int user_sync_stem(int user, char *out, size_t n, char *old, size_t on) {
++    if (old && on) old[0] = 0;
++    const char *list = getenv("DM_SAVE_SYNC_USERS");
++    if (!list || !*list) return 0;
++    const char *p = list;
++    for (int i = 0; i < user && p; i++) { p = strchr(p, ','); if (p) p++; }
++    if (!p) return 0;
++    size_t len = strcspn(p, ",");
++    if (len == 0) return 0;
++    if (len == 1 && *p == '-') return -1;
++    size_t main_len = strcspn(p, ",:");
++    if (!stem_ok(p, main_len) || main_len >= n) return 0;
++    memcpy(out, p, main_len); out[main_len] = 0;
++    if (main_len < len && old && on) {
++        const char *q = p + main_len + 1; size_t ql = len - main_len - 1;
++        if (stem_ok(q, ql) && ql < on) { memcpy(old, q, ql); old[ql] = 0; }
++    }
++    return 1;
++}
+ // A DM_SAVE_SYNC value → <folder>/<title ID>/save.dmsync (user 0) or save_user<N>.dmsync (users 1..7); 0 when sync is off
+ static int cloud_path_user(const char *v, const char *title, int user, char *out, size_t n) {
+-    char dir[PATH_MAX], id[24], fname[32];
++    char dir[PATH_MAX], id[24], fname[64];
+     if (!v || !*v || !strcmp(v, "0") || user < 0 || user >= SS_USERS) return 0;
+     if (!strcmp(v, "icloud")) {
+ #if TARGET_OS_OSX
+@@ -813,12 +846,24 @@ static int cloud_path_user(const char *v, const char *title, int user, char *out
+     size_t L = strlen(dir); while (L > 1 && dir[L - 1] == '/') dir[--L] = 0;
+     upper_title(title, id, sizeof id);
+     if (!*id || strchr(id, '/')) return 0;
+-    if (user == 0) snprintf(fname, sizeof fname, "save.dmsync");
++    char stem[48], old[48];
++    int named = user_sync_stem(user, stem, sizeof stem, old, sizeof old);
++    if (named < 0) return 0;   // this user's profile plays on this device only
++    if (named) snprintf(fname, sizeof fname, "%s.dmsync", stem);
++    else if (user == 0) snprintf(fname, sizeof fname, "save.dmsync");
+     else snprintf(fname, sizeof fname, "save_user%d.dmsync", user + 1);
+     // The game's own folder chosen instead of the one above it (a picker shows <folder>/<title ID> once another device has synced): taken as it is, not given a second <title ID>
+     const char *last = strrchr(dir, '/');
+-    if (!strcasecmp(last ? last + 1 : dir, id)) return snprintf(out, n, "%s/%s", dir, fname) < (int)n;
+-    return snprintf(out, n, "%s/%s/%s", dir, id, fname) < (int)n;
++    char base[PATH_MAX];
++    if (!strcasecmp(last ? last + 1 : dir, id)) snprintf(base, sizeof base, "%s", dir);
++    else snprintf(base, sizeof base, "%s/%s", dir, id);
++    if (snprintf(out, n, "%s/%s", base, fname) >= (int)n) return 0;
++    if (named && old[0]) {
++        char was[PATH_MAX]; struct stat st;
++        snprintf(was, sizeof was, "%s/%s.dmsync", base, old);
++        if (stat(out, &st) && errno == ENOENT && !stat(was, &st) && !rename(was, out)) SLOG("the save of user %d now syncs as %s (was %s.dmsync)", user + 1, fname, old);
++    }
++    return 1;
+ }
+ static int cloud_file_user(const char *title, int user, char *out, size_t n) { return cloud_path_user(getenv("DM_SAVE_SYNC"), title, user, out, n); }
+ 
+diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
+index 5ed3dd5..4d97229 100644
+--- a/dm/host/tests/Makefile
++++ b/dm/host/tests/Makefile
+@@ -758,3 +758,9 @@ run-device-uid: $(B)/t_device_uid
+ 	$(B)/t_device_uid
+ $(B)/t_device_uid: t_device_uid.c ../hle_account_users.c ../account_users.h | $(B)
+ 	$(CLANG) -O1 -g -Wall -Werror $(if $(findstring -fsanitize,$(SAN)),,-fsanitize=address,undefined) -I.. -o $@ t_device_uid.c ../hle_account_users.c
++run: run-sync-users
++.PHONY: run-sync-users
++run-sync-users: $(B)/t_sync_users
++	$(B)/t_sync_users
++$(B)/t_sync_users: t_sync_users.c ../save_sync.c ../save_sync.h | $(B)
++	$(CLANG) -O1 -Wall -Wno-unused-function -I.. -o $@ t_sync_users.c
+diff --git a/dm/host/tests/t_sync_users.c b/dm/host/tests/t_sync_users.c
+new file mode 100644
+index 0000000..5ddafc7
+--- /dev/null
++++ b/dm/host/tests/t_sync_users.c
+@@ -0,0 +1,34 @@
++// DM_SAVE_SYNC_USERS: which cloud file each user's save syncs with, named by the launcher after who the user is, not the slot.
++#include "../save_sync.c"
++#include <assert.h>
++
++static void path(int user, const char *expect) {
++    char out[PATH_MAX] = "";
++    int on = cloud_path_user("/tmp/cloud", "010047700d540000", user, out, sizeof out);
++    if (!expect) { assert(!on); return; }
++    assert(on && !strcmp(out, expect));
++}
++
++int main(void) {
++    unsetenv("DM_SAVE_SYNC_USERS");
++    path(0, "/tmp/cloud/010047700D540000/save.dmsync");
++    path(1, "/tmp/cloud/010047700D540000/save_user2.dmsync");
++    setenv("DM_SAVE_SYNC_USERS", ",p_0123abcd,-", 1);
++    path(0, "/tmp/cloud/010047700D540000/save.dmsync");
++    path(1, "/tmp/cloud/010047700D540000/p_0123abcd.dmsync");
++    path(2, NULL);
++    path(3, "/tmp/cloud/010047700D540000/save_user4.dmsync");
++    setenv("DM_SAVE_SYNC_USERS", "../evil,toolong_toolong_toolong_toolong_toolong", 1);
++    path(0, "/tmp/cloud/010047700D540000/save.dmsync");
++    path(1, "/tmp/cloud/010047700D540000/save_user2.dmsync");
++    // A profile's file still under its old name is taken over once.
++    mkdir("/tmp/cloud", 0755); mkdir("/tmp/cloud/010047700D540000", 0755);
++    unlink("/tmp/cloud/010047700D540000/p_abc.dmsync");
++    FILE *f = fopen("/tmp/cloud/010047700D540000/save.dmsync", "w"); assert(f); fputs("x", f); fclose(f);
++    setenv("DM_SAVE_SYNC_USERS", "p_abc:save", 1);
++    path(0, "/tmp/cloud/010047700D540000/p_abc.dmsync");
++    assert(access("/tmp/cloud/010047700D540000/p_abc.dmsync", F_OK) == 0 && access("/tmp/cloud/010047700D540000/save.dmsync", F_OK) != 0);
++    unlink("/tmp/cloud/010047700D540000/p_abc.dmsync");
++    printf("sync users: ok\n");
++    return 0;
++}
