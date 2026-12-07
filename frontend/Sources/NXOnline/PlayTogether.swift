@@ -46,7 +46,6 @@ package struct PlayTogetherPanel: View {
     @EnvironmentObject private var loc: Localizer
     @State private var link = ""
     @State private var busy = false
-    @State private var copied = false
     let titleID: String
     let name: String
     let play: () -> Void
@@ -132,7 +131,7 @@ package struct PlayTogetherPanel: View {
                 HStack(spacing: DS.Space.s) {
                     Text(room.code).font(DS.Font.body.monospaced()).textSelection(.enabled)
                     Spacer(minLength: DS.Space.s)
-                    Button(copied ? loc.t("nextendo.friends.copied") : loc.t("nextendo.rooms.copy")) { copy(room) }
+                    CopyButton(id: "rooms.copy", title: loc.t("nextendo.rooms.copy"), copiedTitle: loc.t("nextendo.friends.copied")) { copy(room) }
                         .padTarget("rooms.copy", scope: "main") { copy(room) }
                 }
             }
@@ -161,7 +160,7 @@ package struct PlayTogetherPanel: View {
                 HStack(spacing: DS.Space.s) {
                     let known = p2p.list.friends.first { $0.key.p2p == member.person } ?? (p2p.me?.key.p2p == member.person ? p2p.me : nil)
                     FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: AvatarAnimals.color(forKey: member.person),
-                                 emoji: known?.avatarEmoji ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.person)),
+                                 emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.person)),
                                  status: member.connected ? .online : .offline, size: 28)
                     Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                     if member.host { badge(loc.t("nextendo.rooms.hostBadge")) }
@@ -236,7 +235,7 @@ package struct PlayTogetherPanel: View {
     private func copy(_ room: OnlineRoom) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(room.link, forType: .string)
-        copied = true
+        CopyFeedback.shared.flash("rooms.copy")
     }
 }
 

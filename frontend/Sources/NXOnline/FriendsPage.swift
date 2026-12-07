@@ -11,7 +11,6 @@ package struct FriendsPage: View {
     @ObservedObject private var p2p: P2PFriends
     @EnvironmentObject private var loc: Localizer
     @State private var code = ""
-    @State private var copied = false
     @State private var nameDraft = ""
     @State private var renaming = false
     @State private var open: PlayerKey?
@@ -105,7 +104,7 @@ package struct FriendsPage: View {
                 } else {
                     PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me.map { "\(loc.t("nextendo.friends.code")) \($0.friendCode)" } ?? "",
                               code: true, rename: { nameDraft = p2p.name; renaming = true }) {
-                        Button(copied ? loc.t("nextendo.friends.copied") : loc.t("nextendo.friends.copy"), action: copyCode)
+                        CopyButton(id: "friends.copy", title: loc.t("nextendo.friends.copy"), copiedTitle: loc.t("nextendo.friends.copied"), action: copyCode)
                             .disabled(friends.me == nil)
                             .padTarget("friends.copy", scope: "main", activate: copyCode)
                     }
@@ -150,7 +149,7 @@ package struct FriendsPage: View {
         guard !friends.invite.isEmpty else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(friends.invite, forType: .string)
-        copied = true
+        CopyFeedback.shared.flash("friends.copy")
     }
 
     private var addFriend: some View {

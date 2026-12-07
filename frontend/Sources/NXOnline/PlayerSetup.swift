@@ -189,9 +189,10 @@ struct RecoveryPhraseCard: View {
                 }
                 .textSelection(.enabled)
                 HStack {
-                    Button(loc.t("friends.phrase.copy")) {
+                    CopyButton(id: "friends.phrase.copy", title: loc.t("friends.phrase.copy"), copiedTitle: loc.t("nextendo.friends.copied")) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(phrase, forType: .string)
+                        CopyFeedback.shared.flash("friends.phrase.copy")
                     }
                     Spacer(minLength: DS.Space.s)
                     Button(loc.t("friends.phrase.done")) { p2p.dismissRecoveryPhrase() }

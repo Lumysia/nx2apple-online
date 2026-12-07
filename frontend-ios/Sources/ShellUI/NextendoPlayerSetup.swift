@@ -161,7 +161,6 @@ struct LinkingRows: View {
 struct RecoveryPhraseSection: View {
     @ObservedObject var p2p: P2PFriends
     let phrase: String
-    @State private var copied = false
 
     var body: some View {
         Section {
@@ -176,7 +175,7 @@ struct RecoveryPhraseSection: View {
                 }
             }
             .textSelection(.enabled)
-            Button(copied ? ShellStrings.text("Copied") : ShellStrings.text("Copy"), action: copy)
+            CopyButton(id: "friends.phrase.copy", title: ShellStrings.text("Copy"), copiedTitle: ShellStrings.text("Copied"), action: copy)
                 .accessibilityIdentifier("friends.phrase.copy")
             Button(ShellStrings.text("I saved them")) { p2p.dismissRecoveryPhrase() }
                 .accessibilityIdentifier("friends.phrase.done")
@@ -191,7 +190,7 @@ struct RecoveryPhraseSection: View {
         #if os(iOS)
         UIPasteboard.general.string = phrase
         #endif
-        copied = true
+        CopyFeedback.shared.flash("friends.phrase.copy")
     }
 }
 
