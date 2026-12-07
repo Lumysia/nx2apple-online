@@ -33,9 +33,18 @@ extension P2PFriends {
                                                        color: AvatarAnimals.color(forKey: "sakura"), avatar: .animal("Otter")))
         if let hosting {
             let members = hosting
-                ? [RoomMember(id: "kaito", name: "Kaito", host: false, connected: true), RoomMember(id: "haru", name: "Haru", host: false, connected: false)]
-                : [RoomMember(id: "mio", name: "Mio", host: true, connected: true), RoomMember(id: "kaito", name: "Kaito", host: false, connected: true)]
-            friends.room = OnlineRoom(titleID: "0400C3F00006E000", code: "K7P4-QX2M-9TDA", hosting: hosting, players: 2, members: members)
+                ? [RoomMember(person: "kaito", name: "Kaito", host: false, connected: true, slot: 1), RoomMember(person: "haru", name: "Haru", host: false, connected: false, slot: 2)]
+                : [RoomMember(person: "mio", name: "Mio", host: true, connected: true), RoomMember(person: "kaito", name: "Kaito", host: false, connected: true, slot: 1)]
+            var room = OnlineRoom(titleID: "0400C3F00006E000", code: "K7P4-QX2M-9TDA", hosting: hosting, players: 2, members: members)
+            room.me = RoomMember(person: "sakura", name: "Sakura", host: hosting, connected: true, slot: hosting ? 0 : 2)
+            if hosting {
+                room.members[0].link = RoomLink(rttMs: 24, direct: true, relay: nil)
+                room.members[1].link = RoomLink(rttMs: 182, direct: false, relay: "euc1-1.relay.n0.iroh.link")
+            } else {
+                room.me?.link = RoomLink(rttMs: 74, direct: false, relay: "use1-1.relay.n0.iroh.link")
+                room.members[1].link = RoomLink(rttMs: 31, direct: true, relay: nil)
+            }
+            friends.room = room
         }
         return friends
     }

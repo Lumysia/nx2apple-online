@@ -67,6 +67,7 @@ public final class P2PFriends: ObservableObject {
     var burrow: Burrow?
     var bridge: VlanBridge?
     var roomKeeper: Task<Void, Never>?
+    var linkPoller: Task<Void, Never>?
     var lastShared: OnlinePresence?
     var lastSharedWithFriends: OnlinePresence?
     private var setup: BurrowSetup?

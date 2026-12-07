@@ -129,26 +129,57 @@ package struct PlayTogetherPanel: View {
             if room.members.isEmpty {
                 Text(loc.t("nextendo.rooms.waiting")).font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary)
             }
-            ForEach(room.members) { member in
+            ForEach(room.everyone) { member in
+                let mine = room.isMe(member)
                 HStack(spacing: DS.Space.s) {
-                    let known = p2p.list.friends.first { $0.key.p2p == member.id } ?? (p2p.me?.key.p2p == member.id ? p2p.me : nil)
-                    FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: AvatarAnimals.color(forKey: member.id),
-                                 emoji: known?.avatarEmoji ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.id)),
+                    let known = p2p.list.friends.first { $0.key.p2p == member.person } ?? (p2p.me?.key.p2p == member.person ? p2p.me : nil)
+                    FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: AvatarAnimals.color(forKey: member.person),
+                                 emoji: known?.avatarEmoji ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.person)),
                                  status: member.connected ? .online : .offline, size: 28)
                     Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
-                    if member.host {
-                        Text(loc.t("nextendo.rooms.hostBadge")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
-                            .padding(.horizontal, DS.Space.xs).padding(.vertical, 1)
-                            .overlay(Capsule().stroke(DS.Color.textTertiary, lineWidth: 1))
-                    }
+                    if member.host { badge(loc.t("nextendo.rooms.hostBadge")) }
+                    if mine { badge(loc.t("nextendo.rooms.you")) }
                     Spacer(minLength: DS.Space.s)
                     if !member.connected {
                         Text(loc.t("nextendo.rooms.reconnecting")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    } else if let link = member.link {
+                        linkLabel(link)
                     }
                 }
+                .padding(.horizontal, DS.Space.xs).padding(.vertical, 2)
+                .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                 .opacity(member.connected ? 1 : 0.6)
             }
         }
+    }
+
+    private func badge(_ text: String) -> some View {
+        Text(text).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+            .padding(.horizontal, DS.Space.xs).padding(.vertical, 1)
+            .overlay(Capsule().stroke(DS.Color.textTertiary, lineWidth: 1))
+    }
+
+    /// This member's link to the host: round trip, and whether it goes direct or through a relay (and where).
+    private func linkLabel(_ link: RoomLink) -> some View {
+        let ms = String(link.milliseconds)
+        let text: String
+        if link.direct {
+            text = String(format: loc.t("nextendo.rooms.linkDirect"), ms)
+        } else if let region = link.regionLabel {
+            text = String(format: loc.t("nextendo.rooms.linkRelayRegion"), ms, region)
+        } else {
+            text = String(format: loc.t("nextendo.rooms.linkRelay"), ms)
+        }
+        let color: Color = switch link.quality {
+        case .good: .green
+        case .ok: .yellow
+        case .poor: .red
+        }
+        return HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(text).font(DS.Font.callout.monospacedDigit()).foregroundStyle(DS.Color.textSecondary)
+        }
+        .help(link.relay ?? text)
     }
 
     private func host() {

@@ -112,4 +112,27 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: files.table, encoding: .utf8), LocalPlayTable.json)
         XCTAssertEqual(files.override.lastPathComponent, "localplay.json")
     }
+
+    func testALinkReadsItsRegionAndQuality() {
+        let relayed = RoomLink(rttMs: 74.4, direct: false, relay: "use1-1.relay.n0.iroh.link")
+        XCTAssertEqual(relayed.region, "use1")
+        XCTAssertEqual(relayed.regionLabel, "US-E")
+        XCTAssertEqual(relayed.milliseconds, 74)
+        XCTAssertEqual(relayed.quality, .ok)
+        XCTAssertEqual(RoomLink(rttMs: 12, direct: true, relay: "euc1-1.relay.n0.iroh.link").region, nil)
+        XCTAssertEqual(RoomLink(rttMs: 200, direct: false, relay: "relay.example.org").regionLabel, "RELAY")
+        XCTAssertEqual(RoomLink(rttMs: 200, direct: false, relay: nil).quality, .poor)
+        XCTAssertEqual(RoomLink(rttMs: 59, direct: true, relay: nil).quality, .good)
+    }
+
+    func testEveryoneListsTheHostFirstAndIncludesThisDevice() {
+        var room = OnlineRoom(titleID: "0100000000010000", code: "AAAA-BBBB-CCCC", hosting: false, players: 2,
+                              members: [RoomMember(person: "p", name: "Mio", host: false, connected: true, slot: 1),
+                                        RoomMember(person: "h", name: "Kai", host: true, connected: true, slot: 0)])
+        room.me = RoomMember(person: "p", name: "Mio (iPhone)", host: false, connected: true, slot: 2)
+        XCTAssertEqual(room.everyone.map(\.slot), [0, 1, 2])
+        XCTAssertEqual(Set(room.everyone.map(\.id)).count, 3)   // one person on two devices is two rows
+        XCTAssertTrue(room.isMe(room.everyone[2]))
+        XCTAssertFalse(room.isMe(room.everyone[1]))
+    }
 }
