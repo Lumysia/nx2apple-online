@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 05:52:33 -0500
+Subject: [PATCH] tools/tests: library tests copy the app from an untouched
+ snapshot
+
+test_library_back_on_apfs failed again with the source app's
+GameData.bundle/_CodeSignature vanishing while ditto copied it: the class
+shares one packed app that other tests launch, rename and check, so a
+copy could meet it mid-change. run_in_library now copies a snapshot made
+right after packing, which no test touches.
+
+Upstream-Status: fork-only
+Reason: keeps the rc gate from failing on a shared test app another test is changing
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/tools/tests/test_nsp_mac_app.py | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/dm/tools/tests/test_nsp_mac_app.py b/dm/tools/tests/test_nsp_mac_app.py
+index 662d4b5..098f5ac 100644
+--- a/dm/tools/tests/test_nsp_mac_app.py
++++ b/dm/tools/tests/test_nsp_mac_app.py
+@@ -885,6 +885,9 @@ class App(unittest.TestCase):
+ 
+         cls.enterClassContext(mock.patch.object(pack_app, 'build_launcher', build_fixture))
+         with contextlib.redirect_stdout(io.StringIO()): pack_app.pack(cls.args)
++        cls.pristine = t / 'pristine' / cls.app.name   # what run_in_library copies: no test launches, renames or re-signs it, so a copy never meets a bundle in change
++        cls.pristine.parent.mkdir()
++        subprocess.run(['ditto', cls.app, cls.pristine], check=True)
+ 
+     @classmethod
+     def tearDownClass(cls): shutil.rmtree(cls.tmp)
+@@ -1293,7 +1296,7 @@ int main(void) { @autoreleasepool {
+ 
+     def run_in_library(self, lib, home, code=7, fsize=None, env=None):   # the app in a game library folder (the .nx2apple-library marker beside it), as the Mac front end lays it out
+         app = lib / self.app.name
+-        if not app.exists(): subprocess.run(['ditto', self.app, app], check=True)
++        if not app.exists(): subprocess.run(['ditto', self.pristine, app], check=True)
+         for name in ('alert.txt', 'host_run.txt'): (home / name).unlink(missing_ok=True)
+         def limit():   # a file-size limit for the launcher alone: a copy that fails partway, as a full drive would
+             import resource; resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize)); signal.signal(signal.SIGXFSZ, signal.SIG_IGN)

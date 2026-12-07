@@ -11,7 +11,8 @@
   },
   "patches": [
     "9000-nextendo-online.patch",
-    "9001-virtual-lan.patch"
+    "9001-virtual-lan.patch",
+    "9005-tools-tests-library-tests-copy-the-app-from-an-u.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
