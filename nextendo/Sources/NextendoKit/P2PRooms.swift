@@ -162,7 +162,11 @@ extension P2PFriends {
             if case .animal(let animal)? = avatar { return animal }
             return AvatarAnimals.animal(forKey: key)
         }()
-        environment.merge(RoomProfile.environment(name: name, picture: picture(of: avatar), animal: animal,
+        // Two devices of one player in one room: each says which it is ("Livia (iPhone)"); friends never see a suffix otherwise.
+        let mine = me?.key.p2p
+        let twice = mine != nil && (room?.members.contains { $0.id == mine } ?? false)
+        let device = twice ? devices.first(where: \.this)?.label : nil
+        environment.merge(RoomProfile.environment(name: name, device: device, picture: picture(of: avatar), animal: animal,
                                                   color: AvatarAnimals.color(forKey: key), in: NextendoStores.appFolder())) { _, profile in profile }
         #endif
         return environment

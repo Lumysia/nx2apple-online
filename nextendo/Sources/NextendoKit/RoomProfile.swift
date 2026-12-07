@@ -11,20 +11,30 @@ import UniformTypeIdentifiers
 public enum RoomProfile {
     public static let side = 256
 
-    /// The nickname a game accepts: at most 32 bytes of UTF-8, cut on a character boundary.
-    public static func nickname(_ name: String) -> String {
+    /// The nickname a game accepts: at most 32 bytes of UTF-8, cut on a character boundary. With `device` (another of the
+    /// player's devices is in the same room), " (<device>)" follows the name, and the name is what gets shortened.
+    public static func nickname(_ name: String, device: String? = nil) -> String {
+        let device = device?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !device.isEmpty else { return fit(name, 32) }
+        let suffix = " (" + fit(device, 32 - 4) + ")"
+        let room = 32 - suffix.utf8.count
+        let short = fit(name, room)
+        return short.isEmpty ? fit(device, 32) : short + suffix
+    }
+
+    private static func fit(_ text: String, _ bytes: Int) -> String {
         var out = ""
-        for character in name.trimmingCharacters(in: .whitespacesAndNewlines) {
-            if (out + String(character)).utf8.count > 32 { break }
+        for character in text.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if (out + String(character)).utf8.count > bytes { break }
             out.append(character)
         }
-        return out
+        return out.trimmingCharacters(in: .whitespaces)
     }
 
     /// Writes `<folder>/room-profile.jpg` and returns the environment for the engine; nil values are left out.
-    public static func environment(name: String, picture: URL?, animal: String, color: String, in folder: URL) -> [String: String] {
+    public static func environment(name: String, device: String? = nil, picture: URL?, animal: String, color: String, in folder: URL) -> [String: String] {
         var environment: [String: String] = [:]
-        let nick = nickname(name)
+        let nick = nickname(name, device: device)
         if !nick.isEmpty { environment["DM_ROOM_NICK"] = nick }
         let file = folder.appendingPathComponent("room-profile.jpg")
         if let data = jpeg(picture: picture, animal: animal, color: color) {

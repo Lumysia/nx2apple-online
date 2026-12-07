@@ -59,6 +59,18 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNotNil(AvatarAnimals.emoji(AvatarAnimals.animal(forKey: "anyone")))
     }
 
+    func testTwoDevicesOfOnePlayerSayWhichIsWhich() {
+        #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
+        XCTAssertEqual(RoomProfile.nickname("Livia"), "Livia")
+        XCTAssertEqual(RoomProfile.nickname("Livia", device: "iPhone"), "Livia (iPhone)")
+        let long = RoomProfile.nickname(String(repeating: "名", count: 20), device: "iPhone 2")
+        XCTAssertTrue(long.hasSuffix(" (iPhone 2)"))
+        XCTAssertLessThanOrEqual(long.utf8.count, 32)
+        let huge = RoomProfile.nickname("Livia", device: String(repeating: "x", count: 40))
+        XCTAssertLessThanOrEqual(huge.utf8.count, 32)
+        #endif
+    }
+
     func testTheNetworkAccountIsThePlayersOnEveryDevice() {
         let one = VlanBridge.networkAccountID(person: "person-a")
         XCTAssertEqual(one, VlanBridge.networkAccountID(person: "person-a"))
