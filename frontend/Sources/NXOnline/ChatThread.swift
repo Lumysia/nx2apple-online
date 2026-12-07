@@ -6,7 +6,7 @@ import NXLauncher
 import NXModel
 import NextendoKit
 
-struct ChatConversation: View {
+struct ChatThread: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
     private let person: String

@@ -33,7 +33,7 @@ struct ChatsPage: View {
             Rectangle().fill(DS.Color.separator).frame(width: 1)
             Group {
                 if let person = navigation.chat, p2p.ready {
-                    ChatConversation(friends: friends, person: person).id(person)
+                    ChatThread(friends: friends, person: person).id(person)
                 } else {
                     placeholder
                 }
