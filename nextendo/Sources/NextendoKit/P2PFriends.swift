@@ -105,6 +105,7 @@ public final class P2PFriends: ObservableObject {
     /// The current profile plays local-only: no identity is opened.
     @Published public private(set) var offline = false
     private var profileApplied = false
+    private var quitWatched = false
 
     public func open() async {
         guard live else { return }
@@ -126,6 +127,15 @@ public final class P2PFriends: ObservableObject {
     }
 
     private func start() async {
+        #if os(macOS)
+        if self === P2PFriends.shared, !quitWatched {
+            quitWatched = true
+            // Quitting the app is leaving the room on purpose (a crash or a forced end keeps it for a while instead).
+            NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { P2PFriends.shared.leaveRoomForQuit() }
+            }
+        }
+        #endif
         phase = .opening
         do {
             let config = BurrowConfig(scheme: "nx2a-online", network: BurrowNetwork(relays: P2PRelays.load(in: folder)),

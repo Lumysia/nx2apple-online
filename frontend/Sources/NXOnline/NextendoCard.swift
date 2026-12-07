@@ -206,6 +206,7 @@ extension Localizer {
         case .noRoom: return t("nextendo.error.noRoom")
         case .roomClosed: return t("nextendo.error.roomClosed")
         case .needsPlayer: return t("nextendo.error.needsPlayer")
+        case .roomBack: return t("nextendo.error.roomBack")
         case .friends(let reason): return reason
         }
     }

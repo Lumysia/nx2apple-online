@@ -51777,6 +51777,70 @@
         }
       }
     },
+    "Your room opened again after the app closed. Close it here when you are done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Raum ist nach dem Schließen der App wieder offen. Schließ ihn hier, wenn du fertig bist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your room opened again after the app closed. Close it here when you are done."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sala se volvió a abrir después de que se cerrara la app. Ciérrala aquí cuando termines."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton salon s'est rouvert après la fermeture de l'app. Ferme-le ici quand tu as fini."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua stanza si è riaperta dopo la chiusura dell'app. Chiudila qui quando hai finito."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリが閉じたあと、ルームがまた開きました。終わったらここで閉じてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이 닫힌 뒤 방이 다시 열렸어요. 다 끝나면 여기서 닫아 주세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua sala abriu de novo depois que o app fechou. Feche aqui quando terminar."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ditt rum öppnades igen efter att appen stängdes. Stäng det här när du är klar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 关闭后，你的房间又重新开启了。玩完了可以在这里关闭。"
+          }
+        }
+      }
+    },
     "ZIP archive": {
       "localizations": {
         "de": {

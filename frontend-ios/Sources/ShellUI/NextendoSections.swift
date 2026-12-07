@@ -143,6 +143,9 @@ struct RoomControls: View {
     var body: some View {
         if let room = p2p.room, room.titleID == titleID.uppercased() {
             VStack(alignment: .leading, spacing: 10) {
+                if p2p.notice == .roomBack {
+                    Text(ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")).font(.footnote).foregroundStyle(.secondary)
+                }
                 if room.members.isEmpty {
                     Text(ShellStrings.text("Waiting for friends to join…")).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -262,6 +265,7 @@ extension NextendoNotice {
         case .noRoom: return ShellStrings.text("No room with this link is open right now. Ask the host for a new one.")
         case .roomClosed: return ShellStrings.text("The host closed the room.")
         case .needsPlayer: return ShellStrings.text("Make your player first. As soon as it is ready you join the room and the game starts.")
+        case .roomBack: return ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")
         case .friends(let reason): return reason
         }
     }
