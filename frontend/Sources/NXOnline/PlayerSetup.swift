@@ -11,6 +11,7 @@ struct PlayerSetupCard: View {
     @EnvironmentObject private var loc: Localizer
     @State private var name = ""
     @State private var having = false
+    @State private var deviceName = P2PFriends.defaultDeviceName
     @State private var phrase = ""
 
     var body: some View {
@@ -82,9 +83,11 @@ struct PlayerSetupCard: View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
             Text(loc.t("friends.setup.linkNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(loc.t("friends.setup.link")) { Task { await p2p.linkThisDevice() } }
+            OnlineField(placeholder: P2PFriends.defaultDeviceName, text: $deviceName, label: loc.t("friends.setup.deviceName"), onSubmit: link)
+                .frame(maxWidth: 260)
+            Button(loc.t("friends.setup.link"), action: link)
                 .disabled(p2p.busy)
-                .padTarget("friends.setup.link", scope: "main") { Task { await p2p.linkThisDevice() } }
+                .padTarget("friends.setup.link", scope: "main", activate: link)
             CardDivider()
             Text(loc.t("friends.setup.recoverNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -100,6 +103,7 @@ struct PlayerSetupCard: View {
     }
 
     private func create() { Task { await p2p.create(name: name) } }
+    private func link() { Task { await p2p.linkThisDevice(name: deviceName) } }
 }
 
 struct LinkingPanel: View {
@@ -140,8 +144,15 @@ struct LinkingPanel: View {
                             .background(DS.Color.surface, in: Capsule())
                     }
                 }
-                DSSheetConfirmButtons(cancelTitle: loc.t("friends.link.different"), confirmTitle: loc.t("friends.link.same"),
-                                      scope: "friends.link", cancel: { p2p.answerLink(false) }, confirm: { p2p.answerLink(true) })
+                if linking.confirmed {
+                    HStack(spacing: DS.Space.s) {
+                        ProgressView().controlSize(.small)
+                        Text(loc.t("friends.link.confirming")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    }
+                } else {
+                    DSSheetConfirmButtons(cancelTitle: loc.t("friends.link.different"), confirmTitle: loc.t("friends.link.same"),
+                                          scope: "friends.link", cancel: { p2p.answerLink(false) }, confirm: { p2p.answerLink(true) })
+                }
             }
         }
     }
@@ -184,45 +195,54 @@ struct RecoveryPhraseCard: View {
 struct ThisDeviceCard: View {
     @ObservedObject var p2p: P2PFriends
     @EnvironmentObject private var loc: Localizer
-    @State private var code = ""
-    @State private var asKeeper = false
+    @State private var adding = false
     @State private var forgetting = false
     @State private var removing: String?
+    @State private var renaming: String?
+    @State private var newName = ""
 
     var body: some View {
         CardGroup(loc.t("nextendo.friends.identity"), footnote: loc.t("nextendo.friends.relayNote")) {
+            if p2p.keeper {
+                HStack(spacing: DS.Space.s) {
+                    Text(loc.t("friends.devices.addHint")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: DS.Space.s)
+                    Button { adding = true } label: { Label(loc.t("friends.devices.addTitle"), systemImage: "plus") }
+                        .disabled(p2p.busy || p2p.linking != nil)
+                        .padTarget("friends.devices.add", scope: "main") { adding = true }
+                }
+                .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+                CardDivider()
+            }
             ForEach(Array(p2p.devices.enumerated()), id: \.element.device) { index, device in
                 if index > 0 { CardDivider() }
-                CardRow(device.label, detail: detail(device)) {
-                    if p2p.keeper, !device.this {
-                        if removing == device.device {
-                            Button(loc.t("friends.link.cancel")) { removing = nil }
-                            Button(loc.t("friends.devices.remove")) { removing = nil; Task { await p2p.removeDevice(device.device) } }
-                        } else {
-                            Button(loc.t("friends.devices.remove")) { removing = device.device }
+                if renaming == device.device {
+                    HStack(spacing: DS.Space.s) {
+                        OnlineField(placeholder: device.label, text: $newName, label: loc.t("friends.devices.rename"), onSubmit: { rename(device) })
+                        Button(loc.t("friends.link.cancel")) { renaming = nil }
+                        Button(loc.t("friends.devices.renameSave")) { rename(device) }
+                            .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty || p2p.busy)
+                    }
+                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+                } else {
+                    CardRow(device.label, detail: detail(device)) {
+                        if p2p.canRename(device) {
+                            Button(loc.t("friends.devices.rename")) { newName = device.label; renaming = device.device }
+                        }
+                        if p2p.keeper, !device.this {
+                            if removing == device.device {
+                                Button(loc.t("friends.link.cancel")) { removing = nil }
+                                Button(loc.t("friends.devices.remove")) { removing = nil; Task { await p2p.removeDevice(device.device) } }
+                            } else {
+                                Button(loc.t("friends.devices.remove")) { removing = device.device }
+                            }
                         }
                     }
                 }
             }
-            CardDivider()
-            if let linking = p2p.linking {
-                LinkingPanel(p2p: p2p, linking: linking).padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
-            } else if p2p.keeper {
-                VStack(alignment: .leading, spacing: DS.Space.s) {
-                    Text(loc.t("friends.devices.addNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: DS.Space.s) {
-                        OnlineField(placeholder: "XXXX-XXXX", text: $code, label: loc.t("friends.link.code"), monospaced: true, onSubmit: add)
-                            .frame(maxWidth: 180)
-                        Toggle(loc.t("friends.devices.asKeeper"), isOn: $asKeeper).toggleStyle(.checkbox)
-                        Spacer(minLength: DS.Space.s)
-                        Button(loc.t("friends.devices.add"), action: add)
-                            .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty || p2p.busy)
-                            .padTarget("friends.devices.add", scope: "main", activate: add)
-                    }
-                }
-                .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
-            } else {
+            if !p2p.keeper {
+                CardDivider()
                 CardRow(loc.t("friends.devices.keeperOnly")) { EmptyView() }
             }
             CardDivider()
@@ -243,6 +263,14 @@ struct ThisDeviceCard: View {
             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
+        .sheet(isPresented: $adding) { AddDeviceSheet(p2p: p2p) { adding = false }.environmentObject(loc) }
+    }
+
+    private func rename(_ device: OnlineDevice) {
+        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        renaming = nil
+        Task { await p2p.renameDevice(device.device, label: name) }
     }
 
     private func detail(_ device: OnlineDevice) -> String {
@@ -250,18 +278,18 @@ struct ThisDeviceCard: View {
         if device.this { parts.append(loc.t("friends.devices.this")) }
         if device.keeper { parts.append(loc.t("friends.devices.keeper")) }
         let locale = Locale(identifier: loc.lang.locales.first ?? loc.lang.code)
-        parts.append(Date(timeIntervalSince1970: TimeInterval(device.added)).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)))
+        if !device.this {
+            switch P2PFriends.seen(device) {
+            case .now: parts.append(loc.t("friends.devices.online"))
+            case .at(let date):
+                parts.append(String(format: loc.t("friends.devices.lastSeen"),
+                                    date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))))
+            case .never: parts.append(loc.t("friends.devices.neverSeen"))
+            }
+        }
         return parts.joined(separator: " · ")
     }
 
-    private func add() {
-        let typed = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !typed.isEmpty else { return }
-        Task {
-            await p2p.addDevice(code: typed, asKeeper: asKeeper)
-            code = ""
-        }
-    }
 }
 
 enum QRImage {
@@ -279,4 +307,62 @@ enum QRImage {
 
 private extension View {
     func padded() -> some View { padding(DS.Space.m) }
+}
+
+/// The sheet behind "Add a device": what to do on the other device, its code, and (secondary) whether it becomes the keeper.
+/// The link's words and the wait for the other side show here too, then that it worked.
+struct AddDeviceSheet: View {
+    @ObservedObject var p2p: P2PFriends
+    let close: () -> Void
+    @EnvironmentObject private var loc: Localizer
+    @State private var code = ""
+    @State private var asKeeper = false
+    @State private var started = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            Text(loc.t("friends.devices.addTitle")).font(DS.Font.headline)
+            if let linking = p2p.linking {
+                LinkingPanel(p2p: p2p, linking: linking)
+            } else if started && p2p.justLinked {
+                DSRowMessageView(.success(loc.t("friends.devices.linked")))
+                HStack { Spacer(); Button(loc.t("friends.phrase.done"), action: finish).keyboardShortcut(.defaultAction) }
+            } else {
+                Text(loc.t("friends.devices.addSteps")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                OnlineField(placeholder: "XXXX-XXXX", text: $code, label: loc.t("friends.link.code"), monospaced: true, onSubmit: add)
+                    .frame(maxWidth: 220)
+                Toggle(loc.t("friends.devices.asKeeper"), isOn: $asKeeper).toggleStyle(.checkbox)
+                    .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                if let notice = p2p.notice, started, case .friends(let reason) = notice {
+                    DSRowMessageView(.warning(reason))
+                }
+                HStack(spacing: DS.Space.s) {
+                    Spacer()
+                    Button(loc.t("friends.link.cancel"), action: finish)
+                    Button(loc.t("friends.devices.add"), action: add)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty || p2p.busy)
+                }
+            }
+        }
+        .padding(DS.Space.l)
+        .frame(width: 420)
+        .buttonStyle(LauncherSecondaryButtonStyle())
+        .onAppear { p2p.justLinked = false }
+    }
+
+    private func add() {
+        let typed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else { return }
+        started = true
+        p2p.justLinked = false
+        Task { await p2p.addDevice(code: typed, asKeeper: asKeeper) }
+    }
+
+    private func finish() {
+        if p2p.linking != nil { p2p.cancelLink() }
+        p2p.justLinked = false
+        close()
+    }
 }
