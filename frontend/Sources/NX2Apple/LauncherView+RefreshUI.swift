@@ -38,6 +38,15 @@ extension LauncherView {
         batchRefreshOpen = true
     }
 
+    func offerRefreshAfterEngineChange() {
+        let engineID = stores.engineSync.selection.engineID
+        let key = "refreshOfferedForEngine"
+        guard !engineID.isEmpty, pendingBatchRefreshCount > 0, !batchRefreshOpen, !stores.build.running, page == .library,
+              UserDefaults.standard.string(forKey: key) != engineID else { return }
+        UserDefaults.standard.set(engineID, forKey: key)
+        openBatchRefresh()
+    }
+
     /// Scheme B: always-visible batch refresh entry in the collection header, placed immediately before Supported games.
     @ViewBuilder func collectionBatchRefreshButton(compact: Bool) -> some View {
         let count = pendingBatchRefreshCount

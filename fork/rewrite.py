@@ -461,6 +461,20 @@ def rules(fork):
         r('frontend/Sources/NX2Apple/DesignGallery/COVERAGE.md', '`RootView`, `ConsoleInLanguage`, `ConsoleDemoView`\n',
           '`RootView`, `ConsoleInLanguage`, `ConsoleDemoView`\n'
           '- NX2Apple Online\'s Friends tab: NXOnline\'s own captures draw it in every language. `LauncherPage.friends`\n'),
+        r('frontend/Sources/NX2Apple/LauncherView.swift', '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,',
+          '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
+          '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,'),
+        r('frontend/Sources/NX2Apple/LauncherView+RefreshUI.swift',
+          '    func openBatchRefresh() {\n        toolsAge.cancelSingleRefreshProbe()\n        batchRefreshOpen = true\n    }\n',
+          '    func openBatchRefresh() {\n        toolsAge.cancelSingleRefreshProbe()\n        batchRefreshOpen = true\n    }\n\n'
+          '    func offerRefreshAfterEngineChange() {\n'
+          '        let engineID = stores.engineSync.selection.engineID\n'
+          '        let key = "refreshOfferedForEngine"\n'
+          '        guard !engineID.isEmpty, pendingBatchRefreshCount > 0, !batchRefreshOpen, !stores.build.running, page == .library,\n'
+          '              UserDefaults.standard.string(forKey: key) != engineID else { return }\n'
+          '        UserDefaults.standard.set(engineID, forKey: key)\n'
+          '        openBatchRefresh()\n'
+          '    }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/ARCHITECTURE.md', '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n',
           '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n'
