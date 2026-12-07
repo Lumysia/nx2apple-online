@@ -14,15 +14,20 @@ public enum OnlineLaunch {
     /// True when `environment` can answer at once, without opening anything (no room wanted and Nextendo off for this game,
     /// or the room already open). The Mac launcher starts such games synchronously.
     public static func immediate(titleID: String, session: NextendoSession = .shared, p2p: P2PFriends = .shared) -> [String: String]? {
-        if let room = p2p.roomEnvironment(titleID: titleID) { return room }
-        if !p2p.wantsRoom(titleID: titleID) && !session.games.isEnabled(titleID) { return [:] }
+        if let room = p2p.roomEnvironment(titleID: titleID) { return profile(room) }
+        if !p2p.wantsRoom(titleID: titleID) && !session.games.isEnabled(titleID) { return profile([:]) }
         return nil
+    }
+
+    /// The playing profile's part (OnlineProfiles), under the room's: in a room the player's name and picture stay the room's.
+    static func profile(_ environment: [String: String]) -> [String: String] {
+        OnlineProfiles.shared.launchEnvironment().merging(environment) { _, room in room }
     }
 
     public static func environment(titleID: String, session: NextendoSession = .shared, p2p: P2PFriends = .shared) async -> Start {
         if let now = immediate(titleID: titleID, session: session, p2p: p2p) { return .ready(now) }
         switch await p2p.roomLaunch(titleID: titleID) {
-        case .ready(let room): return .ready(room)
+        case .ready(let room): return .ready(profile(room))
         case .lost: return .roomLost
         case .none: return .ready(await offline(titleID: titleID, session: session))
         }
@@ -30,6 +35,6 @@ public enum OnlineLaunch {
 
     /// The environment without a room: Nextendo's for a game enabled there, else nothing.
     public static func offline(titleID: String, session: NextendoSession = .shared) async -> [String: String] {
-        session.games.isEnabled(titleID) ? await session.launchEnvironment(titleID: titleID) : [:]
+        profile(session.games.isEnabled(titleID) ? await session.launchEnvironment(titleID: titleID) : [:])
     }
 }

@@ -59,6 +59,24 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNotNil(AvatarAnimals.emoji(AvatarAnimals.animal(forKey: "anyone")))
     }
 
+    @MainActor func testSavesSyncByWhoPlaysNotBySlot() {
+        let defaults = UserDefaults(suiteName: "profiles-\(UUID().uuidString)")!
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)")
+        let profiles = OnlineProfiles(defaults: defaults, root: root, p2p: P2PFriends(showing: nil))
+        XCTAssertTrue(profiles.isOnline(OnlineProfiles.defaultID))
+        XCTAssertEqual(profiles.folder(OnlineProfiles.defaultID), root)
+        XCTAssertNil(profiles.service(OnlineProfiles.defaultID))
+        profiles.add("kid", mode: .local)
+        profiles.add("guest", mode: .online)
+        // The default profile's player is known; the guest's is not yet; the kid plays on this device only.
+        profiles.noteCurrentPerson("person-a")
+        let sync = profiles.saveSyncUsers(slots: [(OnlineProfiles.defaultID, 1), ("kid", 2), ("guest", 3)])
+        let stem = "p_" + VlanBridge.networkAccountID(person: "person-a")
+        XCTAssertEqual(sync, "\(stem):save,-")
+        XCTAssertNotEqual(profiles.folder("guest"), root)
+        XCTAssertNotNil(profiles.service("guest"))
+    }
+
     func testTwoDevicesOfOnePlayerSayWhichIsWhich() {
         #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
         XCTAssertEqual(RoomProfile.nickname("Livia"), "Livia")

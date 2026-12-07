@@ -74,7 +74,9 @@ public final class P2PFriends: ObservableObject {
     private var linkAnswer: CheckedContinuation<Bool, Never>?
     private lazy var linkUi = LinkUi(owner: self)
     private lazy var events = Events(owner: self)
-    private let folder: URL
+    private(set) var folder: URL
+    /// The keychain service of this identity's secrets (one per profile).
+    private(set) var service: String?
     let defaults: UserDefaults
     private let live: Bool
 
@@ -100,8 +102,21 @@ public final class P2PFriends: ObservableObject {
     public var name: String { me?.name ?? "" }
     public var avatar: OnlineAvatar? { me?.avatar }
 
+    /// The current profile plays local-only: no identity is opened.
+    @Published public private(set) var offline = false
+    private var profileApplied = false
+
     public func open() async {
         guard live else { return }
+        if !profileApplied, self === P2PFriends.shared {
+            // The first open follows the profile that plays (OnlineProfiles); the default profile keeps the folder above.
+            profileApplied = true
+            let profiles = OnlineProfiles.shared
+            folder = profiles.folder(profiles.current)
+            service = profiles.service(profiles.current)
+            offline = !profiles.currentIsOnline
+        }
+        guard !offline else { return }
         if let opening { return await opening.value }
         guard phase == .closed || phase.failed else { return }
         let task = Task { await start() }
@@ -128,7 +143,7 @@ public final class P2PFriends: ObservableObject {
 
     private func storage() throws -> BurrowStorage {
         let place = folder.appendingPathComponent("burrow", isDirectory: true)
-        let service = "\(Bundle.main.bundleIdentifier ?? "nx2a-online").burrow"
+        let service = self.service ?? "\(Bundle.main.bundleIdentifier ?? "nx2a-online").burrow"
         #if os(macOS)
         return try AppleStorage(service: service, folder: place, secrets: .files)
         #else
@@ -336,6 +351,28 @@ public final class P2PFriends: ObservableObject {
         burrow.setPresence(presence: message(presence), friends: friends.map(message))
     }
 
+    /// Closes this identity and opens another (a profile switch): its own data folder and keychain service. Nothing of the
+    /// old identity stays on screen; the room, if any, is left.
+    public func rebind(folder: URL, service: String?, offline: Bool = false) async {
+        profileApplied = true
+        guard live, folder != self.folder || service != self.service || offline != self.offline else { return }
+        if let opening { await opening.value }
+        leaveRoom()
+        if let burrow { try? await burrow.close() }
+        burrow = nil
+        setup = nil
+        linking = nil
+        linkAnswer?.resume(returning: false); linkAnswer = nil
+        me = nil; invite = ""; list = FriendList(); blocked = []; devices = []; keeper = false
+        recoveryPhrase = nil; notice = nil; awaitingPlayer = nil; ownRoomOffers = []; justLinked = false
+        lastShared = nil; lastSharedWithFriends = nil
+        phase = .closed
+        self.folder = folder
+        self.service = service
+        self.offline = offline
+        await open()
+    }
+
     public func forget() async {
         leaveRoom()
         if let burrow {
@@ -395,6 +432,7 @@ public final class P2PFriends: ObservableObject {
         guard let burrow else { return }
         let mine = try? burrow.me()
         if mine?.removed == true { phase = .removed }
+        if self === P2PFriends.shared { OnlineProfiles.shared.noteCurrentPerson(mine?.person) }
         keeper = mine?.keeper ?? false
         let known = burrow.devices()
         nameThisDevice(known.map { (device: $0.device, label: $0.label, this: $0.this) })
