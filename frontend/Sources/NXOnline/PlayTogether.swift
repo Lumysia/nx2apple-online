@@ -3,7 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 package struct PlayTogether<Label: View>: View {
     @ObservedObject private var p2p: P2PFriends
@@ -34,7 +34,7 @@ package struct PlayTogether<Label: View>: View {
                         .overlay(Circle().strokeBorder(DS.Color.background, lineWidth: 1.5))
                         .offset(x: -2, y: 2)
                         .allowsHitTesting(false)
-                        .accessibilityLabel(loc.t("nextendo.rooms.chat.unread"))
+                        .accessibilityLabel(loc.t("online.rooms.chat.unread"))
                 }
             }
             .popover(isPresented: $open, arrowEdge: .bottom) {
@@ -63,7 +63,7 @@ package struct PlayTogetherPanel: View {
 
     package var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
-            Text(loc.t("nextendo.rooms.title")).font(DS.Font.headline)
+            Text(loc.t("online.rooms.title")).font(DS.Font.headline)
             if let room = p2p.room, room.titleID == titleID.uppercased() {
                 current(room)
             } else if p2p.offline {
@@ -80,7 +80,7 @@ package struct PlayTogetherPanel: View {
                 start
             }
             if let notice = p2p.notice, notice == .noRoom || notice == .unreachable || notice == .roomClosed || notice == .roomBack {
-                DSRowMessageView(.warning(loc.nextendo(notice, server: "")))
+                DSRowMessageView(.warning(loc.online(notice)))
             }
         }
         .padding(DS.Space.l)
@@ -99,26 +99,26 @@ package struct PlayTogetherPanel: View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             ForEach(p2p.roomOffers(titleID: titleID)) { offer in
                 HStack(spacing: DS.Space.s) {
-                    Text(String(format: loc.t(offer.ownDevice ? "nextendo.rooms.deviceHosting" : "nextendo.rooms.friendHosting"), offer.host))
+                    Text(String(format: loc.t(offer.ownDevice ? "online.rooms.deviceHosting" : "online.rooms.friendHosting"), offer.host))
                         .font(DS.Font.callout).foregroundStyle(DS.Color.textPrimary).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: DS.Space.s)
-                    Button(loc.t("nextendo.rooms.friendJoin")) { join(offer.link) }
+                    Button(loc.t("online.rooms.friendJoin")) { join(offer.link) }
                         .disabled(busy)
                         .padTarget("rooms.offer.\(offer.link)", scope: "main") { join(offer.link) }
                 }
             }
-            Text(String(format: loc.t("nextendo.rooms.hostNote"), name)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+            Text(String(format: loc.t("online.rooms.hostNote"), name)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(action: host) { LauncherHeroActionLabel(title: loc.t("nextendo.rooms.open"), symbol: "person.2.fill", loading: busy) }
+            Button(action: host) { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill", loading: busy) }
                 .buttonStyle(LauncherActionButtonStyle())
                 .disabled(busy)
                 .padTarget("rooms.open", scope: "main", activate: host)
             Divider().padding(.vertical, DS.Space.xs)
-            Text(loc.t("nextendo.rooms.joinNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+            Text(loc.t("online.rooms.joinNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: DS.Space.s) {
-                OnlineField(placeholder: "nx2a-online://room/…", text: $link, label: loc.t("nextendo.rooms.join"), onSubmit: join)
-                Button(loc.t("nextendo.rooms.joinButton"), action: join)
+                OnlineField(placeholder: "nx2a-online://room/…", text: $link, label: loc.t("online.rooms.join"), onSubmit: join)
+                Button(loc.t("online.rooms.joinButton"), action: join)
                     .disabled(busy || link.trimmingCharacters(in: .whitespaces).isEmpty)
                     .padTarget("rooms.join", scope: "main", activate: join)
             }
@@ -131,12 +131,12 @@ package struct PlayTogetherPanel: View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             if room.isPublic {
                 HStack(spacing: DS.Space.xs) {
-                    badge(loc.t("nextendo.lobby.public"))
-                    Text(loc.t(room.hosting ? "nextendo.lobby.hostingNote" : "nextendo.lobby.joinedNote"))
+                    badge(loc.t("online.lobby.public"))
+                    Text(loc.t(room.hosting ? "online.lobby.hostingNote" : "online.lobby.joinedNote"))
                         .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text(room.hosting ? loc.t("nextendo.rooms.hostingNote") : loc.t("nextendo.rooms.joinedNote"))
+                Text(room.hosting ? loc.t("online.rooms.hostingNote") : loc.t("online.rooms.joinedNote"))
                     .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
             members(room)
@@ -145,16 +145,16 @@ package struct PlayTogetherPanel: View {
                 HStack(spacing: DS.Space.s) {
                     Text(room.code).font(DS.Font.body.monospaced()).textSelection(.enabled)
                     Spacer(minLength: DS.Space.s)
-                    CopyButton(id: "rooms.copy", title: loc.t("nextendo.rooms.copy"), copiedTitle: loc.t("nextendo.friends.copied")) { copy(room) }
+                    CopyButton(id: "rooms.copy", title: loc.t("online.rooms.copy"), copiedTitle: loc.t("online.friends.copied")) { copy(room) }
                         .padTarget("rooms.copy", scope: "main") { copy(room) }
                 }
             }
             HStack(spacing: DS.Space.s) {
-                Button(action: play) { LauncherHeroActionLabel(title: loc.t("nextendo.rooms.play"), symbol: "play.fill") }
+                Button(action: play) { LauncherHeroActionLabel(title: loc.t("online.rooms.play"), symbol: "play.fill") }
                     .buttonStyle(LauncherActionButtonStyle())
                     .padTarget("rooms.play", scope: "main", activate: play)
                 Spacer(minLength: DS.Space.s)
-                Button(room.hosting ? loc.t("nextendo.rooms.close") : loc.t("nextendo.rooms.leave")) { p2p.leaveRoom() }
+                Button(room.hosting ? loc.t("online.rooms.close") : loc.t("online.rooms.leave")) { p2p.leaveRoom() }
                     .padTarget("rooms.leave", scope: "main") { p2p.leaveRoom() }
             }
         }
@@ -167,7 +167,7 @@ package struct PlayTogetherPanel: View {
     private func members(_ room: OnlineRoom) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
             if room.members.isEmpty {
-                Text(loc.t("nextendo.rooms.waiting")).font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary)
+                Text(loc.t("online.rooms.waiting")).font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary)
             }
             ForEach(room.everyone) { member in
                 let mine = room.isMe(member)
@@ -186,11 +186,11 @@ package struct PlayTogetherPanel: View {
                     .disabled(mine)
                     .help(mine ? "" : loc.t("friends.profile.open"))
                     .padTarget("rooms.member.\(member.slot)", scope: "main", enabled: !mine) { OnlineNavigation.shared.openProfile(p2p.player(for: member)) }
-                    if member.host { badge(loc.t("nextendo.rooms.hostBadge")) }
-                    if mine { badge(loc.t("nextendo.rooms.you")) }
+                    if member.host { badge(loc.t("online.rooms.hostBadge")) }
+                    if mine { badge(loc.t("online.rooms.you")) }
                     Spacer(minLength: DS.Space.s)
                     if !member.connected {
-                        Text(loc.t("nextendo.rooms.reconnecting")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                        Text(loc.t("online.rooms.reconnecting")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     } else if let link = member.link {
                         linkLabel(link)
                     }
@@ -213,11 +213,11 @@ package struct PlayTogetherPanel: View {
         let ms = String(link.milliseconds)
         let text: String
         if link.direct {
-            text = String(format: loc.t("nextendo.rooms.linkDirect"), ms)
+            text = String(format: loc.t("online.rooms.linkDirect"), ms)
         } else if let region = link.regionLabel {
-            text = String(format: loc.t("nextendo.rooms.linkRelayRegion"), ms, region)
+            text = String(format: loc.t("online.rooms.linkRelayRegion"), ms, region)
         } else {
-            text = String(format: loc.t("nextendo.rooms.linkRelay"), ms)
+            text = String(format: loc.t("online.rooms.linkRelay"), ms)
         }
         let color: Color = switch link.quality {
         case .good: .green

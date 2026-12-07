@@ -2,7 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 @MainActor
 final class RoomChatSeen: ObservableObject {
@@ -36,17 +36,17 @@ struct RoomChat: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
-            Text(loc.t("nextendo.rooms.chat.title")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+            Text(loc.t("online.rooms.chat.title")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
             if room.lines.isEmpty {
-                Text(loc.t("nextendo.rooms.chat.empty")).font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary)
+                Text(loc.t("online.rooms.chat.empty")).font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary)
             } else {
                 lines
             }
             field
             if tooLong {
-                Text(loc.t("nextendo.rooms.chat.tooLong")).font(DS.Font.footnote).foregroundStyle(DS.Color.statusError)
+                Text(loc.t("online.rooms.chat.tooLong")).font(DS.Font.footnote).foregroundStyle(DS.Color.statusError)
             } else if failed {
-                Text(p2p.chatError ?? loc.t("nextendo.rooms.chat.failed")).font(DS.Font.footnote).foregroundStyle(DS.Color.statusWarning)
+                Text(p2p.chatError ?? loc.t("online.rooms.chat.failed")).font(DS.Font.footnote).foregroundStyle(DS.Color.statusWarning)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -85,7 +85,7 @@ struct RoomChat: View {
             .background(mine ? DS.Color.surfaceRaised : .clear, in: RoundedRectangle(cornerRadius: DS.Radius.chip))
             .help(line.sent.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(mine ? "\(line.name) (\(loc.t("nextendo.rooms.you"))): \(line.text)" : "\(line.name): \(line.text)")
+            .accessibilityLabel(mine ? "\(line.name) (\(loc.t("online.rooms.you"))): \(line.text)" : "\(line.name): \(line.text)")
     }
 
     private func color(_ line: RoomLine) -> Color {
@@ -96,16 +96,16 @@ struct RoomChat: View {
 
     private var field: some View {
         HStack(spacing: DS.Space.xs) {
-            TextField(loc.t("nextendo.rooms.chat.placeholder"), text: $draft)
+            TextField(loc.t("online.rooms.chat.placeholder"), text: $draft)
                 .textFieldStyle(.plain).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary)
                 .focused($typing)
                 .onSubmit(say)
-                .accessibilityLabel(loc.t("nextendo.rooms.chat.placeholder"))
-                .accessibilityHint(loc.t("nextendo.rooms.chat.returnSends"))
+                .accessibilityLabel(loc.t("online.rooms.chat.placeholder"))
+                .accessibilityHint(loc.t("online.rooms.chat.returnSends"))
             if bytes >= Self.counterFrom {
                 Text(String(P2PFriends.roomLineLimit - bytes)).font(DS.Font.footnote).monospacedDigit()
                     .foregroundStyle(tooLong ? DS.Color.statusError : DS.Color.textTertiary)
-                    .accessibilityLabel(String(format: loc.t("nextendo.rooms.chat.left"), String(max(P2PFriends.roomLineLimit - bytes, 0))))
+                    .accessibilityLabel(String(format: loc.t("online.rooms.chat.left"), String(max(P2PFriends.roomLineLimit - bytes, 0))))
             }
         }
         .padding(.horizontal, DS.Space.s).frame(height: LauncherControl.height)

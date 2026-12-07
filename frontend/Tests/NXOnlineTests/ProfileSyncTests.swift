@@ -2,7 +2,7 @@ import XCTest
 @testable import NXCore
 @testable import NXModel
 @testable import NXOnline
-import NextendoKit
+import OnlineKit
 
 @MainActor final class ProfileSyncTests: XCTestCase {
     private func stores(current: String? = nil, ask: Bool = false, setUp: (PlayerProfileStore) -> Void = { _ in })

@@ -7,7 +7,7 @@ import Quartz
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct ChatAttachmentView: View {
     let attachment: ChatAttachment

@@ -4,7 +4,7 @@ import CoreImage.CIFilterBuiltins
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct PlayerSetupCard: View {
     @ObservedObject var p2p: P2PFriends
@@ -34,7 +34,7 @@ struct PlayerSetupCard: View {
                 case .removed:
                     VStack(alignment: .leading, spacing: DS.Space.m) {
                         DSRowMessageView(.warning(loc.t("friends.removed")))
-                        Button(loc.t("nextendo.friends.forget")) { Task { await p2p.forget() } }
+                        Button(loc.t("online.friends.forget")) { Task { await p2p.forget() } }
                             .padTarget("friends.setup.forget", scope: "main") { Task { await p2p.forget() } }
                     }
                     .padded()
@@ -68,7 +68,7 @@ struct PlayerSetupCard: View {
     private var start: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: DS.Space.s) {
-                OnlineField(placeholder: loc.t("friends.setup.namePlaceholder"), text: $name, label: loc.t("nextendo.friends.name"), onSubmit: create)
+                OnlineField(placeholder: loc.t("friends.setup.namePlaceholder"), text: $name, label: loc.t("online.friends.name"), onSubmit: create)
                 Button(action: create) {
                     Text(loc.t("friends.setup.create")).font(DS.Font.bodyStrong).padding(.horizontal, 18).frame(height: LauncherControl.height)
                 }
@@ -189,7 +189,7 @@ struct RecoveryPhraseCard: View {
                 }
                 .textSelection(.enabled)
                 HStack {
-                    CopyButton(id: "friends.phrase.copy", title: loc.t("friends.phrase.copy"), copiedTitle: loc.t("nextendo.friends.copied")) {
+                    CopyButton(id: "friends.phrase.copy", title: loc.t("friends.phrase.copy"), copiedTitle: loc.t("online.friends.copied")) {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(phrase, forType: .string)
                         CopyFeedback.shared.flash("friends.phrase.copy")
@@ -212,7 +212,7 @@ struct ThisDeviceCard: View {
     @State private var forgetting = false
 
     var body: some View {
-        CardGroup(loc.t("nextendo.friends.identity"), footnote: loc.t("nextendo.friends.relayNote")) {
+        CardGroup(loc.t("online.friends.identity"), footnote: loc.t("online.friends.relayNote")) {
             if p2p.keeper {
                 HStack(spacing: DS.Space.s) {
                     Text(loc.t("friends.devices.addHint")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
@@ -236,14 +236,14 @@ struct ThisDeviceCard: View {
             CardDivider()
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 if forgetting {
-                    DSRowMessageView(.warning(loc.t("nextendo.friends.forgetAsk")))
-                    DSSheetConfirmButtons(cancelTitle: loc.t("nextendo.friends.cancel"), confirmTitle: loc.t("nextendo.friends.forget"),
+                    DSRowMessageView(.warning(loc.t("online.friends.forgetAsk")))
+                    DSSheetConfirmButtons(cancelTitle: loc.t("online.friends.cancel"), confirmTitle: loc.t("online.friends.forget"),
                                           role: .destructive, scope: "friends.forget", cancel: { forgetting = false },
                                           confirm: { forgetting = false; Task { await p2p.forget() } })
                 } else {
                     HStack {
                         Spacer(minLength: DS.Space.s)
-                        Button(loc.t("nextendo.friends.forget")) { forgetting = true }
+                        Button(loc.t("online.friends.forget")) { forgetting = true }
                             .padTarget("friends.forget", scope: "main") { forgetting = true }
                     }
                 }

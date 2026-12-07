@@ -1,4 +1,4 @@
-import NextendoKit
+import OnlineKit
 import ImageIO
 import PhotosUI
 import SwiftUI

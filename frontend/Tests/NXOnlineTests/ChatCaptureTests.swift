@@ -5,7 +5,7 @@ import AppKit
 @testable import NXLauncher
 @testable import NXModel
 @testable import NXOnline
-import NextendoKit
+import OnlineKit
 
 @MainActor final class ChatCaptureTests: XCTestCase {
     func testChatsAndTheFriendPageDrawInEveryLanguage() throws {
@@ -22,8 +22,7 @@ import NextendoKit
             let chats = try XCTUnwrap(FriendsCaptureTests.png(ChatsPage(friends: friends, navigation: navigation), loc: loc,
                                                               size: CGSize(width: 1000, height: 640)), lang.code)
             XCTAssertGreaterThan(chats.count, 5_000, "Chats draws in \(lang.code)")
-            let page = FriendProfilePage(friends: friends, target: OnlineNavigation.Profile(key: friend.key, fallback: nil),
-                                         games: [OnlineGame(titleID: "0100000000000000", name: "Example")])
+            let page = FriendProfilePage(friends: friends, target: OnlineNavigation.Profile(key: friend.key, fallback: nil))
             let profile = try XCTUnwrap(FriendsCaptureTests.png(FriendsCaptureTests.CardPage { page }, loc: loc, size: CGSize(width: 1000, height: 900)), lang.code)
             XCTAssertGreaterThan(profile.count, 5_000, "the friend page draws in \(lang.code)")
             if let folder {

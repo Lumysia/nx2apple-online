@@ -131,7 +131,7 @@ extension LauncherView {
     @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {
         if game.isReady && game.primary != .openOnDevice {
             PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {
-                heroUtilityButton("person.2.fill", label: loc.t("nextendo.rooms.title"), id: "hero.together", action: $0)
+                heroUtilityButton("person.2.fill", label: loc.t("online.rooms.title"), id: "hero.together", action: $0)
             }
             .onAppear {
                 OnlineLinkHandler.play { titleID in
@@ -274,7 +274,7 @@ extension LauncherView {
                     cloudGate.begin(
                         game,
                         environment: environment,
-                        proceed: { choice in NextendoLaunch.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },
+                        proceed: { choice in OnlineGameStart.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },
                         ended: { endGameLaunch() }
                     )
                 },

@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct ChatThread: View {
     @ObservedObject private var friends: OnlineFriends
@@ -76,7 +76,7 @@ struct ChatThread: View {
             .padTarget("chat.profile", scope: "main", enabled: player != nil, activate: openProfile)
             Spacer(minLength: DS.Space.s)
             if let room = player?.presence.room, p2p.room?.link != room {
-                Button(loc.t("nextendo.rooms.friendJoin")) { join(room) }
+                Button(loc.t("online.rooms.friendJoin")) { join(room) }
                     .buttonStyle(LauncherSecondaryButtonStyle())
                     .padTarget("chat.join", scope: "main") { join(room) }
             }

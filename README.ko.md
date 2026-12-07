@@ -34,30 +34,31 @@ Apple 실리콘 Mac이나 Windows PC, 그리고 직접 만든 게임 덤프와 �
 
 친구에게는 전용 탭이 있습니다. 거기서 한 번의 클릭으로 내 플레이어를 만듭니다. 그다음 친구가 보낸 초대 링크로 친구를 추가합니다. 누가 플레이 중인지 보이고, 목록에서 바로 그 사람의 방에 들어갈 수 있습니다. 내 플레이어는 기기에서 만든 키이므로 가입할 것이 없습니다. 다른 기기는 짧은 코드로 연결하고, 한 번만 보여 주는 24단어 복구 키는 모든 기기를 잃어버릴 때를 대비해 보관하세요.
 
-## 온라인 서버가 필요한 게임
+## 온라인 모드가 있는 게임
 
-로컬 플레이가 아니라 실제 온라인 서비스를 요구하는 게임도 있습니다. 그런 게임은 자체 계정을 쓰는 커뮤니티 서비스 [Nextendo Network](https://nextendo.network)에 로그인해서 즐길 수 있습니다. 선택 사항이며, 게임별로 켜기 전까지는 꺼져 있습니다.
+로컬 무선 플레이 대신 게임 자체의 온라인 모드를 가진 게임도 있습니다. 이런 게임은 방 안에서 동작합니다. 방의 호스트가 그 방을 위한 작은 게임 서버를 돌리고 게임의 온라인 통신이 그쪽으로 가기 때문에, 방에 있는 모두가 게임의 온라인 모드를 함께 쓸 수 있습니다. 방 밖에서는 온라인을 요구하는 게임이 온라인을 쓸 수 없습니다. 지원 여부는 게임마다 다릅니다.
 
 ## 다른 사람의 컴퓨터를 거치는 것
 
 저희 서버는 없습니다. 기기들은 로컬 네트워크와 다른 사람들이 운영하는 공개 서비스를 통해 서로를 찾고, 모든 연결은 종단 간 암호화됩니다.
 
 - **서로 찾기**: 내 기기는 친구나 내 초대 링크를 가진 사람만 읽을 수 있는 암호화된 주소 레코드를 Mainline DHT(BitTorrent가 쓰는 공개 네트워크)와 공개 Nostr 릴레이 네 곳에 게시합니다. 이들은 내 IP 주소는 볼 수 있지만 내가 누구인지, 내 친구가 누구인지는 알 수 없습니다. 같은 Wi-Fi에서는 기기끼리 매일 바뀌는 이름으로 서로를 직접 찾기도 합니다.
-- **릴레이**: 두 기기가 직접 연결되지 못하면 연결이 릴레이를 거칩니다. 기본값은 n0의 무료 공개 릴레이입니다. 릴레이는 내 IP 주소와 보내는 데이터의 양은 볼 수 있지만, 무엇을 플레이하고 무슨 말을 하는지는 볼 수 없습니다. `online-server.json`에서 직접 운영하는 릴레이를 지정하거나 릴레이를 아예 쓰지 않도록 할 수 있습니다([방법](fork/README.md#another-server)).
+- **릴레이**: 두 기기가 직접 연결되지 못하면 연결이 릴레이를 거칩니다. 기본값은 n0의 무료 공개 릴레이입니다. 릴레이는 내 IP 주소와 보내는 데이터의 양은 볼 수 있지만, 무엇을 플레이하고 무슨 말을 하는지는 볼 수 없습니다. `online-server.json`에서 직접 운영하는 릴레이를 지정하거나 릴레이를 아예 쓰지 않도록 할 수 있습니다([방법](fork/README.md#relays)).
 - **프록시**: 앱은 이 중 어떤 것도 프록시로 보내지 않습니다. VPN을 쓰면 다른 트래픽과 마찬가지로 이것도 VPN을 거칩니다.
-- Nextendo Network는 로그인한 게임에서만 쓰입니다.
+- **방 서버**: 게임 안의 온라인 통신은 방 자체의 암호화된 연결을 통해 호스트로 가며, 우리 서버로는 가지 않습니다.
 
 ## 크레딧
 
 - LNPANDY와 기여자들의 [NX2Apple](https://github.com/LNPANDY/NX2Apple): 이 앱의 바탕입니다. 어떤 게임이 잘 돌아가는지는 [NX2Apple 호환성 목록](https://lnpandy.github.io/NX2Apple/)에서 볼 수 있습니다.
 - seedds의 [nxnative](https://github.com/seedds/nxnative): 게임을 네이티브로 실행하는 부분과 그 바탕이 된 모든 것.
 - [Burrow](https://github.com/Lumysia/burrow): 플레이어, 친구, 방, 그리고 그 사이의 연결. n0의 [iroh](https://github.com/n0-computer/iroh) 위에서 동작합니다.
-- 온라인 기능의 바탕이 된 작업: MJC626의 [nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online), cyril94440의 seedds/nxnative#3257, RobiiAragon의 [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio).
+- 온라인 기능의 바탕이 된 작업: [MJC626](https://github.com/MJC626)의 온라인 패치, cyril94440의 seedds/nxnative#3257, RobiiAragon의 [NX Port Studio](https://github.com/RobiiAragon/NX-Port-Studio).
+- kinnay의 [NintendoClients](https://github.com/kinnay/NintendoClients): 방 서버는 Nintendo 게임 서버에 대한 이 문서를 바탕으로 작성되었습니다.
 
 이 저장소가 NX2Apple을 어떻게 따라가는지는 [fork/README.md](fork/README.md)에, 온라인 플레이가 어떻게 동작하는지는 [fork/p2p.md](fork/p2p.md)에 있습니다(둘 다 영어).
 
 ## 라이선스와 법적 고지
 
-MIT 라이선스입니다. [LICENSE](LICENSE)와 [NOTICE](NOTICE)를 보세요.
+NX2Apple Online은 GNU Affero General Public License 버전 3 또는 (선택에 따라) 그 이후 버전에 따른 자유 소프트웨어입니다. [LICENSE](LICENSE)를 보세요. NX2Apple에서 온 부분은 계속 MIT 라이선스로도 쓸 수 있으며, 그 저작권 및 허가 고지는 [NOTICE](NOTICE)에 남아 있습니다. [Burrow](https://github.com/Lumysia/burrow)는 MPL-2.0입니다.
 
-이미 가진 게임을 위한 도구입니다. 게임, 키, Nintendo 코드를 전혀 포함하지 않으며, 그것들을 구해 주지도 않습니다. Nintendo 및 Nextendo Network와 관련이 없습니다. 개인 백업에 관한 법은 나라마다 다릅니다. 사는 곳의 법을 따르고, 게임 파일이나 키는 절대 공유하지 마세요.
+이미 가진 게임을 위한 도구입니다. 게임, 키, Nintendo 코드를 전혀 포함하지 않으며, 그것들을 구해 주지도 않습니다. Nintendo와 관련이 없습니다. 개인 백업에 관한 법은 나라마다 다릅니다. 사는 곳의 법을 따르고, 게임 파일이나 키는 절대 공유하지 마세요.

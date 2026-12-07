@@ -5,7 +5,7 @@ NX2Apple Online is NX2Apple with online play, its own name, bundle identifier an
 ## The rules
 
 - `fork/rewrite.py` lists every change to a file NX2Apple owns (update repository, engine address, manifest key, bundle identifier and name, version, patch series, the top of AGENTS.md). Each rule says what upstream has and what the fork wants. Never edit a rewritten line by hand, the next sync puts the rule's text back.
-- Whole files the fork owns are copied over upstream's (`Copy`): the icon (`fork/icon/`), the READMEs (`fork/readme/`, English first, the others translated from it, copied to the root) and `CONTRIBUTING.md` (`fork/CONTRIBUTING.md`). Upstream's translations of CONTRIBUTING are dropped.
+- Whole files the fork owns are copied over upstream's (`Copy`): the icon (`fork/icon/`), the READMEs (`fork/readme/`, English first, the others translated from it, copied to the root), `CONTRIBUTING.md` (`fork/CONTRIBUTING.md`), and `LICENSE` and `NOTICE` (`fork/LICENSE`, the AGPL with upstream's MIT notice kept, and `fork/NOTICE`). Upstream's translations of CONTRIBUTING are dropped.
 - `fork_texts` puts the fork's name into NX2Apple's strings (`frontend/l10n`), and `NamedLiterals` follows in the iPhone shell's code. Text that means NX2Apple itself lives in the fork's files (READMEs, issue forms, `fork/l10n`).
 - Values live in `fork/fork.json`.
 
@@ -37,20 +37,19 @@ Pushes use the GitHub App `nx2apple-online-sync` (variable `NX2A_SYNC_APP_ID`, s
 
 ## Online play
 
-- Rooms, friends and the connections under them are [Burrow](https://github.com/Lumysia/burrow). `fork/burrow.sh` fetches it into `burrow/` at the tag and commit pinned in `fork.json` and builds it. Change Burrow there, release a tag, then move the pin. How the fork carries local-wireless play over it: [p2p.md](p2p.md). The app layer is `nextendo/Sources/NextendoKit/P2PFriends.swift`.
-- Nextendo Network is the engine patch `patches/9000-nextendo-online.patch` plus the sign-in in the launcher and shell (`NextendoSession.shared`). CI takes the client ID from the variable `NEXTENDO_CLIENT_ID`. Only the refresh token is kept, never logged: a 0600 file on the Mac (an ad-hoc app would ask for the Keychain password after every update), a this-device keychain item on iPhone. Renewals run one at a time, since each one revokes the previous token.
-- The patch keeps only what is specific to Nextendo, on top of nxnative's `DM_NETWORK=online`. It starts from [MJC626/nxnative-nextendo-online](https://github.com/MJC626/nxnative-nextendo-online) (MIT). seedds/nxnative#3257 by @cyril94440 and NX Port Studio by @RobiiAragon were read for what each game needed.
+- Rooms, friends and the connections under them are [Burrow](https://github.com/Lumysia/burrow). `fork/burrow.sh` fetches it into `burrow/` at the tag and commit pinned in `fork.json` and builds it. Change Burrow there, release a tag, then move the pin. How the fork carries local-wireless play over it: [p2p.md](p2p.md). The app layer is `online/Sources/OnlineKit/P2PFriends.swift`.
+- In-game online play works only inside a room. The engine patch 9016 sends a game's Nintendo server names to the room's own room server (`DM_ROOM_SERVER`, and `DM_ROOM_SERVER_ALT` for the NAT check's second server), which the host runs from [`roomserver/`](../roomserver/README.md). The launcher and shell set both variables for the game. Outside a room a game that asks for online fails cleanly, with no online.
+- Patch 9000 starts from the online patch for nxnative by [MJC626](https://github.com/MJC626) (MIT). seedds/nxnative#3257 by @cyril94440 and NX Port Studio by @RobiiAragon were read for what each game needed.
 
-### Another server
+### Relays
 
-`online-server.json` in `~/Library/Application Support/io.github.lumysia.nx2apple-online/` on the Mac, or the app's folder in Files on iPhone and iPad (read in `NextendoConfig.swift` and `P2PFriends.swift`):
+`online-server.json` in `~/Library/Application Support/io.github.lumysia.nx2apple-online/` on the Mac, or the app's folder in Files on iPhone and iPad (read in `P2PRelays` in `online/Sources/OnlineKit/` and used by `P2PFriends.swift`), names iroh relays of your own:
 
 ```json
-{"name": "My server", "api": "https://online.example/api", "client_id": "…", "relays": ["https://relay.example"]}
+{"relays": ["https://relay.example"]}
 ```
 
-- `api` and `client_id`: a server that speaks Nextendo's API (OAuth sign-in, `nex-token`, `developers/network-config`, `online-status`) instead of Nextendo Network, or Nextendo Network (`https://nextendo.network/api`) through an application of your own. Games trust the certificate authority it hands out, so only name a server you trust. https only (http only to this device). Each server has its own sign-in. A file that does not read falls back to Nextendo Network and says so. The launcher's Client ID field wins over the file's.
-- `relays`: iroh relays of your own, or `[]` for direct connections only. Without it, n0's public relays. A file with only `relays` leaves the server as it is.
+`relays` is a list of http(s) addresses, or `[]` for direct connections only. Without the file, n0's public relays are used. A file that does not read is ignored.
 
 ## Upstream's code
 

@@ -1,4 +1,4 @@
-import NextendoKit
+import OnlineKit
 import SwiftUI
 
 /// "Play together" next to Play on the main screen: opens the room controls (open a room, join one a friend or another of the

@@ -1,5 +1,5 @@
 import ImageIO
-import NextendoKit
+import OnlineKit
 import SwiftUI
 
 struct ProfilePicture: View {

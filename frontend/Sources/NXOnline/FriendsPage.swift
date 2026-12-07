@@ -3,11 +3,11 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 package struct FriendsPage: View {
     @ObservedObject private var friends: OnlineFriends
-    @ObservedObject private var presence: NextendoPresenceFeed
+    @ObservedObject private var presence: OnlinePresenceFeed
     @ObservedObject private var p2p: P2PFriends
     @EnvironmentObject private var loc: Localizer
     @State private var code = ""
@@ -15,23 +15,19 @@ package struct FriendsPage: View {
     @State private var renaming = false
     @State private var choosingAvatar = false
     @ObservedObject private var navigation: OnlineNavigation
-    private let games: [OnlineGame]
-    private let session: NextendoSession
 
-    package init(games: [OnlineGame], friends: OnlineFriends = .shared, presence: NextendoPresenceFeed = .shared, session: NextendoSession = .shared) {
+    package init(friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
         self.friends = friends
         self.presence = presence
         p2p = friends.p2p
         navigation = .shared
-        self.games = games
-        self.session = session
     }
 
     package var body: some View {
         Group {
             if let target = navigation.profile {
                 LauncherPageScroll(memoryKey: "friends.profile", header: { EmptyView() }) {
-                    FriendProfilePage(friends: friends, target: target, games: games).id(target.key)
+                    FriendProfilePage(friends: friends, target: target).id(target.key)
                 }
             } else {
                 list
@@ -48,13 +44,12 @@ package struct FriendsPage: View {
     private var list: some View {
         LauncherPageScroll(memoryKey: "friends", header: { EmptyView() }) {
             HStack(alignment: .firstTextBaseline) {
-                CardPageHeading(loc.t("nextendo.friends.title"), note: loc.t("friends.note"))
+                CardPageHeading(loc.t("online.friends.title"), note: loc.t("friends.note"))
                 Spacer(minLength: DS.Space.s)
                 if friends.loading { ProgressView().controlSize(.small) }
             }
             if p2p.offline {
                 OfflineProfileCard()
-                NextendoCard(games: games, session: session, friends: friends)
             } else if p2p.ready {
                 if let phrase = p2p.recoveryPhrase { RecoveryPhraseCard(p2p: p2p, phrase: phrase) }
                 profile
@@ -62,13 +57,10 @@ package struct FriendsPage: View {
                 if !friends.list.requests.isEmpty { requests }
                 if !friends.list.sent.isEmpty { sent }
                 friendList
-                if !friends.played.isEmpty { recentlyPlayed }
                 if !friends.blocked.isEmpty { blocked }
-                NextendoCard(games: games, session: session, friends: friends)
                 ThisDeviceCard(p2p: p2p)
             } else {
                 PlayerSetupCard(p2p: p2p)
-                NextendoCard(games: games, session: session, friends: friends)
             }
         }
     }
@@ -93,29 +85,29 @@ package struct FriendsPage: View {
                 .padding(.leading, DS.Space.m)
                 if renaming {
                     HStack(spacing: DS.Space.s) {
-                        OnlineField(placeholder: p2p.name, text: $nameDraft, label: loc.t("nextendo.friends.name"), onSubmit: saveName)
+                        OnlineField(placeholder: p2p.name, text: $nameDraft, label: loc.t("online.friends.name"), onSubmit: saveName)
                             .onExitCommand { renaming = false }
-                        Button(loc.t("nextendo.friends.nameSave"), action: saveName)
+                        Button(loc.t("online.friends.nameSave"), action: saveName)
                             .padTarget("friends.name", scope: "main", activate: saveName)
                             .launcherRowControls()
                     }
                     .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
                 } else {
-                    PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me.map { "\(loc.t("nextendo.friends.code")) \($0.friendCode)" } ?? "",
+                    PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me.map { "\(loc.t("online.friends.code")) \($0.friendCode)" } ?? "",
                               code: true, rename: { nameDraft = p2p.name; renaming = true }) {
-                        CopyButton(id: "friends.copy", title: loc.t("nextendo.friends.copy"), copiedTitle: loc.t("nextendo.friends.copied"), action: copyCode)
+                        CopyButton(id: "friends.copy", title: loc.t("online.friends.copy"), copiedTitle: loc.t("online.friends.copied"), action: copyCode)
                             .disabled(friends.me == nil)
                             .padTarget("friends.copy", scope: "main", activate: copyCode)
                     }
                 }
             }
             CardDivider()
-            CardRow(loc.t("nextendo.friends.status"), detail: visibilityNote) {
-                LauncherSegmented(options: [(NextendoPresenceFeed.Visibility.playing.rawValue, loc.t("nextendo.friends.status.playing")),
-                                            (NextendoPresenceFeed.Visibility.online.rawValue, loc.t("nextendo.friends.status.online")),
-                                            (NextendoPresenceFeed.Visibility.offline.rawValue, loc.t("nextendo.friends.status.offline"))],
+            CardRow(loc.t("online.friends.status"), detail: visibilityNote) {
+                LauncherSegmented(options: [(OnlinePresenceFeed.Visibility.playing.rawValue, loc.t("online.friends.status.playing")),
+                                            (OnlinePresenceFeed.Visibility.online.rawValue, loc.t("online.friends.status.online")),
+                                            (OnlinePresenceFeed.Visibility.offline.rawValue, loc.t("online.friends.status.offline"))],
                                   selection: presence.visibility.rawValue) { value in
-                    presence.visibility = NextendoPresenceFeed.Visibility(rawValue: value) ?? .playing
+                    presence.visibility = OnlinePresenceFeed.Visibility(rawValue: value) ?? .playing
                 }
                 .frame(width: 360)
                 .padTarget("friends.status", scope: "main") { cycleVisibility() }
@@ -133,14 +125,14 @@ package struct FriendsPage: View {
 
     private var visibilityNote: String {
         switch presence.visibility {
-        case .playing: return loc.t("nextendo.friends.statusNote.playing")
-        case .online: return loc.t("nextendo.friends.statusNote.online")
-        case .offline: return loc.t("nextendo.friends.statusNote.offline")
+        case .playing: return loc.t("online.friends.statusNote.playing")
+        case .online: return loc.t("online.friends.statusNote.online")
+        case .offline: return loc.t("online.friends.statusNote.offline")
         }
     }
 
     private func cycleVisibility() {
-        let all = NextendoPresenceFeed.Visibility.allCases
+        let all = OnlinePresenceFeed.Visibility.allCases
         presence.visibility = all[((all.firstIndex(of: presence.visibility) ?? 0) + 1) % all.count]
     }
 
@@ -152,19 +144,19 @@ package struct FriendsPage: View {
     }
 
     private var addFriend: some View {
-        CardGroup(loc.t("nextendo.friends.add")) {
+        CardGroup(loc.t("online.friends.add")) {
             VStack(alignment: .leading, spacing: DS.Space.s) {
-                Text(String(format: loc.t("nextendo.friends.addNote"), friends.serverName)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                Text(loc.t("online.friends.addNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: DS.Space.s) {
-                    OnlineField(placeholder: "nx2a-online://friend/…", text: $code, label: loc.t("nextendo.friends.code"), onSubmit: send)
-                    Button(loc.t("nextendo.friends.send"), action: send)
+                    OnlineField(placeholder: "nx2a-online://friend/…", text: $code, label: loc.t("online.friends.code"), onSubmit: send)
+                    Button(loc.t("online.friends.send"), action: send)
                         .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty)
                         .padTarget("friends.send", scope: "main", activate: send)
                         .launcherRowControls()
                 }
                 if let notice = friends.notice {
-                    DSRowMessageView(.warning(loc.nextendo(notice, server: friends.serverName)))
+                    DSRowMessageView(.warning(loc.online(notice)))
                 }
             }
             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
@@ -177,11 +169,11 @@ package struct FriendsPage: View {
     }
 
     private var requests: some View {
-        CardGroup(loc.t("nextendo.friends.requests")) {
+        CardGroup(loc.t("online.friends.requests")) {
             rows(friends.list.requests) { player in
-                Button(loc.t("nextendo.friends.decline")) { act(.decline, player) }
+                Button(loc.t("online.friends.decline")) { act(.decline, player) }
                     .padTarget("friends.decline.\(player.key.tag)", scope: "main") { act(.decline, player) }
-                Button(loc.t("nextendo.friends.accept")) { act(.accept, player) }
+                Button(loc.t("online.friends.accept")) { act(.accept, player) }
                     .padTarget("friends.accept.\(player.key.tag)", scope: "main") { act(.accept, player) }
             }
         }
@@ -189,13 +181,13 @@ package struct FriendsPage: View {
     }
 
     private var sent: some View {
-        CardGroup(loc.t("nextendo.friends.sent")) {
-            rows(friends.list.sent, detail: { _ in loc.t("nextendo.friends.waiting") }) { _ in EmptyView() }
+        CardGroup(loc.t("online.friends.sent")) {
+            rows(friends.list.sent, detail: { _ in loc.t("online.friends.waiting") }) { _ in EmptyView() }
         }
     }
 
     private var friendList: some View {
-        CardGroup(loc.t("nextendo.friends.list"), footnote: friends.list.friends.isEmpty ? loc.t("nextendo.friends.none") : "") {
+        CardGroup(loc.t("online.friends.list"), footnote: friends.list.friends.isEmpty ? loc.t("online.friends.none") : "") {
             ForEach(Array(friends.list.sortedFriends.enumerated()), id: \.element.key) { index, friend in
                 if index > 0 { CardDivider() }
                 Button { OnlineNavigation.shared.openProfile(friend) } label: {
@@ -212,7 +204,7 @@ package struct FriendsPage: View {
                             .padTarget("friends.message.\(friend.key.tag)", scope: "main") { chat(person) }
                         }
                         if let room = friend.presence.room, friends.p2p.room?.link != room {
-                            Button(loc.t("nextendo.rooms.friendJoin")) { join(room) }
+                            Button(loc.t("online.rooms.friendJoin")) { join(room) }
                                 .buttonStyle(LauncherSecondaryButtonStyle())
                                 .padTarget("friends.join.\(friend.key.tag)", scope: "main") { join(room) }
                         }
@@ -238,19 +230,10 @@ package struct FriendsPage: View {
         }
     }
 
-    private var recentlyPlayed: some View {
-        CardGroup(loc.t("nextendo.friends.myHistory")) {
-            ForEach(Array(friends.played.prefix(5).enumerated()), id: \.element.id) { index, game in
-                if index > 0 { CardDivider() }
-                CardRow(game.name, detail: loc.played(game)) { EmptyView() }
-            }
-        }
-    }
-
     private var blocked: some View {
-        CardGroup(loc.t("nextendo.friends.blocked")) {
+        CardGroup(loc.t("online.friends.blocked")) {
             rows(friends.blocked) { player in
-                Button(loc.t("nextendo.friends.unblock")) { act(.unblock, player) }
+                Button(loc.t("online.friends.unblock")) { act(.unblock, player) }
                     .padTarget("friends.unblock.\(player.key.tag)", scope: "main") { act(.unblock, player) }
             }
         }
@@ -274,7 +257,7 @@ package struct FriendsPage: View {
         }
     }
 
-    private func act(_ action: NextendoFriendAction, _ player: OnlinePlayer) {
+    private func act(_ action: FriendAction, _ player: OnlinePlayer) {
         Task { await friends.perform(action, on: player) }
     }
 }

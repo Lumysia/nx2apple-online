@@ -1,5 +1,5 @@
 import Foundation
-import NextendoKit
+import OnlineKit
 import Observation
 import ShellControllers
 import ShellUI
@@ -2208,8 +2208,7 @@ public struct ShellHostConfig: Sendable {
 
     private func finishLaunch(_ baseGame: LaunchableGame, expectedGeneration: UInt64, suppressNotice: Bool = false) async -> FinishLaunchOutcome {
         var game = baseGame
-        game.environment.merge(await NextendoSession.shared.launchEnvironment(titleID: game.titleID)) { $1 }
-        NextendoPresenceFeed.shared.playing(game.titleID) { [config, titleID = game.titleID] in config.activeRunningGameID() == titleID }
+        OnlinePresenceFeed.shared.playing(game.titleID) { [config, titleID = game.titleID] in config.activeRunningGameID() == titleID }
         // Remembered when Play is triggered, even if the launcher then fails (the stub). The order changes at the next load.
         LastPlayedStore(defaults: config.defaults(game.titleID)).record(config.now())
         refresh(game.titleID)

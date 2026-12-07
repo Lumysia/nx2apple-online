@@ -1,4 +1,4 @@
-import NextendoKit
+import OnlineKit
 import SwiftUI
 
 struct ProfileSwitcherView: View {

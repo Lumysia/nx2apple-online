@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXLauncher
 import NXModel
-import NextendoKit
+import OnlineKit
 
 struct ProfileSheet: View {
     @ObservedObject private var sync: ProfileSync
