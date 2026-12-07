@@ -116,6 +116,7 @@ package struct PlayTogetherPanel: View {
             Text(room.hosting ? loc.t("nextendo.rooms.hostingNote") : loc.t("nextendo.rooms.joinedNote"))
                 .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).fixedSize(horizontal: false, vertical: true)
             members(room)
+            roomChat(room)
             if room.hosting {
                 HStack(spacing: DS.Space.s) {
                     Text(room.code).font(DS.Font.body.monospaced()).textSelection(.enabled)
@@ -133,6 +134,10 @@ package struct PlayTogetherPanel: View {
                     .padTarget("rooms.leave", scope: "main") { p2p.leaveRoom() }
             }
         }
+    }
+
+    @ViewBuilder private func roomChat(_ room: OnlineRoom) -> some View {
+        EmptyView()
     }
 
     private func members(_ room: OnlineRoom) -> some View {
