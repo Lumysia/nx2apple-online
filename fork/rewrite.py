@@ -834,6 +834,7 @@ def rules(fork):
         Copy('CONTRIBUTING.md', 'fork/CONTRIBUTING.md'),
         Copy('LICENSE', 'fork/LICENSE'),
         Copy('NOTICE', 'fork/NOTICE'),
+        Copy('LICENSES/MIT-upstream.txt', 'fork/LICENSES/MIT-upstream.txt'),
         Gone('CONTRIBUTING.it.md'), Gone('CONTRIBUTING.zh-CN.md'),
     ]
 
@@ -864,6 +865,7 @@ def run(rules, only=None, write=True):
             if data != had:
                 changed.append(path)
                 if write:
+                    f.parent.mkdir(parents=True, exist_ok=True)
                     f.write_bytes(data)
             continue
         before = f.read_text(encoding='utf-8')

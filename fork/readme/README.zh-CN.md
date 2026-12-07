@@ -59,6 +59,6 @@ NX2Apple Online 把你拥有的 Switch 游戏构建成 Mac、iPhone 和 iPad 上
 
 ## 许可与法律
 
-NX2Apple Online 是自由软件，采用 GNU Affero 通用公共许可证第 3 版或（由你选择）任何更新版本，见 [LICENSE](LICENSE)。来自 NX2Apple 的部分仍可按 MIT 许可使用，其版权与许可声明保留在 [NOTICE](NOTICE) 中。[Burrow](https://github.com/Lumysia/burrow) 采用 MPL-2.0。
+NX2Apple Online 是自由软件，采用 GNU Affero 通用公共许可证第 3 版或（由你选择）任何更新版本，见 [LICENSE](LICENSE)。来自 NX2Apple 的部分仍可按 MIT 许可使用，其版权与许可声明保留在 [LICENSES/MIT-upstream.txt](LICENSES/MIT-upstream.txt) 中。[Burrow](https://github.com/Lumysia/burrow) 采用 MPL-2.0。
 
 这是一个给你已拥有的游戏用的工具。它不附带任何游戏、密钥或任天堂的代码，也不会替你获取它们。本项目与任天堂无关。各国关于个人备份的法律不同：请遵守你所在地的法律，也绝不要分享游戏文件或密钥。

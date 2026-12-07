@@ -59,6 +59,6 @@ Apple 실리콘 Mac이나 Windows PC, 그리고 직접 만든 게임 덤프와 �
 
 ## 라이선스와 법적 고지
 
-NX2Apple Online은 GNU Affero General Public License 버전 3 또는 (선택에 따라) 그 이후 버전에 따른 자유 소프트웨어입니다. [LICENSE](LICENSE)를 보세요. NX2Apple에서 온 부분은 계속 MIT 라이선스로도 쓸 수 있으며, 그 저작권 및 허가 고지는 [NOTICE](NOTICE)에 남아 있습니다. [Burrow](https://github.com/Lumysia/burrow)는 MPL-2.0입니다.
+NX2Apple Online은 GNU Affero General Public License 버전 3 또는 (선택에 따라) 그 이후 버전에 따른 자유 소프트웨어입니다. [LICENSE](LICENSE)를 보세요. NX2Apple에서 온 부분은 계속 MIT 라이선스로도 쓸 수 있으며, 그 저작권 및 허가 고지는 [LICENSES/MIT-upstream.txt](LICENSES/MIT-upstream.txt)에 남아 있습니다. [Burrow](https://github.com/Lumysia/burrow)는 MPL-2.0입니다.
 
 이미 가진 게임을 위한 도구입니다. 게임, 키, Nintendo 코드를 전혀 포함하지 않으며, 그것들을 구해 주지도 않습니다. Nintendo와 관련이 없습니다. 개인 백업에 관한 법은 나라마다 다릅니다. 사는 곳의 법을 따르고, 게임 파일이나 키는 절대 공유하지 마세요.
