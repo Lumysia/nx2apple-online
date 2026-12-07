@@ -1,0 +1,250 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 07:40:41 -0500
+Subject: [PATCH] host/net: the traced imports come from a list in the local
+ play table
+
+A "trace" list of mangled prefixes ("-" to leave one out) in the table or its override,
+or DM_NET_TRACE_PREFIXES for one run, replaces the built-in network services, so a trace
+can be widened to every nn:: call or narrowed without building again. Up to 4096 imports.
+"unanswered" lines stay limited to the network services.
+
+Upstream-Status: fork-only
+Reason: Rooms: widen or narrow the call trace from data while finding what a game reads before it offers local play
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_localplay.c     | 37 ++++++++++++++++++++++++++++++++++++
+ dm/host/hle_nettrace.c      | 38 ++++++++++++++++++++++++++++++-------
+ dm/host/localplay.h         |  5 +++++
+ dm/host/tests/t_localplay.c | 17 +++++++++++++++++
+ 4 files changed, 90 insertions(+), 7 deletions(-)
+
+diff --git a/dm/host/hle_localplay.c b/dm/host/hle_localplay.c
+index 0cd5c59..962be39 100644
+--- a/dm/host/hle_localplay.c
++++ b/dm/host/hle_localplay.c
+@@ -139,6 +139,19 @@ int lp_parse(const char *text, size_t n, lp_table *t, char *err, size_t errn) {
+                 } while (eat(&in, ','));
+                 if (!r && !eat(&in, ']')) r = fail(&in, "expected ] after entries");
+             }
++        } else if (!strcmp(k, "trace")) {
++            t->has_trace = 1;
++            if (!eat(&in, '[')) r = fail(&in, "trace is a list of symbol prefixes");
++            else if (!eat(&in, ']')) {
++                do {
++                    char *v = NULL;
++                    if ((r = str(&in, &v))) break;
++                    if (!v[0] || (v[0] == '-' && !v[1])) { free(v); r = fail(&in, "a trace prefix is empty"); break; }
++                    t->trace = realloc(t->trace, (size_t)(t->ntrace + 1) * sizeof *t->trace);
++                    t->trace[t->ntrace++] = v;
++                } while (eat(&in, ','));
++                if (!r && !eat(&in, ']')) r = fail(&in, "expected ] after trace");
++            }
+         } else r = skip(&in);
+         free(k);
+         if (r) { lp_free(t); return -1; }
+@@ -150,10 +163,29 @@ int lp_parse(const char *text, size_t n, lp_table *t, char *err, size_t errn) {
+     return 0;
+ }
+ 
++static void trace_free(lp_table *t) {
++    for (int i = 0; i < t->ntrace; i++) free(t->trace[i]);
++    free(t->trace);
++    t->trace = NULL; t->ntrace = 0; t->has_trace = 0;
++}
++
+ void lp_free(lp_table *t) {
+     for (int i = 0; i < t->count; i++) free(t->entries[i].symbol);
+     free(t->entries);
+     t->entries = NULL; t->count = 0;
++    trace_free(t);
++}
++
++int lp_traced(const lp_table *t, const char *symbol) {
++    int in = 0;
++    for (int i = 0; i < t->ntrace; i++) {
++        const char *p = t->trace[i];
++        int drop = p[0] == '-';
++        if (strncmp(symbol, p + drop, strlen(p + drop))) continue;
++        if (drop) return 0;
++        in = 1;
++    }
++    return in;
+ }
+ 
+ void lp_merge(lp_table *base, lp_table *over) {
+@@ -165,6 +197,11 @@ void lp_merge(lp_table *base, lp_table *over) {
+         base->entries[j] = over->entries[i];
+     }
+     free(over->entries); over->entries = NULL; over->count = 0;
++    if (over->has_trace) {
++        trace_free(base);
++        base->trace = over->trace; base->ntrace = over->ntrace; base->has_trace = 1;
++        over->trace = NULL; over->ntrace = 0; over->has_trace = 0;
++    }
+ }
+ 
+ const lp_entry *lp_lookup(const lp_table *t, const char *symbol, unsigned mode) {
+diff --git a/dm/host/hle_nettrace.c b/dm/host/hle_nettrace.c
+index 8cd3444..a33211a 100644
+--- a/dm/host/hle_nettrace.c
++++ b/dm/host/hle_nettrace.c
+@@ -4,6 +4,8 @@
+ // How: the import is bound to a stub generated at load time (as DM_HLECOUNT does) that enters the big host stack (dm_bigstack_enter) with a second stub as the implementation;
+ // that one puts the entry in x15 and jumps to dm_nettrace_thunk, which logs the arguments, calls the real implementation and logs its x0 / x1 (and the byte or word a leading
+ // bool* / int* argument points to). Mac only (iOS cannot run code written at run time). Imports bound after loading ends (NROs) are not traced.
++// Which imports: the network services above by default; a "trace" list in the local play table (or DM_NET_TRACE_PREFIXES for one run) replaces that set, e.g.
++// ["_ZN2nn", "_ZNK2nn", "-_ZN2nn2os"] for every nn:: call but nn::os, so a run can be widened or narrowed without building again.
+ #include "dm.h"
+ #include "localplay.h"
+ #include <stddef.h>
+@@ -12,7 +14,7 @@
+ #include <sys/mman.h>
+ #include <libkern/OSCacheControl.h>
+ #if !TARGET_OS_IPHONE
+-#define NT_MAX 1024
++#define NT_MAX 4096
+ typedef struct { void *fn; const char *name; _Atomic unsigned calls; int told; uint64_t answer; const lp_entry *entry; } nt_ent;
+ _Static_assert(offsetof(nt_ent, answer) == 24, "dm_nettrace_thunk reads the answer at +24");
+ static nt_ent g_nt[NT_MAX];
+@@ -80,16 +82,18 @@ static int nt_on(void) {
+     }
+     return g_nton;
+ }
+-static int nt_watched(const char *name) {
++// The network-facing services: traced when no list says otherwise, and the only imports an "unanswered" line is written for.
++static int nt_network(const char *name) {
+     static const char *const prefixes[] = {"_ZN2nn3ldn", "_ZN2nn4nifm", "_ZN2nn7account", "_ZNK2nn7account", "_ZN2nn2oe", "_ZN2nn7friends", "_ZNK2nn7friends",
+                                            "_ZN2nn6socket", "_ZN2nn3nsd", "_ZN2nn4pctl", "_ZN2nn8settings", "_ZN2nn3ssl", "_ZN2nn4lp2p"};
+     for (size_t i = 0; i < sizeof prefixes / sizeof *prefixes; i++)
+         if (!strncmp(name, prefixes[i], strlen(prefixes[i]))) return 1;
+     return 0;
+ }
++static lp_table g_lp;
++static int nt_watched(const char *name) { return g_lp.has_trace ? lp_traced(&g_lp, name) : nt_network(name); }
+ static int nt_logs(unsigned n) { return n <= 16 || !(n & (n - 1)); }
+ 
+-static lp_table g_lp;
+ static int g_lp_loaded;
+ static unsigned g_lp_mode;
+ static int lp_read(const char *path, lp_table *t) {
+@@ -119,6 +123,25 @@ static void lp_load(void) {
+             LOG("localplay: override %s, %d entries, from %s", version, n, over);
+         }
+     }
++    // DM_NET_TRACE_PREFIXES=_ZN2nn,-_ZN2nn2os (comma separated) replaces the tables' trace list for one run.
++    const char *env = getenv("DM_NET_TRACE_PREFIXES");
++    if (env && *env) {
++        char *list = strdup(env), *save = NULL;
++        lp_table t = {0};
++        t.has_trace = 1;
++        for (char *p = strtok_r(list, ", ", &save); p; p = strtok_r(NULL, ", ", &save)) {
++            t.trace = realloc(t.trace, (size_t)(t.ntrace + 1) * sizeof *t.trace);
++            t.trace[t.ntrace++] = strdup(p);
++        }
++        free(list);
++        lp_merge(&g_lp, &t);
++    }
++    if (g_lp.has_trace) {
++        char seen[512] = ""; size_t at = 0;
++        for (int i = 0; i < g_lp.ntrace && at < sizeof seen - 1; i++)
++            at += (size_t)snprintf(seen + at, sizeof seen - at, "%s%s", i ? " " : "", g_lp.trace[i]);
++        LOG("trace: imports traced by list (%s): %s", env && *env ? "DM_NET_TRACE_PREFIXES" : "local play table", seen);
++    }
+ }
+ 
+ int dm_nettrace_enter(nt_ent *e, const uint64_t *r) {
+@@ -134,7 +157,7 @@ int dm_nettrace_enter(nt_ent *e, const uint64_t *r) {
+ void dm_nettrace_exit(nt_ent *e, const uint64_t *ret, const uint64_t *args) {
+     unsigned n = g_nt_call;
+     uint32_t res = (uint32_t)ret[0];
+-    if (!e->entry && g_lp_mode == LP_MODE_VLAN && res > 1 && res < (1u << 22) && !e->told) {
++    if (!e->entry && g_lp_mode == LP_MODE_VLAN && nt_network(e->name) && res > 1 && res < (1u << 22) && !e->told) {
+         e->told = 1;
+         LOG("unanswered: %s -> %#x (no local play table entry)", e->name, res);
+     }
+@@ -147,10 +170,11 @@ void dm_nettrace_exit(nt_ent *e, const uint64_t *ret, const uint64_t *args) {
+ }
+ 
+ void *nettrace_wrap(const char *name, void *fn) {
+-    if (!fn || !name || !nt_watched(name)) return fn;
++    if (!fn || !name) return fn;
+     lp_load();
++    if (!nt_watched(name)) return fn;
+     const lp_entry *entry = lp_lookup(&g_lp, name, g_lp_mode);
+-    if (!nt_on() && !entry && g_lp_mode != LP_MODE_VLAN) return fn;
++    if (!nt_on() && !entry && !(g_lp_mode == LP_MODE_VLAN && nt_network(name))) return fn;
+     if (g_ntsealed) return fn;
+     for (unsigned i = 0; i < g_nnt; i++) if (g_nt[i].fn == fn && !strcmp(g_nt[i].name, name)) return g_ntcode + 16 * i;
+     if (g_nnt == NT_MAX) { static int once; if (!once++) LOG("[RED] trace: more than %d network imports, the rest are not traced", NT_MAX); return fn; }
+@@ -180,7 +204,7 @@ void nettrace_seal(void) {
+     if (mprotect(g_ntcode, NT_MAX * 64, PROT_READ | PROT_EXEC)) die("DM_NET_TRACE mprotect");
+     g_ntsealed = 1;
+     sys_icache_invalidate(g_ntcode, NT_MAX * 64);
+-    LOG("trace: %u network imports traced", g_nnt);
++    LOG("trace: %u imports traced", g_nnt);
+ }
+ #else
+ void *nettrace_wrap(const char *name, void *fn) { (void)name; return fn; }
+diff --git a/dm/host/localplay.h b/dm/host/localplay.h
+index 5bf3798..1c75e0c 100644
+--- a/dm/host/localplay.h
++++ b/dm/host/localplay.h
+@@ -7,6 +7,8 @@
+ // Shapes (what a new answer can use without code): u8 (also bool), i32, u32, u64 write value to the pointer in argument arg; zero writes bytes zero bytes there;
+ // uid_id writes a stable 64-bit id made from the 16-byte Uid or UserHandle that argument from points to (different users, different ids). An entry whose
+ // out names another shape fails the load. The override file's entries replace the table's by symbol.
++// "trace": ["<mangled prefix>", "-<mangled prefix>", ...] (optional) is the set of imports hle_nettrace.c wraps and logs: an import is traced when a prefix
++// matches and no "-" prefix does. The override's list, when it has one, replaces the table's. Without a list the built-in network services are traced.
+ #pragma once
+ #include <stddef.h>
+ #include <stdint.h>
+@@ -27,11 +29,14 @@ typedef struct {
+     char version[64];
+     lp_entry *entries;
+     int count;
++    char **trace;
++    int ntrace, has_trace;
+ } lp_table;
+ 
+ int lp_parse(const char *text, size_t n, lp_table *t, char *err, size_t errn);
+ void lp_free(lp_table *t);
+ void lp_merge(lp_table *base, lp_table *over);
++int lp_traced(const lp_table *t, const char *symbol);
+ const lp_entry *lp_lookup(const lp_table *t, const char *symbol, unsigned mode);
+ void lp_apply(const lp_entry *e, const uint64_t *args);
+ uint64_t lp_uid_id(const void *uid16);
+diff --git a/dm/host/tests/t_localplay.c b/dm/host/tests/t_localplay.c
+index ca06d44..a550b43 100644
+--- a/dm/host/tests/t_localplay.c
++++ b/dm/host/tests/t_localplay.c
+@@ -45,11 +45,28 @@ int main(void) {
+         "{\"version\": \"x\", \"entries\": [{\"modes\": [\"vlan\"]}]}",
+         "{\"version\": \"x\", \"entries\": [",
+         "{\"version\": \"x\"} trailing",
++        "{\"version\": \"x\", \"trace\": [\"\"]}",
++        "{\"version\": \"x\", \"trace\": [\"-\"]}",
++        "{\"version\": \"x\", \"trace\": \"_ZN2nn\"}",
+     };
+     for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
+         err[0] = 0;
+         assert(parse(bad[i], &t, err) == -1 && err[0] && t.count == 0);
+     }
++    // The trace list: prefixes in, "-" prefixes out; an override with a list replaces the table's, one without keeps it.
++    lp_table base, over, none;
++    assert(!parse("{\"version\": \"b\", \"trace\": [\"_ZN2nn\", \"-_ZN2nn2os\"]}", &base, err));
++    assert(base.has_trace && base.ntrace == 2);
++    assert(lp_traced(&base, "_ZN2nn3ldn10InitializeEv"));
++    assert(!lp_traced(&base, "_ZN2nn2os9LockMutexEPNS0_9MutexTypeE"));
++    assert(!lp_traced(&base, "_ZNK2nn7account3UidcvbEv"));
++    assert(!parse("{\"version\": \"n\", \"entries\": []}", &none, err));
++    lp_merge(&base, &none);
++    assert(base.has_trace && base.ntrace == 2);
++    assert(!parse("{\"version\": \"o\", \"trace\": [\"_ZN2nn3hid\"]}", &over, err));
++    lp_merge(&base, &over);
++    assert(base.ntrace == 1 && lp_traced(&base, "_ZN2nn3hid6GetNpadStateEv") && !lp_traced(&base, "_ZN2nn3ldn10InitializeEv"));
++    lp_free(&base); lp_free(&over); lp_free(&none);
+     printf("localplay table: ok\n");
+     return 0;
+ }

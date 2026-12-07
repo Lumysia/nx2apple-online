@@ -16,7 +16,8 @@
     "9003-tools-tests-wait-for-a-test-disk-image-to-take-w.patch",
     "9004-host-account-a-network-service-account-in-a-room.patch",
     "9005-tools-tests-library-tests-copy-the-app-from-an-u.patch",
-    "9006-host-net-a-local-play-answer-table-read-at-start.patch"
+    "9006-host-net-a-local-play-answer-table-read-at-start.patch",
+    "9007-host-net-the-traced-imports-come-from-a-list-in.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
