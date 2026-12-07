@@ -198,7 +198,8 @@ index 79b961d..0ceb605 100644
  static void net_read_mode(void) {
      const char *s = getenv("DM_NETWORK");
 -    if (dm_nextendo_enabled()) g_net_mode = DM_NET_ONLINE;
-     else if (s && !strcmp(s, "lan")) g_net_mode = DM_NET_LAN;
+-    else if (s && !strcmp(s, "lan")) g_net_mode = DM_NET_LAN;
++    if (s && !strcmp(s, "lan")) g_net_mode = DM_NET_LAN;
      else if (s && !strcmp(s, "online")) g_net_mode = DM_NET_ONLINE;
      else if (s && !strcmp(s, "vlan") && !dm_vlan_config(NULL, NULL)) g_net_mode = DM_NET_VLAN;
 diff --git a/dm/host/hle_net_resolve.c b/dm/host/hle_net_resolve.c
