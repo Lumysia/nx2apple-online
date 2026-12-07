@@ -22,7 +22,9 @@ struct EngineGameLauncher: GameLauncher {
         let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let bundleURL = Bundle.main.bundleURL
         let envFile = try? String(contentsOf: documents.appendingPathComponent("env.txt"), encoding: .utf8)
-        let plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)
+        var plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)
+        // A room open for this game puts it on the room's virtual LAN, as on the Mac; the room's values win.
+        plan.environment.merge(await ShellOnlineLaunch.environment(titleID: game.titleID)) { _, online in online }
         let executableURL = plan.frameworkExecutable
         if let refusal = await Task.detached(priority: .userInitiated, operation: {
             #if os(iOS) && !targetEnvironment(simulator)
