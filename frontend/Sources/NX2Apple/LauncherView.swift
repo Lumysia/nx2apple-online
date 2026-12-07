@@ -472,6 +472,7 @@ struct LauncherView: View {
                 .environmentObject(loc).environmentObject(padFocus)
         }
         .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }
+        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }
         .onAppear {
             // nx2a-online://refresh/<title ID> on a Mac that opted in: the Refresh button for that game's Mac app
             OnlineLinkHandler.refresh { titleID in
