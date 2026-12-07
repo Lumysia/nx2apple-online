@@ -31,12 +31,12 @@ jobs:
     outputs:
       changed: ${{ steps.merge.outputs.changed }}
       head: ${{ steps.land.outputs.head }}
-      tested: ${{ steps.tests.outputs.sha }}
+      tested: ${{ steps.tests.outputs.sha || steps.main.outputs.sha }}
       report: ${{ steps.merge.outputs.report }}
       kind: ${{ steps.plan.outputs.kind }}
       version: ${{ steps.plan.outputs.version }}
       missed: ${{ steps.plan.outputs.report }}
-      tag: ${{ steps.tests.outputs.tag }}
+      tag: ${{ steps.tests.outputs.tag || steps.main.outputs.tag }}
     steps:
       - name: Sync token
         id: app
@@ -61,6 +61,7 @@ jobs:
 
       - name: Merge NX2Apple
         id: merge
+        if: github.event_name != 'workflow_dispatch' || inputs.release != 'rc'
         run: python3 fork/sync.py merge
 
       - name: Fork checks
@@ -90,9 +91,33 @@ jobs:
           { echo "kind=$kind"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
           echo "$kind release of $version"
 
+      - name: tests.yml and fork-checks.yml on main for a release candidate
+        id: main
+        if: github.event_name == 'workflow_dispatch' && inputs.release == 'rc'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          tag=$(python3 fork/sync.py next-rc "$VERSION")
+          git tag "$tag" "$sha"
+          git push origin "refs/tags/$tag"
+          { echo "sha=$sha"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+          echo "$tag builds while main's own runs finish"
+          for workflow in tests.yml fork-checks.yml; do
+            id=""
+            for _ in $(seq 30); do
+              id=$(gh run list --workflow "$workflow" --branch main --commit "$sha" --event push --json databaseId,conclusion --jq '[.[] | select(.conclusion != "cancelled")][0].databaseId // empty')
+              [ -n "$id" ] && break
+              sleep 10
+            done
+            [ -n "$id" ] || { echo "::error::no $workflow run on main for $sha: cut the candidate again once main's runs are there"; exit 1; }
+            echo "$workflow: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+            gh run watch "$id" --exit-status --interval 30 > /dev/null || { echo "::error::$workflow failed on main: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"; exit 1; }
+          done
+
       - name: tests.yml and fork-checks.yml on the merge
         id: tests
-        if: steps.merge.outputs.changed == 'yes' || steps.plan.outputs.kind == 'rc' || steps.plan.outputs.kind == 'final'
+        if: steps.main.outcome == 'skipped' && (steps.merge.outputs.changed == 'yes' || steps.plan.outputs.kind == 'rc' || steps.plan.outputs.kind == 'final')
         env:
           UPSTREAM: ${{ steps.merge.outputs.upstream }}
           KIND: ${{ steps.plan.outputs.kind }}
