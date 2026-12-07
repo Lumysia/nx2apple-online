@@ -54,3 +54,4 @@
 9005-tools-tests-library-tests-copy-the-app-from-an-u.patch
 9006-host-net-a-local-play-answer-table-read-at-start.patch
 9007-host-net-the-traced-imports-come-from-a-list-in.patch
+9008-host-net-unanswered-only-for-a-failed-nn-result.patch

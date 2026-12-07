@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 08:05:56 -0500
+Subject: [PATCH] host/net: "unanswered" only for a failed nn::Result
+
+A call is reported when x0 has both a module and a description, so states (ldn::GetState
+-> 4), descriptors and errno values (nn::socket's BSD calls) are no longer flagged.
+
+Upstream-Status: fork-only
+Reason: Rooms: the unanswered report flagged states and descriptors as failures
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_nettrace.c      |  2 +-
+ dm/host/localplay.h         |  9 +++++++++
+ dm/host/tests/t_localplay.c | 10 ++++++++++
+ 3 files changed, 20 insertions(+), 1 deletion(-)
+
+diff --git a/dm/host/hle_nettrace.c b/dm/host/hle_nettrace.c
+index a33211a..ef3cd93 100644
+--- a/dm/host/hle_nettrace.c
++++ b/dm/host/hle_nettrace.c
+@@ -157,7 +157,7 @@ int dm_nettrace_enter(nt_ent *e, const uint64_t *r) {
+ void dm_nettrace_exit(nt_ent *e, const uint64_t *ret, const uint64_t *args) {
+     unsigned n = g_nt_call;
+     uint32_t res = (uint32_t)ret[0];
+-    if (!e->entry && g_lp_mode == LP_MODE_VLAN && nt_network(e->name) && res > 1 && res < (1u << 22) && !e->told) {
++    if (!e->entry && g_lp_mode == LP_MODE_VLAN && nt_network(e->name) && lp_failed_result(e->name, res) && !e->told) {
+         e->told = 1;
+         LOG("unanswered: %s -> %#x (no local play table entry)", e->name, res);
+     }
+diff --git a/dm/host/localplay.h b/dm/host/localplay.h
+index 1c75e0c..61f4847 100644
+--- a/dm/host/localplay.h
++++ b/dm/host/localplay.h
+@@ -12,6 +12,7 @@
+ #pragma once
+ #include <stddef.h>
+ #include <stdint.h>
++#include <string.h>
+ 
+ enum { LP_OUT_U8, LP_OUT_I32, LP_OUT_U32, LP_OUT_U64, LP_OUT_ZERO, LP_OUT_UID_ID };
+ enum { LP_MAX_OUT = 8, LP_MODE_OFF = 1, LP_MODE_LAN = 2, LP_MODE_ONLINE = 4, LP_MODE_VLAN = 8 };
+@@ -41,3 +42,11 @@ const lp_entry *lp_lookup(const lp_table *t, const char *symbol, unsigned mode);
+ void lp_apply(const lp_entry *e, const uint64_t *args);
+ uint64_t lp_uid_id(const void *uid16);
+ unsigned lp_mode_of(const char *dm_network);
++
++// Whether a call's x0 reads as a failed nn::Result, for the "unanswered" report: module in bits 0-8 and description in bits 9-21, both set, nothing above.
++// A state (ldn::GetState -> 4), a descriptor or an errno has no description and is not a failure; nn::socket's BSD calls return descriptors and errno, so
++// only its Initialize / Finalize are judged.
++static inline int lp_failed_result(const char *symbol, uint32_t res) {
++    if (!strncmp(symbol, "_ZN2nn6socket", 13) && !strstr(symbol, "Initialize") && !strstr(symbol, "Finalize")) return 0;
++    return res < (1u << 22) && (res & 0x1ff) && (res >> 9);
++}
+diff --git a/dm/host/tests/t_localplay.c b/dm/host/tests/t_localplay.c
+index a550b43..b50502d 100644
+--- a/dm/host/tests/t_localplay.c
++++ b/dm/host/tests/t_localplay.c
+@@ -67,6 +67,16 @@ int main(void) {
+     lp_merge(&base, &over);
+     assert(base.ntrace == 1 && lp_traced(&base, "_ZN2nn3hid6GetNpadStateEv") && !lp_traced(&base, "_ZN2nn3ldn10InitializeEv"));
+     lp_free(&base); lp_free(&over); lp_free(&none);
++    // What counts as a failed Result for the "unanswered" report.
++    assert(lp_failed_result("_ZN2nn7friends13GetFriendListEv", 0x2a2));
++    assert(!lp_failed_result("_ZN2nn3ldn8GetStateEv", 4));
++    assert(!lp_failed_result("_ZN2nn6socket6SocketEiii", 0x40));
++    assert(!lp_failed_result("_ZN2nn6socket6SocketEiii", 0x201));
++    assert(!lp_failed_result("_ZN2nn6socket12GetLastErrorEv", 0xb));
++    assert(lp_failed_result("_ZN2nn6socket10InitializeEPvmmi", 0x2a2));
++    assert(!lp_failed_result("_ZN2nn4nifm10InitializeEv", 0));
++    assert(!lp_failed_result("_ZN2nn4nifm10InitializeEv", 1));
++    assert(!lp_failed_result("_ZN2nn4nifm10InitializeEv", 0xffffffffu));
+     printf("localplay table: ok\n");
+     return 0;
+ }
