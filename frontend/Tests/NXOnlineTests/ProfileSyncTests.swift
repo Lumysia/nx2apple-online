@@ -7,7 +7,7 @@ import NextendoKit
 @MainActor final class ProfileSyncTests: XCTestCase {
     private func stores(current: String? = nil, ask: Bool = false, setUp: (PlayerProfileStore) -> Void = { _ in })
         -> (ProfileSync, PlayerProfileStore, OnlineProfiles) {
-        let defaults = UserDefaults(suiteName: "profile-sync-\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("profile-sync")
         if let current { defaults.set(current, forKey: "profiles.current") }
         defaults.set(ask, forKey: "profiles.askAtLaunch")
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("profile-sync-\(UUID().uuidString)")
