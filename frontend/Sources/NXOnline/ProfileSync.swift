@@ -26,9 +26,10 @@ package final class ProfileSync: ObservableObject {
         self.players = players
         self.localizer = localizer
         // One name and one picture per profile: an online profile's are its online player's (OnlineProfiles.adoptOnline).
-        profiles.renamePlayer = { [weak players] id, name in
+        profiles.renamePlayer = { [weak self, weak players] id, name in
             guard let players, players.profiles.contains(where: { $0.id == id }) else { return }
             players.rename(id, to: name)
+            self?.report(players.profiles)   // the store's sink sees the list before it changes
         }
         profiles.sharePicture = { [weak self] _ in await self?.shareCurrentPicture() }
         if players.profiles.contains(where: { $0.id == profiles.current }) {
