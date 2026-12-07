@@ -265,3 +265,20 @@ class Merge(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DuplicatedLines(unittest.TestCase):
+    def test_an_output_applied_twice_is_caught(self):
+        rule = rewrite.Replace('a/View.swift', '    .toolbar { items }\n',
+                               '    .toolbar { items }\n    .sheet(isPresented: $friendsOpen) { FriendsView() }\n')
+        once = rule.apply('body\n    .toolbar { items }\n')
+        self.assertEqual(rewrite.duplicated_lines('a/View.swift', once, [rule]), [])
+        twice = once.replace('    .toolbar { items }\n', '    .toolbar { items }\n    .sheet(isPresented: $friendsOpen) { FriendsView() }\n')
+        self.assertEqual(len(rewrite.duplicated_lines('a/View.swift', twice, [rule])), 1)
+
+    def test_the_tree_has_no_duplicated_lines(self):
+        rules = rewrite.rules(FORK)
+        for path in rewrite.paths(rules):
+            f = rewrite.ROOT / path
+            if path.endswith('.swift') and f.is_file():
+                self.assertEqual(rewrite.duplicated_lines(path, f.read_text(encoding='utf-8'), rules), [], path)

@@ -472,7 +472,6 @@ struct LauncherView: View {
                 .environmentObject(loc).environmentObject(padFocus)
         }
         .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }
-        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }
         .onAppear(perform: answerRefreshLinks)
         .refreshSheetsWiring(batchOpen: $batchRefreshOpen, imgGuide: $missingImgGuideFor, rebuildGame: $rebuildSheetGame, stores: stores, library: library, toolsAge: toolsAge, page: $page, buildEditorOpen: $buildEditorOpen, editingBuildResult: $editingBuildResult, buildStep: $buildStep, pad: padFocus, scope: { currentPadScope }, onRebuildWithSeed: handleRebuildWithSeed, onRebuildChooseImg: handleRebuildChooseImg, onRebuildFromPackage: handleRebuildFromPackage)
         .shellCopySheetWiring(devices: devices, loc: loc, pad: padFocus, scope: { currentPadScope }).deviceFrameworkSyncWiring(devices: devices, library: library, build: m, performStartupChecks: performStartupChecks, checkTools: checkTools)

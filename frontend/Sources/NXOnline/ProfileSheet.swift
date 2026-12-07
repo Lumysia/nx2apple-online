@@ -217,7 +217,7 @@ struct ProfileEditor: View {
         guard !trimmed.isEmpty, !valid else { return nil }
         return AccountUsersRegistry.isValidNickname(trimmed) ? loc.t("profiles.nameTaken") : loc.t("players.nameInvalid")
     }
-    private var colorKey: String { editing?.id ?? PlayerProfile.slug(for: trimmed, taken: Set(players.profiles.map(\.id))) }
+    private var colorKey: String { editing.map { profiles.lookKey($0.id) } ?? PlayerProfile.slug(for: trimmed, taken: Set(players.profiles.map(\.id))) }
     private var wasOnline: Bool { editing.map { profiles.isOnline($0.id) } ?? false }
     private var onlineMessage: DSRowMessage? {
         guard editing != nil else { return nil }

@@ -41,7 +41,7 @@ struct ProfileEditorView: View {
         return nameValid ? ShellStrings.text("Another profile already has this name.")
                          : ShellStrings.text("Enter a unique name up to 32 UTF-8 bytes without control characters.")
     }
-    private var colorKey: String { editing?.id ?? ShellPlayerValidation.slug(for: trimmed, taken: Set(players.map(\.id))) }
+    private var colorKey: String { editing.map { profiles.lookKey($0.id) } ?? ShellPlayerValidation.slug(for: trimmed, taken: Set(players.map(\.id))) }
     private var wasOnline: Bool { editing.map { profiles.isOnline($0.id) } ?? false }
     private var photoImage: CGImage? { photo.flatMap { ProfilePictures.image($0) } }
 

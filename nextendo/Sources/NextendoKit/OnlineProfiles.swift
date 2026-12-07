@@ -81,8 +81,11 @@ public final class OnlineProfiles: ObservableObject {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.animal(forKey: id) }
-    public func color(_ id: String) -> String { AvatarAnimals.color(forKey: id) }
+    /// What a profile's look derives from: its online player's person once known, the same key friends, rooms and the game's
+    /// picture use (so the colour behind the animal is one colour everywhere), else the profile id.
+    public func lookKey(_ id: String) -> String { (isOnline(id) ? profiles[id]?.person : nil) ?? id }
+    public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.animal(forKey: lookKey(id)) }
+    public func color(_ id: String) -> String { AvatarAnimals.color(forKey: lookKey(id)) }
 
     // MARK: Changing
 

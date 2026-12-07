@@ -202,7 +202,6 @@ public struct LibraryView: View {
             .toolbar { libraryToolbarItems }
             .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }
-            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
         }
         .environment(\.shellNativeBars, true)
         .environment(\.shellFocus, focus)
@@ -613,14 +612,6 @@ public struct LibraryView: View {
             .sharedBackgroundVisibility(.hidden)
         }
 
-        ToolbarItem(placement: .primaryAction) {
-            Button { if !fromSystemEcho { friendsOpen = true } } label: { FriendsToolbarLabel() }
-                .accessibilityIdentifier("friends.open")
-                .shellTarget("lib.friends", radius: 22) { friendsOpen = true }
-                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.friends", action: { friendsOpen = true }))
-                .disabled(menuPresented).accessibilityHidden(menuPresented)
-        }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             Button { if !fromSystemEcho { friendsOpen = true } } label: { FriendsToolbarLabel() }
                 .accessibilityIdentifier("friends.open")
