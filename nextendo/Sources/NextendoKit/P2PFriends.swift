@@ -417,6 +417,14 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
+    /// The name this player calls a friend (their own profile name stays theirs).
+    public func renameFriend(_ friend: OnlinePlayer, to name: String) async {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let id = friend.key.p2p, !name.isEmpty, let burrow else { return }
+        await work { try burrow.renameFriend(person: id, name: String(name.prefix(32))) }
+        refresh()
+    }
+
     public func setMuted(_ muted: Bool, for friend: OnlinePlayer) async {
         guard let id = friend.key.p2p, let burrow else { return }
         await work { try await burrow.mute(person: id, muted: muted) }
