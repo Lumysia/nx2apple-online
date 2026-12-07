@@ -17,13 +17,19 @@ impl StationUrl {
             .filter_map(|f| f.split_once('='))
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect();
-        Self { scheme: scheme.to_string(), params }
+        Self {
+            scheme: scheme.to_string(),
+            params,
+        }
     }
 
     pub fn new(scheme: &str, params: &[(&str, String)]) -> Self {
         Self {
             scheme: scheme.to_string(),
-            params: params.iter().map(|(k, v)| (k.to_string(), v.clone())).collect(),
+            params: params
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.clone()))
+                .collect(),
         }
     }
 
@@ -52,7 +58,12 @@ impl std::fmt::Display for StationUrl {
         write!(f, "{}:/", self.scheme)?;
         let order = ["address", "port", "stream", "sid", "CID", "PID", "type"];
         let mut keys: Vec<&String> = self.params.keys().collect();
-        keys.sort_by_key(|k| (order.iter().position(|o| o == k).unwrap_or(order.len()), k.to_string()));
+        keys.sort_by_key(|k| {
+            (
+                order.iter().position(|o| o == k).unwrap_or(order.len()),
+                k.to_string(),
+            )
+        });
         for (i, k) in keys.into_iter().enumerate() {
             if i > 0 {
                 f.write_str(";")?;
@@ -67,7 +78,12 @@ pub fn datetime_from_unix(secs: u64) -> u64 {
     let days = secs / 86400;
     let rem = secs % 86400;
     let (y, m, d) = civil_from_days(days as i64);
-    (rem % 60) | ((rem / 60 % 60) << 6) | ((rem / 3600) << 12) | ((d as u64) << 17) | ((m as u64) << 22) | ((y as u64) << 26)
+    (rem % 60)
+        | ((rem / 60 % 60) << 6)
+        | ((rem / 3600) << 12)
+        | ((d as u64) << 17)
+        | ((m as u64) << 22)
+        | ((y as u64) << 26)
 }
 
 pub fn datetime_to_unix(value: u64) -> u64 {
@@ -78,7 +94,10 @@ pub fn datetime_to_unix(value: u64) -> u64 {
 }
 
 pub fn now_unix() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 pub fn datetime_now() -> u64 {
@@ -116,7 +135,10 @@ mod tests {
         let url = StationUrl::parse("prudps:/address=10.13.0.2;port=5000;PID=7;type=3");
         assert_eq!(url.get("address"), Some("10.13.0.2"));
         assert_eq!(url.number("PID"), 7);
-        assert_eq!(url.to_string(), "prudps:/address=10.13.0.2;port=5000;PID=7;type=3");
+        assert_eq!(
+            url.to_string(),
+            "prudps:/address=10.13.0.2;port=5000;PID=7;type=3"
+        );
     }
 
     #[test]

@@ -1,5 +1,6 @@
 import Foundation
 import BurrowKit
+import RoomServerKit
 #if canImport(Darwin)
 import Darwin
 #endif
@@ -7,6 +8,8 @@ import Darwin
 public enum VlanAddress {
     static let network: UInt32 = 0x0A0D_0000
     static let broadcast: UInt32 = 0x0A0D_FFFF
+    static let roomServer: UInt32 = network | 1
+    static let natCheckSecondary: UInt32 = 0x0A0D_FFFE
 
     public static func of(slot: UInt16) -> UInt32 { network | (UInt32(slot) + 1) }
 
@@ -71,11 +74,13 @@ final class VlanBridge: @unchecked Sendable {
     private var lines: [String] = []
     private var announced: [UInt16: (to: UInt32, port: UInt16)] = [:]
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
+    private var serverPort: UInt16 = 0
 
     var environment: [String: String] {
         let files = LocalPlayTable.files(in: NextendoStores.appFolder())
         var environment = ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
-                           "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path]
+                           "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path,
+                           "DM_ROOM_SERVER": VlanAddress.text(VlanAddress.roomServer), "DM_ROOM_SERVER_ALT": VlanAddress.text(VlanAddress.natCheckSecondary)]
         let mine = room.slot()
         if let person = room.members().first(where: { $0.slot == mine })?.person {
             environment["DM_NSA_ID"] = Self.networkAccountID(person: person)
@@ -91,13 +96,16 @@ final class VlanBridge: @unchecked Sendable {
         return String(format: "%016llx", hash == 0 ? 1 : hash)
     }
 
-    init(room: BurrowRoom) throws {
+    init(room: BurrowRoom, titleID: String, hosting: Bool) throws {
         self.room = room
         address = VlanAddress.of(slot: room.slot())
         let sockets = try Self.bindPair()
         udp = sockets.udp
         listener = sockets.tcp
         port = sockets.port
+        if hosting, let title = UInt64(titleID, radix: 16) {
+            serverPort = RoomServer.start(titleID: title) { [weak self] line in self?.say(line) } ?? 0
+        }
         let datagrams = DispatchSource.makeReadSource(fileDescriptor: udp, queue: queue)
         datagrams.setEventHandler { [weak self] in self?.readEngine() }
         datagrams.setCancelHandler { [udp] in Darwin.close(udp) }
@@ -127,6 +135,7 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     func close() {
+        if serverPort != 0 { RoomServer.stop() }
         tasks.forEach { $0.cancel() }
         queue.async {
             self.sources.forEach { $0.cancel() }
@@ -173,6 +182,8 @@ final class VlanBridge: @unchecked Sendable {
             let fromPort = UInt16(bigEndian: from.sin_port)
             switch header.kind {
             case VlanHeader.data:
+                if RoomServer.natCheckPorts.contains(header.port),
+                   answerNatCheck(Array(buffer[VlanHeader.size..<size]), to: (header.address, header.port), from: fromPort) { continue }
                 let target: UInt16
                 if VlanAddress.isBroadcast(header.address) {
                     target = roomEveryone()
@@ -197,6 +208,13 @@ final class VlanBridge: @unchecked Sendable {
                 continue
             }
         }
+    }
+
+    private func answerNatCheck(_ request: [UInt8], to: (address: UInt32, port: UInt16), from port: UInt16) -> Bool {
+        guard let answer = RoomServer.natCheck(request, from: (address, port), to: to,
+                                               servers: (VlanAddress.roomServer, VlanAddress.natCheckSecondary)) else { return false }
+        send(VlanHeader.make(VlanHeader.data, address: answer.address, port: answer.port, localPort: 0) + answer.reply, to: port)
+        return true
     }
 
     private func tell(_ line: String) {
@@ -247,7 +265,12 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     private func outgoing(_ socket: VlanSocket, from peer: UInt16) async {
-        guard let target = await announcement(for: peer), target.to != address, let slot = VlanAddress.slot(of: target.to),
+        guard let target = await announcement(for: peer) else { socket.close(); return }
+        if target.to == address, let server = server(for: target.port) {
+            await Self.splice(socket, server)
+            return
+        }
+        guard target.to != address, let slot = VlanAddress.slot(of: target.to),
               let stream = try? await room.openStream(to: slot),
               (try? await stream.send(data: Data(VlanFrame.make(toPort: target.port, fromPort: peer)))) != nil else {
             socket.close()
@@ -263,6 +286,11 @@ final class VlanBridge: @unchecked Sendable {
             head += chunk
         }
         guard let frame = VlanFrame.read(head) else { return }
+        if let server = server(for: frame.toPort) {
+            if head.count > 4, !server.write(Data(head[4...])) { server.close(); return }
+            await Self.pump(server, incoming.stream)
+            return
+        }
         let inbox = queue.sync { self.inbox }
         guard inbox != 0 else { return }
         let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
@@ -286,6 +314,33 @@ final class VlanBridge: @unchecked Sendable {
             return
         }
         await Self.pump(socket, incoming.stream)
+    }
+
+    private func server(for port: UInt16) -> VlanSocket? {
+        guard serverPort != 0, port == RoomServer.gamePort else { return nil }
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return nil }
+        var server = Self.loopback(serverPort)
+        guard Self.withSockaddr(&server, { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }) == 0 else {
+            Darwin.close(fd)
+            return nil
+        }
+        return VlanSocket(fd: fd, queue: queue)
+    }
+
+    private static func splice(_ a: VlanSocket, _ b: VlanSocket) async {
+        await withTaskGroup(of: Void.self) { group in
+            for (from, to) in [(a, b), (b, a)] {
+                group.addTask {
+                    for await chunk in from.chunks {
+                        guard to.write(chunk) else { break }
+                    }
+                    to.finishWriting()
+                }
+            }
+        }
+        a.close()
+        b.close()
     }
 
     private static func pump(_ socket: VlanSocket, _ stream: BurrowStream) async {

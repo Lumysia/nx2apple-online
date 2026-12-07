@@ -54,7 +54,12 @@ pub fn call(hub: &Hub, method: u32, r: &mut Reader, w: &mut Writer) -> Handled {
             let pid = player_id(&username, token.as_deref()).ok_or(result::INVALID_ARGUMENT)?;
             let (ticket, key) = ticket(hub, pid);
             w.structure(0, |w| {
-                w.pid(pid).buffer(&ticket).string(SECURE_URL).u64(datetime_now()).string(SERVER_NAME).string(&key);
+                w.pid(pid)
+                    .buffer(&ticket)
+                    .string(SECURE_URL)
+                    .u64(datetime_now())
+                    .string(SERVER_NAME)
+                    .string(&key);
             });
         }
         _ => return Err(result::NOT_IMPLEMENTED),
@@ -89,7 +94,9 @@ pub fn player_id(username: &str, token: Option<&str>) -> Option<u64> {
         return Some(pid);
     }
     let claims = token?.split('.').nth(1)?;
-    let json = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(claims.trim_end_matches('=')).ok()?;
+    let json = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(claims.trim_end_matches('='))
+        .ok()?;
     let value: serde_json::Value = serde_json::from_slice(&json).ok()?;
     u64::from_str_radix(value.get("sub")?.as_str()?, 16).ok()
 }
@@ -99,7 +106,10 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn unhex(text: &str) -> Vec<u8> {
-    (0..text.len()).step_by(2).filter_map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok()).collect()
+    (0..text.len())
+        .step_by(2)
+        .filter_map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok())
+        .collect()
 }
 
 #[cfg(test)]
@@ -108,8 +118,12 @@ mod tests {
 
     #[test]
     fn player_id_from_token() {
-        let claims = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(br#"{"sub":"4e58000000000007"}"#);
-        assert_eq!(player_id("", Some(&format!("h.{claims}.s"))), Some(0x4e58000000000007));
+        let claims = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode(br#"{"sub":"4e58000000000007"}"#);
+        assert_eq!(
+            player_id("", Some(&format!("h.{claims}.s"))),
+            Some(0x4e58000000000007)
+        );
         assert_eq!(player_id("1234", None), Some(1234));
         assert_eq!(player_id("x", None), None);
     }

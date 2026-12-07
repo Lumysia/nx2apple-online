@@ -1,6 +1,9 @@
 use log::info;
 
-use super::gathering::{self, FLAG_ALLOW_NO_PARTICIPANT, FLAG_MIGRATE_OWNER, FLAG_NOTIFY_ALL, FLAG_NOTIFY_ALL_REPRODUCIBLY, FLAG_PERSISTENT, Gathering, Kind, SearchCriteria, Session, Store};
+use super::gathering::{
+    self, FLAG_ALLOW_NO_PARTICIPANT, FLAG_MIGRATE_OWNER, FLAG_NOTIFY_ALL,
+    FLAG_NOTIFY_ALL_REPRODUCIBLY, FLAG_PERSISTENT, Gathering, Kind, SearchCriteria, Session, Store,
+};
 use super::{Caller, Handled, State, protocol};
 use crate::nex::result;
 use crate::nex::stream::{Reader, Writer};
@@ -37,11 +40,20 @@ struct Event<'a> {
 fn notify(state: &State, targets: &[u64], e: &Event) {
     let mut body = Writer::new();
     body.structure(0, |w| {
-        w.pid(e.source).u32(e.kind).u64(e.param1).u64(e.param2).string(e.text).u64(e.param3);
+        w.pid(e.source)
+            .u32(e.kind)
+            .u64(e.param1)
+            .u64(e.param2)
+            .string(e.text)
+            .u64(e.param3);
     });
     for pid in dedup(targets) {
         if let Some(client) = state.clients.values().find(|c| c.pid == pid) {
-            let _ = client.push.send(Push::Call { protocol: protocol::NOTIFICATIONS, method: 1, body: body.bytes.clone() });
+            let _ = client.push.send(Push::Call {
+                protocol: protocol::NOTIFICATIONS,
+                method: 1,
+                body: body.bytes.clone(),
+            });
         }
     }
 }
@@ -72,7 +84,10 @@ impl Gatherings {
     }
 
     fn sessions_in(&self, community: u32) -> u32 {
-        self.store.values().filter(|g| g.session().is_some_and(|s| s.refer_gid == community)).count() as u32
+        self.store
+            .values()
+            .filter(|g| g.session().is_some_and(|s| s.refer_gid == community))
+            .count() as u32
     }
 
     fn write(&self, g: &Gathering, w: &mut Writer) {
@@ -85,31 +100,80 @@ impl Gatherings {
 }
 
 fn join(state: &mut State, gid: u32, caller: u64, extra: &[u64], message: &str) -> Result<(), u32> {
-    let g = state.gatherings.store.get_mut(&gid).ok_or(result::SESSION_VOID)?;
+    let g = state
+        .gatherings
+        .store
+        .get_mut(&gid)
+        .ok_or(result::SESSION_VOID)?;
     let mut new = Vec::new();
     if !g.participants.contains(&caller) {
         new.push(caller);
     }
-    new.extend(extra.iter().copied().filter(|p| !g.participants.contains(p)));
+    new.extend(
+        extra
+            .iter()
+            .copied()
+            .filter(|p| !g.participants.contains(p)),
+    );
     if g.max_participants != 0 && g.participants.len() + new.len() > g.max_participants as usize {
         return Err(result::SESSION_FULL);
     }
     let old = g.participants.clone();
     g.participants.extend(&new);
     let (owner, flags, participants) = (g.owner, g.flags, g.participants.clone());
-    info!("player {caller:#x} joined gathering {gid} ({} players)", participants.len());
+    info!(
+        "player {caller:#x} joined gathering {gid} ({} players)",
+        participants.len()
+    );
     let all = flags & (FLAG_NOTIFY_ALL | FLAG_NOTIFY_ALL_REPRODUCIBLY) != 0;
-    let targets = if all { participants.clone() } else { vec![owner] };
+    let targets = if all {
+        participants.clone()
+    } else {
+        vec![owner]
+    };
     for p in new.iter().filter(|p| **p != caller) {
-        notify(state, &[*p], &Event { source: caller, kind: event::ADDED_TO_GATHERING, param1: gid as u64, param2: *p, text: "", param3: 0 });
+        notify(
+            state,
+            &[*p],
+            &Event {
+                source: caller,
+                kind: event::ADDED_TO_GATHERING,
+                param1: gid as u64,
+                param2: *p,
+                text: "",
+                param3: 0,
+            },
+        );
     }
     for p in &new {
         if all || caller != owner {
-            notify(state, &targets, &Event { source: caller, kind: event::PARTICIPATE, param1: gid as u64, param2: *p, text: message, param3: participants.len() as u64 });
+            notify(
+                state,
+                &targets,
+                &Event {
+                    source: caller,
+                    kind: event::PARTICIPATE,
+                    param1: gid as u64,
+                    param2: *p,
+                    text: message,
+                    param3: participants.len() as u64,
+                },
+            );
         }
         if flags & FLAG_NOTIFY_ALL_REPRODUCIBLY != 0 {
             for o in dedup(&old) {
-                notify(state, &[*p], &Event { source: caller, kind: event::PARTICIPATE, param1: gid as u64, param2: o, text: message, param3: participants.len() as u64 });
+                notify(
+                    state,
+                    &[*p],
+                    &Event {
+                        source: caller,
+                        kind: event::PARTICIPATE,
+                        param1: gid as u64,
+                        param2: o,
+                        text: message,
+                        param3: participants.len() as u64,
+                    },
+                );
             }
         }
     }
@@ -119,20 +183,43 @@ fn join(state: &mut State, gid: u32, caller: u64, extra: &[u64], message: &str) 
 fn unregister(state: &mut State, gid: u32, by: u64) {
     if let Some(g) = state.gatherings.store.remove(&gid) {
         info!("gathering {gid} closed");
-        let others: Vec<u64> = g.participants.iter().copied().filter(|p| *p != by).collect();
-        notify(state, &others, &Event { source: by, kind: event::UNREGISTERED, param1: gid as u64, param2: 0, text: "", param3: 0 });
+        let others: Vec<u64> = g
+            .participants
+            .iter()
+            .copied()
+            .filter(|p| *p != by)
+            .collect();
+        notify(
+            state,
+            &others,
+            &Event {
+                source: by,
+                kind: event::UNREGISTERED,
+                param1: gid as u64,
+                param2: 0,
+                text: "",
+                param3: 0,
+            },
+        );
     }
 }
 
 fn leave(state: &mut State, gid: u32, pid: u64, kind: u32, message: &str) {
-    let Some(g) = state.gatherings.store.get_mut(&gid) else { return };
+    let Some(g) = state.gatherings.store.get_mut(&gid) else {
+        return;
+    };
     if !g.participants.contains(&pid) {
         return;
     }
     g.participants.retain(|p| *p != pid);
     let (owner, host, flags, participants) = (g.owner, g.host, g.flags, g.participants.clone());
-    info!("player {pid:#x} left gathering {gid} ({} left)", participants.len());
-    if flags & (FLAG_PERSISTENT | FLAG_ALLOW_NO_PARTICIPANT) != 0 || matches!(g.kind, Kind::Community(_)) {
+    info!(
+        "player {pid:#x} left gathering {gid} ({} left)",
+        participants.len()
+    );
+    if flags & (FLAG_PERSISTENT | FLAG_ALLOW_NO_PARTICIPANT) != 0
+        || matches!(g.kind, Kind::Community(_))
+    {
         return;
     }
     if participants.is_empty() {
@@ -147,32 +234,87 @@ fn leave(state: &mut State, gid: u32, pid: u64, kind: u32, message: &str) {
         }
         owner = participants[0];
         state.gatherings.store.get_mut(&gid).unwrap().owner = owner;
-        let stamp = crate::nex::types::now_unix().saturating_mul(1_000_000).to_string();
-        notify(state, &participants, &Event { source: pid, kind: event::OWNERSHIP_CHANGED, param1: gid as u64, param2: owner, text: &stamp, param3: 0 });
+        let stamp = crate::nex::types::now_unix()
+            .saturating_mul(1_000_000)
+            .to_string();
+        notify(
+            state,
+            &participants,
+            &Event {
+                source: pid,
+                kind: event::OWNERSHIP_CHANGED,
+                param1: gid as u64,
+                param2: owner,
+                text: &stamp,
+                param3: 0,
+            },
+        );
     }
     if pid == host {
         state.gatherings.store.get_mut(&gid).unwrap().host = owner;
-        notify(state, &participants, &Event { source: pid, kind: event::HOST_CHANGED, param1: gid as u64, param2: 0, text: "", param3: 0 });
+        notify(
+            state,
+            &participants,
+            &Event {
+                source: pid,
+                kind: event::HOST_CHANGED,
+                param1: gid as u64,
+                param2: 0,
+                text: "",
+                param3: 0,
+            },
+        );
     }
     let all = flags & (FLAG_NOTIFY_ALL | FLAG_NOTIFY_ALL_REPRODUCIBLY) != 0;
     let targets = if all { participants } else { vec![owner] };
-    notify(state, &targets, &Event { source: pid, kind, param1: gid as u64, param2: pid, text: message, param3: 0 });
+    notify(
+        state,
+        &targets,
+        &Event {
+            source: pid,
+            kind,
+            param1: gid as u64,
+            param2: pid,
+            text: message,
+            param3: 0,
+        },
+    );
 }
 
 pub fn leave_all(_hub: &Hub, state: &mut State, pid: u64) {
-    let gids: Vec<u32> = state.gatherings.store.values().filter(|g| g.participants.contains(&pid)).map(|g| g.id).collect();
+    let gids: Vec<u32> = state
+        .gatherings
+        .store
+        .values()
+        .filter(|g| g.participants.contains(&pid))
+        .map(|g| g.id)
+        .collect();
     for gid in gids {
         leave(state, gid, pid, event::DISCONNECT, "");
     }
 }
 
-fn find_or_create(state: &mut State, caller: u64, wanted: Gathering, criteria: &[SearchCriteria], message: &str, extra: &[u64]) -> Result<u32, u32> {
+fn find_or_create(
+    state: &mut State,
+    caller: u64,
+    wanted: Gathering,
+    criteria: &[SearchCriteria],
+    message: &str,
+    extra: &[u64],
+) -> Result<u32, u32> {
     let template = wanted.session().cloned().unwrap_or_default();
     let found = state.gatherings.store.values().find(|g| {
         let vacancy = 1 + extra.len();
-        let fits = g.max_participants == 0 || g.participants.len() + vacancy <= g.max_participants as usize;
+        let fits = g.max_participants == 0
+            || g.participants.len() + vacancy <= g.max_participants as usize;
         fits && if criteria.is_empty() {
-            g.session().is_some_and(|s| s.game_mode == template.game_mode && s.matchmake_system == template.matchmake_system && s.open_participation && s.system_password.is_empty() && !s.user_password_enabled)
+            g.session().is_some_and(|s| {
+                s.game_mode == template.game_mode
+                    && s.matchmake_system == template.matchmake_system
+                    && s.open_participation
+                    && s.system_password.is_empty()
+                    && !s.user_password_enabled
+            })
         } else {
             criteria.iter().any(|c| c.clone().auto().matches(g))
         }
@@ -186,22 +328,37 @@ fn find_or_create(state: &mut State, caller: u64, wanted: Gathering, criteria: &
 }
 
 fn session_key(state: &State, gid: u32) -> Vec<u8> {
-    state.gatherings.store.get(&gid).and_then(|g| g.session()).map(|s| s.session_key.clone()).unwrap_or_default()
+    state
+        .gatherings
+        .store
+        .get(&gid)
+        .and_then(|g| g.session())
+        .map(|s| s.session_key.clone())
+        .unwrap_or_default()
 }
 
 fn get(state: &State, gid: u32) -> Result<&Gathering, u32> {
     state.gatherings.store.get(&gid).ok_or(result::SESSION_VOID)
 }
 
-fn owned_mut<'a>(state: &'a mut State, gid: u32, caller: u64) -> Result<&'a mut Gathering, u32> {
-    let g = state.gatherings.store.get_mut(&gid).ok_or(result::SESSION_VOID)?;
+fn owned_mut(state: &mut State, gid: u32, caller: u64) -> Result<&mut Gathering, u32> {
+    let g = state
+        .gatherings
+        .store
+        .get_mut(&gid)
+        .ok_or(result::SESSION_VOID)?;
     if g.owner != caller && !g.participants.contains(&caller) {
         return Err(result::NOT_PARTICIPATED);
     }
     Ok(g)
 }
 
-fn write_list<'a>(state: &State, w: &mut Writer, items: impl IntoIterator<Item = &'a Gathering>, any: bool) {
+fn write_list<'a>(
+    state: &State,
+    w: &mut Writer,
+    items: impl IntoIterator<Item = &'a Gathering>,
+    any: bool,
+) {
     let items: Vec<&Gathering> = items.into_iter().collect();
     w.u32(items.len() as u32);
     for g in items {
@@ -242,7 +399,14 @@ fn check_passwords(g: &Gathering, user: &str, system: &str) -> Handled {
     Ok(())
 }
 
-pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Reader, w: &mut Writer) -> Handled {
+pub fn call(
+    hub: &Hub,
+    caller: &Caller,
+    protocol: u16,
+    method: u32,
+    r: &mut Reader,
+    w: &mut Writer,
+) -> Handled {
     let mut state = hub.state.lock().unwrap();
     let state = &mut *state;
     let me = caller.pid;
@@ -262,8 +426,20 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
         }
         (protocol::MATCHMAKE_EXTENSION, 4 | 42 | 52) => {
             let criteria = SearchCriteria::read(r)?;
-            let range = if method == 52 { criteria.range } else { gathering::read_range(r)? };
-            let found = gathering::apply_range(state.gatherings.store.values().filter(|g| criteria.matches(g)).collect(), range);
+            let range = if method == 52 {
+                criteria.range
+            } else {
+                gathering::read_range(r)?
+            };
+            let found = gathering::apply_range(
+                state
+                    .gatherings
+                    .store
+                    .values()
+                    .filter(|g| criteria.matches(g))
+                    .collect(),
+                range,
+            );
             write_list(state, w, found, method == 4);
         }
         (protocol::MATCHMAKE_EXTENSION, 6) => {
@@ -284,10 +460,10 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             let gid = r.u32()?;
             let index = r.u32()? as usize;
             let value = r.u32()?;
-            if let Some(s) = owned_mut(state, gid, me)?.session_mut() {
-                if index < s.attribs.len() {
-                    s.attribs[index] = value;
-                }
+            if let Some(s) = owned_mut(state, gid, me)?.session_mut()
+                && index < s.attribs.len()
+            {
+                s.attribs[index] = value;
             }
         }
         (protocol::MATCHMAKE_EXTENSION, 9 | 23 | 25 | 26 | 27 | 28) => {}
@@ -318,7 +494,11 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             if let (Some(s), Some(new)) = (g.session_mut(), updated.session()) {
                 let key = std::mem::take(&mut s.session_key);
                 let system_password = std::mem::take(&mut s.system_password);
-                *s = Session { session_key: key, system_password, ..new.clone() };
+                *s = Session {
+                    session_key: key,
+                    system_password,
+                    ..new.clone()
+                };
             }
         }
         (protocol::MATCHMAKE_EXTENSION, 15) => {
@@ -330,7 +510,17 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
         }
         (protocol::MATCHMAKE_EXTENSION, 16) => {
             let wanted = pids(r)?;
-            let playing: Vec<(u64, &Gathering)> = wanted.iter().filter_map(|p| state.gatherings.store.values().find(|g| g.session().is_some() && g.participants.contains(p)).map(|g| (*p, g))).collect();
+            let playing: Vec<(u64, &Gathering)> = wanted
+                .iter()
+                .filter_map(|p| {
+                    state
+                        .gatherings
+                        .store
+                        .values()
+                        .find(|g| g.session().is_some() && g.participants.contains(p))
+                        .map(|g| (*p, g))
+                })
+                .collect();
             w.u32(playing.len() as u32);
             for (pid, g) in playing {
                 w.structure(0, |w| {
@@ -357,16 +547,21 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             let gid = r.u32()?;
             let message = r.string()?;
             let password = r.string()?;
-            if let Kind::Community(c) = &get(state, gid)?.kind {
-                if !c.password.is_empty() && c.password != password {
-                    return Err(result::INVALID_PASSWORD);
-                }
+            if let Kind::Community(c) = &get(state, gid)?.kind
+                && !c.password.is_empty()
+                && c.password != password
+            {
+                return Err(result::INVALID_PASSWORD);
             }
             join(state, gid, me, &[], &message)?;
         }
         (protocol::MATCHMAKE_EXTENSION, 20 | 32) => {
             let gids = r.list(|r| r.u32())?;
-            let found: Vec<&Gathering> = gids.iter().filter_map(|g| state.gatherings.store.get(g)).filter(|g| matches!(g.kind, Kind::Community(_))).collect();
+            let found: Vec<&Gathering> = gids
+                .iter()
+                .filter_map(|g| state.gatherings.store.get(g))
+                .filter(|g| matches!(g.kind, Kind::Community(_)))
+                .collect();
             if method == 20 {
                 write_list(state, w, found, false);
             } else {
@@ -380,7 +575,17 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
         (protocol::MATCHMAKE_EXTENSION, 22) => {
             let pid = r.pid()?;
             let range = gathering::read_range(r)?;
-            let found = gathering::apply_range(state.gatherings.store.values().filter(|g| matches!(g.kind, Kind::Community(_)) && g.participants.contains(&pid)).collect(), range);
+            let found = gathering::apply_range(
+                state
+                    .gatherings
+                    .store
+                    .values()
+                    .filter(|g| {
+                        matches!(g.kind, Kind::Community(_)) && g.participants.contains(&pid)
+                    })
+                    .collect(),
+                range,
+            );
             write_list(state, w, found, false);
         }
         (protocol::MATCHMAKE_EXTENSION, 31) => {
@@ -388,8 +593,19 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             let include_me = r.bool()?;
             let mut list: Vec<(u64, u32, u32, u32)> = Vec::new();
             for pid in wanted.iter().copied().chain(include_me.then_some(me)) {
-                if let Some((g, s)) = state.gatherings.store.values().filter(|g| g.participants.contains(&pid)).find_map(|g| g.session().map(|s| (g, s))) {
-                    list.push((pid, g.id, s.game_mode, s.attribs.first().copied().unwrap_or(0)));
+                if let Some((g, s)) = state
+                    .gatherings
+                    .store
+                    .values()
+                    .filter(|g| g.participants.contains(&pid))
+                    .find_map(|g| g.session().map(|s| (g, s)))
+                {
+                    list.push((
+                        pid,
+                        g.id,
+                        s.game_mode,
+                        s.attribs.first().copied().unwrap_or(0),
+                    ));
                 }
             }
             w.list(&list, |w, (pid, gid, mode, attribute)| {
@@ -402,7 +618,10 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             let gids = r.list(|r| r.u32())?;
             let wanted = Gathering::read_any(r)?;
             let message = r.string()?;
-            let gid = match gids.iter().find(|g| state.gatherings.store.get(g).is_some_and(|g| !g.is_full())) {
+            let gid = match gids
+                .iter()
+                .find(|g| state.gatherings.store.get(g).is_some_and(|g| !g.is_full()))
+            {
                 Some(gid) => {
                     join(state, *gid, me, &[], &message)?;
                     *gid
@@ -425,8 +644,24 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             if let Some(s) = g.session_mut() {
                 s.system_password = password.clone();
             }
-            let others: Vec<u64> = g.participants.iter().copied().filter(|p| *p != me).collect();
-            notify(state, &others, &Event { source: me, kind: event::SYSTEM_PASSWORD_SET, param1: gid as u64, param2: 0, text: &password, param3: 0 });
+            let others: Vec<u64> = g
+                .participants
+                .iter()
+                .copied()
+                .filter(|p| *p != me)
+                .collect();
+            notify(
+                state,
+                &others,
+                &Event {
+                    source: me,
+                    kind: event::SYSTEM_PASSWORD_SET,
+                    param1: gid as u64,
+                    param2: 0,
+                    text: &password,
+                    param3: 0,
+                },
+            );
             w.string(&password);
         }
         (protocol::MATCHMAKE_EXTENSION, 37) => {
@@ -435,8 +670,24 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             if let Some(s) = g.session_mut() {
                 s.system_password.clear();
             }
-            let others: Vec<u64> = g.participants.iter().copied().filter(|p| *p != me).collect();
-            notify(state, &others, &Event { source: me, kind: event::SYSTEM_PASSWORD_CLEARED, param1: gid as u64, param2: 0, text: "", param3: 0 });
+            let others: Vec<u64> = g
+                .participants
+                .iter()
+                .copied()
+                .filter(|p| *p != me)
+                .collect();
+            notify(
+                state,
+                &others,
+                &Event {
+                    source: me,
+                    kind: event::SYSTEM_PASSWORD_CLEARED,
+                    param1: gid as u64,
+                    param2: 0,
+                    text: "",
+                    param3: 0,
+                },
+            );
         }
         (protocol::MATCHMAKE_EXTENSION, 38) => {
             let (wanted, extra, message) = r.structure(|r, _| {
@@ -476,7 +727,16 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             state.gatherings.write(get(state, gid)?, w);
         }
         (protocol::MATCHMAKE_EXTENSION, 44) => {
-            let (gid, flags, attribs, open, buffer, score) = r.structure(|r, _| Ok((r.u32()?, r.u32()?, r.list(|r| r.u32())?, r.bool()?, r.buffer()?.to_vec(), r.u8()?)))?;
+            let (gid, flags, attribs, open, buffer, score) = r.structure(|r, _| {
+                Ok((
+                    r.u32()?,
+                    r.u32()?,
+                    r.list(|r| r.u32())?,
+                    r.bool()?,
+                    r.buffer()?.to_vec(),
+                    r.u8()?,
+                ))
+            })?;
             if let Some(s) = owned_mut(state, gid, me)?.session_mut() {
                 if flags & 0x1 != 0 {
                     s.attribs = attribs;
@@ -494,18 +754,40 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
         }
         (protocol::MATCHMAKE_EXTENSION, 48) => {
             let gids = r.list(|r| r.u32())?;
-            let found: Vec<&Gathering> = gids.iter().filter_map(|g| state.gatherings.store.get(g)).filter(|g| g.session().is_some()).collect();
+            let found: Vec<&Gathering> = gids
+                .iter()
+                .filter_map(|g| state.gatherings.store.get(g))
+                .filter(|g| g.session().is_some())
+                .collect();
             write_list(state, w, found, false);
         }
         (protocol::MATCHMAKE_EXTENSION, 50) => {
             let owner = r.pid()?;
             let range = gathering::read_range(r)?;
-            let found = gathering::apply_range(state.gatherings.store.values().filter(|g| g.session().is_some() && g.owner == owner).collect(), range);
+            let found = gathering::apply_range(
+                state
+                    .gatherings
+                    .store
+                    .values()
+                    .filter(|g| g.session().is_some() && g.owner == owner)
+                    .collect(),
+                range,
+            );
             write_list(state, w, found, false);
         }
         (protocol::MATCHMAKE_EXTENSION, 51) => {
             let wanted = r.structure(|r, _| r.list(|r| r.pid()))?;
-            let found: Vec<(u64, &Gathering)> = wanted.iter().flat_map(|p| state.gatherings.store.values().filter(move |g| g.session().is_some() && g.participants.contains(p)).map(move |g| (*p, g))).collect();
+            let found: Vec<(u64, &Gathering)> = wanted
+                .iter()
+                .flat_map(|p| {
+                    state
+                        .gatherings
+                        .store
+                        .values()
+                        .filter(move |g| g.session().is_some() && g.participants.contains(p))
+                        .map(move |g| (*p, g))
+                })
+                .collect();
             w.u32(found.len() as u32);
             for (pid, g) in found {
                 w.structure(0, |w| {
@@ -577,10 +859,34 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
                 g.owner = me;
             }
             let participants = g.participants.clone();
-            notify(state, &participants, &Event { source: me, kind: event::HOST_CHANGED, param1: gid as u64, param2: 0, text: "", param3: 0 });
+            notify(
+                state,
+                &participants,
+                &Event {
+                    source: me,
+                    kind: event::HOST_CHANGED,
+                    param1: gid as u64,
+                    param2: 0,
+                    text: "",
+                    param3: 0,
+                },
+            );
             if claim && previous_owner != me {
-                let stamp = crate::nex::types::now_unix().saturating_mul(1_000_000).to_string();
-                notify(state, &participants, &Event { source: previous_owner, kind: event::OWNERSHIP_CHANGED, param1: gid as u64, param2: me, text: &stamp, param3: 0 });
+                let stamp = crate::nex::types::now_unix()
+                    .saturating_mul(1_000_000)
+                    .to_string();
+                notify(
+                    state,
+                    &participants,
+                    &Event {
+                        source: previous_owner,
+                        kind: event::OWNERSHIP_CHANGED,
+                        param1: gid as u64,
+                        param2: me,
+                        text: &stamp,
+                        param3: 0,
+                    },
+                );
             }
         }
         (protocol::MATCH_MAKING, 44) => {
@@ -589,11 +895,29 @@ pub fn call(hub: &Hub, caller: &Caller, protocol: u16, method: u32, r: &mut Read
             r.bool()?;
             let g = owned_mut(state, gid, me)?;
             let previous = g.owner;
-            if let Some(next) = candidates.iter().copied().find(|p| g.participants.contains(p)).or_else(|| g.participants.iter().copied().find(|p| *p != previous)) {
+            if let Some(next) = candidates
+                .iter()
+                .copied()
+                .find(|p| g.participants.contains(p))
+                .or_else(|| g.participants.iter().copied().find(|p| *p != previous))
+            {
                 g.owner = next;
                 let participants = g.participants.clone();
-                let stamp = crate::nex::types::now_unix().saturating_mul(1_000_000).to_string();
-                notify(state, &participants, &Event { source: previous, kind: event::OWNERSHIP_CHANGED, param1: gid as u64, param2: next, text: &stamp, param3: 0 });
+                let stamp = crate::nex::types::now_unix()
+                    .saturating_mul(1_000_000)
+                    .to_string();
+                notify(
+                    state,
+                    &participants,
+                    &Event {
+                        source: previous,
+                        kind: event::OWNERSHIP_CHANGED,
+                        param1: gid as u64,
+                        param2: next,
+                        text: &stamp,
+                        param3: 0,
+                    },
+                );
             }
         }
         (protocol::MATCH_MAKING_EXT, 1) => {
@@ -613,5 +937,10 @@ fn host_urls(state: &State, gid: u32) -> Result<Vec<String>, u32> {
     if !g.urls.is_empty() {
         return Ok(g.urls.clone());
     }
-    Ok(state.clients.values().find(|c| c.pid == g.host).map(|c| c.urls.iter().map(ToString::to_string).collect()).unwrap_or_default())
+    Ok(state
+        .clients
+        .values()
+        .find(|c| c.pid == g.host)
+        .map(|c| c.urls.iter().map(ToString::to_string).collect())
+        .unwrap_or_default())
 }

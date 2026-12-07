@@ -8,6 +8,7 @@ Internet play for local-wireless games, and friends, with no server or account. 
 - Patch `9001-virtual-lan.patch` (`DM_NETWORK=vlan`) gives the game a private subnet inside the engine (10.13.0.0/16). Everything to or from it goes through a port on 127.0.0.1 where the app listens. Datagrams carry a small header with the other end's address. An outgoing connection is announced over UDP, then made to the app. For an incoming one the app first sends who it is from to the engine's inbox socket, then connects, so the engine never waits for a connection to name itself.
 - The engine knows nothing of Burrow, so the patch is plain sockets and could go upstream as a general bridge for local play.
 - `VlanBridge` (NextendoKit) turns each datagram into a room datagram and each connection into a room stream. Rooms are `P2PRooms.swift`.
+- In-game Online: the host runs the [room server](../roomserver/README.md), a NEX game server, and the bridge hands it every connection to 10.13.0.1:443. Each member's bridge answers the NAT check itself.
 
 ## Rooms
 

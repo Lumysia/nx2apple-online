@@ -171,8 +171,16 @@ impl Gathering {
 
     pub fn write(&self, w: &mut Writer, sessions_in_community: u32) {
         w.structure(0, |w| {
-            w.u32(self.id).pid(self.owner).pid(self.host).u16(self.min_participants).u16(self.max_participants);
-            w.u32(self.participation_policy).u32(self.policy_argument).u32(self.flags).u32(self.state).string(&self.description);
+            w.u32(self.id)
+                .pid(self.owner)
+                .pid(self.host)
+                .u16(self.min_participants)
+                .u16(self.max_participants);
+            w.u32(self.participation_policy)
+                .u32(self.policy_argument)
+                .u32(self.flags)
+                .u32(self.state)
+                .string(&self.description);
         });
         let count = self.participants.len() as u32;
         match &self.kind {
@@ -181,18 +189,37 @@ impl Gathering {
                     w.u32(s.game_mode).list(&s.attribs, |w, a| {
                         w.u32(*a);
                     });
-                    w.bool(s.open_participation).u32(s.matchmake_system).buffer(&s.application_buffer).u32(count);
-                    w.u8(s.progress_score).buffer(&s.session_key).u32(s.option).raw(if s.param.is_empty() { &EMPTY_PARAM } else { &s.param });
-                    w.u64(s.started_time).string(&s.user_password).u32(s.refer_gid).bool(s.user_password_enabled);
+                    w.bool(s.open_participation)
+                        .u32(s.matchmake_system)
+                        .buffer(&s.application_buffer)
+                        .u32(count);
+                    w.u8(s.progress_score)
+                        .buffer(&s.session_key)
+                        .u32(s.option)
+                        .raw(if s.param.is_empty() {
+                            &EMPTY_PARAM
+                        } else {
+                            &s.param
+                        });
+                    w.u64(s.started_time)
+                        .string(&s.user_password)
+                        .u32(s.refer_gid)
+                        .bool(s.user_password_enabled);
                     w.bool(!s.system_password.is_empty()).string(&s.codeword);
                 });
             }
             Kind::Community(c) => {
                 w.structure(0, |w| {
-                    w.u32(c.community_type).string(&c.password).list(&c.attribs, |w, a| {
-                        w.u32(*a);
-                    });
-                    w.buffer(&c.application_buffer).u64(c.participation_start).u64(c.participation_end).u32(sessions_in_community).u32(count);
+                    w.u32(c.community_type)
+                        .string(&c.password)
+                        .list(&c.attribs, |w, a| {
+                            w.u32(*a);
+                        });
+                    w.buffer(&c.application_buffer)
+                        .u64(c.participation_start)
+                        .u64(c.participation_end)
+                        .u32(sessions_in_community)
+                        .u32(count);
                 });
             }
         }
@@ -263,12 +290,21 @@ impl SearchCriteria {
         s.refer_gid == self.refer_gid
             && s.codeword == self.codeword
             && s.attribs.len() == self.attribs.len()
-            && self.attribs.iter().zip(&s.attribs).enumerate().all(|(i, (want, have))| i == 1 && self.selection_method != 0 || in_range(want, *have))
+            && self
+                .attribs
+                .iter()
+                .zip(&s.attribs)
+                .enumerate()
+                .all(|(i, (want, have))| {
+                    i == 1 && self.selection_method != 0 || in_range(want, *have)
+                })
             && in_range(&self.game_mode, s.game_mode)
             && in_range(&self.matchmake_system, s.matchmake_system)
             && in_range(&self.min_participants, g.min_participants as u32)
             && in_range(&self.max_participants, g.max_participants as u32)
-            && (!self.vacant_only || g.max_participants == 0 || g.participants.len() + vacancy <= g.max_participants as usize)
+            && (!self.vacant_only
+                || g.max_participants == 0
+                || g.participants.len() + vacancy <= g.max_participants as usize)
             && (!self.exclude_locked || s.open_participation)
             && (!self.exclude_non_host || g.host != 0)
             && (!self.exclude_user_password || !s.user_password_enabled)
@@ -294,8 +330,16 @@ pub fn read_range(r: &mut Reader) -> Decoded<(u32, u32)> {
 }
 
 pub fn apply_range<T>(items: Vec<T>, range: (u32, u32)) -> Vec<T> {
-    let offset = if range.0 == u32::MAX { 0 } else { range.0 as usize };
-    let length = if range.1 == 0 { usize::MAX } else { range.1 as usize };
+    let offset = if range.0 == u32::MAX {
+        0
+    } else {
+        range.0 as usize
+    };
+    let length = if range.1 == 0 {
+        usize::MAX
+    } else {
+        range.1 as usize
+    };
     items.into_iter().skip(offset).take(length).collect()
 }
 
@@ -312,7 +356,13 @@ mod tests {
             host: 1,
             max_participants: 4,
             participants: vec![1],
-            kind: Kind::Session(Session { game_mode: 2, attribs, open_participation: true, session_key: vec![1; 32], ..Session::default() }),
+            kind: Kind::Session(Session {
+                game_mode: 2,
+                attribs,
+                open_participation: true,
+                session_key: vec![1; 32],
+                ..Session::default()
+            }),
             ..Gathering::default()
         }
     }
@@ -332,7 +382,14 @@ mod tests {
     #[test]
     fn criteria() {
         let g = session(vec![5, 9, 1]);
-        let c = |attribs: &[&str]| SearchCriteria { attribs: attribs.iter().map(|s| s.to_string()).collect(), game_mode: "2".into(), ..SearchCriteria::default() }.auto();
+        let c = |attribs: &[&str]| {
+            SearchCriteria {
+                attribs: attribs.iter().map(|s| s.to_string()).collect(),
+                game_mode: "2".into(),
+                ..SearchCriteria::default()
+            }
+            .auto()
+        };
         assert!(c(&["5", "", ""]).matches(&g));
         assert!(c(&["1,6", "9", "1"]).matches(&g));
         assert!(!c(&["6", "", ""]).matches(&g));

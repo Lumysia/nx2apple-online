@@ -16,9 +16,12 @@ Rust fits because Burrow is Rust: same toolchain, built like `BurrowFFI` into a 
 
 ## Shape
 
-- `nex/` the generic core: PRUDP Lite over WebSocket (TLS), RMC, Kerberos tickets, the ticket-granting login that accepts any id token the engine mints, secure connection, NAT traversal, matchmaking, notifications, utility.
-- `titles/` one small module per game: its game server id, NEX version and what it does beyond the core (session attributes it matches on, ranking, DataStore answers).
-- `ffi/` start and stop for the app: the server listens on a loopback port, and `VlanBridge` hands it every room connection to the host's address on port 443.
+- `src/nex/` the protocol core: PRUDP Lite packets, RMC messages, Kerberos tickets, the wire types.
+- `src/server.rs` WebSocket over TLS (a fresh self-signed certificate each start), the virtual connections, the secure login.
+- `src/services/` the protocols a game calls: ticket granting (accepts any id token the engine mints, the player id is its `sub`), secure connection, matchmaking with its notifications, NAT traversal, utility. Everything else is logged and answered "not implemented".
+- `src/natcheck.rs` the NAT check (UDP 10025 and 10125) every member's bridge answers locally.
+- `src/titles/` one small module per game. Clubhouse Games needs only the core.
+- `src/ffi.rs`, `include/RoomServerFFI.h`, `RoomServerKit/` start and stop for the app. `apple.sh` builds `RoomServerFFI.xcframework`. The host's `VlanBridge` starts the server and hands it every room connection to 10.13.0.1:443.
 
 Matchmaking in a private room is simple: every player who searches with the same game attributes lands in the same open session. NAT traversal is trivial, every player is directly reachable on the room's virtual LAN, so a player's own station address is its public one.
 
@@ -26,9 +29,8 @@ Ranking and DataStore sit behind a storage trait, so a backend of friends' recor
 
 ## Around it
 
-- Engine (patch 9000's successor): in a room, Nintendo's game server names resolve to the host (10.13.0.1), and TLS to them accepts the room server's certificate. The room's QUIC links already authenticate every member.
-- `VlanBridge`: a connection to the host's address on a port the room server owns goes to the server instead of the game.
+- Engine: in a room, Nintendo's server names resolve to `DM_ROOM_SERVER` (the host, 10.13.0.1) and the NAT check's second server to `DM_ROOM_SERVER_ALT` (10.13.255.254), and TLS to them accepts any certificate. The room's QUIC links already authenticate every member.
 
 ## Testing
 
-`cargo test` here. `tests/client.py` logs in and matchmakes against a running server with NintendoClients.
+`cargo test`, then `cargo run --example serve` and `python3 tests/client.py <port>` (NintendoClients installed): three players sign in, two of them land in one session and the owner is told.

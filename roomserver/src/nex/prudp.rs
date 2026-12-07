@@ -38,14 +38,21 @@ impl Packet {
     }
 
     pub fn option(&self, id: u8) -> Option<&[u8]> {
-        self.options.iter().find(|(k, _)| *k == id).map(|(_, v)| v.as_slice())
+        self.options
+            .iter()
+            .find(|(k, _)| *k == id)
+            .map(|(_, v)| v.as_slice())
     }
 
     pub fn encode(&self) -> Vec<u8> {
         let options: Vec<u8> = self
             .options
             .iter()
-            .flat_map(|(id, value)| [*id, value.len() as u8].into_iter().chain(value.iter().copied()))
+            .flat_map(|(id, value)| {
+                [*id, value.len() as u8]
+                    .into_iter()
+                    .chain(value.iter().copied())
+            })
             .collect();
         let mut out = Vec::with_capacity(12 + options.len() + self.payload.len());
         out.push(0x80);
@@ -82,7 +89,9 @@ impl Packet {
             let mut raw = &buffer[12..12 + option_size];
             while raw.len() >= 2 {
                 let (id, size) = (raw[0], raw[1] as usize);
-                let value = raw.get(2..2 + size).ok_or(DecodeError("bad PRUDP option"))?;
+                let value = raw
+                    .get(2..2 + size)
+                    .ok_or(DecodeError("bad PRUDP option"))?;
                 options.push((id, value.to_vec()));
                 raw = &raw[2 + size..];
             }
@@ -112,7 +121,10 @@ pub struct Inbound {
 
 impl Inbound {
     pub fn new() -> Self {
-        Self { next: 1, ..Self::default() }
+        Self {
+            next: 1,
+            ..Self::default()
+        }
     }
 
     pub fn accept(&mut self, packet: Packet) -> Vec<Vec<u8>> {
@@ -147,7 +159,11 @@ impl Default for Outbound {
 
 impl Outbound {
     pub fn fragments(&mut self, template: &Packet, message: &[u8]) -> Vec<Packet> {
-        let chunks: Vec<&[u8]> = if message.is_empty() { vec![&[][..]] } else { message.chunks(FRAGMENT_SIZE).collect() };
+        let chunks: Vec<&[u8]> = if message.is_empty() {
+            vec![&[][..]]
+        } else {
+            message.chunks(FRAGMENT_SIZE).collect()
+        };
         let last = chunks.len() - 1;
         chunks
             .into_iter()
@@ -198,7 +214,10 @@ mod tests {
         let mut out = Outbound::default();
         let message: Vec<u8> = (0..3000u32).map(|i| i as u8).collect();
         let mut frags = out.fragments(&Packet::default(), &message);
-        assert_eq!(frags.iter().map(|f| f.fragment).collect::<Vec<_>>(), vec![1, 2, 0]);
+        assert_eq!(
+            frags.iter().map(|f| f.fragment).collect::<Vec<_>>(),
+            vec![1, 2, 0]
+        );
         frags.swap(0, 2);
         let mut inbound = Inbound::new();
         let mut got = Vec::new();

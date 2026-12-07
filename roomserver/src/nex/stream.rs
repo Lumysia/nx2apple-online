@@ -82,7 +82,9 @@ impl Writer {
     pub fn any_data(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> &mut Self {
         let mut inner = Writer::new();
         body(&mut inner);
-        self.string(name).u32(inner.bytes.len() as u32 + 4).buffer(&inner.bytes)
+        self.string(name)
+            .u32(inner.bytes.len() as u32 + 4)
+            .buffer(&inner.bytes)
     }
     pub fn into_bytes(self) -> Vec<u8> {
         self.bytes
@@ -100,7 +102,11 @@ impl<'a> Reader<'a> {
     }
 
     pub fn take(&mut self, n: usize) -> Decoded<&'a [u8]> {
-        let end = self.at.checked_add(n).filter(|&e| e <= self.bytes.len()).ok_or(DecodeError("short read"))?;
+        let end = self
+            .at
+            .checked_add(n)
+            .filter(|&e| e <= self.bytes.len())
+            .ok_or(DecodeError("short read"))?;
         let out = &self.bytes[self.at..end];
         self.at = end;
         Ok(out)
@@ -157,7 +163,10 @@ impl<'a> Reader<'a> {
         }
         Ok(out)
     }
-    pub fn structure<T>(&mut self, body: impl FnOnce(&mut Reader<'a>, u8) -> Decoded<T>) -> Decoded<T> {
+    pub fn structure<T>(
+        &mut self,
+        body: impl FnOnce(&mut Reader<'a>, u8) -> Decoded<T>,
+    ) -> Decoded<T> {
         let version = self.u8()?;
         let mut inner = Reader::new(self.buffer()?);
         body(&mut inner, version)

@@ -10,16 +10,22 @@ pub fn call(hub: &Hub, caller: &Caller, method: u32, r: &mut Reader, w: &mut Wri
             let urls = station_urls(r)?;
             let public = public_url(&urls, caller);
             set_urls(hub, caller, urls, Some(public.clone()));
-            w.result(result::SUCCESS).u32(caller.cid).string(&public.to_string());
+            w.result(result::SUCCESS)
+                .u32(caller.cid)
+                .string(&public.to_string());
         }
         3 => {
             let _cid = r.u32()?;
             let pid = r.pid()?;
             let state = hub.state.lock().unwrap();
-            let urls = state.cid_of(pid).and_then(|cid| state.clients.get(&cid)).map(|c| c.urls.clone());
-            w.bool(urls.is_some()).list(&urls.unwrap_or_default(), |w, u| {
-                w.string(&u.to_string());
-            });
+            let urls = state
+                .cid_of(pid)
+                .and_then(|cid| state.clients.get(&cid))
+                .map(|c| c.urls.clone());
+            w.bool(urls.is_some())
+                .list(&urls.unwrap_or_default(), |w, u| {
+                    w.string(&u.to_string());
+                });
         }
         5 | 8 => {}
         6 => {
@@ -31,7 +37,9 @@ pub fn call(hub: &Hub, caller: &Caller, method: u32, r: &mut Reader, w: &mut Wri
             let new = StationUrl::parse(&r.string()?);
             let mut state = hub.state.lock().unwrap();
             if let Some(client) = state.clients.get_mut(&caller.cid) {
-                for url in client.urls.iter_mut().filter(|u| u.get("address") == old.get("address") && u.get("port") == old.get("port")) {
+                for url in client.urls.iter_mut().filter(|u| {
+                    u.get("address") == old.get("address") && u.get("port") == old.get("port")
+                }) {
                     *url = new.clone();
                 }
             }
@@ -42,11 +50,17 @@ pub fn call(hub: &Hub, caller: &Caller, method: u32, r: &mut Reader, w: &mut Wri
 }
 
 fn station_urls(r: &mut Reader) -> Result<Vec<StationUrl>, u32> {
-    Ok(r.list(|r| r.string())?.iter().map(|s| StationUrl::parse(s)).collect())
+    Ok(r.list(|r| r.string())?
+        .iter()
+        .map(|s| StationUrl::parse(s))
+        .collect())
 }
 
 fn public_url(urls: &[StationUrl], caller: &Caller) -> StationUrl {
-    let mut public = urls.first().cloned().unwrap_or_else(|| StationUrl::new("prudp", &[]));
+    let mut public = urls
+        .first()
+        .cloned()
+        .unwrap_or_else(|| StationUrl::new("prudp", &[]));
     public.set("type", 3);
     public.set("natm", 0);
     public.set("natf", 0);

@@ -30,26 +30,33 @@ pub struct Hub {
 }
 
 pub enum Push {
-    Call { protocol: u16, method: u32, body: Vec<u8> },
+    Call {
+        protocol: u16,
+        method: u32,
+        body: Vec<u8>,
+    },
     Close,
 }
 
 impl Hub {
     pub fn new(title: &'static Title) -> Arc<Self> {
-        Arc::new(Self { title, secure_key: rand::random(), state: Mutex::new(State::default()), next_cid: AtomicU32::new(1) })
+        Arc::new(Self {
+            title,
+            secure_key: rand::random(),
+            state: Mutex::new(State::default()),
+            next_cid: AtomicU32::new(1),
+        })
     }
 
     pub fn issue_ticket(&self, source: u64, source_key: &[u8], target: u64) -> Vec<u8> {
         let session_key: [u8; kerberos::SESSION_KEY_SIZE] = rand::random();
-        let internal = ServerTicket { issued: crate::nex::types::datetime_now(), source, session_key }.seal(&self.secure_key, rand::random());
-        kerberos::client_ticket(source_key, &session_key, target, &internal)
-    }
-
-    pub fn push(&self, cid: u32, protocol: u16, method: u32, body: Vec<u8>) {
-        let state = self.state.lock().unwrap();
-        if let Some(client) = state.clients.get(&cid) {
-            let _ = client.push.send(Push::Call { protocol, method, body });
+        let internal = ServerTicket {
+            issued: crate::nex::types::datetime_now(),
+            source,
+            session_key,
         }
+        .seal(&self.secure_key, rand::random());
+        kerberos::client_ticket(source_key, &session_key, target, &internal)
     }
 
     fn open_secure(&self, payload: &[u8]) -> Option<(u64, u32, Vec<u8>)> {
@@ -72,7 +79,9 @@ impl Hub {
 
 pub async fn serve(listener: TcpListener, hub: Arc<Hub>, tls: TlsAcceptor) {
     loop {
-        let Ok((socket, peer)) = listener.accept().await else { continue };
+        let Ok((socket, peer)) = listener.accept().await else {
+            continue;
+        };
         let (hub, tls) = (hub.clone(), tls.clone());
         tokio::spawn(async move {
             if let Err(e) = session(socket, peer, hub, tls).await {
@@ -90,7 +99,12 @@ struct Vport {
     next_call: u32,
 }
 
-async fn session(socket: TcpStream, peer: SocketAddr, hub: Arc<Hub>, tls: TlsAcceptor) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+async fn session(
+    socket: TcpStream,
+    peer: SocketAddr,
+    hub: Arc<Hub>,
+    tls: TlsAcceptor,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     socket.set_nodelay(true)?;
     let stream = tls.accept(socket).await?;
     let ws = websocket::accept(stream).await?;
@@ -146,11 +160,29 @@ async fn session(socket: TcpStream, peer: SocketAddr, hub: Arc<Hub>, tls: TlsAcc
     result
 }
 
-fn handle_packet(hub: &Arc<Hub>, packet: Packet, vports: &mut HashMap<(u8, u8), Vport>, push: &mpsc::UnboundedSender<Push>, out: &mut Vec<Packet>) -> Option<u32> {
+fn handle_packet(
+    hub: &Arc<Hub>,
+    packet: Packet,
+    vports: &mut HashMap<(u8, u8), Vport>,
+    push: &mpsc::UnboundedSender<Push>,
+    out: &mut Vec<Packet>,
+) -> Option<u32> {
     let key = (packet.source_port, packet.source_type);
     let local = packet.dest_port;
-    let base = Packet { source_type: packet.dest_type, dest_type: packet.source_type, source_port: local, dest_port: packet.source_port, ..Packet::default() };
-    let ack = |flags: u16| Packet { kind: packet.kind, flags, sequence: packet.sequence, fragment: packet.fragment, ..base.clone() };
+    let base = Packet {
+        source_type: packet.dest_type,
+        dest_type: packet.source_type,
+        source_port: local,
+        dest_port: packet.source_port,
+        ..Packet::default()
+    };
+    let ack = |flags: u16| Packet {
+        kind: packet.kind,
+        flags,
+        sequence: packet.sequence,
+        fragment: packet.fragment,
+        ..base.clone()
+    };
     if packet.has(prudp::FLAG_ACK) || packet.has(prudp::FLAG_MULTI_ACK) {
         return None;
     }
@@ -159,15 +191,36 @@ fn handle_packet(hub: &Arc<Hub>, packet: Packet, vports: &mut HashMap<(u8, u8), 
         prudp::SYN => {
             let mut reply = ack(prudp::FLAG_ACK);
             reply.options = vec![
-                (prudp::OPTION_SUPPORT, packet.option(prudp::OPTION_SUPPORT).unwrap_or(&[0; 4]).to_vec()),
-                (prudp::OPTION_SIGNATURE, kerberos::hmac_md5(&hub.secure_key, &[local, packet.source_port]).to_vec()),
+                (
+                    prudp::OPTION_SUPPORT,
+                    packet
+                        .option(prudp::OPTION_SUPPORT)
+                        .unwrap_or(&[0; 4])
+                        .to_vec(),
+                ),
+                (
+                    prudp::OPTION_SIGNATURE,
+                    kerberos::hmac_md5(&hub.secure_key, &[local, packet.source_port]).to_vec(),
+                ),
             ];
             out.push(reply);
         }
         prudp::CONNECT => {
             let mut reply = ack(prudp::FLAG_ACK | prudp::FLAG_HAS_SIZE);
-            reply.options = vec![(prudp::OPTION_SUPPORT, packet.option(prudp::OPTION_SUPPORT).unwrap_or(&[0; 4]).to_vec())];
-            let mut vport = Vport { base: base.clone(), inbound: Inbound::new(), outbound: Outbound::default(), secure: None, next_call: 1 };
+            reply.options = vec![(
+                prudp::OPTION_SUPPORT,
+                packet
+                    .option(prudp::OPTION_SUPPORT)
+                    .unwrap_or(&[0; 4])
+                    .to_vec(),
+            )];
+            let mut vport = Vport {
+                base: base.clone(),
+                inbound: Inbound::new(),
+                outbound: Outbound::default(),
+                secure: None,
+                next_call: 1,
+            };
             vport.inbound.accept(packet.clone());
             if local == SECURE_PORT {
                 let Some((pid, cid, response)) = hub.open_secure(&packet.payload) else {
@@ -192,25 +245,43 @@ fn handle_packet(hub: &Arc<Hub>, packet: Packet, vports: &mut HashMap<(u8, u8), 
             for _ in 0..3 {
                 out.push(ack(prudp::FLAG_ACK));
             }
-            if let Some(vport) = vports.remove(&key) {
-                if let Some((_, cid)) = vport.secure {
-                    services::disconnected(hub, cid);
-                }
+            if let Some(vport) = vports.remove(&key)
+                && let Some((_, cid)) = vport.secure
+            {
+                services::disconnected(hub, cid);
             }
         }
         prudp::DATA => {
             if packet.has(prudp::FLAG_NEED_ACK) {
                 out.push(ack(prudp::FLAG_ACK));
             }
-            let Some(vport) = vports.get_mut(&key) else { return None };
+            let vport = vports.get_mut(&key)?;
             for message in vport.inbound.accept(packet) {
                 let reply = match Message::decode(&message) {
-                    Ok(Message::Request { protocol, call_id, method, body }) => {
-                        let caller = Caller { pid: vport.secure.map(|s| s.0).unwrap_or(0), cid: vport.secure.map(|s| s.1).unwrap_or(0) };
+                    Ok(Message::Request {
+                        protocol,
+                        call_id,
+                        method,
+                        body,
+                    }) => {
+                        let caller = Caller {
+                            pid: vport.secure.map(|s| s.0).unwrap_or(0),
+                            cid: vport.secure.map(|s| s.1).unwrap_or(0),
+                        };
                         let outcome = services::call(hub, &caller, local, protocol, method, &body);
-                        Message::Response { protocol, call_id, method, outcome }
+                        Message::Response {
+                            protocol,
+                            call_id,
+                            method,
+                            outcome,
+                        }
                     }
-                    Ok(Message::Response { protocol, method, outcome, .. }) => {
+                    Ok(Message::Response {
+                        protocol,
+                        method,
+                        outcome,
+                        ..
+                    }) => {
                         if let Err(code) = outcome {
                             debug!("game answered {protocol}.{method} with {code:#x}");
                         }

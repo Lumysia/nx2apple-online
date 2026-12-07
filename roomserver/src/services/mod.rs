@@ -56,7 +56,10 @@ pub struct State {
 
 impl State {
     pub fn cid_of(&self, pid: u64) -> Option<u32> {
-        self.clients.iter().find(|(_, c)| c.pid == pid).map(|(cid, _)| *cid)
+        self.clients
+            .iter()
+            .find(|(_, c)| c.pid == pid)
+            .map(|(cid, _)| *cid)
     }
 }
 
@@ -68,7 +71,14 @@ impl From<DecodeError> for u32 {
     }
 }
 
-pub fn call(hub: &Arc<Hub>, caller: &Caller, port: u8, protocol: u16, method: u32, body: &[u8]) -> Outcome {
+pub fn call(
+    hub: &Arc<Hub>,
+    caller: &Caller,
+    port: u8,
+    protocol: u16,
+    method: u32,
+    body: &[u8],
+) -> Outcome {
     let mut r = Reader::new(body);
     let mut w = Writer::new();
     let outcome = if port == AUTH_PORT {
@@ -89,21 +99,37 @@ pub fn call(hub: &Arc<Hub>, caller: &Caller, port: u8, protocol: u16, method: u3
     };
     match &outcome {
         Ok(()) => debug!("{:#x} {protocol}.{method} ok", caller.pid),
-        Err(code) => info!("{:#x} {protocol}.{method} -> {code:#x} ({} bytes in)", caller.pid, body.len()),
+        Err(code) => info!(
+            "{:#x} {protocol}.{method} -> {code:#x} ({} bytes in)",
+            caller.pid,
+            body.len()
+        ),
     }
     outcome.map(|()| w.into_bytes())
 }
 
 pub fn connected(hub: &Hub, cid: u32, pid: u64, push: mpsc::UnboundedSender<Push>) {
     let mut state = hub.state.lock().unwrap();
-    let stale: Vec<u32> = state.clients.iter().filter(|(_, c)| c.pid == pid).map(|(cid, _)| *cid).collect();
+    let stale: Vec<u32> = state
+        .clients
+        .iter()
+        .filter(|(_, c)| c.pid == pid)
+        .map(|(cid, _)| *cid)
+        .collect();
     for old in stale {
         if let Some(client) = state.clients.remove(&old) {
             let _ = client.push.send(Push::Close);
         }
         matchmaking::leave_all(hub, &mut state, pid);
     }
-    state.clients.insert(cid, Client { pid, push, urls: Vec::new() });
+    state.clients.insert(
+        cid,
+        Client {
+            pid,
+            push,
+            urls: Vec::new(),
+        },
+    );
 }
 
 pub fn disconnected(hub: &Hub, cid: u32) {

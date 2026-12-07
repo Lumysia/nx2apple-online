@@ -81,11 +81,20 @@ impl ServerTicket {
         let issued = r.u64()?;
         let source = r.pid()?;
         let session_key = r.take(SESSION_KEY_SIZE)?.try_into().unwrap();
-        Ok(Self { issued, source, session_key })
+        Ok(Self {
+            issued,
+            source,
+            session_key,
+        })
     }
 }
 
-pub fn client_ticket(source_key: &[u8], session_key: &[u8], target: u64, internal: &[u8]) -> Vec<u8> {
+pub fn client_ticket(
+    source_key: &[u8],
+    session_key: &[u8],
+    target: u64,
+    internal: &[u8],
+) -> Vec<u8> {
     let mut w = Writer::new();
     w.raw(session_key).pid(target).buffer(internal);
     encrypt(source_key, &w.bytes)
@@ -97,10 +106,17 @@ mod tests {
 
     #[test]
     fn seal_and_open() {
-        let ticket = ServerTicket { issued: 5, source: 77, session_key: [3; 32] };
+        let ticket = ServerTicket {
+            issued: 5,
+            source: 77,
+            session_key: [3; 32],
+        };
         let sealed = ticket.seal(b"server key 16 by", [9; 16]);
         let opened = ServerTicket::open(b"server key 16 by", &sealed).unwrap();
-        assert_eq!((opened.issued, opened.source, opened.session_key), (5, 77, [3; 32]));
+        assert_eq!(
+            (opened.issued, opened.source, opened.session_key),
+            (5, 77, [3; 32])
+        );
         assert!(ServerTicket::open(b"other key 16 byt", &sealed).is_err());
     }
 }
