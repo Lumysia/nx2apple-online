@@ -3,6 +3,7 @@ import SwiftUI
 
 struct NextendoAccountSection: View {
     @ObservedObject private var session = NextendoSession.shared
+    @ObservedObject private var friends = OnlineFriends.shared
     @State private var showsFriends = false
     var friendsRow = true
 
@@ -35,6 +36,7 @@ struct NextendoAccountSection: View {
                 Button { showsFriends = true } label: {
                     Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
                 }
+                .badge(friends.list.requests.count)
                 .accessibilityIdentifier("shellSettings.nextendo.friends")
                 .shellTarget("shs.nextendo.friends") { showsFriends = true }
                 .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
@@ -123,7 +125,9 @@ struct RoomFooter: View {
     @ObservedObject var p2p: P2PFriends = .shared
 
     var body: some View {
-        if let room = p2p.room, room.titleID == titleID.uppercased(), room.hosting {
+        if let room = p2p.room, room.titleID == titleID.uppercased(), room.isPublic {
+            EmptyView()
+        } else if let room = p2p.room, room.titleID == titleID.uppercased(), room.hosting {
             Text(ShellStrings.text("Friends tap the link, or Join on your row in their friends list."))
         } else {
             Text(ShellStrings.text("Open a room and send the link: friends tap it to play with you."))
@@ -138,10 +142,19 @@ struct RoomControls: View {
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var link = ""
     @State private var busy = false
+    @State private var showing: OnlinePlayer?
 
     var body: some View {
         if let room = p2p.room, room.titleID == titleID.uppercased() {
             VStack(alignment: .leading, spacing: 10) {
+                if room.isPublic {
+                    HStack(spacing: 6) {
+                        RoomBadge(text: ShellStrings.text("Public room"))
+                        Text(room.hosting ? ShellStrings.text("Your room is listed. Players of this game can join until it is full.")
+                                          : ShellStrings.text("You are in a public room. Start the game to play with everyone in it."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
                 if p2p.notice == .roomBack {
                     Text(ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -150,23 +163,30 @@ struct RoomControls: View {
                 }
                 ForEach(room.everyone) { member in
                     let mine = room.isMe(member)
-                    HStack(spacing: 10) {
-                        FriendPicture(player: p2p.player(for: member), friends: .shared, size: 28)
-                        Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
-                        if member.host { RoomBadge(text: ShellStrings.text("Host")) }
-                        if mine { RoomBadge(text: ShellStrings.text("You")) }
-                        Spacer()
-                        if !member.connected {
-                            Text(ShellStrings.text("Reconnecting…")).font(.footnote).foregroundStyle(.secondary)
-                        } else if let link = member.link {
-                            RoomLinkLabel(link: link)
+                    Button { if !mine { showing = p2p.player(for: member) } } label: {
+                        HStack(spacing: 10) {
+                            FriendPicture(player: p2p.player(for: member), friends: .shared, size: 28)
+                            Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
+                            if member.host { RoomBadge(text: ShellStrings.text("Host")) }
+                            if mine { RoomBadge(text: ShellStrings.text("You")) }
+                            Spacer()
+                            if !member.connected {
+                                Text(ShellStrings.text("Reconnecting…")).font(.footnote).foregroundStyle(.secondary)
+                            } else if let link = member.link {
+                                RoomLinkLabel(link: link)
+                            }
                         }
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                        .opacity(member.connected ? 1 : 0.6)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                    .opacity(member.connected ? 1 : 0.6)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("room.member.\(member.slot)")
                 }
-                if room.hosting {
+                RoomChat(room: room, p2p: p2p)
+                if room.hosting, !room.isPublic {
                     Text(verbatim: room.code).font(.body.monospaced())
                     HStack {
                         if let url = URL(string: room.link) {
@@ -185,6 +205,14 @@ struct RoomControls: View {
                     Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) { p2p.leaveRoom() }
                         .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
                 }
+            }
+            .sheet(item: $showing) { player in
+                NavigationStack {
+                    FriendProfileView(friend: player)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(ShellStrings.text("Done")) { showing = nil } } }
+                }
+                .tint(ShellPalette.cream)
+                .preferredColorScheme(.dark)
             }
         } else if p2p.offline {
             Text(ShellStrings.text("This profile plays offline. Go online to play in rooms.")).font(.footnote).foregroundStyle(.secondary)
@@ -315,5 +343,84 @@ private struct RoomLinkLabel: View {
         if link.direct { return ShellStrings.text("\(ms) ms · direct") }
         if let region = link.regionLabel { return ShellStrings.text("\(ms) ms · relay \(region)") }
         return ShellStrings.text("\(ms) ms · relay")
+    }
+}
+
+struct RoomChat: View {
+    let room: OnlineRoom
+    @ObservedObject var p2p: P2PFriends
+    @State private var draft = ""
+    @State private var saying = false
+    @State private var failed = false
+
+    private var tooLong: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).utf8.count > P2PFriends.roomLineLimit }
+    private var canSay: Bool { !saying && !tooLong && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !room.lines.isEmpty {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 4) {
+                            ForEach(room.lines) { line in
+                                let mine = line.slot == room.me?.slot
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(mine ? ShellStrings.text("You") : (line.name.isEmpty ? "…" : line.name))
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(mine ? ShellPalette.cream : Color.secondary)
+                                        .lineLimit(1)
+                                    Text(verbatim: line.text)
+                                        .textSelection(.enabled)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .font(.callout)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id(line.id)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 160)
+                    .defaultScrollAnchor(.bottom)
+                    .onChange(of: room.lines.last?.id) { _, id in
+                        guard let id else { return }
+                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .bottom) }
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                TextField(ShellStrings.text("Say something to the room"), text: $draft)
+                    .submitLabel(.send)
+                    .onSubmit(say)
+                    .accessibilityIdentifier("room.say")
+                Button(action: say) {
+                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 24))
+                        .symbolRenderingMode(.palette).foregroundStyle(.black, ShellPalette.cream)
+                }
+                .buttonStyle(.borderless)
+                .disabled(!canSay)
+                .opacity(canSay ? 1 : 0.4)
+                .accessibilityLabel(ShellStrings.text("Send"))
+                .accessibilityIdentifier("room.say.send")
+            }
+            if tooLong || failed {
+                Text(tooLong ? ShellStrings.text("That is too long for one line.") : (p2p.chatError ?? ShellStrings.text("Not delivered yet")))
+                    .font(.footnote).foregroundStyle(ShellPalette.attention)
+            }
+        }
+    }
+
+    private func say() {
+        guard canSay else { return }
+        let text = draft
+        saying = true
+        failed = false
+        Task {
+            if await p2p.say(text) {
+                if draft == text { draft = "" }
+            } else {
+                failed = true
+            }
+            saying = false
+        }
     }
 }

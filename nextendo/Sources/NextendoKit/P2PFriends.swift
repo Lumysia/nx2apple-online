@@ -423,6 +423,18 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
+    static let nicknamesKey = "p2p.nicknames"
+
+    /// Calls a friend by a name of the player's own choosing on this device; an empty name goes back to theirs.
+    public func setNickname(_ nickname: String, for friend: OnlinePlayer) {
+        guard let id = friend.key.p2p else { return }
+        var all = defaults.dictionary(forKey: Self.nicknamesKey) as? [String: String] ?? [:]
+        let trimmed = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        all[id] = trimmed.isEmpty || trimmed == friend.ownName ? nil : String(trimmed.prefix(64))
+        defaults.set(all, forKey: Self.nicknamesKey)
+        refresh()
+    }
+
     public func setFavorite(_ favorite: Bool, for friend: OnlinePlayer) {
         guard let id = friend.key.p2p else { return }
         var kept = Set(defaults.stringArray(forKey: "p2p.favorites") ?? [])
@@ -549,12 +561,14 @@ public final class P2PFriends: ObservableObject {
             return OpenRoomOffer(link: room, host: device.label, ownDevice: true)
         }
         let favorites = Set(defaults.stringArray(forKey: "p2p.favorites") ?? [])
+        let nicknames = defaults.dictionary(forKey: Self.nicknamesKey) as? [String: String] ?? [:]
         me = mine.map { player($0.person, name: $0.profile?.name ?? "", profile: $0.profile, presence: lastShared ?? OnlinePresence(status: .online)) }
         if speaksForCurrent, let me { adoptIdentity(me) }
         list = FriendList(
             friends: burrow.friends().map { friend in
                 var player = self.player(friend.person, name: friend.name, profile: friend.profile, presence: Self.presence(friend.presence))
                 player.favorite = favorites.contains(friend.person)
+                player.nickname = nicknames[friend.person] ?? ""
                 player.muted = friend.muted
                 return player
             },

@@ -60,6 +60,8 @@ public struct OnlinePlayer: Identifiable, Equatable, Sendable {
     public var since: Date?
     public var avatar: OnlineAvatar?
     public var muted = false
+    /// The name this player gave the friend, shown instead of the friend's own (Burrow friends only).
+    public var nickname = ""
 
     public init(key: PlayerKey, username: String, name: String = "", friendCode: String = "", color: String? = nil,
                 presence: OnlinePresence = .offline, favorite: Bool = false, since: Date? = nil, avatar: OnlineAvatar? = nil) {
@@ -75,7 +77,9 @@ public struct OnlinePlayer: Identifiable, Equatable, Sendable {
     }
 
     public var id: PlayerKey { key }
-    public var displayName: String { name.isEmpty ? username : name }
+    public var displayName: String { nickname.isEmpty ? ownName : nickname }
+    /// The name the player goes by themselves.
+    public var ownName: String { name.isEmpty ? username : name }
 
     init?(_ json: NextendoJSON) {
         guard let pid = json.int("pid") else { return nil }

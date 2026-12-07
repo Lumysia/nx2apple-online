@@ -212,7 +212,7 @@ struct OnlineFriendsView: View {
         Section {
             ForEach(friends.list.sortedFriends) { friend in
                 NavigationLink {
-                    NextendoFriendDetail(friend: friend, friends: friends)
+                    FriendProfileView(friend: friend, friends: friends)
                 } label: {
                     FriendLine(player: friend, detail: friend.presence.text, friends: friends) {
                         if let room = friend.presence.room, p2p.room?.link != room {
@@ -220,6 +220,7 @@ struct OnlineFriendsView: View {
                                 .buttonStyle(.borderless).accessibilityIdentifier("friends.join.\(friend.key.tag)")
                         }
                         if friend.favorite { Image(systemName: "star.fill").foregroundStyle(.secondary) }
+                        if let person = friend.key.p2p { ChatCountBadge(count: p2p.unread(from: person)) }
                     }
                 }
                 .accessibilityIdentifier("friends.friend.\(friend.key.tag)")
@@ -239,60 +240,6 @@ struct OnlineFriendsView: View {
                 }
             }
         }
-    }
-}
-
-struct NextendoFriendDetail: View {
-    let friend: OnlinePlayer
-    @ObservedObject var friends: OnlineFriends
-    @Environment(\.dismiss) private var dismiss
-    @State private var asking: NextendoFriendAction?
-
-    var body: some View {
-        Form {
-            Section {
-                FriendLine(player: friend, detail: friend.presence.text, friends: friends)
-            }
-            Section(ShellStrings.text("Play history")) {
-                let history = friends.histories[friend.key] ?? []
-                if history.isEmpty { Text(ShellStrings.text("No games played yet")).foregroundStyle(.secondary) }
-                ForEach(history) { PlayedLine(game: $0) }
-            }
-            Section {
-                Button(current.favorite ? ShellStrings.text("Remove from favourites") : ShellStrings.text("Add to favourites")) {
-                    Task { await friends.setFavorite(!current.favorite, for: friend) }
-                }
-                if friend.key.p2p != nil {
-                    Button(current.muted ? ShellStrings.text("Unmute") : ShellStrings.text("Mute")) {
-                        Task { await friends.p2p.setMuted(!current.muted, for: friend) }
-                    }
-                    .accessibilityIdentifier("friends.mute")
-                }
-                Button(ShellStrings.text("Remove friend"), role: .destructive) { asking = .remove }
-                Button(ShellStrings.text("Block"), role: .destructive) { asking = .block }
-            }
-        }
-        .navigationTitle(friend.displayName)
-        .task { await friends.loadHistory(of: friend) }
-        .confirmationDialog(question, isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible) {
-            if let action = asking {
-                Button(action == .block ? ShellStrings.text("Block") : ShellStrings.text("Remove friend"), role: .destructive) {
-                    Task {
-                        await friends.perform(action, on: friend)
-                        dismiss()
-                    }
-                }
-            }
-            Button(ShellStrings.text("Cancel"), role: .cancel) {}
-        }
-    }
-
-    private var current: OnlinePlayer { friends.list.friends.first { $0.key == friend.key } ?? friend }
-
-    private var question: String {
-        let name = friend.displayName
-        return asking == .block ? ShellStrings.text("Block \(name)? They leave your friends and cannot send you requests.")
-                                : ShellStrings.text("Remove \(name) from your friends?")
     }
 }
 

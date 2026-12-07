@@ -200,6 +200,7 @@ struct DevicesSection: View {
     @State private var removing: String?
     @State private var renaming: OnlineDevice?
     @State private var newName = ""
+    @State private var ringing: String?
 
     var body: some View {
         Section {
@@ -209,22 +210,37 @@ struct DevicesSection: View {
                     .accessibilityIdentifier("friends.devices.add")
             }
             ForEach(p2p.devices, id: \.device) { device in
-                HStack {
+                HStack(spacing: 12) {
+                    Button { ringing = device.device } label: { DeviceRingPreview(ring: device.color, size: 40) }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(ShellStrings.text("Ring color"))
+                        .accessibilityIdentifier("friends.devices.ring.\(device.device)")
+                        .popover(isPresented: Binding(get: { ringing == device.device }, set: { if !$0 { ringing = nil } })) {
+                            RingPicker(selected: device.color) { color in
+                                ringing = nil
+                                Task { await p2p.setRing(device, color: color) }
+                            }
+                            .presentationCompactAdaptation(.popover)
+                        }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: device.label)
-                        Text(verbatim: detail(device)).font(.footnote).foregroundStyle(.secondary)
+                        Text(verbatim: device.label).lineLimit(1)
+                        Text(verbatim: detail(device)).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                     }
-                    Spacer()
-                    if p2p.canRename(device) {
-                        Button(ShellStrings.text("Rename")) { newName = device.label; renaming = device }
-                            .buttonStyle(.borderless)
-                            .accessibilityIdentifier("friends.devices.rename.\(device.device)")
+                    Spacer(minLength: 8)
+                    Menu {
+                        if p2p.canRename(device) {
+                            Button { newName = device.label; renaming = device } label: { Label(ShellStrings.text("Rename"), systemImage: "pencil") }
+                        }
+                        Button { ringing = device.device } label: { Label(ShellStrings.text("Ring color"), systemImage: "circle.dashed") }
+                        if p2p.keeper, !device.this {
+                            Button(role: .destructive) { removing = device.device } label: { Label(ShellStrings.text("Remove"), systemImage: "trash") }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle").font(.title3).foregroundStyle(.secondary)
                     }
-                    if p2p.keeper, !device.this {
-                        Button(ShellStrings.text("Remove"), role: .destructive) { removing = device.device }
-                            .buttonStyle(.borderless)
-                            .accessibilityIdentifier("friends.devices.remove.\(device.device)")
-                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(ShellStrings.text("More options"))
+                    .accessibilityIdentifier("friends.devices.menu.\(device.device)")
                 }
             }
             if !p2p.keeper {
@@ -268,6 +284,55 @@ struct DevicesSection: View {
             }
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+struct DeviceRingPreview: View {
+    let ring: String?
+    var size: CGFloat
+    @ObservedObject private var profiles = OnlineProfiles.shared
+
+    var body: some View {
+        ZStack {
+            if let ring, let color = Color(profileHex: ring) {
+                color
+                profiles.face(profiles.current, size: size * 0.8)
+            } else {
+                profiles.face(profiles.current, size: size)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.2))
+        .accessibilityHidden(true)
+    }
+}
+
+struct RingPicker: View {
+    let selected: String?
+    let pick: (String) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(ShellStrings.text("Ring color")).font(.headline)
+            Text(ShellStrings.text("Games played from this device show your picture in this ring.")).font(.footnote).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(40), spacing: 12), count: 4), spacing: 12) {
+                ForEach(Array(AvatarAnimals.rings.enumerated()), id: \.element) { index, ring in
+                    let chosen = selected?.uppercased() == ring.uppercased()
+                    Button { pick(ring) } label: {
+                        Circle().fill(Color(profileHex: ring) ?? .gray)
+                            .frame(width: 34, height: 34)
+                            .padding(3)
+                            .overlay(Circle().strokeBorder(chosen ? Color.primary : .clear, lineWidth: 2.5))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(ShellStrings.text("Ring \(String(index + 1))"))
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 236)
     }
 }
 
