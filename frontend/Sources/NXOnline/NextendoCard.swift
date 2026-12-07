@@ -137,30 +137,20 @@ package struct FriendsTabBadge: View {
 @MainActor
 package enum NextendoLaunch {
     package static func start(_ titleID: String, _ go: @escaping ([String: String]) -> Void) {
-        let session = NextendoSession.shared
-        let p2p = P2PFriends.shared
-        if let room = p2p.roomEnvironment(titleID: titleID) {
-            go(room)
-            share(titleID)
-            return
-        }
-        guard p2p.wantsRoom(titleID: titleID) || session.games.isEnabled(titleID) else {
-            go([:])
+        // The decision is OnlineLaunch's, shared with the iPhone shell; a game that needs nothing opened starts at once.
+        if let now = OnlineLaunch.immediate(titleID: titleID) {
+            go(now)
             share(titleID)
             return
         }
         Task { @MainActor in
-            switch await p2p.roomLaunch(titleID: titleID) {
-            case .ready(let room):
-                go(room)
-                share(titleID)
-                return
-            case .lost:
+            switch await OnlineLaunch.environment(titleID: titleID) {
+            case .ready(let environment):
+                go(environment)
+            case .roomLost:
                 guard playOffline() else { return }
-            case .none:
-                break
+                go(await OnlineLaunch.offline(titleID: titleID))
             }
-            go(session.games.isEnabled(titleID) ? await session.launchEnvironment(titleID: titleID) : [:])
             share(titleID)
         }
     }

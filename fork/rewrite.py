@@ -631,6 +631,11 @@ def rules(fork):
           for part in ('AppIcon.icon/icon.json', 'AppIcon.icon/Assets/glow-soft.svg')],
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
         *flaky_wait_rules(),
+        r('frontend-ios/Shell/App/ShellApp.swift',
+          '        let plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)\n',
+          '        var plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)\n'
+          '        // A room open for this game puts it on the room\'s virtual LAN, as on the Mac; the room\'s values win.\n'
+          '        plan.environment.merge(await ShellOnlineLaunch.environment(titleID: game.titleID)) { _, online in online }\n'),
         SeriesTail(fork['patches']),
         *[Copy(f.name, f'fork/readme/{f.name}') for f in sorted((ROOT / 'fork/readme').glob('README*.md'))],
         Copy('CONTRIBUTING.md', 'fork/CONTRIBUTING.md'),
