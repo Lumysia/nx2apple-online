@@ -24,39 +24,31 @@ diff --git a/dm/host/front_mac.m b/dm/host/front_mac.m
 index dd7a8d4..7fc4f1e 100644
 --- a/dm/host/front_mac.m
 +++ b/dm/host/front_mac.m
-@@ -486,6 +486,7 @@ static void hq_start(void) {
-     g_hq.launcher = hq_launcher(getenv("DM_HOME_MENU_LAUNCHER"));
-     g_hq_on = !g_hq.no_hold || g_hq.menu;
-     hq_disconnect_init(&g_dc, getenv("DM_DISCONNECT_PAUSE"));
-+    g_dc_room = hq_in_room(getenv("DM_VLAN_IP"));
-     char title[256]; snprintf(title, sizeof title, "Quit %s?", dm_profile()->name);
-     const char *def[HQ_TEXTS] = {"Keep holding to quit", title, "Unsaved progress will be lost.", "Quit", "Cancel", "Resume", "Back to console mode", dm_profile()->name};
-     const char *text = getenv("DM_HOME_QUIT_TEXT");   // a front end's, in the player's language: one line per text, in home_quit.h's order
-@@ -494,7 +495,7 @@ static void hq_start(void) {
+@@ -494,7 +494,7 @@ static void hq_start(void) {
      LOG("front end: hold the Home button to quit %s", !g_hq.no_hold ? "is on" : "is off (DM_HOME_QUIT=0)");
      LOG("front end: a short press of Home opens the Home menu %s%s", g_hq.menu ? "(on)" : "is off (DM_HOME_MENU=0)",
          g_hq.menu ? (g_hq.launcher ? ", with Back to console mode (DM_HOME_MENU_LAUNCHER=1)" : ", without Back to console mode") : "");
 -    LOG("front end: auto-pause on controller disconnect %s", g_dc.enabled ? "is on (3 s)" : "is off (DM_DISCONNECT_PAUSE=0)");
-+    LOG("front end: auto-pause on controller disconnect %s", !g_dc.enabled ? "is off (DM_DISCONNECT_PAUSE=0)" : g_dc_room ? "is a notice in this room (3 s)" : "is on (3 s)");
++    LOG("front end: auto-pause on controller disconnect %s", !g_dc.enabled ? "is off (DM_DISCONNECT_PAUSE=0)" : hq_in_room(getenv("DM_VLAN_IP")) ? "is a notice in this room (3 s)" : "is on (3 s)");
  }
  // The Home button setting for apps (macOS 27), once, when the first controller is there (GameController reads it only while one is connected): "system" in the log
  // explains a hold that does nothing, since the system keeps Home whatever the host asks. A front end reads the setting itself (GCControllerHomeButtonSettingsManager)
-@@ -827,7 +828,10 @@ static int dc_handle_key(unsigned short keyCode, int down) {
+@@ -827,7 +827,10 @@ static int dc_handle_key(unsigned short keyCode, int down) {
      if (down && (keyCode == 53 || keyCode == 36 || keyCode == 49)) dc_resume_now("keyboard resume");
      return 1;
  }
 +static void dc_room_notice(int show);
-+static int g_dc_room;   // in a room (hq_in_room): a disconnect shows a notice and the game keeps running
++static int dc_in_room(void) { return hq_in_room(getenv("DM_VLAN_IP")); }   // in a room a disconnect shows a notice and the game keeps running
  static void dc_count_changed(int count) {
-+    if (g_dc_room && count > 0) dc_room_notice(0);
++    if (dc_in_room() && count > 0) dc_room_notice(0);
      hq_disconnect_action act = hq_disconnect_update(&g_dc, count, CACurrentMediaTime());
      if (act == HQ_DC_ARM) {
          uint64_t gen = g_dc.gen;
-@@ -837,6 +841,12 @@ static void dc_count_changed(int count) {
+@@ -837,6 +840,12 @@ static void dc_count_changed(int count) {
                  return;
              }
              if (hq_disconnect_due(&g_dc, gen, front_controllers_connected_count()) != HQ_DC_PAUSE) return;
-+            if (g_dc_room) {
++            if (dc_in_room()) {
 +                hq_disconnect_resume(&g_dc);
 +                LOG("front end: all controllers disconnected for %.0f s; in a room the game keeps running, with a notice", HQ_DISCONNECT_S);
 +                dc_room_notice(1);
@@ -65,7 +57,7 @@ index dd7a8d4..7fc4f1e 100644
              LOG("front end: all controllers disconnected for %.0f s, pausing the game", HQ_DISCONNECT_S);
              if (g_hq.phase != HQ_MENU && g_hq.phase != HQ_PROMPT) {
                  hq_phase was = g_hq.phase;
-@@ -1369,6 +1379,29 @@ static void shot_toast(NSString *text, int flash) {
+@@ -1369,6 +1378,29 @@ static void shot_toast(NSString *text, int flash) {
      g_shot_toast = pill; hq_fade(pill, 1);
      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (g_shot_toast == pill) { hq_fade(pill, 0); g_shot_toast = nil; } });
  }
@@ -95,7 +87,7 @@ index dd7a8d4..7fc4f1e 100644
  static void shot_toast_main(NSString *text, int flash) {
      if ([NSThread isMainThread]) { shot_toast(text, flash); return; }
      dispatch_async(dispatch_get_main_queue(), ^{ shot_toast(text, flash); });
-@@ -2143,6 +2176,10 @@ void front_run(void (*guest)(void)) {
+@@ -2143,6 +2175,10 @@ void front_run(void (*guest)(void)) {
          DmGameView *v = [[DmGameView alloc] initWithFrame:r];
          win.contentView = v;
          v.pauseOnFocusLoss = front_mac_pause_on_focus_loss(getenv("DM_PAUSE_ON_FOCUS_LOSS"), strict_focus_keep) != 0;
