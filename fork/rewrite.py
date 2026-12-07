@@ -470,7 +470,7 @@ def rules(fork):
           '    func offerRefreshAfterEngineChange() {\n'
           '        let engineID = stores.engineSync.selection.engineID\n'
           '        let key = "refreshOfferedForEngine"\n'
-          '        guard !engineID.isEmpty, pendingBatchRefreshCount > 0, !batchRefreshOpen, !stores.build.running, page == .library,\n'
+          '        guard performStartupChecks, !engineID.isEmpty, pendingBatchRefreshCount > 0, !batchRefreshOpen, !stores.build.running, page == .library,\n'
           '              UserDefaults.standard.string(forKey: key) != engineID else { return }\n'
           '        UserDefaults.standard.set(engineID, forKey: key)\n'
           '        openBatchRefresh()\n'

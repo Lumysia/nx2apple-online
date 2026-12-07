@@ -41,7 +41,7 @@ extension LauncherView {
     func offerRefreshAfterEngineChange() {
         let engineID = stores.engineSync.selection.engineID
         let key = "refreshOfferedForEngine"
-        guard !engineID.isEmpty, pendingBatchRefreshCount > 0, !batchRefreshOpen, !stores.build.running, page == .library,
+        guard performStartupChecks, !engineID.isEmpty, pendingBatchRefreshCount > 0, !batchRefreshOpen, !stores.build.running, page == .library,
               UserDefaults.standard.string(forKey: key) != engineID else { return }
         UserDefaults.standard.set(engineID, forKey: key)
         openBatchRefresh()
