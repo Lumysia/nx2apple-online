@@ -766,7 +766,7 @@ def rules(fork):
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', '    private func heroManage(_ game: LibraryGame) -> some View {\n',
           '    @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {\n'
           '        if game.isReady && game.primary != .openOnDevice {\n'
-          '            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), play: { primaryAction(game) }) {\n'
+          '            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {\n'
           '                heroUtilityButton("person.2.fill", label: loc.t("nextendo.rooms.title"), id: "hero.together", action: $0)\n'
           '            }\n'
           '            .onAppear {\n'
