@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 03:53:11 -0500
+Subject: [PATCH] tools/tests: wait for a test disk image to take writes
+
+On a loaded macOS runner hdiutil attach can return before the volume at
+the mount point takes writes. The test then fails on the first write
+(FileNotFoundError on a file it just made, or ditto exiting 1), which
+looked like a bug in the library code. The volume is now probed with a
+write and a read back for up to 10 s, and the test skips if it never
+becomes ready.
+
+Upstream-Status: fork-only
+Reason: keeps the rc gate from failing on a disk image that is not ready yet on a loaded runner
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/tools/tests/test_nsp_mac_app.py | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/dm/tools/tests/test_nsp_mac_app.py b/dm/tools/tests/test_nsp_mac_app.py
+index 4b26a32..662d4b5 100644
+--- a/dm/tools/tests/test_nsp_mac_app.py
++++ b/dm/tools/tests/test_nsp_mac_app.py
+@@ -1314,9 +1314,27 @@ int main(void) { @autoreleasepool {
+         made = subprocess.run(['hdiutil', 'create', '-size', '32m', '-fs', fs, '-volname', 'NXLIB', '-type', 'UDIF', image], capture_output=True)
+         if made.returncode: self.skipTest(f'hdiutil cannot make a {fs} image here: ' + made.stderr.decode(errors='replace'))
+         if subprocess.run(['hdiutil', 'attach', '-nobrowse', '-mountpoint', mnt, image], capture_output=True).returncode: self.skipTest('hdiutil cannot attach an image here')
++        if not self.volume_ready(mnt):   # a loaded runner can hand the mount point back before the volume takes writes (FileNotFoundError, ditto failing)
++            subprocess.run(['hdiutil', 'detach', '-force', mnt], capture_output=True)
++            self.skipTest(f'the {fs} image at {mnt} did not take writes within 10 s')
+         try: yield mnt
+         finally: subprocess.run(['hdiutil', 'detach', '-force', mnt], capture_output=True)
+ 
++    @staticmethod
++    def volume_ready(mnt):
++        probe = mnt / '.probe'
++        for _ in range(50):
++            try:
++                if os.path.ismount(mnt):
++                    probe.write_bytes(b'ok')
++                    if probe.read_bytes() == b'ok':
++                        probe.unlink()
++                        return True
++            except OSError:
++                pass
++            time.sleep(0.2)
++        return False
++
+     def apfs_library(self, name):   # a library folder in the test folder, which has to be on APFS
+         lib = self.tmp / name; lib.mkdir(); (lib / '.nx2apple-library').touch()
+         mounts = [ln.split(' on ', 1)[1].rsplit(' (', 1) for ln in subprocess.run(['mount'], capture_output=True, text=True).stdout.splitlines() if ' on ' in ln]
