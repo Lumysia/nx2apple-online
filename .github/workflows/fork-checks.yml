@@ -3,6 +3,8 @@ name: Fork checks
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       captures:
@@ -102,7 +104,7 @@ jobs:
         run: fork/burrow.sh
       - run: swift test --package-path nextendo
       - name: The online views in every language (NXOnlineTests, with their captures)
-        if: github.event_name != 'workflow_dispatch' || inputs.captures
+        if: github.event_name == 'pull_request' || inputs.captures
         env:
           NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
         run: swift test --package-path frontend --filter NXOnlineTests
@@ -151,7 +153,7 @@ jobs:
           xcodebuild test -scheme ShellUI-Package -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath "$RUNNER_TEMP/dd-package" -quiet \
             -only-testing:ShellUITests -resultBundlePath "$RUNNER_TEMP/results/ShellUI.xcresult"
       - name: The friends screen in every other language
-        if: github.event_name != 'workflow_dispatch' || inputs.captures
+        if: github.event_name == 'pull_request' || inputs.captures
         working-directory: frontend-ios
         env:
           TEST_RUNNER_NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
