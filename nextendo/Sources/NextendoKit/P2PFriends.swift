@@ -61,6 +61,7 @@ public final class P2PFriends: ObservableObject {
     var bridge: VlanBridge?
     var roomKeeper: Task<Void, Never>?
     var lastShared: OnlinePresence?
+    var lastSharedWithFriends: OnlinePresence?
     private var setup: BurrowSetup?
     private var opening: Task<Void, Never>?
     private var linkAnswer: CheckedContinuation<Bool, Never>?
@@ -305,16 +306,21 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    public func share(_ presence: OnlinePresence) async {
+    /// Shares what the player is doing. The player's own devices always get `presence` (rooms included, so another device
+    /// can offer Join); friends get `friends` when given (the visibility setting), else the same.
+    public func share(_ presence: OnlinePresence, friends: OnlinePresence? = nil) async {
         lastShared = presence
+        lastSharedWithFriends = friends
         guard let burrow else { return }
-        let message: Presence = switch presence.status {
-        case .offline: .offline
-        case .online: .online
-        case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: presence.game,
-                                room: room.flatMap { $0.hosting && $0.titleID == presence.titleID.uppercased() ? $0.link : nil })
+        func message(_ presence: OnlinePresence) -> Presence {
+            switch presence.status {
+            case .offline: .offline
+            case .online: .online
+            case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: presence.game,
+                                    room: room.flatMap { $0.hosting && $0.titleID == presence.titleID.uppercased() ? $0.link : nil })
+            }
         }
-        burrow.setPresence(presence: message)
+        burrow.setPresence(presence: message(presence), friends: friends.map(message))
     }
 
     public func forget() async {
@@ -364,7 +370,7 @@ public final class P2PFriends: ObservableObject {
         phase = .ready
         invite = (try? burrow.invite()) ?? ""
         refresh()
-        if let lastShared { Task { await share(lastShared) } }
+        if let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
         if let link = awaitingPlayer {
             awaitingPlayer = nil
             notice = nil

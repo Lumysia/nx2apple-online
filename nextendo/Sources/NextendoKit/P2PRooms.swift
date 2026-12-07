@@ -73,9 +73,10 @@ extension P2PFriends {
             try await burrow.node().publishRoom(topic: titleID, passphrase: code)
             try attach(opened, OnlineRoom(titleID: titleID, code: code, hosting: true, players: 0))
             bridge?.say("opened the room \(code)")
-            if NextendoPresenceFeed.shared.visibility == .playing {
-                await share(OnlinePresence(status: .playing, titleID: titleID, game: game))
-            }
+            // The player's own devices always see the room (to offer Join); friends as the visibility setting says.
+            let feed = NextendoPresenceFeed.shared
+            await share(OnlinePresence(status: .playing, titleID: titleID, game: game),
+                        friends: feed.visibility == .playing ? nil : feed.presence(titleID))
             return true
         } catch {
             notice = .unreachable
@@ -116,7 +117,7 @@ extension P2PFriends {
         room = nil
         defaults.removeObject(forKey: Self.roomKey)
         if let burrow { Task { _ = await burrow.roomLeave() } }
-        if hosted, let lastShared { Task { await share(lastShared) } }
+        if hosted, let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
     }
 
     public enum RoomLaunch: Equatable {
