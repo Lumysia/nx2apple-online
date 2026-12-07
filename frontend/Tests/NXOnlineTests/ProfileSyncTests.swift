@@ -88,7 +88,8 @@ import NextendoKit
     // One name and one picture per profile: the top-bar button (players' name, profile picture) and Friends (the online
     // player) read the same record once the online player is known.
     func testAnOnlineProfileTakesItsOnlinePlayersNameAndPicture() async {
-        let (_, players, profiles) = stores()
+        let (sync, players, profiles) = stores()
+        defer { withExtendedLifetime(sync) {} }   // the sync renames through weak references
         let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])
         profiles.adoptOnline(name: "Livia", picture: jpeg, animal: nil)
         await settle()
