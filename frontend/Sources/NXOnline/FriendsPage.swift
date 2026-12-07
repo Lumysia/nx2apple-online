@@ -84,9 +84,8 @@ package struct FriendsPage: View {
                 .padding(.leading, DS.Space.m)
                 if renaming {
                     HStack(spacing: DS.Space.s) {
-                        TextField(p2p.name, text: $nameDraft).textFieldStyle(.roundedBorder).onSubmit(saveName)
+                        OnlineField(placeholder: p2p.name, text: $nameDraft, label: loc.t("nextendo.friends.name"), onSubmit: saveName)
                             .onExitCommand { renaming = false }
-                            .accessibilityLabel(loc.t("nextendo.friends.name"))
                         Button(loc.t("nextendo.friends.nameSave"), action: saveName)
                             .padTarget("friends.name", scope: "main", activate: saveName)
                             .launcherRowControls()
@@ -149,8 +148,7 @@ package struct FriendsPage: View {
                 Text(String(format: loc.t("nextendo.friends.addNote"), friends.serverName)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: DS.Space.s) {
-                    TextField("nx2a-online://friend/…", text: $code).textFieldStyle(.roundedBorder).onSubmit(send)
-                        .accessibilityLabel(loc.t("nextendo.friends.code"))
+                    OnlineField(placeholder: "nx2a-online://friend/…", text: $code, label: loc.t("nextendo.friends.code"), onSubmit: send)
                     Button(loc.t("nextendo.friends.send"), action: send)
                         .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty)
                         .padTarget("friends.send", scope: "main", activate: send)

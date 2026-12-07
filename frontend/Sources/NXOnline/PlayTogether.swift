@@ -82,8 +82,7 @@ package struct PlayTogetherPanel: View {
             Text(loc.t("nextendo.rooms.joinNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: DS.Space.s) {
-                TextField("nx2a-online://room/…", text: $link).textFieldStyle(.roundedBorder).onSubmit(join)
-                    .accessibilityLabel(loc.t("nextendo.rooms.join"))
+                OnlineField(placeholder: "nx2a-online://room/…", text: $link, label: loc.t("nextendo.rooms.join"), onSubmit: join)
                 Button(loc.t("nextendo.rooms.joinButton"), action: join)
                     .disabled(busy || link.trimmingCharacters(in: .whitespaces).isEmpty)
                     .padTarget("rooms.join", scope: "main", activate: join)

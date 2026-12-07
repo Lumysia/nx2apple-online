@@ -138,20 +138,31 @@ package struct FriendsTabBadge: View {
 package enum NextendoLaunch {
     package static func start(_ titleID: String, _ go: @escaping ([String: String]) -> Void) {
         let session = NextendoSession.shared
-        if let room = P2PFriends.shared.roomEnvironment(titleID: titleID) {
-            go(room)
-            share(titleID)
-            return
-        }
-        guard session.games.isEnabled(titleID) else {
-            go([:])
-            share(titleID)
-            return
-        }
         Task { @MainActor in
-            go(await session.launchEnvironment(titleID: titleID))
+            switch await P2PFriends.shared.roomLaunch(titleID: titleID) {
+            case .ready(let room):
+                go(room)
+                share(titleID)
+                return
+            case .lost:
+                guard playOffline() else { return }
+            case .none:
+                break
+            }
+            go(session.games.isEnabled(titleID) ? await session.launchEnvironment(titleID: titleID) : [:])
             share(titleID)
         }
+    }
+
+    private static func playOffline() -> Bool {
+        func t(_ key: String) -> String { L10n.string(key, Lang.interface) }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = t("rooms.lost.title")
+        alert.informativeText = t("rooms.lost.message")
+        alert.addButton(withTitle: t("rooms.lost.offline"))
+        alert.addButton(withTitle: t("rooms.lost.cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     private static func share(_ titleID: String) {

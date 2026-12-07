@@ -1,0 +1,43 @@
+import SwiftUI
+import NXLauncher
+
+struct OnlineField: View {
+    let placeholder: String
+    @Binding var text: String
+    var label: String = ""
+    var monospaced = false
+    var onSubmit: () -> Void = {}
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(placeholder, text: $text)
+            .textFieldStyle(.plain)
+            .font(monospaced ? .system(size: 13, design: .monospaced) : DS.Font.body)
+            .foregroundStyle(DS.Color.textPrimary)
+            .padding(.horizontal, DS.Space.s)
+            .frame(height: LauncherControl.height)
+            .background(DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.chip))
+            .overlay(RoundedRectangle(cornerRadius: DS.Radius.chip).strokeBorder(focused ? DS.Color.accent : DS.Color.separator))
+            .focused($focused)
+            .onSubmit(onSubmit)
+            .accessibilityLabel(label.isEmpty ? placeholder : label)
+    }
+}
+
+struct OnlineTextArea: View {
+    @Binding var text: String
+    let label: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextEditor(text: $text)
+            .font(DS.Font.body)
+            .scrollContentBackground(.hidden)
+            .padding(.horizontal, DS.Space.xs).padding(.vertical, DS.Space.xs)
+            .frame(height: 72)
+            .background(DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.chip))
+            .overlay(RoundedRectangle(cornerRadius: DS.Radius.chip).strokeBorder(focused ? DS.Color.accent : DS.Color.separator))
+            .focused($focused)
+            .accessibilityLabel(label)
+    }
+}
