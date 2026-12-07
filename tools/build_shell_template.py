@@ -131,7 +131,7 @@ def build_template(out_app: Path, engine: Path | None = None) -> Path:
         # LC_CODE_SIGNATURE so Windows `macho_sign.sign` can stamp the entitlements in place.
         shutil.rmtree(built / '_CodeSignature', ignore_errors=True)
         for fw in (built / 'Frameworks').glob('*'):
-            if fw.name != 'BurrowFFI.framework':
+            if fw.name not in ('BurrowFFI.framework', 'RoomServerFFI.framework'):
                 shutil.rmtree(fw, ignore_errors=True)
         (built / 'embedded.mobileprovision').unlink(missing_ok=True)
 

@@ -258,6 +258,7 @@ P2P_STEP = (P2P_CACHE.format(profile='release', cond="        if: ${{ !startsWit
 P2P_STEP_CI = (P2P_CACHE.format(profile='ci', cond='')
                + '      - name: Burrow (fork/burrow.sh)\n        env:\n          BURROW_PROFILE: ci\n        run: fork/burrow.sh\n')
 P2P_FRAMEWORK = ('          mkdir -p "{app}/Contents/Frameworks" && ditto {build}/release/BurrowFFI.framework "{app}/Contents/Frameworks/BurrowFFI.framework"'
+                 ' && ditto {build}/release/RoomServerFFI.framework "{app}/Contents/Frameworks/RoomServerFFI.framework"'
                  ' && install_name_tool -add_rpath @executable_path/../Frameworks "{app}/Contents/MacOS/NSPortBuilder"\n')
 SYNC_PUSH_SKIP = "    if: github.actor != 'nx2apple-online-sync[bot]' || github.ref != 'refs/heads/main'\n"
 QUESTIONS = """  - name: Questions and ideas
@@ -531,23 +532,26 @@ def rules(fork):
         Copy('frontend-qt/nspb_qt/assets/app_icon.ico', 'fork/icon/windows/app_icon.ico'),
         r('tools/build_shell_template.py', "        shutil.rmtree(built / 'Frameworks', ignore_errors=True)\n",
           "        for fw in (built / 'Frameworks').glob('*'):\n"
-          "            if fw.name != 'BurrowFFI.framework':\n"
+          "            if fw.name not in ('BurrowFFI.framework', 'RoomServerFFI.framework'):\n"
           "                shutil.rmtree(fw, ignore_errors=True)\n"),
         r('frontend-qt/nspb_qt/win/shell_export.py', "        shutil.rmtree(staged_app / 'Frameworks', ignore_errors=True)\n",
           "        for fw in (staged_app / 'Frameworks').glob('*'):\n"
-          "            if fw.name != 'BurrowFFI.framework':\n"
+          "            if fw.name not in ('BurrowFFI.framework', 'RoomServerFFI.framework'):\n"
           "                shutil.rmtree(fw, ignore_errors=True)\n"),
         r('frontend-qt/nspb_qt/win/shell_export.py', "        executables = [f'Payload/{APP_NAME}/{SCHEME}']\n",
           "        executables = [f'Payload/{APP_NAME}/{SCHEME}']\n"
           "        if (staged_app / 'Frameworks' / 'BurrowFFI.framework' / 'BurrowFFI').is_file():\n"
-          "            executables.append(f'Payload/{APP_NAME}/Frameworks/BurrowFFI.framework/BurrowFFI')\n"),
+          "            executables.append(f'Payload/{APP_NAME}/Frameworks/BurrowFFI.framework/BurrowFFI')\n"
+          "        if (staged_app / 'Frameworks' / 'RoomServerFFI.framework' / 'RoomServerFFI').is_file():\n"
+          "            executables.append(f'Payload/{APP_NAME}/Frameworks/RoomServerFFI.framework/RoomServerFFI')\n"),
         r('.github/workflows/build-qt.yml', "          command -v xcodegen || brew install xcodegen\n          python3 tools/engine.py -q sync\n",
           "          command -v xcodegen || brew install xcodegen\n          python3 tools/engine.py -q sync\n"
           "          fork/burrow.sh\n"
           "          test -d burrow/apple/BurrowFFI.xcframework/ios-arm64\n"),
         r('.github/workflows/build-qt.yml', "          du -sh \"$RUNNER_TEMP/shell_template/DmShell.app\"\n",
           "          du -sh \"$RUNNER_TEMP/shell_template/DmShell.app\"\n"
-          "          test -f \"$RUNNER_TEMP/shell_template/DmShell.app/Frameworks/BurrowFFI.framework/BurrowFFI\"\n"),
+          "          test -f \"$RUNNER_TEMP/shell_template/DmShell.app/Frameworks/BurrowFFI.framework/BurrowFFI\"\n"
+          "          test -f \"$RUNNER_TEMP/shell_template/DmShell.app/Frameworks/RoomServerFFI.framework/RoomServerFFI\"\n"),
         r('.github/workflows/build-qt.yml', '              gh release create "$TAG" --prerelease --latest=false --verify-tag \\\n'
           '                --title "NX2Apple $ver release candidate $rc" \\\n                --notes "Release candidate $rc of NX2Apple $ver."\n',
           '              gh release create "$TAG" --draft --prerelease --latest=false --verify-tag \\\n'
