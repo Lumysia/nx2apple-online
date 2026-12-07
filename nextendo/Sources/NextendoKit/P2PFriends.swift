@@ -377,7 +377,13 @@ public final class P2PFriends: ObservableObject {
         let mine = try? burrow.me()
         if mine?.removed == true { phase = .removed }
         keeper = mine?.keeper ?? false
-        devices = burrow.devices().map { OnlineDevice(device: $0.device, label: $0.label, added: $0.added, this: $0.this, keeper: $0.keeper) }
+        let known = burrow.devices()
+        devices = known.map { OnlineDevice(device: $0.device, label: $0.label, added: $0.added, this: $0.this, keeper: $0.keeper) }
+        // Another of the player's devices hosting a room says so in its presence (Burrow 0.7 hands it to the person's own devices).
+        ownRoomOffers = known.compactMap { device in
+            guard !device.this, case .playing(_, _, let room?) = device.presence else { return nil }
+            return OpenRoomOffer(link: room, host: device.label, ownDevice: true)
+        }
         let favorites = Set(defaults.stringArray(forKey: "p2p.favorites") ?? [])
         me = mine.map { player($0.person, name: $0.profile?.name ?? "", profile: $0.profile, presence: lastShared ?? OnlinePresence(status: .online)) }
         list = FriendList(
