@@ -334,7 +334,7 @@ import NXModel
         coordinator.onPinChange = { pinnedStates.append($0) }
         coordinator.attach(scroll)
         coordinator.restore("settings.general")
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        spinUntil { pinnedStates.last != nil }
         XCTAssertEqual(scroll.contentView.bounds.origin.y, 0)
         XCTAssertEqual(pinnedStates.last, false)
 
@@ -343,17 +343,17 @@ import NXModel
         scroll.reflectScrolledClipView(scroll.contentView)
         NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         coordinator.restore("settings.controls")
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        spinUntil { scroll.contentView.bounds.origin.y == 28 }
         XCTAssertEqual(scroll.contentView.bounds.origin.y, 28)
 
         // Pinned scroll (y = 320 >= 132): switching to an unvisited category lands at the pin line (132), keeping the bar pinned.
         scroll.contentView.scroll(to: NSPoint(x: 0, y: 320))
         scroll.reflectScrolledClipView(scroll.contentView)
         NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: scroll.contentView)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        spinUntil { pinnedStates.last == true }
         XCTAssertEqual(pinnedStates.last, true)
         coordinator.restore("settings.tools")
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        spinUntil { scroll.contentView.bounds.origin.y == 132 }
         XCTAssertEqual(scroll.contentView.bounds.origin.y, 132)
         XCTAssertEqual(pinnedStates.last, true)
     }

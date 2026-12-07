@@ -93,7 +93,11 @@ import NXModel
             autoUpdate: { repo.autoUpdate },
             log: { log.append($0) })
         laterEngine.value = engineSync
-        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults)
+        // A test passes its own defaults, and its device scan finds nothing at once instead of asking devicectl,
+        // so a sheet that scans when it appears cannot race the devices the test sets.
+        let realScan = defaults === UserDefaults.standard
+        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults,
+                                  listDevices: realScan ? nil : { _ in [] }, readTeams: realScan ? nil : { [] })
         let updates = AppUpdateStore(
             localizer: localizer, runner: runner, releases: releases, defaults: defaults,
             buildRunning: { (laterBuild.value?.running ?? false) || ProcessGroups.buildProcessesAlive },
