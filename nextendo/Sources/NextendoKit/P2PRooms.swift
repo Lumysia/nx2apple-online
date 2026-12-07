@@ -276,7 +276,7 @@ extension P2PFriends {
         return environment
     }
 
-    private func attach(_ opened: BurrowRoom, _ room: OnlineRoom) throws {
+    func attach(_ opened: BurrowRoom, _ room: OnlineRoom) throws {
         bridge = try VlanBridge(room: opened)
         self.room = room
         openedRoom = opened
