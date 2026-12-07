@@ -12,13 +12,15 @@ package struct PlayTogether<Label: View>: View {
     @State private var open = false
     private let titleID: String
     private let name: String
+    private let version: String?
     private let play: () -> Void
     private let label: (@escaping () -> Void) -> Label
 
-    package init(titleID: String, name: String, p2p: P2PFriends = .shared, play: @escaping () -> Void,
+    package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void,
                  @ViewBuilder label: @escaping (@escaping () -> Void) -> Label) {
         self.titleID = titleID
         self.name = name
+        self.version = version
         self.p2p = p2p
         self.play = play
         self.label = label
@@ -36,7 +38,7 @@ package struct PlayTogether<Label: View>: View {
                 }
             }
             .popover(isPresented: $open, arrowEdge: .bottom) {
-                PlayTogetherPanel(titleID: titleID, name: name, p2p: p2p, play: play)
+                PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: play)
             }
     }
 }
@@ -48,11 +50,13 @@ package struct PlayTogetherPanel: View {
     @State private var busy = false
     let titleID: String
     let name: String
+    let version: String?
     let play: () -> Void
 
-    package init(titleID: String, name: String, p2p: P2PFriends = .shared, play: @escaping () -> Void) {
+    package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void) {
         self.titleID = titleID
         self.name = name
+        self.version = LobbyVersion.usable(version)
         self.p2p = p2p
         self.play = play
     }
@@ -118,16 +122,26 @@ package struct PlayTogetherPanel: View {
                     .disabled(busy || link.trimmingCharacters(in: .whitespaces).isEmpty)
                     .padTarget("rooms.join", scope: "main", activate: join)
             }
+            Divider().padding(.vertical, DS.Space.xs)
+            LobbySection(p2p: p2p, titleID: titleID, name: name, version: version, play: play)
         }
     }
 
     private func current(_ room: OnlineRoom) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            Text(room.hosting ? loc.t("nextendo.rooms.hostingNote") : loc.t("nextendo.rooms.joinedNote"))
-                .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+            if room.isPublic {
+                HStack(spacing: DS.Space.xs) {
+                    badge(loc.t("nextendo.lobby.public"))
+                    Text(loc.t(room.hosting ? "nextendo.lobby.hostingNote" : "nextendo.lobby.joinedNote"))
+                        .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text(room.hosting ? loc.t("nextendo.rooms.hostingNote") : loc.t("nextendo.rooms.joinedNote"))
+                    .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+            }
             members(room)
             roomChat(room)
-            if room.hosting {
+            if room.hosting && !room.isPublic {
                 HStack(spacing: DS.Space.s) {
                     Text(room.code).font(DS.Font.body.monospaced()).textSelection(.enabled)
                     Spacer(minLength: DS.Space.s)

@@ -130,7 +130,7 @@ extension LauncherView {
 
     @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {
         if game.isReady && game.primary != .openOnDevice {
-            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), play: { primaryAction(game) }) {
+            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {
                 heroUtilityButton("person.2.fill", label: loc.t("nextendo.rooms.title"), id: "hero.together", action: $0)
             }
             .onAppear {
