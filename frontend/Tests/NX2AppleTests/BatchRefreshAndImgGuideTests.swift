@@ -289,16 +289,14 @@ import XCTest
         let guideWindow = OffscreenWindow(size: NSSize(width: 720, height: 640))
         guideWindow.contentView = guideHost
         guideWindow.orderFront(nil)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.15))
-        guideHost.layoutSubtreeIfNeeded()
+        spinUntil { guideHost.layoutSubtreeIfNeeded(); return !pad.frames["imgGuide", default: []].contains { $0.id == "imgGuide.pull" } }
         let guideTargets = Set(pad.frames["imgGuide", default: []].map(\.id))
         XCTAssertTrue(guideTargets.contains("imgGuide.choose"))
         XCTAssertTrue(guideTargets.contains("imgGuide.folder"))
         XCTAssertFalse(guideTargets.contains("imgGuide.pull"), "the initial empty device scan disables pulling")
         stores.deviceStore.devices = [AppleDevice(id: "UDID-1", name: "Player iPhone", model: "iPhone 17 Pro", os: "27.0", reachable: true, transport: "wired")]
         stores.deviceStore.installDevice = "UDID-1"
-        RunLoop.main.run(until: Date().addingTimeInterval(0.15))
-        guideHost.layoutSubtreeIfNeeded()
+        spinUntil { guideHost.layoutSubtreeIfNeeded(); return pad.frames["imgGuide", default: []].contains { $0.id == "imgGuide.pull" } }
         XCTAssertTrue(pad.frames["imgGuide", default: []].contains { $0.id == "imgGuide.pull" }, "connecting a device makes pulling controller reachable")
         XCTAssertTrue(guideTargets.contains("imgGuide.cancel"))
         pad.show(default: "imgGuide.choose")

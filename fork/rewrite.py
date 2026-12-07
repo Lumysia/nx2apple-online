@@ -267,6 +267,45 @@ AGENTS_FORK = ('- **This repository is a fork.** It is {repo}, NX2Apple ({upstre
                'merges upstream every day and pushes `main` itself: "never push main" below is for people and agents, not for it.\n')
 
 
+def flaky_wait_rules():
+    """Launcher tests that checked async work after a fixed run-loop wait, which a busy CI runner loses: they poll with
+    spinUntil (frontend/Tests/NX2AppleTests/SpinUntil.swift) instead, and a test's own LauncherStores never asks devicectl."""
+    stores = 'frontend/Sources/NX2Apple/LauncherStores.swift'
+    imgs = 'frontend/Tests/NX2AppleTests/BatchRefreshAndImgGuideTests.swift'
+    saves = 'frontend/Tests/NX2AppleTests/SaveUnificationTests.swift'
+    sticky = 'frontend/Tests/NX2AppleTests/LauncherUIPolishTests.swift'
+    pull = 'pad.frames["imgGuide", default: []].contains { $0.id == "imgGuide.pull" }'
+    return [
+        r(stores, '        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults)\n',
+          '        // A test passes its own defaults, and its device scan finds nothing at once instead of asking devicectl,\n'
+          '        // so a sheet that scans when it appears cannot race the devices the test sets.\n'
+          '        let realScan = defaults === UserDefaults.standard\n'
+          '        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults,\n'
+          '                                  listDevices: realScan ? nil : { _ in [] }, readTeams: realScan ? nil : { [] })\n'),
+        r(imgs, '        guideWindow.orderFront(nil)\n        RunLoop.main.run(until: Date().addingTimeInterval(0.15))\n        guideHost.layoutSubtreeIfNeeded()\n',
+          '        guideWindow.orderFront(nil)\n'
+          f'        spinUntil {{ guideHost.layoutSubtreeIfNeeded(); return !{pull} }}\n'),
+        r(imgs, '        stores.deviceStore.installDevice = "UDID-1"\n        RunLoop.main.run(until: Date().addingTimeInterval(0.15))\n        guideHost.layoutSubtreeIfNeeded()\n',
+          '        stores.deviceStore.installDevice = "UDID-1"\n'
+          f'        spinUntil {{ guideHost.layoutSubtreeIfNeeded(); return {pull} }}\n'),
+        r(saves, '            RunLoop.main.run(until: Date().addingTimeInterval(0.45))\n            host.layoutSubtreeIfNeeded()\n',
+          '            spinUntil {\n'
+          '                host.layoutSubtreeIfNeeded()\n'
+          '                let ids = Set(focus.frames[scope, default: []].map(\\.id))\n'
+          '                return ["saves.toDevice", "saves.toMac", "saves.refresh"].allSatisfy(ids.contains)\n'
+          '            }\n'),
+        r(sticky, '        coordinator.restore("settings.general")\n        RunLoop.main.run(until: Date().addingTimeInterval(0.05))\n',
+          '        coordinator.restore("settings.general")\n        spinUntil { pinnedStates.last != nil }\n'),
+        r(sticky, '        coordinator.restore("settings.controls")\n        RunLoop.main.run(until: Date().addingTimeInterval(0.05))\n',
+          '        coordinator.restore("settings.controls")\n        spinUntil { scroll.contentView.bounds.origin.y == 28 }\n'),
+        r(sticky, '        NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: scroll.contentView)\n'
+                  '        RunLoop.main.run(until: Date().addingTimeInterval(0.05))\n        XCTAssertEqual(pinnedStates.last, true)\n',
+          '        NotificationCenter.default.post(name: NSView.boundsDidChangeNotification, object: scroll.contentView)\n'
+          '        spinUntil { pinnedStates.last == true }\n        XCTAssertEqual(pinnedStates.last, true)\n'),
+        r(sticky, '        coordinator.restore("settings.tools")\n        RunLoop.main.run(until: Date().addingTimeInterval(0.05))\n',
+          '        coordinator.restore("settings.tools")\n        spinUntil { scroll.contentView.bounds.origin.y == 132 }\n'),
+    ]
+
 def load(root=ROOT):
     return json.loads((root / 'fork/fork.json').read_text(encoding='utf-8'))
 
@@ -586,6 +625,18 @@ def rules(fork):
         *[Copy(f'{app}/{part}', f'fork/icon/{part}') for app in ('frontend', 'frontend-ios')
           for part in ('AppIcon.icon/icon.json', 'AppIcon.icon/Assets/glow-soft.svg')],
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
+        *flaky_wait_rules(),
+        r('frontend/Sources/NX2Apple/LauncherView.swift',
+          '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n',
+          '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
+          '        .onAppear {\n'
+          '            // nx2a-online://refresh/<title ID> on a Mac that opted in: the Refresh button for that game\'s Mac app\n'
+          '            OnlineLinkHandler.refresh { titleID in\n'
+          '                guard let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.nxnativeMacBuildForRefresh != nil })\n'
+          '                else { return }\n'
+          '                triggerSingleRefresh(game, targets: [BuildTarget.mac])\n'
+          '            }\n'
+          '        }\n'),
         SeriesTail(fork['patches']),
         *[Copy(f.name, f'fork/readme/{f.name}') for f in sorted((ROOT / 'fork/readme').glob('README*.md'))],
         Copy('CONTRIBUTING.md', 'fork/CONTRIBUTING.md'),

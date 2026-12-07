@@ -119,8 +119,11 @@ final class SaveUnificationTests: IsolatedDefaultsTestCase {
             window.contentView = host
             window.orderFront(nil)
             defer { window.orderOut(nil); window.contentView = nil; window.close() }
-            RunLoop.main.run(until: Date().addingTimeInterval(0.45))
-            host.layoutSubtreeIfNeeded()
+            spinUntil {
+                host.layoutSubtreeIfNeeded()
+                let ids = Set(focus.frames[scope, default: []].map(\.id))
+                return ["saves.toDevice", "saves.toMac", "saves.refresh"].allSatisfy(ids.contains)
+            }
             return Set(focus.frames[scope, default: []].map(\.id))
         }
 
