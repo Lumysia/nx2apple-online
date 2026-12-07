@@ -70,8 +70,21 @@ final class VlanBridge: @unchecked Sendable {
 
     var environment: [String: String] {
         let files = LocalPlayTable.files(in: NextendoStores.appFolder())
-        return ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
-                "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path]
+        var environment = ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
+                           "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path]
+        let mine = room.slot()
+        if let person = room.members().first(where: { $0.slot == mine })?.person {
+            environment["DM_NSA_ID"] = Self.networkAccountID(person: person)
+        }
+        return environment
+    }
+
+    /// The network service account id a game sees in a room: the player's, the same on each of their devices (a Nintendo
+    /// Account linked on several consoles), different between players. 64-bit FNV-1a of the Burrow person id, never 0.
+    static func networkAccountID(person: String) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in person.utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        return String(format: "%016llx", hash == 0 ? 1 : hash)
     }
 
     init(room: BurrowRoom) throws {

@@ -59,6 +59,14 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNotNil(AvatarAnimals.emoji(AvatarAnimals.animal(forKey: "anyone")))
     }
 
+    func testTheNetworkAccountIsThePlayersOnEveryDevice() {
+        let one = VlanBridge.networkAccountID(person: "person-a")
+        XCTAssertEqual(one, VlanBridge.networkAccountID(person: "person-a"))
+        XCTAssertNotEqual(one, VlanBridge.networkAccountID(person: "person-b"))
+        XCTAssertEqual(one.count, 16)
+        XCTAssertNotNil(UInt64(one, radix: 16))
+    }
+
     func testTheLocalPlayTableIsValidAndWrittenOnce() throws {
         let table = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(LocalPlayTable.json.utf8)) as? [String: Any])
         XCTAssertFalse((table["version"] as? String ?? "").isEmpty)
