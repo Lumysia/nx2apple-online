@@ -410,6 +410,8 @@ def rules(fork):
           '                if destination == .friends { FriendsTabBadge() }\n            }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift', '            ForEach([LauncherPage.library, .builds], id: \\.self) { destination in\n',
           '            ForEach([LauncherPage.library, .builds, .friends], id: \\.self) { destination in\n'),
+        r('frontend/Sources/NX2Apple/LauncherView+Header.swift', '                navigationTabs(compact: true, tabInset: 14)\n            }\n',
+          '                navigationTabs(compact: true, tabInset: 14)\n                navigationTabs(compact: true, tabInset: 5)\n            }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift', '        .background(TitlebarDoubleClick())   // an empty part of the bar acts as the title bar does\n',
           '        .background(TitlebarDoubleClick())   // an empty part of the bar acts as the title bar does\n'
           '        .onReceive(NotificationCenter.default.publisher(for: .openFriendsTab)) { _ in page = .friends }\n'),
