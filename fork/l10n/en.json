@@ -202,6 +202,8 @@
   "friends.setup.namePlaceholder": "Name (optional)",
   "friends.setup.create": "Create my player",
   "friends.setup.have": "I already have one",
+  "friends.setup.haveTitle": "Played on another device?",
+  "friends.setup.haveDetail": "Bring your player here from that device, or with your recovery key.",
   "friends.setup.opening": "Starting…",
   "friends.setup.failed": "Friends could not start: %@",
   "friends.setup.retry": "Try again",

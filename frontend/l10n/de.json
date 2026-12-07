@@ -1334,6 +1334,8 @@
   "friends.setup.create": "Meinen Spieler erstellen",
   "friends.setup.failed": "Die Freunde-Funktion konnte nicht gestartet werden: %@",
   "friends.setup.have": "Ich habe schon einen",
+  "friends.setup.haveDetail": "Hol deinen Spieler von dort hierher oder mit deinem Wiederherstellungsschlüssel.",
+  "friends.setup.haveTitle": "Schon auf einem anderen Gerät gespielt?",
   "friends.setup.link": "Von anderem Gerät verknüpfen",
   "friends.setup.linkNote": "Öffne auf einem Gerät, das deinen Spieler schon hat, „Freunde“ und dann „Dieses Gerät“, und füge dieses hier mit dem Code hinzu, der hier angezeigt wird.",
   "friends.setup.namePlaceholder": "Name (freiwillig)",

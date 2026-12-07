@@ -26,7 +26,14 @@ import NextendoKit
             XCTAssertGreaterThan(sheet.count, 10_000, "the Friends tab draws in \(lang.code)")
             let card = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPointer(friends: friends) }, loc: loc, size: Self.cardSize), lang.code)
             XCTAssertGreaterThan(card.count, 5_000, "the online card draws in \(lang.code)")
+            let newcomer = OnlineFriends(p2p: .sampleSetup(), nextendo: NextendoFriends.sample())
+            let setup = try XCTUnwrap(Self.png(FriendsPage(games: Self.games, friends: newcomer, presence: NextendoPresenceFeed(session: newcomer.nextendo.session),
+                                                           session: newcomer.nextendo.session)
+                                                   .background(DS.Color.background).launcherAppearance(),
+                                               loc: loc, size: Self.pageSize), lang.code)
+            XCTAssertGreaterThan(setup.count, 10_000, "the Friends tab before a player draws in \(lang.code)")
             if let folder {
+                try setup.write(to: folder.appendingPathComponent("friends-tab-setup-\(lang.code).png"))
                 try sheet.write(to: folder.appendingPathComponent("friends-tab-\(lang.code).png"))
                 try card.write(to: folder.appendingPathComponent("online-pointer-\(lang.code).png"))
             }

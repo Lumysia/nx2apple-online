@@ -1332,6 +1332,8 @@
   "friends.setup.create": "プレイヤーを作る",
   "friends.setup.failed": "フレンドを開始できませんでした：%@",
   "friends.setup.have": "すでに持っています",
+  "friends.setup.haveDetail": "そのデバイスから、または復元キーでプレイヤーを移せます。",
+  "friends.setup.haveTitle": "ほかのデバイスで遊んでいますか？",
   "friends.setup.link": "ほかのデバイスからリンク",
   "friends.setup.linkNote": "あなたのプレイヤーがあるデバイスで「フレンド」を開き、「このデバイス」から、ここに表示されるコードでこのデバイスを追加してください。",
   "friends.setup.namePlaceholder": "名前（任意）",

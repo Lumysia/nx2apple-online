@@ -202,6 +202,8 @@
   "friends.setup.namePlaceholder": "이름(선택)",
   "friends.setup.create": "플레이어 만들기",
   "friends.setup.have": "이미 있어요",
+  "friends.setup.haveTitle": "다른 기기에서 플레이했나요?",
+  "friends.setup.haveDetail": "그 기기에서 또는 복구 키로 플레이어를 가져오세요.",
   "friends.setup.opening": "시작하는 중…",
   "friends.setup.failed": "친구 기능을 시작하지 못했어요: %@",
   "friends.setup.retry": "다시 시도",

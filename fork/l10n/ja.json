@@ -202,6 +202,8 @@
   "friends.setup.namePlaceholder": "名前（任意）",
   "friends.setup.create": "プレイヤーを作る",
   "friends.setup.have": "すでに持っています",
+  "friends.setup.haveTitle": "ほかのデバイスで遊んでいますか？",
+  "friends.setup.haveDetail": "そのデバイスから、または復元キーでプレイヤーを移せます。",
   "friends.setup.opening": "開始中…",
   "friends.setup.failed": "フレンドを開始できませんでした：%@",
   "friends.setup.retry": "もう一度試す",

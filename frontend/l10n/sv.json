@@ -1333,6 +1333,8 @@
   "friends.setup.create": "Skapa min spelare",
   "friends.setup.failed": "Vänner kunde inte startas: %@",
   "friends.setup.have": "Jag har redan en",
+  "friends.setup.haveDetail": "Hämta din spelare från den enheten eller med din återställningsnyckel.",
+  "friends.setup.haveTitle": "Har du spelat på en annan enhet?",
   "friends.setup.link": "Länka från en annan enhet",
   "friends.setup.linkNote": "Öppna ”Vänner” på en enhet som redan har din spelare, gå till ”Den här enheten” och lägg till den här med koden som visas här.",
   "friends.setup.namePlaceholder": "Namn (valfritt)",

@@ -1332,6 +1332,8 @@
   "friends.setup.create": "Create my player",
   "friends.setup.failed": "Friends could not start: %@",
   "friends.setup.have": "I already have one",
+  "friends.setup.haveDetail": "Bring your player here from that device, or with your recovery key.",
+  "friends.setup.haveTitle": "Played on another device?",
   "friends.setup.link": "Link from another device",
   "friends.setup.linkNote": "On a device that already has your player, open Friends, then This device, and add this one with the code it shows here.",
   "friends.setup.namePlaceholder": "Name (optional)",

@@ -1333,6 +1333,8 @@
   "friends.setup.create": "플레이어 만들기",
   "friends.setup.failed": "친구 기능을 시작하지 못했어요: %@",
   "friends.setup.have": "이미 있어요",
+  "friends.setup.haveDetail": "그 기기에서 또는 복구 키로 플레이어를 가져오세요.",
+  "friends.setup.haveTitle": "다른 기기에서 플레이했나요?",
   "friends.setup.link": "다른 기기에서 연결",
   "friends.setup.linkNote": "플레이어가 있는 기기에서 “친구”를 열고 “이 기기”를 선택한 다음, 여기에 표시되는 코드로 이 기기를 추가하세요.",
   "friends.setup.namePlaceholder": "이름(선택)",

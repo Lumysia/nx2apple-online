@@ -202,6 +202,8 @@
   "friends.setup.namePlaceholder": "名字（可不填）",
   "friends.setup.create": "创建我的玩家",
   "friends.setup.have": "我已经有了",
+  "friends.setup.haveTitle": "在其他设备上玩过？",
+  "friends.setup.haveDetail": "从那台设备把你的玩家带过来，或者用恢复密钥找回。",
   "friends.setup.opening": "正在启动…",
   "friends.setup.failed": "好友功能没能启动：%@",
   "friends.setup.retry": "重试",

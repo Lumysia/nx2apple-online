@@ -15,35 +15,42 @@ struct PlayerSetupCard: View {
 
     var body: some View {
         CardGroup(loc.t("friends.setup.title"), footnote: footnote) {
-            VStack(alignment: .leading, spacing: DS.Space.m) {
+            VStack(alignment: .leading, spacing: 0) {
                 switch p2p.phase {
                 case .closed, .opening:
                     HStack(spacing: DS.Space.s) {
                         ProgressView().controlSize(.small)
                         Text(loc.t("friends.setup.opening")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     }
+                    .padded()
                 case .failed(let reason):
-                    DSRowMessageView(.warning(String(format: loc.t("friends.setup.failed"), reason)))
-                    Button(loc.t("friends.setup.retry")) { Task { await p2p.open() } }
-                        .padTarget("friends.setup.retry", scope: "main") { Task { await p2p.open() } }
+                    VStack(alignment: .leading, spacing: DS.Space.m) {
+                        DSRowMessageView(.warning(String(format: loc.t("friends.setup.failed"), reason)))
+                        Button(loc.t("friends.setup.retry")) { Task { await p2p.open() } }
+                            .padTarget("friends.setup.retry", scope: "main") { Task { await p2p.open() } }
+                    }
+                    .padded()
                 case .removed:
-                    DSRowMessageView(.warning(loc.t("friends.removed")))
-                    Button(loc.t("nextendo.friends.forget")) { Task { await p2p.forget() } }
-                        .padTarget("friends.setup.forget", scope: "main") { Task { await p2p.forget() } }
+                    VStack(alignment: .leading, spacing: DS.Space.m) {
+                        DSRowMessageView(.warning(loc.t("friends.removed")))
+                        Button(loc.t("nextendo.friends.forget")) { Task { await p2p.forget() } }
+                            .padTarget("friends.setup.forget", scope: "main") { Task { await p2p.forget() } }
+                    }
+                    .padded()
                 case .needsSetup, .ready:
                     if let linking = p2p.linking {
-                        LinkingPanel(p2p: p2p, linking: linking)
+                        LinkingPanel(p2p: p2p, linking: linking).padded()
                     } else if having {
-                        haveOne
+                        haveOne.padded()
                     } else {
                         start
                     }
                 }
                 if let notice = p2p.notice, case .friends(let reason) = notice {
-                    DSRowMessageView(.warning(reason))
+                    DSRowMessageView(.warning(reason)).padding(.horizontal, DS.Space.m).padding(.bottom, DS.Space.m)
                 }
             }
-            .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
     }
@@ -51,18 +58,23 @@ struct PlayerSetupCard: View {
     private var footnote: String { p2p.phase == .needsSetup && !having && p2p.linking == nil ? loc.t("friends.setup.note") : "" }
 
     private var start: some View {
-        VStack(alignment: .leading, spacing: DS.Space.m) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: DS.Space.s) {
-                TextField(loc.t("friends.setup.namePlaceholder"), text: $name).textFieldStyle(.roundedBorder).frame(maxWidth: 260)
-                    .onSubmit(create)
-                    .accessibilityLabel(loc.t("nextendo.friends.name"))
-                Button(action: create) { LauncherHeroActionLabel(title: loc.t("friends.setup.create"), symbol: "person.crop.circle.badge.plus") }
-                    .buttonStyle(LauncherActionButtonStyle())
-                    .disabled(p2p.busy)
-                    .padTarget("friends.setup.create", scope: "main", activate: create)
+                OnlineField(placeholder: loc.t("friends.setup.namePlaceholder"), text: $name, label: loc.t("nextendo.friends.name"), onSubmit: create)
+                Button(action: create) {
+                    Text(loc.t("friends.setup.create")).font(DS.Font.bodyStrong).padding(.horizontal, 18).frame(height: LauncherControl.height)
+                }
+                .buttonStyle(LauncherActionButtonStyle())
+                .disabled(p2p.busy)
+                .padTarget("friends.setup.create", scope: "main", activate: create)
+                .launcherRowControls()
             }
-            Button(loc.t("friends.setup.have")) { having = true }
-                .padTarget("friends.setup.have", scope: "main") { having = true }
+            .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+            CardDivider()
+            CardRow(loc.t("friends.setup.haveTitle"), detail: loc.t("friends.setup.haveDetail")) {
+                Button(loc.t("friends.setup.have")) { having = true }
+                    .padTarget("friends.setup.have", scope: "main") { having = true }
+            }
         }
     }
 
@@ -76,9 +88,7 @@ struct PlayerSetupCard: View {
             CardDivider()
             Text(loc.t("friends.setup.recoverNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            TextEditor(text: $phrase).font(DS.Font.body).frame(height: 64).scrollContentBackground(.hidden)
-                .padding(DS.Space.xs).background(DS.Color.surface, in: RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel(loc.t("friends.setup.recover"))
+            OnlineTextArea(text: $phrase, label: loc.t("friends.setup.recover"))
             HStack(spacing: DS.Space.s) {
                 Button(loc.t("friends.link.cancel")) { having = false }
                 Spacer(minLength: DS.Space.s)
@@ -202,8 +212,8 @@ struct ThisDeviceCard: View {
                     Text(loc.t("friends.devices.addNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: DS.Space.s) {
-                        TextField("XXXX-XXXX", text: $code).textFieldStyle(.roundedBorder).frame(maxWidth: 180).onSubmit(add)
-                            .accessibilityLabel(loc.t("friends.link.code"))
+                        OnlineField(placeholder: "XXXX-XXXX", text: $code, label: loc.t("friends.link.code"), monospaced: true, onSubmit: add)
+                            .frame(maxWidth: 180)
                         Toggle(loc.t("friends.devices.asKeeper"), isOn: $asKeeper).toggleStyle(.checkbox)
                         Spacer(minLength: DS.Space.s)
                         Button(loc.t("friends.devices.add"), action: add)
@@ -265,4 +275,8 @@ enum QRImage {
         image.addRepresentation(rep)
         return image
     }
+}
+
+private extension View {
+    func padded() -> some View { padding(DS.Space.m) }
 }

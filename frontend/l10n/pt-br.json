@@ -1333,6 +1333,8 @@
   "friends.setup.create": "Criar meu jogador",
   "friends.setup.failed": "Não foi possível iniciar Amigos: %@",
   "friends.setup.have": "Eu já tenho um",
+  "friends.setup.haveDetail": "Traga seu jogador daquele dispositivo ou com sua chave de recuperação.",
+  "friends.setup.haveTitle": "Já jogou em outro dispositivo?",
   "friends.setup.link": "Vincular de outro dispositivo",
   "friends.setup.linkNote": "Em um dispositivo que já tenha seu jogador, abra “Amigos”, depois “Este aparelho”, e adicione este com o código mostrado aqui.",
   "friends.setup.namePlaceholder": "Nome (opcional)",

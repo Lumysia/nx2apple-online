@@ -202,6 +202,8 @@
   "friends.setup.namePlaceholder": "Nom (facultatif)",
   "friends.setup.create": "Créer mon joueur",
   "friends.setup.have": "J'en ai déjà un",
+  "friends.setup.haveTitle": "Déjà joué sur un autre appareil ?",
+  "friends.setup.haveDetail": "Ramène ton joueur depuis cet appareil, ou avec ta clé de récupération.",
   "friends.setup.opening": "Démarrage…",
   "friends.setup.failed": "Impossible de démarrer Amis : %@",
   "friends.setup.retry": "Réessayer",

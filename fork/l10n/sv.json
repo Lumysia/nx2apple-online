@@ -202,6 +202,8 @@
   "friends.setup.namePlaceholder": "Namn (valfritt)",
   "friends.setup.create": "Skapa min spelare",
   "friends.setup.have": "Jag har redan en",
+  "friends.setup.haveTitle": "Har du spelat på en annan enhet?",
+  "friends.setup.haveDetail": "Hämta din spelare från den enheten eller med din återställningsnyckel.",
   "friends.setup.opening": "Startar…",
   "friends.setup.failed": "Vänner kunde inte startas: %@",
   "friends.setup.retry": "Försök igen",

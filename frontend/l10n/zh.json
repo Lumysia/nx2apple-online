@@ -1333,6 +1333,8 @@
   "friends.setup.create": "创建我的玩家",
   "friends.setup.failed": "好友功能没能启动：%@",
   "friends.setup.have": "我已经有了",
+  "friends.setup.haveDetail": "从那台设备把你的玩家带过来，或者用恢复密钥找回。",
+  "friends.setup.haveTitle": "在其他设备上玩过？",
   "friends.setup.link": "从另一台设备关联",
   "friends.setup.linkNote": "在已经有你玩家的设备上打开“好友”，再进入“这台设备”，用这里显示的代码把它加进来。",
   "friends.setup.namePlaceholder": "名字（可不填）",
