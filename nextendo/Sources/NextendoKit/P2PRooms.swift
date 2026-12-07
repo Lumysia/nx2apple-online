@@ -64,6 +64,7 @@ extension P2PFriends {
     public func hostRoom(titleID: String, game: String = "") async -> Bool {
         leaveRoom()
         await open()
+        if phase == .needsSetup { notice = .needsPlayer; return false }
         guard let burrow else { notice = .unreachable; return false }
         let titleID = titleID.uppercased()
         let code = OnlineRoom.makeCode()
@@ -87,6 +88,12 @@ extension P2PFriends {
         guard let read = OnlineRoom.read(text, titleID: titleID) else { notice = .noRoom; return false }
         leaveRoom()
         await open()
+        if phase == .needsSetup {
+            awaitingPlayer = OnlineRoom(titleID: read.titleID, code: read.code, hosting: false, players: 1).link
+            notice = .needsPlayer
+            NotificationCenter.default.post(name: OnlineLinks.showFriends, object: nil)
+            return false
+        }
         guard let burrow else { notice = .unreachable; return false }
         guard let host = await burrow.node().findRoom(topic: read.titleID, passphrase: read.code) else { notice = .noRoom; return false }
         do {

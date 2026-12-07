@@ -3,6 +3,8 @@ import Foundation
 @MainActor
 public enum OnlineLinks {
     public static var play: (@MainActor (String) -> Void)?
+    /// Posted when the app should show the Friends page (the player setup), e.g. for a room link on a device with no player yet.
+    public static let showFriends = Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab")
     /// Refreshes a built game (title ID) the way the library's Refresh button does.
     public static var refresh: (@MainActor (String) -> Void)?
     /// `nx2a-online://refresh/<title ID>` works only on a Mac that opted in, as it starts a build:

@@ -470,7 +470,8 @@ def rules(fork):
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '    @State var settingsOpenings = 0\n',
           '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '            .toolbar { libraryToolbarItems }\n',
-          '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }\n'),
+          '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }\n'
+          '            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift',
           '        if !games.isEmpty || players.count > 1 {\n            ToolbarItem(placement: .primaryAction) {\n                Menu {\n',
           '        ToolbarItem(placement: .primaryAction) {\n'

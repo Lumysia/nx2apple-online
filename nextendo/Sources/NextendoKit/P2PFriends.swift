@@ -51,6 +51,9 @@ public final class P2PFriends: ObservableObject {
     @Published public private(set) var busy = false
     @Published public var notice: NextendoNotice?
     @Published public internal(set) var room: OnlineRoom?
+    /// A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the
+    /// player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
+    @Published public internal(set) var awaitingPlayer: String?
 
     var burrow: Burrow?
     var bridge: VlanBridge?
@@ -360,6 +363,11 @@ public final class P2PFriends: ObservableObject {
         invite = (try? burrow.invite()) ?? ""
         refresh()
         if let lastShared { Task { await share(lastShared) } }
+        if let link = awaitingPlayer {
+            awaitingPlayer = nil
+            notice = nil
+            Task { await OnlineLinks.join(link, friends: self) }
+        }
     }
 
     func refresh() {

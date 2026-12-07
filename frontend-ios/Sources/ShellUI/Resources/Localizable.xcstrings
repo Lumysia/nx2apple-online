@@ -25473,6 +25473,70 @@
         }
       }
     },
+    "Make your player first. As soon as it is ready you join the room and the game starts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstelle zuerst deinen Spieler. Sobald er bereit ist, betrittst du den Raum und das Spiel startet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make your player first. As soon as it is ready you join the room and the game starts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero crea tu jugador. En cuanto esté listo, entrarás en la sala y empezará el juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crée d'abord ton joueur. Dès qu'il est prêt, tu rejoins le salon et le jeu démarre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima crea il tuo giocatore. Appena è pronto entri nella stanza e il gioco parte."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まずプレイヤーを作成してください。準備ができしだいルームに入り、ゲームが始まります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 플레이어를 만들어 주세요. 준비되면 바로 방에 들어가고 게임이 시작돼요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crie seu jogador primeiro. Assim que ele estiver pronto, você entra na sala e o jogo começa."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skapa din spelare först. När den är klar går du in i rummet och spelet startar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先创建你的玩家。创建好后会马上进入房间并开始游戏。"
+          }
+        }
+      }
+    },
     "Malformed": {
       "localizations": {
         "de": {
