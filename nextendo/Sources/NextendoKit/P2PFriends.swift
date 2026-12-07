@@ -478,8 +478,8 @@ public final class P2PFriends: ObservableObject {
     /// The name offered for this device while linking it.
     public static var defaultDeviceName: String { deviceLabel }
 
-    /// Whether this device can rename `device`: the keeper can rename any; a device can always rename itself.
-    public func canRename(_ device: OnlineDevice) -> Bool { keeper || device.this }
+    /// Whether this device can rename `device`: any of the player's devices can rename any of them (Burrow 0.10).
+    public func canRename(_ device: OnlineDevice) -> Bool { true }
 
     public enum Seen: Equatable { case now, at(Date), never }
 
@@ -513,7 +513,6 @@ public final class P2PFriends: ObservableObject {
         let label = Self.uniqueLabel(wanted ?? Self.deviceLabel, taken: known.filter { !$0.this }.map(\.label))
         defaults.removeObject(forKey: Self.wantedLabelKey)
         guard label != mine.label, let burrow else { return }
-        // Quietly: until Burrow lets a device name itself, only the keeper can, and the others keep the keeper's label.
         Task { _ = try? await burrow.renameDevice(device: mine.device, label: label); self.refresh() }
     }
 }

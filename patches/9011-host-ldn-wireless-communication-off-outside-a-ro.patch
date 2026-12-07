@@ -360,7 +360,7 @@ index 0cf876d..c0b31d0 100644
 +        ldn_netcfg cfg = {0};
 +        ldn_seccfg sec = {0};
 +        ldn_usercfg user = {0};
-+        ldn_secprm prm;
++        ldn_secprm prm = {0};
 +        uint8_t adv[4] = {0};
 +        CHECK(h_ldn_Init() == LDN_RES_WIRELESS_OFF, "Initialize answers wireless off outside a room");
 +        CHECK(h_ldn_State() == 0, "GetState stays None outside a room");
