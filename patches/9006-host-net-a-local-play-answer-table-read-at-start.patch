@@ -1,0 +1,491 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 06:50:14 -0500
+Subject: [PATCH] host/net: a local play answer table read at start
+ (DM_LOCALPLAY_TABLE)
+
+A local-wireless game decides whether it offers local play from what
+account, friends, nifm and other services tell it, and each game asks a
+little differently. Answering those in code meant an engine build and a
+game rebuild per answer.
+
+The traced imports (DM_NET_TRACE's stubs) now look up a JSON table read
+at start: an entry for the symbol and the network mode writes its
+outputs (u8, i32, u32, u64, zeroed bytes, or a stable id from a Uid) and
+returns its result instead of calling the host's implementation.
+DM_LOCALPLAY_OVERRIDE's entries replace the table's by symbol. An
+invalid file is logged and not used. In a room every watched call is
+stubbed even with the trace off, and a call without an entry that
+returns a failure logs one 'unanswered:' line, so a new game tells what
+it still needs. tests/t_localplay covers the parser and the shapes.
+
+Upstream-Status: fork-only
+Reason: NX2Apple Online: rooms answer what local-wireless games ask from a data file, without engine or game rebuilds
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_localplay.c     | 205 ++++++++++++++++++++++++++++++++++++
+ dm/host/hle_nettrace.c      |  65 +++++++++++-
+ dm/host/localplay.h         |  38 +++++++
+ dm/host/tests/Makefile      |   6 ++
+ dm/host/tests/t_localplay.c |  55 ++++++++++
+ 5 files changed, 364 insertions(+), 5 deletions(-)
+ create mode 100644 dm/host/hle_localplay.c
+ create mode 100644 dm/host/localplay.h
+ create mode 100644 dm/host/tests/t_localplay.c
+
+diff --git a/dm/host/hle_localplay.c b/dm/host/hle_localplay.c
+new file mode 100644
+index 0000000..0cd5c59
+--- /dev/null
++++ b/dm/host/hle_localplay.c
+@@ -0,0 +1,205 @@
++// The local play answer table's parser and its answers (localplay.h). Plain C without host headers, so its unit test (tests/t_localplay.c) runs anywhere.
++#include "localplay.h"
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++typedef struct { const char *p, *end; char *err; size_t errn; const char *start; } lp_in;
++
++static int fail(lp_in *in, const char *what) {
++    if (in->err && in->errn && !in->err[0]) snprintf(in->err, in->errn, "%s at byte %ld", what, (long)(in->p - in->start));
++    return -1;
++}
++static void ws(lp_in *in) { while (in->p < in->end && (*in->p == ' ' || *in->p == '\n' || *in->p == '\r' || *in->p == '\t')) in->p++; }
++static int eat(lp_in *in, char c) { ws(in); if (in->p < in->end && *in->p == c) { in->p++; return 1; } return 0; }
++
++static int str(lp_in *in, char **out) {
++    if (!eat(in, '"')) return fail(in, "expected a string");
++    const char *s = in->p;
++    while (in->p < in->end && *in->p != '"') { if (*in->p == '\\') in->p++; in->p++; }
++    if (in->p >= in->end) return fail(in, "unterminated string");
++    size_t n = (size_t)(in->p - s);
++    in->p++;
++    if (out) {
++        char *d = malloc(n + 1), *w = d;
++        for (size_t i = 0; i < n; i++) { if (s[i] == '\\' && i + 1 < n) i++; *w++ = s[i]; }
++        *w = 0; *out = d;
++    }
++    return 0;
++}
++static int num(lp_in *in, uint64_t *out) {
++    ws(in);
++    char *e; const char *s = in->p;
++    if (in->p < in->end && *in->p == '-') { long long v = strtoll(s, &e, 0); if (e == s) return fail(in, "expected a number"); *out = (uint64_t)v; }
++    else { unsigned long long v = strtoull(s, &e, 0); if (e == s) return fail(in, "expected a number"); *out = v; }
++    in->p = e; return 0;
++}
++static int skip(lp_in *in);
++static int skip_container(lp_in *in, char open, char close) {
++    if (!eat(in, open)) return fail(in, "expected a value");
++    if (eat(in, close)) return 0;
++    do {
++        if (open == '{') { if (str(in, NULL) || !eat(in, ':')) return fail(in, "expected a key"); }
++        if (skip(in)) return -1;
++    } while (eat(in, ','));
++    return eat(in, close) ? 0 : fail(in, "expected , or the end of a list");
++}
++static int skip(lp_in *in) {
++    ws(in);
++    if (in->p >= in->end) return fail(in, "unexpected end");
++    char c = *in->p;
++    if (c == '"') return str(in, NULL);
++    if (c == '{') return skip_container(in, '{', '}');
++    if (c == '[') return skip_container(in, '[', ']');
++    if (!strncmp(in->p, "true", 4)) { in->p += 4; return 0; }
++    if (!strncmp(in->p, "false", 5)) { in->p += 5; return 0; }
++    if (!strncmp(in->p, "null", 4)) { in->p += 4; return 0; }
++    uint64_t v; return num(in, &v);
++}
++
++static int shape(const char *s) {
++    static const char *const names[] = {"u8", "i32", "u32", "u64", "zero", "uid_id"};
++    if (!strcmp(s, "bool")) return LP_OUT_U8;
++    for (int i = 0; i < 6; i++) if (!strcmp(s, names[i])) return i;
++    return -1;
++}
++
++static int out_item(lp_in *in, lp_out *o) {
++    memset(o, 0, sizeof *o); o->arg = -1; o->type = -1; o->from = -1;
++    if (!eat(in, '{')) return fail(in, "expected an out object");
++    if (eat(in, '}')) return fail(in, "empty out object");
++    do {
++        char *k = NULL; if (str(in, &k) || !eat(in, ':')) { free(k); return fail(in, "expected a key"); }
++        int r = 0; uint64_t v = 0;
++        if (!strcmp(k, "arg")) { r = num(in, &v); o->arg = (int)v; }
++        else if (!strcmp(k, "from")) { r = num(in, &v); o->from = (int)v; }
++        else if (!strcmp(k, "value")) { ws(in); if (!strncmp(in->p, "true", 4)) { in->p += 4; o->value = 1; } else if (!strncmp(in->p, "false", 5)) { in->p += 5; o->value = 0; } else r = num(in, &o->value); }
++        else if (!strcmp(k, "bytes")) { r = num(in, &v); o->bytes = (uint32_t)v; }
++        else if (!strcmp(k, "type")) { char *t = NULL; r = str(in, &t); if (!r) { o->type = shape(t); if (o->type < 0) { free(t); free(k); return fail(in, "unknown out type"); } } free(t); }
++        else r = skip(in);
++        free(k);
++        if (r) return -1;
++    } while (eat(in, ','));
++    if (!eat(in, '}')) return fail(in, "expected , or } in an out object");
++    if (o->arg < 0 || o->arg > 7 || o->type < 0) return fail(in, "an out needs arg 0-7 and type");
++    if (o->type == LP_OUT_UID_ID && (o->from < 0 || o->from > 7)) return fail(in, "uid_id needs from 0-7");
++    if (o->type == LP_OUT_ZERO && (!o->bytes || o->bytes > 0x10000)) return fail(in, "zero needs bytes 1-65536");
++    return 0;
++}
++
++static int entry(lp_in *in, lp_entry *e) {
++    memset(e, 0, sizeof *e);
++    if (!eat(in, '{')) return fail(in, "expected an entry object");
++    if (eat(in, '}')) return fail(in, "empty entry");
++    do {
++        char *k = NULL; if (str(in, &k) || !eat(in, ':')) { free(k); return fail(in, "expected a key"); }
++        int r = 0;
++        if (!strcmp(k, "symbol")) r = str(in, &e->symbol);
++        else if (!strcmp(k, "result")) r = num(in, &e->result);
++        else if (!strcmp(k, "modes")) {
++            if (!eat(in, '[')) r = fail(in, "modes is a list");
++            else if (!eat(in, ']')) {
++                do { char *m = NULL; r = str(in, &m); if (r) break; unsigned b = lp_mode_of(m); free(m); if (!b) { r = fail(in, "unknown mode"); break; } e->modes |= b; } while (eat(in, ','));
++                if (!r && !eat(in, ']')) r = fail(in, "expected ] after modes");
++            }
++        } else if (!strcmp(k, "out")) {
++            if (!eat(in, '[')) r = fail(in, "out is a list");
++            else if (!eat(in, ']')) {
++                do { if (e->nout == LP_MAX_OUT) { r = fail(in, "more than 8 outs"); break; } r = out_item(in, &e->out[e->nout]); if (r) break; e->nout++; } while (eat(in, ','));
++                if (!r && !eat(in, ']')) r = fail(in, "expected ] after out");
++            }
++        } else r = skip(in);
++        free(k);
++        if (r) return -1;
++    } while (eat(in, ','));
++    if (!eat(in, '}')) return fail(in, "expected , or } in an entry");
++    if (!e->symbol || !e->symbol[0]) return fail(in, "an entry needs a symbol");
++    if (!e->modes) return fail(in, "an entry needs modes");
++    return 0;
++}
++
++int lp_parse(const char *text, size_t n, lp_table *t, char *err, size_t errn) {
++    memset(t, 0, sizeof *t);
++    if (err && errn) err[0] = 0;
++    lp_in in = {text, text + n, err, errn, text};
++    if (!eat(&in, '{')) return fail(&in, "the table is a JSON object");
++    int cap = 0;
++    if (!eat(&in, '}')) do {
++        char *k = NULL; if (str(&in, &k) || !eat(&in, ':')) { free(k); lp_free(t); return fail(&in, "expected a key"); }
++        int r = 0;
++        if (!strcmp(k, "version")) { char *v = NULL; r = str(&in, &v); if (!r) snprintf(t->version, sizeof t->version, "%s", v); free(v); }
++        else if (!strcmp(k, "entries")) {
++            if (!eat(&in, '[')) r = fail(&in, "entries is a list");
++            else if (!eat(&in, ']')) {
++                do {
++                    if (t->count == cap) { cap = cap ? cap * 2 : 16; t->entries = realloc(t->entries, (size_t)cap * sizeof *t->entries); }
++                    r = entry(&in, &t->entries[t->count]);
++                    if (r) { free(t->entries[t->count].symbol); break; }
++                    t->count++;
++                } while (eat(&in, ','));
++                if (!r && !eat(&in, ']')) r = fail(&in, "expected ] after entries");
++            }
++        } else r = skip(&in);
++        free(k);
++        if (r) { lp_free(t); return -1; }
++    } while (eat(&in, ','));
++    if (!eat(&in, '}')) { lp_free(t); return fail(&in, "expected , or } at the top"); }
++    ws(&in);
++    if (in.p != in.end) { lp_free(t); return fail(&in, "text after the table"); }
++    if (!t->version[0]) { lp_free(t); in.p = in.start; return fail(&in, "the table needs a version"); }
++    return 0;
++}
++
++void lp_free(lp_table *t) {
++    for (int i = 0; i < t->count; i++) free(t->entries[i].symbol);
++    free(t->entries);
++    t->entries = NULL; t->count = 0;
++}
++
++void lp_merge(lp_table *base, lp_table *over) {
++    for (int i = 0; i < over->count; i++) {
++        int j = 0;
++        while (j < base->count && strcmp(base->entries[j].symbol, over->entries[i].symbol)) j++;
++        if (j == base->count) base->entries = realloc(base->entries, (size_t)(base->count + 1) * sizeof *base->entries), base->count++;
++        else free(base->entries[j].symbol);
++        base->entries[j] = over->entries[i];
++    }
++    free(over->entries); over->entries = NULL; over->count = 0;
++}
++
++const lp_entry *lp_lookup(const lp_table *t, const char *symbol, unsigned mode) {
++    for (int i = 0; t && i < t->count; i++)
++        if ((t->entries[i].modes & mode) && !strcmp(t->entries[i].symbol, symbol)) return &t->entries[i];
++    return NULL;
++}
++
++uint64_t lp_uid_id(const void *uid16) {
++    uint64_t a = 0, b = 0;
++    if (uid16) { memcpy(&a, uid16, 8); memcpy(&b, (const char *)uid16 + 8, 8); }
++    uint64_t v = (a * 0x9e3779b97f4a7c15ull ^ b) ^ 0x6e7832612d726f6dull;
++    v ^= v >> 31; v *= 0xbf58476d1ce4e5b9ull; v ^= v >> 29;
++    return v ? v : 1;
++}
++
++void lp_apply(const lp_entry *e, const uint64_t *args) {
++    for (int i = 0; i < e->nout; i++) {
++        const lp_out *o = &e->out[i];
++        void *p = (void *)(uintptr_t)args[o->arg];
++        if (!p) continue;
++        switch (o->type) {
++            case LP_OUT_U8: { uint8_t v = (uint8_t)o->value; memcpy(p, &v, 1); break; }
++            case LP_OUT_I32: case LP_OUT_U32: { uint32_t v = (uint32_t)o->value; memcpy(p, &v, 4); break; }
++            case LP_OUT_U64: memcpy(p, &o->value, 8); break;
++            case LP_OUT_ZERO: memset(p, 0, o->bytes); break;
++            case LP_OUT_UID_ID: { uint64_t v = lp_uid_id((const void *)(uintptr_t)args[o->from]); memcpy(p, &v, 8); break; }
++        }
++    }
++}
++
++unsigned lp_mode_of(const char *m) {
++    if (!m || !*m || !strcmp(m, "off")) return LP_MODE_OFF;
++    if (!strcmp(m, "lan")) return LP_MODE_LAN;
++    if (!strcmp(m, "online")) return LP_MODE_ONLINE;
++    if (!strcmp(m, "vlan")) return LP_MODE_VLAN;
++    return 0;
++}
+diff --git a/dm/host/hle_nettrace.c b/dm/host/hle_nettrace.c
+index 629df8e..8cd3444 100644
+--- a/dm/host/hle_nettrace.c
++++ b/dm/host/hle_nettrace.c
+@@ -5,12 +5,16 @@
+ // that one puts the entry in x15 and jumps to dm_nettrace_thunk, which logs the arguments, calls the real implementation and logs its x0 / x1 (and the byte or word a leading
+ // bool* / int* argument points to). Mac only (iOS cannot run code written at run time). Imports bound after loading ends (NROs) are not traced.
+ #include "dm.h"
++#include "localplay.h"
++#include <stddef.h>
++#include <unistd.h>
+ #include <stdatomic.h>
+ #include <sys/mman.h>
+ #include <libkern/OSCacheControl.h>
+ #if !TARGET_OS_IPHONE
+ #define NT_MAX 1024
+-typedef struct { void *fn; const char *name; _Atomic unsigned calls; } nt_ent;
++typedef struct { void *fn; const char *name; _Atomic unsigned calls; int told; uint64_t answer; const lp_entry *entry; } nt_ent;
++_Static_assert(offsetof(nt_ent, answer) == 24, "dm_nettrace_thunk reads the answer at +24");
+ static nt_ent g_nt[NT_MAX];
+ static unsigned g_nnt;
+ static uint32_t *g_ntcode;
+@@ -37,6 +41,12 @@ __asm__(".text\n.p2align 2\n"
+         "    mov x0, x15\n"
+         "    mov x1, sp\n"
+         "    bl _dm_nettrace_enter\n"
++        "    cbz w0, 1f\n"
++        "    ldr x15, [sp, #0x48]\n"
++        "    ldr x0, [x15, #24]\n"
++        "    mov x1, #0\n"
++        "    b 2f\n"
++        "1:\n"
+         "    ldp q0, q1, [sp, #0x50]\n"
+         "    ldp q2, q3, [sp, #0x70]\n"
+         "    ldp q4, q5, [sp, #0x90]\n"
+@@ -48,6 +58,7 @@ __asm__(".text\n.p2align 2\n"
+         "    ldp x8, x15, [sp, #0x40]\n"
+         "    ldr x16, [x15]\n"
+         "    blr x16\n"
++        "2:\n"
+         "    stp x0, x1, [sp, #0xd0]\n"
+         "    str q0, [sp, #0xe0]\n"
+         "    ldr x0, [sp, #0x48]\n"
+@@ -78,14 +89,55 @@ static int nt_watched(const char *name) {
+ }
+ static int nt_logs(unsigned n) { return n <= 16 || !(n & (n - 1)); }
+ 
+-void dm_nettrace_enter(nt_ent *e, const uint64_t *r) {
++static lp_table g_lp;
++static int g_lp_loaded;
++static unsigned g_lp_mode;
++static int lp_read(const char *path, lp_table *t) {
++    FILE *f = fopen(path, "rb");
++    if (!f) { LOG("[RED] localplay: cannot open %s", path); return -1; }
++    char *buf = NULL; size_t n = 0, cap = 0; size_t r;
++    do { if (n + 65536 > cap) { cap = cap ? cap * 2 : 131072; buf = realloc(buf, cap); } r = fread(buf + n, 1, cap - n, f); n += r; } while (r > 0);
++    fclose(f);
++    char err[160];
++    int bad = lp_parse(buf, n, t, err, sizeof err);
++    free(buf);
++    if (bad) LOG("[RED] localplay: %s is not a valid table (%s); it is not used", path, err);
++    return bad;
++}
++static void lp_load(void) {
++    if (g_lp_loaded) return;
++    g_lp_loaded = 1;
++    g_lp_mode = lp_mode_of(getenv("DM_NETWORK"));
++    const char *base = getenv("DM_LOCALPLAY_TABLE"), *over = getenv("DM_LOCALPLAY_OVERRIDE");
++    if (base && *base && !lp_read(base, &g_lp)) LOG("localplay: table %s, %d entries, from %s", g_lp.version, g_lp.count, base);
++    if (over && *over && !access(over, R_OK)) {
++        lp_table o;
++        if (!lp_read(over, &o)) {
++            int n = o.count; char version[64]; snprintf(version, sizeof version, "%s", o.version);
++            if (!g_lp.version[0]) snprintf(g_lp.version, sizeof g_lp.version, "%s", version);
++            lp_merge(&g_lp, &o);
++            LOG("localplay: override %s, %d entries, from %s", version, n, over);
++        }
++    }
++}
++
++int dm_nettrace_enter(nt_ent *e, const uint64_t *r) {
+     unsigned n = atomic_fetch_add(&e->calls, 1) + 1;
+-    g_nt_call = nt_logs(n) ? n : 0;
++    g_nt_call = g_nton > 0 && nt_logs(n) ? n : 0;
+     if (g_nt_call) LOG("trace: %s(%#llx, %#llx, %#llx, %#llx) call %u", e->name, (unsigned long long)r[0], (unsigned long long)r[1], (unsigned long long)r[2],
+                        (unsigned long long)r[3], n);
++    if (!e->entry) return 0;
++    lp_apply(e->entry, r);
++    if (g_nt_call) LOG("trace: %s answered by the local play table %s", e->name, g_lp.version);
++    return 1;
+ }
+ void dm_nettrace_exit(nt_ent *e, const uint64_t *ret, const uint64_t *args) {
+     unsigned n = g_nt_call;
++    uint32_t res = (uint32_t)ret[0];
++    if (!e->entry && g_lp_mode == LP_MODE_VLAN && res > 1 && res < (1u << 22) && !e->told) {
++        e->told = 1;
++        LOG("unanswered: %s -> %#x (no local play table entry)", e->name, res);
++    }
+     if (!n) return;
+     char out[48] = "";
+     const char *p = strchr(e->name + 4, 'E');
+@@ -95,7 +147,10 @@ void dm_nettrace_exit(nt_ent *e, const uint64_t *ret, const uint64_t *args) {
+ }
+ 
+ void *nettrace_wrap(const char *name, void *fn) {
+-    if (!fn || !name || !nt_on() || !nt_watched(name)) return fn;
++    if (!fn || !name || !nt_watched(name)) return fn;
++    lp_load();
++    const lp_entry *entry = lp_lookup(&g_lp, name, g_lp_mode);
++    if (!nt_on() && !entry && g_lp_mode != LP_MODE_VLAN) return fn;
+     if (g_ntsealed) return fn;
+     for (unsigned i = 0; i < g_nnt; i++) if (g_nt[i].fn == fn && !strcmp(g_nt[i].name, name)) return g_ntcode + 16 * i;
+     if (g_nnt == NT_MAX) { static int once; if (!once++) LOG("[RED] trace: more than %d network imports, the rest are not traced", NT_MAX); return fn; }
+@@ -104,7 +159,7 @@ void *nettrace_wrap(const char *name, void *fn) {
+         if (g_ntcode == MAP_FAILED) { g_ntcode = NULL; g_nton = 0; LOG("[RED] trace: no memory for the stubs, network calls are not traced"); return fn; }
+     }
+     unsigned i = g_nnt++;
+-    g_nt[i].fn = fn; g_nt[i].name = name;
++    g_nt[i].fn = fn; g_nt[i].name = name; g_nt[i].entry = entry; g_nt[i].answer = entry ? entry->result : 0;
+     uint32_t *w = g_ntcode + 16 * i;
+     w[0] = 0x58000000 | ((0x10 / 4) << 5) | 16;
+     w[1] = 0x58000000 | ((0x14 / 4) << 5) | 17;
+diff --git a/dm/host/localplay.h b/dm/host/localplay.h
+new file mode 100644
+index 0000000..5bf3798
+--- /dev/null
++++ b/dm/host/localplay.h
+@@ -0,0 +1,38 @@
++// The local play answer table (DM_LOCALPLAY_TABLE, DM_LOCALPLAY_OVERRIDE): what a service call answers in a room, read from JSON at start, so an answer changes without
++// building the engine or the game again. hle_nettrace.c's stubs ask lp_find for each traced import and, when an entry matches the network mode, write its outputs with
++// lp_apply and return its result instead of calling the host's implementation.
++//
++// File: {"version": "...", "entries": [{"symbol": "<mangled name>", "modes": ["vlan", "lan", "off", "online"], "result": <x0>,
++//        "out": [{"arg": <index>, "type": "<shape>", "value": <number>, "bytes": <n>, "from": <index>}], "why": "..."}]}
++// Shapes (what a new answer can use without code): u8 (also bool), i32, u32, u64 write value to the pointer in argument arg; zero writes bytes zero bytes there;
++// uid_id writes a stable 64-bit id made from the 16-byte Uid or UserHandle that argument from points to (different users, different ids). An entry whose
++// out names another shape fails the load. The override file's entries replace the table's by symbol.
++#pragma once
++#include <stddef.h>
++#include <stdint.h>
++
++enum { LP_OUT_U8, LP_OUT_I32, LP_OUT_U32, LP_OUT_U64, LP_OUT_ZERO, LP_OUT_UID_ID };
++enum { LP_MAX_OUT = 8, LP_MODE_OFF = 1, LP_MODE_LAN = 2, LP_MODE_ONLINE = 4, LP_MODE_VLAN = 8 };
++
++typedef struct { int arg, type, from; uint64_t value; uint32_t bytes; } lp_out;
++typedef struct {
++    char *symbol;
++    unsigned modes;
++    uint64_t result;
++    int nout;
++    lp_out out[LP_MAX_OUT];
++} lp_entry;
++
++typedef struct {
++    char version[64];
++    lp_entry *entries;
++    int count;
++} lp_table;
++
++int lp_parse(const char *text, size_t n, lp_table *t, char *err, size_t errn);
++void lp_free(lp_table *t);
++void lp_merge(lp_table *base, lp_table *over);
++const lp_entry *lp_lookup(const lp_table *t, const char *symbol, unsigned mode);
++void lp_apply(const lp_entry *e, const uint64_t *args);
++uint64_t lp_uid_id(const void *uid16);
++unsigned lp_mode_of(const char *dm_network);
+diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
+index 792b45a..1f4e487 100644
+--- a/dm/host/tests/Makefile
++++ b/dm/host/tests/Makefile
+@@ -732,6 +732,12 @@ run: run-vlan
+ .PHONY: run-vlan
+ run-vlan: $(B)/t_vlan
+ 	$(B)/t_vlan
++run: run-localplay
++.PHONY: run-localplay
++run-localplay: $(B)/t_localplay
++	$(B)/t_localplay
++$(B)/t_localplay: t_localplay.c ../hle_localplay.c ../localplay.h | $(B)
++	$(CLANG) -O1 -g -Wall -Werror $(if $(findstring -fsanitize,$(SAN)),,-fsanitize=address,undefined) -I.. -o $@ t_localplay.c ../hle_localplay.c
+ $(B)/t_vlan: t_vlan.c ../hle_net_vlan.c ../net_vlan.h | $(B)
+ 	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function $(if $(findstring -fsanitize,$(SAN)),,-fsanitize=address,undefined) -I.. -o $@ t_vlan.c ../hle_net_vlan.c
+ run: run-vlan-net
+diff --git a/dm/host/tests/t_localplay.c b/dm/host/tests/t_localplay.c
+new file mode 100644
+index 0000000..ca06d44
+--- /dev/null
++++ b/dm/host/tests/t_localplay.c
+@@ -0,0 +1,55 @@
++// The local play answer table (localplay.h): parsing, errors, override merge, mode lookup and the answer shapes.
++#include "../localplay.h"
++#include <assert.h>
++#include <stdio.h>
++#include <string.h>
++
++static int parse(const char *s, lp_table *t, char *err) { return lp_parse(s, strlen(s), t, err, 128); }
++
++int main(void) {
++    char err[128];
++    lp_table t, o;
++    const char *table =
++        "{\"version\": \"t1\", \"note\": [1, {\"x\": null}], \"entries\": ["
++        "{\"symbol\": \"A\", \"modes\": [\"vlan\"], \"result\": 0, \"out\": [{\"arg\": 0, \"type\": \"bool\", \"value\": true}], \"why\": \"w\"},"
++        "{\"symbol\": \"B\", \"modes\": [\"vlan\", \"lan\"], \"result\": 674, \"out\": [{\"arg\": 1, \"type\": \"i32\", \"value\": -1}, {\"arg\": 2, \"type\": \"zero\", \"bytes\": 4}]},"
++        "{\"symbol\": \"C\", \"modes\": [\"vlan\"], \"result\": 0, \"out\": [{\"arg\": 0, \"type\": \"uid_id\", \"from\": 1}, {\"arg\": 2, \"type\": \"u64\", \"value\": 51966}]}"
++        "]}";
++    assert(parse(table, &t, err) == 0);
++    assert(!strcmp(t.version, "t1") && t.count == 3);
++    assert(lp_lookup(&t, "A", LP_MODE_VLAN) && !lp_lookup(&t, "A", LP_MODE_OFF));
++    assert(lp_lookup(&t, "B", LP_MODE_LAN)->result == 674);
++
++    uint8_t flag = 9; int32_t count = 5; uint32_t buf = 0xffffffff; uint64_t id = 0, other = 0;
++    uint64_t args[8] = {(uintptr_t)&flag};
++    lp_apply(lp_lookup(&t, "A", LP_MODE_VLAN), args);
++    assert(flag == 1);
++    uint64_t args_b[8] = {0, (uintptr_t)&count, (uintptr_t)&buf};
++    lp_apply(lp_lookup(&t, "B", LP_MODE_VLAN), args_b);
++    assert(count == -1 && buf == 0);
++    uint8_t uid1[16] = {1, 2, 3}, uid2[16] = {4, 5, 6};
++    uint64_t args_c[8] = {(uintptr_t)&id, (uintptr_t)uid1, (uintptr_t)&other};
++    lp_apply(lp_lookup(&t, "C", LP_MODE_VLAN), args_c);
++    assert(id == lp_uid_id(uid1) && id != lp_uid_id(uid2) && id && other == 51966);
++
++    assert(parse("{\"version\": \"o1\", \"entries\": [{\"symbol\": \"B\", \"modes\": [\"vlan\"], \"result\": 0}, {\"symbol\": \"D\", \"modes\": [\"off\"], \"result\": 1}]}", &o, err) == 0);
++    lp_merge(&t, &o);
++    assert(t.count == 4 && lp_lookup(&t, "B", LP_MODE_VLAN)->result == 0 && !lp_lookup(&t, "B", LP_MODE_LAN) && lp_lookup(&t, "D", LP_MODE_OFF));
++    lp_free(&t);
++
++    const char *bad[] = {
++        "{\"entries\": []}",
++        "{\"version\": \"x\", \"entries\": [{\"symbol\": \"A\", \"modes\": [\"moon\"], \"result\": 0}]}",
++        "{\"version\": \"x\", \"entries\": [{\"symbol\": \"A\", \"modes\": [\"vlan\"], \"out\": [{\"arg\": 0, \"type\": \"struct\"}]}]}",
++        "{\"version\": \"x\", \"entries\": [{\"symbol\": \"A\", \"modes\": [\"vlan\"], \"out\": [{\"arg\": 0, \"type\": \"uid_id\"}]}]}",
++        "{\"version\": \"x\", \"entries\": [{\"modes\": [\"vlan\"]}]}",
++        "{\"version\": \"x\", \"entries\": [",
++        "{\"version\": \"x\"} trailing",
++    };
++    for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
++        err[0] = 0;
++        assert(parse(bad[i], &t, err) == -1 && err[0] && t.count == 0);
++    }
++    printf("localplay table: ok\n");
++    return 0;
++}

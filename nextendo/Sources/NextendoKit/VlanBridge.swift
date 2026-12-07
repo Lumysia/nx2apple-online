@@ -69,7 +69,9 @@ final class VlanBridge: @unchecked Sendable {
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
 
     var environment: [String: String] {
-        ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)"]
+        let files = LocalPlayTable.files(in: NextendoStores.appFolder())
+        return ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
+                "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path]
     }
 
     init(room: BurrowRoom) throws {

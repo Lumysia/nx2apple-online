@@ -58,4 +58,20 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNil(AvatarAnimals.animal(inName: "Mio"))
         XCTAssertNotNil(AvatarAnimals.emoji(AvatarAnimals.animal(forKey: "anyone")))
     }
+
+    func testTheLocalPlayTableIsValidAndWrittenOnce() throws {
+        let table = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(LocalPlayTable.json.utf8)) as? [String: Any])
+        XCTAssertFalse((table["version"] as? String ?? "").isEmpty)
+        let entries = try XCTUnwrap(table["entries"] as? [[String: Any]])
+        XCTAssertFalse(entries.isEmpty)
+        for entry in entries {
+            XCTAssertTrue((entry["symbol"] as? String ?? "").hasPrefix("_ZN"))
+            XCTAssertFalse((entry["modes"] as? [String] ?? []).isEmpty)
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = LocalPlayTable.files(in: folder)
+        XCTAssertEqual(try String(contentsOf: files.table, encoding: .utf8), LocalPlayTable.json)
+        XCTAssertEqual(files.override.lastPathComponent, "localplay.json")
+    }
 }
