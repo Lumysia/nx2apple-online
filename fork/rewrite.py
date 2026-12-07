@@ -631,6 +631,9 @@ def rules(fork):
           for part in ('AppIcon.icon/icon.json', 'AppIcon.icon/Assets/glow-soft.svg')],
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
         *flaky_wait_rules(),
+        r('frontend/Sources/NXCore/ShellExport.swift', '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n',
+          '        ShellLocalPackages.link(project: proj, package: shellPackage(resources: resources, repo: repo, fm: fm), fm: fm)\n'
+          '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n'),
         r('frontend-ios/Shell/App/ShellApp.swift',
           '        let plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)\n',
           '        var plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)\n'
