@@ -106,6 +106,24 @@ public final class P2PFriends: ObservableObject {
     @Published public private(set) var offline = false
     private var profileApplied = false
     private var quitWatched = false
+    #if canImport(UIKit) && !os(macOS)
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+
+    /// While a room is open, ask iOS for background time so the node and the relay keep running through a short app switch.
+    /// When it runs out iOS suspends the app: an unexpected end, so the host's room is kept for ten minutes.
+    func holdRoomInBackground() {
+        guard room != nil, backgroundTask == .invalid else { return }
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "room") { [weak self] in
+            MainActor.assumeIsolated { self?.releaseBackgroundTime() }
+        }
+    }
+
+    func releaseBackgroundTime() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
+    }
+    #endif
 
     public func open() async {
         guard live else { return }
@@ -133,6 +151,18 @@ public final class P2PFriends: ObservableObject {
             // Quitting the app is leaving the room on purpose (a crash or a forced end keeps it for a while instead).
             NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { P2PFriends.shared.leaveRoomForQuit() }
+            }
+        }
+        #endif
+        #if canImport(UIKit) && !os(macOS)
+        if self === P2PFriends.shared, !quitWatched {
+            quitWatched = true
+            // A short switch to another app keeps the room: iOS gives the app some background time while a room is open.
+            NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { P2PFriends.shared.holdRoomInBackground() }
+            }
+            NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { P2PFriends.shared.releaseBackgroundTime() }
             }
         }
         #endif
