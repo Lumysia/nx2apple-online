@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lumysia <40706446+Lumysia@users.noreply.github.com>
 Date: Sat, 5 Dec 2026 00:39:05 -0500
-Subject: [PATCH] host/net: online play through Nextendo Network
+Subject: [PATCH] host/net: online play (the first form, through an outside service; 9016 moves it into the room)
  (DM_NEXTENDO=1)
 
 Nextendo's parts on top of the DM_NETWORK=online transport, which
