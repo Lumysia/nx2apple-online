@@ -11,7 +11,10 @@
   },
   "patches": [
     "9000-nextendo-online.patch",
-    "9001-virtual-lan.patch"
+    "9001-virtual-lan.patch",
+    "9002-host-net-trace-the-game-s-network-service-calls.patch",
+    "9003-tools-tests-wait-for-a-test-disk-image-to-take-w.patch",
+    "9004-host-account-a-network-service-account-in-a-room.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
