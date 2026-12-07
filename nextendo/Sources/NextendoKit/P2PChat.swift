@@ -11,6 +11,9 @@ public struct ChatAttachment: Equatable, Hashable, Sendable, Identifiable {
     public var mime: String
 
     public var isImage: Bool { mime.hasPrefix("image/") }
+    public var isVideo: Bool { mime.hasPrefix("video/") }
+    public var isAudio: Bool { mime.hasPrefix("audio/") }
+    public var isPDF: Bool { mime == "application/pdf" }
 
     init(_ attachment: Attachment) {
         hash = Array(attachment.hash)
@@ -63,6 +66,16 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
 
     /// Burrow stamps in milliseconds; a seconds stamp (older entries) reads as is.
     static func timeScale(_ stamp: UInt64) -> Double { stamp > 100_000_000_000 ? 1000 : 1 }
+}
+
+/// A received file on its way to this device. Burrow keeps what arrived, so a paused transfer goes on from there.
+public struct ChatTransfer: Equatable, Sendable {
+    public enum State: Equatable, Sendable { case running, paused, failed(String) }
+    public var done: UInt64
+    public var total: UInt64
+    public var state: State
+
+    public var fraction: Double { total == 0 ? 0 : min(1, Double(done) / Double(total)) }
 }
 
 public struct ChatConversation: Equatable, Sendable, Identifiable {
@@ -141,17 +154,25 @@ extension P2PFriends {
         return sent
     }
 
-    /// Sends a picture (a screenshot) with an optional caption. The file is read where it is; it is not copied.
+    /// Sends a picture (a screenshot) with an optional caption: `send(files:)` with one file.
     @discardableResult
     public func send(picture file: URL, caption: String = "", to person: String) async -> Bool {
-        guard let burrow else { return false }
-        let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(UInt64.init) ?? 0
-        guard size > 0, size <= Self.chatPictureLimit else { return false }
+        await send(files: [file], caption: caption, to: person)
+    }
+
+    /// Sends any files, of any size (up to 16 in one message), with an optional caption. Burrow reads each file where it
+    /// is and works out its type from its first bytes; the other side fetches it as a stream to disk.
+    @discardableResult
+    public func send(files: [URL], caption: String = "", to person: String) async -> Bool {
+        guard let burrow, !files.isEmpty, files.count <= Self.chatFilesPerMessage else { return false }
         var sent = false
         await chatWork {
-            let attachment = try await burrow.attachFile(path: file.path, name: file.lastPathComponent, mime: Self.mime(of: file), progress: nil)
+            var attachments: [Attachment] = []
+            for file in files {
+                attachments.append(try await burrow.attachFile(path: file.path, name: file.lastPathComponent, mime: "", progress: nil))
+            }
             let entry = try await burrow.send(person: person, text: caption.trimmingCharacters(in: .whitespacesAndNewlines),
-                                              attachments: [attachment], replyTo: nil)
+                                              attachments: attachments, replyTo: nil)
             self.append(ChatMessage(entry), to: person)
             sent = true
         }
@@ -159,19 +180,104 @@ extension P2PFriends {
         return sent
     }
 
-    /// The attachment as a local file, fetched from the person who sent it (or this player's own copy) the first time.
+    /// Where a received attachment lives once fetched.
+    public func localFile(for attachment: ChatAttachment) -> URL {
+        chatFiles.appendingPathComponent(attachment.id).appendingPathExtension(Self.fileExtension(attachment))
+    }
+
+    /// The attachment as a local file when it is here; otherwise its download starts (or goes on) and this returns nil:
+    /// `chatTransfers` shows how far it is.
     public func file(for attachment: ChatAttachment, in person: String) async -> URL? {
-        let url = chatFiles.appendingPathComponent(attachment.id).appendingPathExtension(Self.fileExtension(attachment))
+        let url = localFile(for: attachment)
         if FileManager.default.fileExists(atPath: url.path) { return url }
-        guard let burrow, !attachment.key.isEmpty else { return nil }
+        download(attachment, from: person)
+        return nil
+    }
+
+    /// Fetches a received attachment to disk as a stream, with progress. Interrupted (the sender went away, the app
+    /// closed), it is kept as paused and goes on by itself when the sender is back or the app opens again.
+    public func download(_ attachment: ChatAttachment, from person: String) {
+        guard let burrow, !attachment.key.isEmpty, chatDownloads[attachment.id] == nil else { return }
+        let url = localFile(for: attachment)
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
         try? FileManager.default.createDirectory(at: chatFiles, withIntermediateDirectories: true)
-        do {
-            try await burrow.fetch(person: person, attachment: attachment.burrow, path: url.path, progress: nil)
-            return url
-        } catch {
-            try? FileManager.default.removeItem(at: url)
-            return nil
+        rememberDownload(attachment, from: person)
+        let id = attachment.id
+        chatTransfers[id] = ChatTransfer(done: chatTransfers[id]?.done ?? 0, total: attachment.size, state: .running)
+        let progress = TransferProgress { [weak self] done, total in
+            Task { @MainActor in
+                guard let self, self.chatTransfers[id]?.state == .running else { return }
+                self.chatTransfers[id] = ChatTransfer(done: done, total: max(total, attachment.size), state: .running)
+            }
         }
+        chatDownloads[id] = Task { [weak self] in
+            do {
+                try await burrow.fetch(person: person, attachment: attachment.burrow, path: url.path, progress: progress)
+                guard let self else { return }
+                self.chatDownloads[id] = nil
+                self.chatTransfers[id] = nil
+                self.forgetDownload(id)
+            } catch {
+                guard let self else { return }
+                self.chatDownloads[id] = nil
+                if Task.isCancelled { return }
+                // The sender is away (or the link dropped): paused, and it goes on when they are back.
+                let away = self.list.friends.first { $0.key.p2p == person }?.presence.status == .offline
+                self.chatTransfers[id] = ChatTransfer(done: self.chatTransfers[id]?.done ?? 0, total: attachment.size,
+                                                      state: away || Self.isNetwork(error) ? .paused : .failed(Self.reason(error)))
+            }
+        }
+    }
+
+    /// Stops a download for good (what arrived is dropped by Burrow in time); the chip offers to fetch it again.
+    public func cancelDownload(_ attachment: ChatAttachment) {
+        chatDownloads[attachment.id]?.cancel()
+        chatDownloads[attachment.id] = nil
+        chatTransfers[attachment.id] = nil
+        forgetDownload(attachment.id)
+    }
+
+    /// Paused downloads from `person` go on (they are back), or all of them (the app opened).
+    func resumeDownloads(from person: String? = nil) {
+        for pending in pendingDownloads() where person == nil || pending.person == person {
+            if chatDownloads[pending.attachment.id] == nil { download(pending.attachment, from: pending.person) }
+        }
+    }
+
+    static let chatFilesPerMessage = 16
+
+    static func isNetwork(_ error: Error) -> Bool {
+        let text = reason(error).lowercased()
+        return ["connect", "timed out", "timeout", "unreachable", "closed", "reset", "no route", "offline"].contains { text.contains($0) }
+    }
+
+    private struct PendingDownload: Codable {
+        var person: String
+        var hash: [UInt8], key: [UInt8], size: UInt64, name: String, mime: String
+        var attachment: ChatAttachment {
+            var a = ChatAttachment(hash: hash, size: size, name: name, mime: mime)
+            a.key = key
+            return a
+        }
+    }
+
+    private var downloadsKey: String { "chat.downloads." + folder.lastPathComponent }
+
+    private func pendingDownloads() -> [PendingDownload] {
+        (defaults.data(forKey: downloadsKey).flatMap { try? JSONDecoder().decode([String: PendingDownload].self, from: $0) } ?? [:]).map(\.value)
+    }
+
+    private func rememberDownload(_ attachment: ChatAttachment, from person: String) {
+        var all = defaults.data(forKey: downloadsKey).flatMap { try? JSONDecoder().decode([String: PendingDownload].self, from: $0) } ?? [:]
+        all[attachment.id] = PendingDownload(person: person, hash: attachment.hash, key: attachment.key, size: attachment.size,
+                                             name: attachment.name, mime: attachment.mime)
+        defaults.set(try? JSONEncoder().encode(all), forKey: downloadsKey)
+    }
+
+    private func forgetDownload(_ id: String) {
+        var all = defaults.data(forKey: downloadsKey).flatMap { try? JSONDecoder().decode([String: PendingDownload].self, from: $0) } ?? [:]
+        all[id] = nil
+        defaults.set(try? JSONEncoder().encode(all), forKey: downloadsKey)
     }
 
     /// Sending says what went wrong in `chatError` (shown in the chat), not in the Friends notice.
@@ -207,6 +313,9 @@ extension P2PFriends {
         chatList = []
         openChat = nil
         chatError = nil
+        for task in chatDownloads.values { task.cancel() }
+        chatDownloads = [:]
+        chatTransfers = [:]
     }
 
     private func append(_ message: ChatMessage, to person: String) {
@@ -244,6 +353,13 @@ extension P2PFriends {
         default: return "bin"
         }
     }
+}
+
+/// Burrow's progress callback for one transfer.
+final class TransferProgress: BurrowProgress, @unchecked Sendable {
+    private let report: @Sendable (UInt64, UInt64) -> Void
+    init(_ report: @escaping @Sendable (UInt64, UInt64) -> Void) { self.report = report }
+    func progress(done: UInt64, total: UInt64) { report(done, total) }
 }
 
 #if os(macOS)

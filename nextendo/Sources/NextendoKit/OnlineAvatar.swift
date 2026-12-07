@@ -22,12 +22,17 @@ public enum AvatarAnimals {
     /// Animals other Burrow apps may set that the picker does not offer: shown as themselves, never as another animal.
     /// (`all` stays as it is: a player without a chosen animal gets one from it by key, and that must not change.)
     static let known: [(name: String, emoji: String)] = [
-        ("Cat", "🐱"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
+        ("Cat", "🐈"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
         ("Mouse", "🐭"), ("Hamster", "🐹"), ("Chick", "🐥"), ("Unicorn", "🦄"), ("Whale", "🐳"), ("Octopus", "🐙"),
         ("Duck", "🦆"), ("Sloth", "🦥"), ("Raccoon", "🦝"), ("Cow", "🐮"), ("Pig", "🐷"), ("Wolf", "🐺"), ("Bee", "🐝"),
     ]
 
-    public static var names: [String] { all.map(\.name) }
+    /// The animals a player can choose: Burrow's list (`animals()`, lowercase ids, new ones only ever at the end), each
+    /// drawn from this table. A Burrow id the table cannot draw is left out of the picker.
+    public static var names: [String] {
+        let offered = BurrowKit.animals().map { $0.prefix(1).uppercased() + $0.dropFirst() }.filter { emoji($0) != nil }
+        return offered.isEmpty ? all.map(\.name) : offered
+    }
 
     /// The animal's emoji, matched without regard to case ("cat" from a command line is Cat). Nil for a name no list has:
     /// the apps then show the player's initial, never a different animal.
@@ -46,6 +51,18 @@ public enum AvatarAnimals {
         let hue = Double((seed(id) >> 16) % 360) / 360
         let (r, g, b) = rgb(hue: hue, saturation: 0.42, brightness: 0.86)
         return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    }
+
+    /// The ring colours of a player's devices (each device has its own, chosen at linking, changeable in the device list).
+    public static let rings = ["#FF6B6B", "#4D96FF", "#FFD93D", "#6BCB77", "#B983FF", "#FF9F45", "#2EC4B6", "#F15BB5"]
+
+    /// A ring for a new device: the first one no other device wears, else the least worn.
+    public static func ring(avoiding used: [String?]) -> String {
+        let worn = used.compactMap { $0?.uppercased() }
+        return rings.min { a, b in
+            let ca = worn.filter { $0 == a }.count, cb = worn.filter { $0 == b }.count
+            return ca != cb ? ca < cb : rings.firstIndex(of: a)! < rings.firstIndex(of: b)!
+        } ?? rings[0]
     }
 
     public static func madeUpName() -> String {

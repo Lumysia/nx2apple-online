@@ -246,7 +246,7 @@ public final class OnlineProfiles: ObservableObject {
         if !sync.isEmpty { environment["DM_SAVE_SYNC_USERS"] = sync }
         #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
         environment.merge(RoomProfile.environment(name: name, picture: picture(current), animal: animal(current), color: color(current),
-                                                  in: folder(current))) { _, new in new }
+                                                  ring: p2p.devices.first(where: \.this)?.color, in: folder(current))) { _, new in new }
         #endif
         return environment
     }

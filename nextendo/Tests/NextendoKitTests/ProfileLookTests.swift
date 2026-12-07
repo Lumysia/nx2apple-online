@@ -33,11 +33,11 @@ import XCTest
 
 final class AnimalNameTests: XCTestCase {
     func testAnAnimalIsItselfOrAnInitialNeverAnotherAnimal() {
-        XCTAssertEqual(AvatarAnimals.emoji("cat"), "🐱")
+        XCTAssertEqual(AvatarAnimals.emoji("cat"), "🐈")
         XCTAssertEqual(AvatarAnimals.emoji("otter"), "🦦")
         XCTAssertNil(AvatarAnimals.emoji("zebracorn"))
         let stranger = OnlinePlayer(key: .p2p("someone"), username: "Kai", avatar: .animal("zebracorn"))
         XCTAssertNil(stranger.avatarEmoji)
-        XCTAssertEqual(OnlinePlayer(key: .p2p("someone"), username: "Kai", avatar: .animal("cat")).avatarEmoji, "🐱")
+        XCTAssertEqual(OnlinePlayer(key: .p2p("someone"), username: "Kai", avatar: .animal("cat")).avatarEmoji, "🐈")
     }
 }
