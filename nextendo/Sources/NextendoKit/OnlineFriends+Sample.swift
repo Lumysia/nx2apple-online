@@ -44,6 +44,8 @@ extension P2PFriends {
                 room.me?.link = RoomLink(rttMs: 74, direct: false, relay: "use1-1.relay.n0.iroh.link")
                 room.members[1].link = RoomLink(rttMs: 31, direct: true, relay: nil)
             }
+            room.lines = [RoomLine(id: 1, slot: 1, name: "Kaito", text: "ready when you are", sent: Date().addingTimeInterval(-90)),
+                          RoomLine(id: 2, slot: hosting ? 0 : 2, name: "Sakura", text: "starting now", sent: Date().addingTimeInterval(-30))]
             friends.room = room
         }
         return friends
