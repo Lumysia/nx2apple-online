@@ -538,5 +538,10 @@
   "friends.profile.manage": "Amicizia",
   "friends.profile.open": "Mostra profilo",
   "friends.profile.openFor": "Mostra il profilo di %@",
-  "friends.profile.since": "Amici dal"
+  "friends.profile.since": "Amici dal",
+  "friends.devices.ring": "Colore dell'anello",
+  "friends.devices.ringFor": "Colore dell'anello di %@",
+  "friends.devices.ringNote": "I giochi mostrano la tua immagine con questo anello quando giochi da questo dispositivo.",
+  "friends.devices.more": "Altro",
+  "friends.devices.moreFor": "Altro per %@"
 }

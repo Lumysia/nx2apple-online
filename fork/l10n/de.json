@@ -538,5 +538,10 @@
   "friends.profile.manage": "Freundschaft",
   "friends.profile.open": "Profil zeigen",
   "friends.profile.openFor": "Profil von %@ zeigen",
-  "friends.profile.since": "Befreundet seit"
+  "friends.profile.since": "Befreundet seit",
+  "friends.devices.ring": "Ringfarbe",
+  "friends.devices.ringFor": "Ringfarbe von %@",
+  "friends.devices.ringNote": "Spiele zeigen dein Bild mit diesem Ring, wenn du auf diesem Gerät spielst.",
+  "friends.devices.more": "Mehr",
+  "friends.devices.moreFor": "Mehr zu %@"
 }

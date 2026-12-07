@@ -538,5 +538,10 @@
   "friends.profile.manage": "친구 관리",
   "friends.profile.open": "프로필 보기",
   "friends.profile.openFor": "%@의 프로필 보기",
-  "friends.profile.since": "친구가 된 날"
+  "friends.profile.since": "친구가 된 날",
+  "friends.devices.ring": "링 색상",
+  "friends.devices.ringFor": "%@의 링 색상",
+  "friends.devices.ringNote": "이 기기에서 플레이하면 게임에서 내 사진에 이 링이 둘러져요.",
+  "friends.devices.more": "더 보기",
+  "friends.devices.moreFor": "%@ 더 보기"
 }

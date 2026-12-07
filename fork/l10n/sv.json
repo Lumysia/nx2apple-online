@@ -538,5 +538,10 @@
   "friends.profile.manage": "Vänskap",
   "friends.profile.open": "Visa profil",
   "friends.profile.openFor": "Visa %@s profil",
-  "friends.profile.since": "Vänner sedan"
+  "friends.profile.since": "Vänner sedan",
+  "friends.devices.ring": "Ringfärg",
+  "friends.devices.ringFor": "Ringfärg för %@",
+  "friends.devices.ringNote": "Spel visar din bild med den här ringen när du spelar från enheten.",
+  "friends.devices.more": "Mer",
+  "friends.devices.moreFor": "Mer för %@"
 }

@@ -538,5 +538,10 @@
   "friends.profile.manage": "フレンド設定",
   "friends.profile.open": "プロフィールを表示",
   "friends.profile.openFor": "%@ のプロフィールを表示",
-  "friends.profile.since": "フレンドになった日"
+  "friends.profile.since": "フレンドになった日",
+  "friends.devices.ring": "リングの色",
+  "friends.devices.ringFor": "%@ のリングの色",
+  "friends.devices.ringNote": "このデバイスで遊ぶと、ゲームではあなたの画像にこのリングが付きます。",
+  "friends.devices.more": "その他",
+  "friends.devices.moreFor": "%@ のその他"
 }

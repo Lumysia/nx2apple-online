@@ -210,9 +210,6 @@ struct ThisDeviceCard: View {
     @EnvironmentObject private var loc: Localizer
     @State private var adding = false
     @State private var forgetting = false
-    @State private var removing: String?
-    @State private var renaming: String?
-    @State private var newName = ""
 
     var body: some View {
         CardGroup(loc.t("nextendo.friends.identity"), footnote: loc.t("nextendo.friends.relayNote")) {
@@ -230,29 +227,7 @@ struct ThisDeviceCard: View {
             }
             ForEach(Array(p2p.devices.enumerated()), id: \.element.device) { index, device in
                 if index > 0 { CardDivider() }
-                if renaming == device.device {
-                    HStack(spacing: DS.Space.s) {
-                        OnlineField(placeholder: device.label, text: $newName, label: loc.t("friends.devices.rename"), onSubmit: { rename(device) })
-                        Button(loc.t("friends.link.cancel")) { renaming = nil }
-                        Button(loc.t("friends.devices.renameSave")) { rename(device) }
-                            .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty || p2p.busy)
-                    }
-                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
-                } else {
-                    CardRow(device.label, detail: detail(device)) {
-                        if p2p.canRename(device) {
-                            Button(loc.t("friends.devices.rename")) { newName = device.label; renaming = device.device }
-                        }
-                        if p2p.keeper, !device.this {
-                            if removing == device.device {
-                                Button(loc.t("friends.link.cancel")) { removing = nil }
-                                Button(loc.t("friends.devices.remove")) { removing = nil; Task { await p2p.removeDevice(device.device) } }
-                            } else {
-                                Button(loc.t("friends.devices.remove")) { removing = device.device }
-                            }
-                        }
-                    }
-                }
+                DeviceRow(p2p: p2p, device: device, detail: detail(device))
             }
             if !p2p.keeper {
                 CardDivider()
@@ -277,13 +252,6 @@ struct ThisDeviceCard: View {
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
         .sheet(isPresented: $adding) { AddDeviceSheet(p2p: p2p) { adding = false }.environmentObject(loc) }
-    }
-
-    private func rename(_ device: OnlineDevice) {
-        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        renaming = nil
-        Task { await p2p.renameDevice(device.device, label: name) }
     }
 
     private func detail(_ device: OnlineDevice) -> String {

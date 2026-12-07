@@ -538,5 +538,10 @@
   "friends.profile.manage": "Amitié",
   "friends.profile.open": "Voir le profil",
   "friends.profile.openFor": "Voir le profil de %@",
-  "friends.profile.since": "Amis depuis"
+  "friends.profile.since": "Amis depuis",
+  "friends.devices.ring": "Couleur de l'anneau",
+  "friends.devices.ringFor": "Couleur de l'anneau de %@",
+  "friends.devices.ringNote": "Les jeux affichent votre image avec cet anneau quand vous jouez sur cet appareil.",
+  "friends.devices.more": "Plus",
+  "friends.devices.moreFor": "Plus pour %@"
 }

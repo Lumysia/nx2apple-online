@@ -538,5 +538,10 @@
   "friends.profile.manage": "好友管理",
   "friends.profile.open": "查看资料",
   "friends.profile.openFor": "查看 %@ 的资料",
-  "friends.profile.since": "成为好友时间"
+  "friends.profile.since": "成为好友时间",
+  "friends.devices.ring": "光环颜色",
+  "friends.devices.ringFor": "%@ 的光环颜色",
+  "friends.devices.ringNote": "在这台设备上游玩时，游戏会给你的头像加上这个光环。",
+  "friends.devices.more": "更多",
+  "friends.devices.moreFor": "%@ 的更多操作"
 }
