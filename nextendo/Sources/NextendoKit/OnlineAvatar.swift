@@ -53,6 +53,18 @@ public enum AvatarAnimals {
         return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
     }
 
+    /// The ring colours of a player's devices (each device has its own, chosen at linking, changeable in the device list).
+    public static let rings = ["#FF6B6B", "#4D96FF", "#FFD93D", "#6BCB77", "#B983FF", "#FF9F45", "#2EC4B6", "#F15BB5"]
+
+    /// A ring for a new device: the first one no other device wears, else the least worn.
+    public static func ring(avoiding used: [String?]) -> String {
+        let worn = used.compactMap { $0?.uppercased() }
+        return rings.min { a, b in
+            let ca = worn.filter { $0 == a }.count, cb = worn.filter { $0 == b }.count
+            return ca != cb ? ca < cb : rings.firstIndex(of: a)! < rings.firstIndex(of: b)!
+        } ?? rings[0]
+    }
+
     public static func madeUpName() -> String {
         "\(adjectives.randomElement()!) \(names.randomElement()!)"
     }

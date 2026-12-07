@@ -271,7 +271,8 @@ extension P2PFriends {
         let twice = mine != nil && (room?.members.contains { $0.person == mine } ?? false)
         let device = twice ? devices.first(where: \.this)?.label : nil
         environment.merge(RoomProfile.environment(name: name, device: device, picture: picture(of: avatar), animal: animal,
-                                                  color: AvatarAnimals.color(forKey: key), in: NextendoStores.appFolder())) { _, profile in profile }
+                                                  color: AvatarAnimals.color(forKey: key), ring: devices.first(where: \.this)?.color,
+                                                  in: NextendoStores.appFolder())) { _, profile in profile }
         #endif
         return environment
     }

@@ -14,8 +14,11 @@ public struct OnlineDevice: Equatable, Sendable, Identifiable {
     public var keeper: Bool
     /// When this device last saw it (unix seconds, 0 never); now while connected.
     public var lastSeen: UInt64 = 0
+    /// The device's ring colour ("#RRGGBB"): around the player's picture in games played from it.
+    public var color: String?
 
-    public init(device: String, label: String, added: UInt64, this: Bool, keeper: Bool, lastSeen: UInt64 = 0) {
+    public init(device: String, label: String, added: UInt64, this: Bool, keeper: Bool, lastSeen: UInt64 = 0, color: String? = nil) {
+        self.color = color
         self.device = device
         self.label = label
         self.added = added
@@ -79,6 +82,7 @@ public final class P2PFriends: ObservableObject {
     var linkPoller: Task<Void, Never>?
     var openedRoom: BurrowRoom?
     var ownPictureTried: Set<String> = []
+    var ringAsked = false
     var publicEvents: Task<Void, Never>?
     /// The public lobby on screen (P2PLobby.swift).
     @Published public internal(set) var lobby: [LobbyListing] = []
@@ -257,7 +261,8 @@ public final class P2PFriends: ObservableObject {
         guard let burrow else { return }
         linking = Linking(code: code)
         await work {
-            try await burrow.addDevice(code: code, label: label.isEmpty ? Self.placeholderLabel : label, asKeeper: asKeeper, ui: self.linkUi)
+            try await burrow.addDevice(code: code, label: label.isEmpty ? Self.placeholderLabel : label, asKeeper: asKeeper, ui: self.linkUi,
+                                       color: AvatarAnimals.ring(avoiding: self.devices.map(\.color)))
             self.justLinked = true
         }
         linking = nil
@@ -535,7 +540,9 @@ public final class P2PFriends: ObservableObject {
         keeper = mine?.keeper ?? false
         let known = burrow.devices()
         nameThisDevice(known.map { (device: $0.device, label: $0.label, this: $0.this) })
-        devices = known.map { OnlineDevice(device: $0.device, label: $0.label, added: $0.added, this: $0.this, keeper: $0.keeper, lastSeen: $0.lastSeen) }
+        devices = known.map { OnlineDevice(device: $0.device, label: $0.label, added: $0.added, this: $0.this, keeper: $0.keeper, lastSeen: $0.lastSeen,
+                                           color: $0.color) }
+        ringThisDevice()
         // Another of the player's devices hosting a room says so in its presence (Burrow 0.7 hands it to the person's own devices).
         ownRoomOffers = known.compactMap { device in
             guard !device.this, case .playing(_, _, let room?) = device.presence else { return nil }
@@ -650,6 +657,21 @@ public final class P2PFriends: ObservableObject {
 
     /// This device names itself in the player's list when it still has the keeper's placeholder (or none): the name chosen
     /// while linking, else its default, numbered if another device has it.
+    /// A device linked before rings gives itself one no other device of the player wears.
+    private func ringThisDevice() {
+        guard let mine = devices.first(where: \.this), mine.color == nil, !ringAsked, let burrow else { return }
+        ringAsked = true
+        let ring = AvatarAnimals.ring(avoiding: devices.filter { !$0.this }.map(\.color))
+        Task { _ = try? await burrow.setDeviceColor(device: mine.device, color: ring); self.refresh() }
+    }
+
+    /// Any of the player's devices can change any device's ring.
+    public func setRing(_ device: OnlineDevice, color: String) async {
+        guard let burrow else { return }
+        await work { try await burrow.setDeviceColor(device: device.device, color: color) }
+        refresh()
+    }
+
     private func nameThisDevice(_ known: [(device: String, label: String, this: Bool)]) {
         guard let mine = known.first(where: \.this) else { return }
         let wanted = defaults.string(forKey: Self.wantedLabelKey)

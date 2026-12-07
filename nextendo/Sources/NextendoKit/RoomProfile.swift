@@ -32,20 +32,23 @@ public enum RoomProfile {
     }
 
     /// Writes `<folder>/room-profile.jpg` and returns the environment for the engine; nil values are left out.
-    public static func environment(name: String, device: String? = nil, picture: URL?, animal: String, color: String, in folder: URL) -> [String: String] {
+    public static func environment(name: String, device: String? = nil, picture: URL?, animal: String, color: String, ring: String? = nil,
+                                   in folder: URL) -> [String: String] {
         var environment: [String: String] = [:]
         let nick = nickname(name, device: device)
         if !nick.isEmpty { environment["DM_ROOM_NICK"] = nick }
         let file = folder.appendingPathComponent("room-profile.jpg")
-        if let data = jpeg(picture: picture, animal: animal, color: color) {
+        if let data = jpeg(picture: picture, animal: animal, color: color, ring: ring) {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if (try? data.write(to: file, options: .atomic)) != nil { environment["DM_ROOM_PICTURE"] = file.path }
         }
         return environment
     }
 
-    /// A 256x256 baseline JPEG: the picture filling the square, or the animal's emoji on its colour.
-    public static func jpeg(picture: URL?, animal: String, color: String) -> Data? {
+    /// A 256x256 baseline JPEG: the picture filling the square, or the animal's emoji on its colour; with `ring`, the
+    /// device's ring around it (a band of a tenth of the side, and the corners outside it), so a round crop and a square one
+    /// both show which device plays.
+    public static func jpeg(picture: URL?, animal: String, color: String, ring: String? = nil) -> Data? {
         let space = CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space,
                                       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
@@ -67,6 +70,15 @@ public enum RoomProfile {
             let bounds = CTLineGetImageBounds(line, context)
             context.textPosition = CGPoint(x: (CGFloat(side) - bounds.width) / 2 - bounds.minX, y: (CGFloat(side) - bounds.height) / 2 - bounds.minY)
             CTLineDraw(line, context)
+        }
+        if let ring {
+            let band = CGFloat(side) / 10
+            let outside = CGMutablePath()
+            outside.addRect(square)
+            outside.addEllipse(in: square.insetBy(dx: band, dy: band))
+            context.addPath(outside)
+            context.setFillColor(cgColor(hex: ring))
+            context.fillPath(using: .evenOdd)
         }
         guard let image = context.makeImage() else { return nil }
         let out = NSMutableData()
