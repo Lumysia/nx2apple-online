@@ -162,6 +162,10 @@ impl<'a> Reader<'a> {
         let mut inner = Reader::new(self.buffer()?);
         body(&mut inner, version)
     }
+    pub fn structure_raw(&mut self) -> Decoded<(u8, &'a [u8])> {
+        let version = self.u8()?;
+        Ok((version, self.buffer()?))
+    }
     pub fn any_data(&mut self) -> Decoded<(String, &'a [u8])> {
         let name = self.string()?;
         self.u32()?;

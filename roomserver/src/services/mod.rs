@@ -1,4 +1,5 @@
 mod auth;
+mod gathering;
 mod matchmaking;
 mod nat;
 mod secure;
