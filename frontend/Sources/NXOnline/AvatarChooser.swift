@@ -55,9 +55,7 @@ struct AvatarChooser: View {
 }
 
 enum AvatarPicture {
-    static let side = 128
-
-    static func square(_ image: NSImage) -> Data? {
+    static func square(_ image: NSImage, side: Int = 128) -> Data? {
         guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         let edge = min(source.width, source.height)
         let crop = CGRect(x: (source.width - edge) / 2, y: (source.height - edge) / 2, width: edge, height: edge)

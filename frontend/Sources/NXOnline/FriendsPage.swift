@@ -40,7 +40,10 @@ package struct FriendsPage: View {
                 Spacer(minLength: DS.Space.s)
                 if friends.loading { ProgressView().controlSize(.small) }
             }
-            if p2p.ready {
+            if p2p.offline {
+                OfflineProfileCard()
+                NextendoCard(games: games, session: session, friends: friends)
+            } else if p2p.ready {
                 if let phrase = p2p.recoveryPhrase { RecoveryPhraseCard(p2p: p2p, phrase: phrase) }
                 profile
                 addFriend

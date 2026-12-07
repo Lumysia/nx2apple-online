@@ -52,6 +52,11 @@ package struct PlayTogetherPanel: View {
             Text(loc.t("nextendo.rooms.title")).font(DS.Font.headline)
             if let room = p2p.room, room.titleID == titleID.uppercased() {
                 current(room)
+            } else if p2p.offline {
+                Text(loc.t("profiles.offline.rooms")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(loc.t("profiles.goOnline"), action: goOnline)
+                    .padTarget("rooms.goOnline", scope: "main", activate: goOnline)
             } else if p2p.phase == .needsSetup {
                 Text(loc.t("rooms.needsPlayer")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -68,6 +73,12 @@ package struct PlayTogetherPanel: View {
         .frame(width: 360)
         .task { await p2p.open() }
         .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private func goOnline() {
+        let profiles = OnlineProfiles.shared
+        let id = profiles.current
+        Task { await profiles.goOnline(id) }
     }
 
     private var start: some View {

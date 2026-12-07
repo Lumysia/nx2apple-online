@@ -57,7 +57,6 @@ extension LauncherView {
             }
             LauncherGlassGroup(spacing: 8) {
             HStack(spacing: 8) {
-                PlayerPicker(players: stores.players, compact: searching)   // whose saves Play uses (PlayerPicker.swift)
                 searchField
                 if page == .library && !library.folders.isEmpty {
                     libraryRefreshButton
@@ -81,6 +80,7 @@ extension LauncherView {
                 .accessibilityAddTraits(page == .settings ? .isSelected : [])
                 .keyboardShortcut(",", modifiers: .command)
                 .padTarget("top.settings", scope: "main", focusColor: page == .settings ? LauncherPalette.segmentSelectedText : nil, activate: { page = .settings })
+                ProfileButton(.header, players: stores.players, localizer: loc)
             }
             }.padding(.trailing, 24)
         }

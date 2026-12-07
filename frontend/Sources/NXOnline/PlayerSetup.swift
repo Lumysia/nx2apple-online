@@ -54,6 +54,13 @@ struct PlayerSetupCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
+        .onAppear(perform: suggestName)
+    }
+
+    private func suggestName() {
+        let profiles = OnlineProfiles.shared
+        guard name.isEmpty, profiles.current != OnlineProfiles.defaultID else { return }
+        name = profiles.known.first { $0.id == profiles.current }?.name ?? ""
     }
 
     private var footnote: String { p2p.phase == .needsSetup && !having && p2p.linking == nil ? loc.t("friends.setup.note") : "" }
@@ -102,7 +109,12 @@ struct PlayerSetupCard: View {
         }
     }
 
-    private func create() { Task { await p2p.create(name: name) } }
+    private func create() {
+        Task {
+            await p2p.create(name: name)
+            await ProfileSync.shared.shareCurrentPicture()
+        }
+    }
     private func link() { Task { await p2p.linkThisDevice(name: deviceName) } }
 }
 

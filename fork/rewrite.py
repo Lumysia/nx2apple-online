@@ -310,6 +310,50 @@ def flaky_wait_rules():
           '        coordinator.restore("settings.tools")\n        spinUntil { scroll.contentView.bounds.origin.y == 132 }\n'),
     ]
 
+def profile_rules():
+    """Profiles (NXOnline ProfileSync, ProfileButton): the launcher's players follow OnlineProfiles, one round profile button
+    takes the place of upstream's player menu in the top bar and joins console mode's top bar, and console mode hands the
+    controller to the profile switcher while it is open."""
+    stores = 'frontend/Sources/NX2Apple/LauncherStores.swift'
+    header = 'frontend/Sources/NX2Apple/LauncherView+Header.swift'
+    home = 'frontend/Sources/NX2Apple/ConsoleHomeView.swift'
+    console = 'frontend/Sources/NX2Apple/ConsoleView.swift'
+    settings = ('                .padTarget("top.settings", scope: "main", focusColor: page == .settings ? LauncherPalette.segmentSelectedText : nil, '
+                'activate: { page = .settings })\n')
+    slider = '        if editingOption != nil, input == .back || input == .activate { editingOption = nil; return }   // A or B lets a slider go\n'
+    return [
+        r(stores, 'import Combine\nimport NXCore\nimport NXModel\n', 'import Combine\nimport NXCore\nimport NXModel\nimport NXOnline\n'),
+        r(stores, '        wirePanels()\n    }\n',
+          '        wirePanels()\n'
+          '        if defaults === UserDefaults.standard { ProfileSync.shared.attach(players, localizer: localizer) }\n'
+          '    }\n'),
+        r(header, '                PlayerPicker(players: stores.players, compact: searching)   // whose saves Play uses (PlayerPicker.swift)\n'
+                  '                searchField\n',
+          '                searchField\n'),
+        r(header, settings, settings + '                ProfileButton(.header, players: stores.players, localizer: loc)\n'),
+        r(home, 'import SwiftUI\nimport NXCore\nimport NXLauncher\n', 'import SwiftUI\nimport NXCore\nimport NXLauncher\nimport NXOnline\n'),
+        r(home, '            barButton("line.3.horizontal", id: "console.menuButton", label: t("console.menu")) { driver.openMenu() }\n',
+          '            barButton("line.3.horizontal", id: "console.menuButton", label: t("console.menu")) { driver.openMenu() }\n'
+          '            ProfileButton(.console)\n'),
+        r(console, 'import Combine\nimport NXCore\nimport NXLauncher\n', 'import Combine\nimport NXCore\nimport NXLauncher\nimport NXOnline\n'),
+        r(console, slider,
+          slider +
+          '        if ProfileSync.shared.switcherOpen {\n'
+          '            pad.show(default: pad.focused)\n'
+          '            switch input {\n'
+          '            case .back: ProfileSync.shared.back()\n'
+          '            case .activate: pad.activate()\n'
+          '            case .left: pad.horizontal(-1)\n'
+          '            case .right: pad.horizontal(1)\n'
+          '            case .up: pad.move(dx: 0, dy: -1)\n'
+          '            case .down: pad.move(dx: 0, dy: 1)\n'
+          '            default: break\n'
+          '            }\n'
+          '            return\n'
+          '        }\n'),
+    ]
+
+
 def load(root=ROOT):
     return json.loads((root / 'fork/fork.json').read_text(encoding='utf-8'))
 
@@ -635,6 +679,7 @@ def rules(fork):
           for part in ('AppIcon.icon/icon.json', 'AppIcon.icon/Assets/glow-soft.svg')],
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
         *flaky_wait_rules(),
+        *profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
           '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n'
           '            if settings != nil {\n'
