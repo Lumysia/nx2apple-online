@@ -409,6 +409,7 @@ def flaky_wait_rules():
     imgs = 'frontend/Tests/NX2AppleTests/BatchRefreshAndImgGuideTests.swift'
     saves = 'frontend/Tests/NX2AppleTests/SaveUnificationTests.swift'
     sticky = 'frontend/Tests/NX2AppleTests/LauncherUIPolishTests.swift'
+    sticks = 'frontend/Tests/NX2AppleTests/SettingsNavigationTests.swift'
     pull = 'pad.frames["imgGuide", default: []].contains { $0.id == "imgGuide.pull" }'
     return [
         r(stores, '        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults)\n',
@@ -443,6 +444,26 @@ def flaky_wait_rules():
           '        spinUntil { pinnedStates.last == true }\n        XCTAssertEqual(pinnedStates.last, true)\n'),
         r(sticky, '        coordinator.restore("settings.tools")\n        RunLoop.main.run(until: Date().addingTimeInterval(0.05))\n',
           '        coordinator.restore("settings.tools")\n        spinUntil { scroll.contentView.bounds.origin.y == 132 }\n'),
+        r(sticks,
+          '            aim("sticks.custom", focus); pad.perform(.a); settle()\n'
+          '            XCTAssertTrue(stores.sticks.settings.custom)\n'
+          '            aim("sticks.left", focus); pad.perform(.right); settle()\n'
+          '            XCTAssertEqual(stores.sticks.settings.left, StickDeadzoneSettings().left + 1)\n'
+          '            let frame = try XCTUnwrap(focus.frames["main"]?.first { $0.id == "sticks.left" }?.frame)\n',
+          '            func stick() -> CGRect? { focus.frames["main"]?.first { $0.id == "sticks.left" }?.frame }\n'
+          '            aim("sticks.custom", focus); pad.perform(.a)\n'
+          '            spinUntil { stick() != nil }\n'
+          '            XCTAssertTrue(stores.sticks.settings.custom)\n'
+          '            aim("sticks.left", focus); pad.perform(.right)\n'
+          '            XCTAssertEqual(stores.sticks.settings.left, StickDeadzoneSettings().left + 1)\n'
+          '            spinUntil { stick().map { $0.minY >= 64 && $0.maxY <= window.contentView!.bounds.height } ?? false }\n'
+          '            let frame = try XCTUnwrap(stick())\n'),
+        r(sticks,
+          '            aim("sticks.custom", focus); pad.perform(.a); settle()\n'
+          '            XCTAssertFalse(focus.frames["main", default: []].contains { $0.id == "sticks.left" })\n',
+          '            aim("sticks.custom", focus); pad.perform(.a)\n'
+          '            spinUntil { stick() == nil }\n'
+          '            XCTAssertNil(stick())\n'),
     ]
 
 def profile_rules():
@@ -676,6 +697,12 @@ def rules(fork):
         r('frontend/Tests/NX2AppleTests/LibraryTests.swift', '        XCTAssertEqual(pad.focused, "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.update")\n',
           '        XCTAssertEqual(pad.focused, "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.friends")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.chats")\n'
           '        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.update")\n'),
+        r('frontend/Tests/NX2AppleTests/LibraryHeaderTests.swift',
+          '            let scroll = try XCTUnwrap(scrolls(host).max { $0.bounds.height < $1.bounds.height })\n',
+          '            guard let scroll = scrolls(host).max(by: { $0.bounds.height < $1.bounds.height }) else {\n'
+          '                XCTAssertEqual(page, .chats, "Only Chats, with no conversation yet, has nothing that scrolls")\n'
+          '                continue\n'
+          '            }\n'),
         r('frontend/Sources/NX2Apple/DesignGallery/GalleryCoverage.swift', '         ["RootView", "ConsoleInLanguage", "ConsoleDemoView"]),\n    ]\n',
           '         ["RootView", "ConsoleInLanguage", "ConsoleDemoView"]),\n'
           '        ("NX2Apple Online\'s Friends and Chats tabs: NXOnline\'s own captures draw them in every language.", ["LauncherPage.friends", "LauncherPage.chats"]),\n    ]\n'),
