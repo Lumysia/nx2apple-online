@@ -3,6 +3,7 @@ import SwiftUI
 
 struct NextendoAccountSection: View {
     @ObservedObject private var session = NextendoSession.shared
+    @ObservedObject private var friends = OnlineFriends.shared
     @State private var showsFriends = false
     var friendsRow = true
 
@@ -35,6 +36,7 @@ struct NextendoAccountSection: View {
                 Button { showsFriends = true } label: {
                     Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
                 }
+                .badge(friends.list.requests.count + friends.p2p.unreadMessages)
                 .accessibilityIdentifier("shellSettings.nextendo.friends")
                 .shellTarget("shs.nextendo.friends") { showsFriends = true }
                 .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
@@ -61,7 +63,7 @@ struct FriendsToolbarLabel: View {
     @ObservedObject private var friends = OnlineFriends.shared
 
     var body: some View {
-        let count = friends.list.requests.count
+        let count = friends.list.requests.count + friends.p2p.unreadMessages
         Label(ShellStrings.text("Friends"), systemImage: "person.2")
             .overlay(alignment: .topTrailing) {
                 if count > 0 {
@@ -166,6 +168,7 @@ struct RoomControls: View {
                     .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                     .opacity(member.connected ? 1 : 0.6)
                 }
+                RoomChat(room: room, p2p: p2p)
                 if room.hosting {
                     Text(verbatim: room.code).font(.body.monospaced())
                     HStack {
@@ -315,5 +318,84 @@ private struct RoomLinkLabel: View {
         if link.direct { return ShellStrings.text("\(ms) ms · direct") }
         if let region = link.regionLabel { return ShellStrings.text("\(ms) ms · relay \(region)") }
         return ShellStrings.text("\(ms) ms · relay")
+    }
+}
+
+struct RoomChat: View {
+    let room: OnlineRoom
+    @ObservedObject var p2p: P2PFriends
+    @State private var draft = ""
+    @State private var saying = false
+    @State private var failed = false
+
+    private var tooLong: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).utf8.count > P2PFriends.roomLineLimit }
+    private var canSay: Bool { !saying && !tooLong && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !room.lines.isEmpty {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 4) {
+                            ForEach(room.lines) { line in
+                                let mine = line.slot == room.me?.slot
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(mine ? ShellStrings.text("You") : (line.name.isEmpty ? "…" : line.name))
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(mine ? ShellPalette.cream : Color.secondary)
+                                        .lineLimit(1)
+                                    Text(verbatim: line.text)
+                                        .textSelection(.enabled)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .font(.callout)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id(line.id)
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 160)
+                    .defaultScrollAnchor(.bottom)
+                    .onChange(of: room.lines.last?.id) { _, id in
+                        guard let id else { return }
+                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .bottom) }
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                TextField(ShellStrings.text("Say something to the room"), text: $draft)
+                    .submitLabel(.send)
+                    .onSubmit(say)
+                    .accessibilityIdentifier("room.say")
+                Button(action: say) {
+                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 24))
+                        .symbolRenderingMode(.palette).foregroundStyle(.black, ShellPalette.cream)
+                }
+                .buttonStyle(.borderless)
+                .disabled(!canSay)
+                .opacity(canSay ? 1 : 0.4)
+                .accessibilityLabel(ShellStrings.text("Send"))
+                .accessibilityIdentifier("room.say.send")
+            }
+            if tooLong || failed {
+                Text(tooLong ? ShellStrings.text("That is too long for one line.") : (p2p.chatError ?? ShellStrings.text("Not delivered yet")))
+                    .font(.footnote).foregroundStyle(ShellPalette.attention)
+            }
+        }
+    }
+
+    private func say() {
+        guard canSay else { return }
+        let text = draft
+        saying = true
+        failed = false
+        Task {
+            if await p2p.say(text) {
+                if draft == text { draft = "" }
+            } else {
+                failed = true
+            }
+            saying = false
+        }
     }
 }

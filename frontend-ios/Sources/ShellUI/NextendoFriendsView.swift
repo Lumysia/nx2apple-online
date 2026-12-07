@@ -26,6 +26,7 @@ struct OnlineFriendsView: View {
                     NextendoAccountSection(friendsRow: false)
                 } else if p2p.ready {
                     if let phrase = p2p.recoveryPhrase { RecoveryPhraseSection(p2p: p2p, phrase: phrase) }
+                    ChatsSection(friends: friends)
                     profile
                     addFriend
                     if !friends.list.requests.isEmpty { requests }
@@ -212,7 +213,11 @@ struct OnlineFriendsView: View {
         Section {
             ForEach(friends.list.sortedFriends) { friend in
                 NavigationLink {
-                    NextendoFriendDetail(friend: friend, friends: friends)
+                    if let person = friend.key.p2p {
+                        NextendoChatView(person: person, friends: friends)
+                    } else {
+                        NextendoFriendDetail(friend: friend, friends: friends)
+                    }
                 } label: {
                     FriendLine(player: friend, detail: friend.presence.text, friends: friends) {
                         if let room = friend.presence.room, p2p.room?.link != room {
@@ -220,6 +225,7 @@ struct OnlineFriendsView: View {
                                 .buttonStyle(.borderless).accessibilityIdentifier("friends.join.\(friend.key.tag)")
                         }
                         if friend.favorite { Image(systemName: "star.fill").foregroundStyle(.secondary) }
+                        if let person = friend.key.p2p { ChatCountBadge(count: p2p.unread(from: person)) }
                     }
                 }
                 .accessibilityIdentifier("friends.friend.\(friend.key.tag)")
@@ -245,6 +251,7 @@ struct OnlineFriendsView: View {
 struct NextendoFriendDetail: View {
     let friend: OnlinePlayer
     @ObservedObject var friends: OnlineFriends
+    var messages = true
     @Environment(\.dismiss) private var dismiss
     @State private var asking: NextendoFriendAction?
 
@@ -257,6 +264,16 @@ struct NextendoFriendDetail: View {
                 let history = friends.histories[friend.key] ?? []
                 if history.isEmpty { Text(ShellStrings.text("No games played yet")).foregroundStyle(.secondary) }
                 ForEach(history) { PlayedLine(game: $0) }
+            }
+            if messages, let person = friend.key.p2p {
+                Section {
+                    NavigationLink {
+                        NextendoChatView(person: person, friends: friends)
+                    } label: {
+                        Label(ShellStrings.text("Message"), systemImage: "bubble.left")
+                    }
+                    .accessibilityIdentifier("friends.message")
+                }
             }
             Section {
                 Button(current.favorite ? ShellStrings.text("Remove from favourites") : ShellStrings.text("Add to favourites")) {
