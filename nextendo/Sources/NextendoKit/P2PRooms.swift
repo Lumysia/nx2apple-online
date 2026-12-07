@@ -112,6 +112,26 @@ extension P2PFriends {
         if hosted, let lastShared { Task { await share(lastShared) } }
     }
 
+    public enum RoomLaunch: Equatable {
+        case none
+        case ready([String: String])
+        case lost
+    }
+
+    public func roomLaunch(titleID: String) async -> RoomLaunch {
+        let id = titleID.uppercased()
+        if let room, room.titleID == id {
+            return bridge.map { .ready($0.environment) } ?? .lost
+        }
+        guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.first == id else { return .none }
+        await open()
+        await roomOpenedAgain()
+        if let room, room.titleID == id, let bridge { return .ready(bridge.environment) }
+        defaults.removeObject(forKey: Self.roomKey)
+        notice = .roomClosed
+        return .lost
+    }
+
     public func roomEnvironment(titleID: String) -> [String: String]? {
         guard let room, room.titleID == titleID.uppercased() else { return nil }
         return bridge?.environment
@@ -168,7 +188,7 @@ extension P2PFriends {
     }
 
     func roomOpenedAgain() async {
-        guard let burrow, let opened = await burrow.room() else { return }
+        guard room == nil, let burrow, let opened = await burrow.room() else { return }
         guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.count == 2 else {
             _ = await burrow.roomLeave()
             return
