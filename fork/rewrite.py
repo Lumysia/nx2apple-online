@@ -267,6 +267,110 @@ AGENTS_FORK = ('- **This repository is a fork.** It is {repo}, NX2Apple ({upstre
                'merges upstream every day and pushes `main` itself: "never push main" below is for people and agents, not for it.\n')
 
 
+UPSTREAM_PLAYERS_MENU = (
+    '        if !games.isEmpty || players.count > 1 {\n'
+    '            ToolbarItem(placement: .primaryAction) {\n'
+    '                Menu {\n'
+    '                    ForEach(players) { profile in\n'
+    '                        let name = profile.name.isEmpty ? ShellStrings.text("Player 1") : profile.name\n'
+    '                        Button {\n'
+    '                            if !fromSystemEcho { actions.onSelectPlayer(profile.slot) }\n'
+    '                        } label: {\n'
+    '                            if profile.slot == activePlayerSlot {\n'
+    '                                Label(name, systemImage: "checkmark")\n'
+    '                            } else {\n'
+    '                                Text(name)\n'
+    '                            }\n'
+    '                        }\n'
+    '                    }\n'
+    '                    Divider()\n'
+    '                    Button {\n'
+    '                        if !fromSystemEcho { openPlayers() }\n'
+    '                    } label: {\n'
+    '                        Label(ShellStrings.text("Manage players…"), systemImage: "person.2")\n'
+    '                    }\n'
+    '                } label: {\n'
+    '                    if players.count > 1 || activePlayerSlot != 1 {\n'
+    '                        Label(activePlayerDisplayName, systemImage: "person.crop.circle")\n'
+    '                            .labelStyle(.titleAndIcon)\n'
+    '                    } else {\n'
+    '                        Label(ShellStrings.text("Players"), systemImage: "person.crop.circle")\n'
+    '                    }\n'
+    '                }\n'
+    '                .accessibilityLabel(ShellStrings.text("Players") + ", " + activePlayerDisplayName)\n'
+    '                .accessibilityIdentifier("players.picker")\n'
+    '                .shellTarget("lib.players", radius: 22) { openPlayers() }\n'
+    '                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: openPlayers))\n'
+    '                .disabled(menuPresented).accessibilityHidden(menuPresented)\n'
+    '            }\n'
+    '            ToolbarSpacer(.fixed, placement: .primaryAction)\n'
+    '        }\n'
+)
+PROFILE_BUTTON = (
+    '        ToolbarItem(placement: .primaryAction) {\n'
+    '            Button { if !fromSystemEcho { openPlayers() } } label: {\n'
+    '                ProfileToolbarLabel(id: players.first { $0.slot == activePlayerSlot }?.id ?? ShellPlayerProfile.defaultID, name: activePlayerDisplayName)\n'
+    '            }\n'
+    '            .accessibilityIdentifier("players.picker")\n'
+    '            .shellTarget("lib.players", radius: 22) { openPlayers() }\n'
+    '            .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: openPlayers))\n'
+    '            .disabled(menuPresented).accessibilityHidden(menuPresented)\n'
+    '        }\n'
+    '        ToolbarSpacer(.fixed, placement: .primaryAction)\n'
+)
+
+
+def ios_profile_rules():
+    """Profiles on the iPhone and iPad (ShellUI ProfileSwitch, ProfileSwitcherView): the players button becomes the round
+    profile button (the Friends rule puts it in the toolbar), the players screen becomes the switcher, whose pages B and
+    the toolbar's Back step through, the shell's players follow OnlineProfiles, and the shell settings ask who plays."""
+    lib = 'frontend-ios/Sources/ShellUI/LibraryView.swift'
+    actions = 'frontend-ios/Sources/ShellUI/LibraryView+Actions.swift'
+    navigation = 'frontend-ios/Sources/ShellUI/LibraryView+Navigation.swift'
+    settings = 'frontend-ios/Sources/ShellUI/ShellSettingsView.swift'
+    host = 'frontend-ios/Sources/ShellHost/ShellHostModel.swift'
+    players = '            items.append(.init(title: "Players", symbol: "person.crop.circle", id: "players.picker", target: "lib.players", placement: .actions, action: openPlayers))\n'
+    pushed = '            let pushed = settingsOpen || controllersOpen || shellSettingsOpen || activityLogOpen'
+    closing = '.init(title: "Close", symbol: "xmark", id: "players.close", target: "ply.close", placement: .close, action: closePlayers)'
+    disappear = '        .onDisappear { targets.values.removeAll(); targets.libraryValues.removeAll() }\n'
+    host_start = '        players = shellSettings.players\n        activePlayerSlot = shellSettings.activePlayerSlot\n        reload(afterClaim: true)\n'
+    return [
+        r(lib, '    @State var playersOpen: Bool = false\n',
+          '    @State var playersOpen: Bool = false\n    @ObservedObject var profileSwitch = ProfileSwitch.shared\n'),
+        r(lib, '        if !games.isEmpty || players.count > 1 {\n' + players + '        }\n', players[4:]),
+        r(lib, f'            return [{closing}]\n',
+          '            return [.init(title: profileSwitch.page == .pick ? "Close" : "Back", symbol: profileSwitch.page == .pick ? "xmark" : "chevron.left", '
+          'id: "players.close", target: "ply.close", placement: .close, action: closePlayers)]\n'),
+        r(lib, pushed + '\n', pushed + ' || profileSwitch.page != .pick\n'),
+        r(lib, disappear, disappear +
+          '        .onChange(of: profileSwitch.askNow, initial: true) { _, ask in if ask { profileSwitch.askNow = false; openPlayers() } }\n'
+          '        .onChange(of: profileSwitch.focusRequest) { _, id in if let id { profileSwitch.focusRequest = nil; focus.id = id; focusRefresh &+= 1 } }\n'),
+        r(actions, '        retention.reset()\n        playersOpen = true\n        focus.id = "ply.close"\n',
+          '        retention.reset()\n        profileSwitch.reset()\n        playersOpen = true\n        focus.id = "ply.close"\n'),
+        r(actions, '    func closePlayers() {\n        guard !fromSystemEcho else { return }\n',
+          '    func closePlayers() {\n        guard !fromSystemEcho else { return }\n        if profileSwitch.back() { return }\n'),
+        r(navigation, '        ShellPlayersView(\n', '        ProfileSwitcherView(\n'),
+        r(navigation, '            onRemove: { guardedActions.onRemovePlayer($0) },\n            onModalPresentedChange: { childModalPresented = $0 }\n',
+          '            onRemove: { guardedActions.onRemovePlayer($0) },\n'
+          '            onClose: closePlayers,\n'
+          '            onOpenFriends: { handOffMenu { friendsOpen = true } },\n'
+          '            onModalPresentedChange: { childModalPresented = $0 }\n'),
+        r(navigation, '            playersScreen\n                .navigationTitle(ShellStrings.text("Players"))\n',
+          '            playersScreen\n                .navigationTitle(profileSwitch.title)\n'),
+        r(navigation, '        if playersOpen && !playersPushedAsSecondary { return ShellStrings.text("Players") }\n',
+          '        if playersOpen && !playersPushedAsSecondary { return profileSwitch.title }\n'),
+        r(settings, '                                Label(ShellStrings.text("Players"), systemImage: "person.2")\n',
+          '                                Label(ShellStrings.text("Profiles"), systemImage: "person.crop.circle")\n'),
+        r(settings, '                        .shellTarget("shs.players", action: onOpenPlayers)\n                    } footer: {\n',
+          '                        .shellTarget("shs.players", action: onOpenPlayers)\n                        ProfileAskToggle()\n                    } footer: {\n'),
+        r(host, host_start, '        ProfileSwitch.shared.start(settings: shellSettings, defaultName: hostText("Player 1"))\n' + host_start),
+        r(host, '        activePlayerSlot = shellSettings.activePlayerSlot\n        shellChoices = Self.choices(of: shellSettings)\n',
+          '        activePlayerSlot = shellSettings.activePlayerSlot\n'
+          '        ProfileSwitch.shared.follow(players: players, activeSlot: activePlayerSlot, defaultName: hostText("Player 1"))\n'
+          '        shellChoices = Self.choices(of: shellSettings)\n'),
+    ]
+
+
 def flaky_wait_rules():
     """Launcher tests that checked async work after a fixed run-loop wait, which a busy CI runner loses: they poll with
     spinUntil (frontend/Tests/NX2AppleTests/SpinUntil.swift) instead, and a test's own LauncherStores never asks devicectl."""
@@ -510,14 +614,13 @@ def rules(fork):
           '                FriendsPage(games: library.games.map { OnlineGame(titleID: $0.titleID, name: $0.displayName(loc.lang)) })\n'
           '                    .frame(maxWidth: .infinity, maxHeight: .infinity)\n'
           '            } else {\n'),
-        # the iPhone shell: Friends beside Players in the library's top bar, a sheet as Settings' Players and Controllers are
+        # the iPhone shell: Friends beside the profile button in the library's top bar, a sheet as Settings' Controllers is
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '    @State var settingsOpenings = 0\n',
           '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '            .toolbar { libraryToolbarItems }\n',
           '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }\n'
           '            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }\n'),
-        r('frontend-ios/Sources/ShellUI/LibraryView.swift',
-          '        if !games.isEmpty || players.count > 1 {\n            ToolbarItem(placement: .primaryAction) {\n                Menu {\n',
+        r('frontend-ios/Sources/ShellUI/LibraryView.swift', UPSTREAM_PLAYERS_MENU,
           '        ToolbarItem(placement: .primaryAction) {\n'
           '            Button { if !fromSystemEcho { friendsOpen = true } } label: { FriendsToolbarLabel() }\n'
           '                .accessibilityIdentifier("friends.open")\n'
@@ -525,8 +628,7 @@ def rules(fork):
           '                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.friends", action: { friendsOpen = true }))\n'
           '                .disabled(menuPresented).accessibilityHidden(menuPresented)\n'
           '        }\n'
-          '        ToolbarSpacer(.fixed, placement: .primaryAction)\n'
-          '        if !games.isEmpty || players.count > 1 {\n            ToolbarItem(placement: .primaryAction) {\n                Menu {\n'),
+          '        ToolbarSpacer(.fixed, placement: .primaryAction)\n' + PROFILE_BUTTON),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        for id in ["tab.library", "tab.builds", "top.rescan", "top.update", "top.settings"] {\n',
           '        for id in ["tab.library", "tab.builds", "tab.friends", "top.rescan", "top.update", "top.settings"] {\n'),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.rescan")\n',
@@ -680,6 +782,7 @@ def rules(fork):
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
         *flaky_wait_rules(),
         *profile_rules(),
+        *ios_profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
           '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n'
           '            if settings != nil {\n'

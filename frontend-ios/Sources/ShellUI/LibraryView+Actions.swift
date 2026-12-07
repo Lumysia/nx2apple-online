@@ -255,11 +255,13 @@ extension LibraryView {
         guard noteTouch() else { return }
         returnFocus = focus.id
         retention.reset()
+        profileSwitch.reset()
         playersOpen = true
         focus.id = "ply.close"
     }
     func closePlayers() {
         guard !fromSystemEcho else { return }
+        if profileSwitch.back() { return }
         let pushed = playersPushedAsSecondary
         playersOpen = false
         if !pushed { retention.closed(.players, sheetStaysOpen: menuPresented) }

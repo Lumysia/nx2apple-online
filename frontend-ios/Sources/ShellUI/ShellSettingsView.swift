@@ -115,12 +115,13 @@ struct ShellSettingsView: View {
                                         .foregroundStyle(.secondary)
                                 }
                             } label: {
-                                Label(ShellStrings.text("Players"), systemImage: "person.2")
+                                Label(ShellStrings.text("Profiles"), systemImage: "person.crop.circle")
                                     .labelStyle(SettingsRowLabelStyle())
                             }
                         }
                         .accessibilityIdentifier("shellSettings.players")
                         .shellTarget("shs.players", action: onOpenPlayers)
+                        ProfileAskToggle()
                     } footer: {
                         Text(ShellStrings.text("Each player keeps separate saves and cloud sync. Games with an in-game user picker see all players together."))
                     }
