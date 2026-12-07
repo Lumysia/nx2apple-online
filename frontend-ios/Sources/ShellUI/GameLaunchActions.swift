@@ -56,7 +56,7 @@ struct GameLaunchActions: View {
             .accessibilityIdentifier("state.action")
             .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)
             if settings != nil {
-                PlayTogetherButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)
+                PlayTogetherButton(titleID: game.id, name: game.title, version: game.version, play: primary, focusPrefix: focusPrefix)
                     .glassEffectID("together", in: namespace)
                     .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
             }

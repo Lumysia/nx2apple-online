@@ -26,7 +26,6 @@ struct OnlineFriendsView: View {
                     NextendoAccountSection(friendsRow: false)
                 } else if p2p.ready {
                     if let phrase = p2p.recoveryPhrase { RecoveryPhraseSection(p2p: p2p, phrase: phrase) }
-                    ChatsSection(friends: friends)
                     profile
                     addFriend
                     if !friends.list.requests.isEmpty { requests }
@@ -213,11 +212,7 @@ struct OnlineFriendsView: View {
         Section {
             ForEach(friends.list.sortedFriends) { friend in
                 NavigationLink {
-                    if let person = friend.key.p2p {
-                        NextendoChatView(person: person, friends: friends)
-                    } else {
-                        NextendoFriendDetail(friend: friend, friends: friends)
-                    }
+                    FriendProfileView(friend: friend, friends: friends)
                 } label: {
                     FriendLine(player: friend, detail: friend.presence.text, friends: friends) {
                         if let room = friend.presence.room, p2p.room?.link != room {
@@ -245,71 +240,6 @@ struct OnlineFriendsView: View {
                 }
             }
         }
-    }
-}
-
-struct NextendoFriendDetail: View {
-    let friend: OnlinePlayer
-    @ObservedObject var friends: OnlineFriends
-    var messages = true
-    @Environment(\.dismiss) private var dismiss
-    @State private var asking: NextendoFriendAction?
-
-    var body: some View {
-        Form {
-            Section {
-                FriendLine(player: friend, detail: friend.presence.text, friends: friends)
-            }
-            Section(ShellStrings.text("Play history")) {
-                let history = friends.histories[friend.key] ?? []
-                if history.isEmpty { Text(ShellStrings.text("No games played yet")).foregroundStyle(.secondary) }
-                ForEach(history) { PlayedLine(game: $0) }
-            }
-            if messages, let person = friend.key.p2p {
-                Section {
-                    NavigationLink {
-                        NextendoChatView(person: person, friends: friends)
-                    } label: {
-                        Label(ShellStrings.text("Message"), systemImage: "bubble.left")
-                    }
-                    .accessibilityIdentifier("friends.message")
-                }
-            }
-            Section {
-                Button(current.favorite ? ShellStrings.text("Remove from favourites") : ShellStrings.text("Add to favourites")) {
-                    Task { await friends.setFavorite(!current.favorite, for: friend) }
-                }
-                if friend.key.p2p != nil {
-                    Button(current.muted ? ShellStrings.text("Unmute") : ShellStrings.text("Mute")) {
-                        Task { await friends.p2p.setMuted(!current.muted, for: friend) }
-                    }
-                    .accessibilityIdentifier("friends.mute")
-                }
-                Button(ShellStrings.text("Remove friend"), role: .destructive) { asking = .remove }
-                Button(ShellStrings.text("Block"), role: .destructive) { asking = .block }
-            }
-        }
-        .navigationTitle(friend.displayName)
-        .task { await friends.loadHistory(of: friend) }
-        .confirmationDialog(question, isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible) {
-            if let action = asking {
-                Button(action == .block ? ShellStrings.text("Block") : ShellStrings.text("Remove friend"), role: .destructive) {
-                    Task {
-                        await friends.perform(action, on: friend)
-                        dismiss()
-                    }
-                }
-            }
-            Button(ShellStrings.text("Cancel"), role: .cancel) {}
-        }
-    }
-
-    private var current: OnlinePlayer { friends.list.friends.first { $0.key == friend.key } ?? friend }
-
-    private var question: String {
-        let name = friend.displayName
-        return asking == .block ? ShellStrings.text("Block \(name)? They leave your friends and cannot send you requests.")
-                                : ShellStrings.text("Remove \(name) from your friends?")
     }
 }
 

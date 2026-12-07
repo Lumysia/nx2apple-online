@@ -6,6 +6,7 @@ import SwiftUI
 struct PlayTogetherButton: View {
     let titleID: String
     let name: String
+    var version = ""
     let play: () -> Void
     var focusPrefix = "lib."
     @ObservedObject private var p2p: P2PFriends = .shared
@@ -37,7 +38,10 @@ struct PlayTogetherButton: View {
         .shellTarget(focusPrefix + "together", radius: ShellFocusTarget.capsule) { open = true }
         .sheet(isPresented: $open) {
             NavigationStack {
-                Form { Section { RoomControls(titleID: titleID, name: name, play: { open = false; play() }) } footer: { RoomFooter(titleID: titleID) } }
+                Form {
+                    Section { RoomControls(titleID: titleID, name: name, play: { open = false; play() }) } footer: { RoomFooter(titleID: titleID) }
+                    if inRoom == nil { LobbySection(p2p: p2p, titleID: titleID, name: name, version: LobbyVersion.usable(version), play: { open = false; play() }) }
+                }
                     .navigationTitle(ShellStrings.text("Play together"))
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(ShellStrings.text("Done")) { open = false } } }
             }

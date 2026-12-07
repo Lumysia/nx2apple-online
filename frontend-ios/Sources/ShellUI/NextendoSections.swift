@@ -36,7 +36,7 @@ struct NextendoAccountSection: View {
                 Button { showsFriends = true } label: {
                     Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
                 }
-                .badge(friends.list.requests.count + friends.p2p.unreadMessages)
+                .badge(friends.list.requests.count)
                 .accessibilityIdentifier("shellSettings.nextendo.friends")
                 .shellTarget("shs.nextendo.friends") { showsFriends = true }
                 .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
@@ -63,7 +63,7 @@ struct FriendsToolbarLabel: View {
     @ObservedObject private var friends = OnlineFriends.shared
 
     var body: some View {
-        let count = friends.list.requests.count + friends.p2p.unreadMessages
+        let count = friends.list.requests.count
         Label(ShellStrings.text("Friends"), systemImage: "person.2")
             .overlay(alignment: .topTrailing) {
                 if count > 0 {
@@ -125,7 +125,9 @@ struct RoomFooter: View {
     @ObservedObject var p2p: P2PFriends = .shared
 
     var body: some View {
-        if let room = p2p.room, room.titleID == titleID.uppercased(), room.hosting {
+        if let room = p2p.room, room.titleID == titleID.uppercased(), room.isPublic {
+            EmptyView()
+        } else if let room = p2p.room, room.titleID == titleID.uppercased(), room.hosting {
             Text(ShellStrings.text("Friends tap the link, or Join on your row in their friends list."))
         } else {
             Text(ShellStrings.text("Open a room and send the link: friends tap it to play with you."))
@@ -140,10 +142,19 @@ struct RoomControls: View {
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var link = ""
     @State private var busy = false
+    @State private var showing: OnlinePlayer?
 
     var body: some View {
         if let room = p2p.room, room.titleID == titleID.uppercased() {
             VStack(alignment: .leading, spacing: 10) {
+                if room.isPublic {
+                    HStack(spacing: 6) {
+                        RoomBadge(text: ShellStrings.text("Public room"))
+                        Text(room.hosting ? ShellStrings.text("Your room is listed. Players of this game can join until it is full.")
+                                          : ShellStrings.text("You are in a public room. Start the game to play with everyone in it."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
                 if p2p.notice == .roomBack {
                     Text(ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -152,24 +163,30 @@ struct RoomControls: View {
                 }
                 ForEach(room.everyone) { member in
                     let mine = room.isMe(member)
-                    HStack(spacing: 10) {
-                        FriendPicture(player: p2p.player(for: member), friends: .shared, size: 28)
-                        Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
-                        if member.host { RoomBadge(text: ShellStrings.text("Host")) }
-                        if mine { RoomBadge(text: ShellStrings.text("You")) }
-                        Spacer()
-                        if !member.connected {
-                            Text(ShellStrings.text("Reconnecting…")).font(.footnote).foregroundStyle(.secondary)
-                        } else if let link = member.link {
-                            RoomLinkLabel(link: link)
+                    Button { if !mine { showing = p2p.player(for: member) } } label: {
+                        HStack(spacing: 10) {
+                            FriendPicture(player: p2p.player(for: member), friends: .shared, size: 28)
+                            Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
+                            if member.host { RoomBadge(text: ShellStrings.text("Host")) }
+                            if mine { RoomBadge(text: ShellStrings.text("You")) }
+                            Spacer()
+                            if !member.connected {
+                                Text(ShellStrings.text("Reconnecting…")).font(.footnote).foregroundStyle(.secondary)
+                            } else if let link = member.link {
+                                RoomLinkLabel(link: link)
+                            }
                         }
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                        .opacity(member.connected ? 1 : 0.6)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                    .opacity(member.connected ? 1 : 0.6)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("room.member.\(member.slot)")
                 }
                 RoomChat(room: room, p2p: p2p)
-                if room.hosting {
+                if room.hosting, !room.isPublic {
                     Text(verbatim: room.code).font(.body.monospaced())
                     HStack {
                         if let url = URL(string: room.link) {
@@ -188,6 +205,14 @@ struct RoomControls: View {
                     Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) { p2p.leaveRoom() }
                         .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
                 }
+            }
+            .sheet(item: $showing) { player in
+                NavigationStack {
+                    FriendProfileView(friend: player)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(ShellStrings.text("Done")) { showing = nil } } }
+                }
+                .tint(ShellPalette.cream)
+                .preferredColorScheme(.dark)
             }
         } else if p2p.offline {
             Text(ShellStrings.text("This profile plays offline. Go online to play in rooms.")).font(.footnote).foregroundStyle(.secondary)

@@ -1,6 +1,10 @@
+import AVFoundation
+import AVKit
+import CoreTransferable
 import ImageIO
 import NextendoKit
 import PhotosUI
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -18,8 +22,10 @@ struct NextendoChatView: View {
     @State private var sending = false
     @State private var problem: String?
     @State private var loadingEarlier = false
-    @State private var photoItem: PhotosPickerItem?
-    @State private var viewing: ChatPicture?
+    @State private var choosingPhotos = false
+    @State private var photoItems: [PhotosPickerItem] = []
+    @State private var importing = false
+    @State private var preview: URL?
     @FocusState private var typing: Bool
 
     init(person: String, friends: OnlineFriends = .shared) {
@@ -30,6 +36,7 @@ struct NextendoChatView: View {
 
     private var player: OnlinePlayer? { friends.player(person: person) }
     private var name: String { player?.displayName ?? ShellStrings.text("Someone") }
+    private var away: Bool { player?.presence.status == .offline }
     private var messages: [ChatMessage] { p2p.messages(with: person) }
     private var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
@@ -54,7 +61,7 @@ struct NextendoChatView: View {
                             Text(Self.day(message.sent)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
-                        NextendoChatBubble(message: message, person: person, p2p: p2p) { viewing = ChatPicture(url: $0) }
+                        NextendoChatBubble(message: message, person: person, sender: name, senderAway: away, p2p: p2p) { preview = $0 }
                             .id(message.id)
                     }
                 }
@@ -77,9 +84,9 @@ struct NextendoChatView: View {
             if let player {
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink {
-                        NextendoFriendDetail(friend: player, friends: friends, messages: false)
+                        FriendProfileView(friend: player, friends: friends, messages: false)
                     } label: {
-                        FriendPicture(player: player, friends: friends, size: 30)
+                        FriendPicture(player: player, friends: friends, size: 30, status: player.presence.status)
                     }
                     .accessibilityLabel(ShellStrings.text("About \(name)"))
                     .accessibilityIdentifier("chat.friend")
@@ -88,16 +95,17 @@ struct NextendoChatView: View {
         }
         .task { await p2p.openChat(with: person) }
         .onDisappear { p2p.closeChat(with: person) }
-        .onChange(of: photoItem) { _, item in
-            guard let item else { return }
-            photoItem = nil
-            sendPicture(item)
+        .photosPicker(isPresented: $choosingPhotos, selection: $photoItems, maxSelectionCount: 16,
+                      matching: .any(of: [.images, .videos, .livePhotos]), photoLibrary: .shared())
+        .onChange(of: photoItems) { _, items in
+            guard !items.isEmpty else { return }
+            photoItems = []
+            sendPhotos(items)
         }
-        #if os(iOS)
-        .fullScreenCover(item: $viewing) { ChatPictureViewer(picture: $0) }
-        #else
-        .sheet(item: $viewing) { ChatPictureViewer(picture: $0) }
-        #endif
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result { sendImported(urls) }
+        }
+        .quickLookPreview($preview)
     }
 
     private var composer: some View {
@@ -108,16 +116,23 @@ struct NextendoChatView: View {
                     .padding(.horizontal, 6)
             }
             HStack(spacing: 10) {
-                PhotosPicker(selection: $photoItem, matching: .images) {
-                    Image(systemName: sending ? "hourglass" : "photo.on.rectangle")
-                        .font(.system(size: 17, weight: .medium))
-                        .frame(width: 26, height: 26)
+                Menu {
+                    Button { choosingPhotos = true } label: { Label(ShellStrings.text("Photos and videos"), systemImage: "photo.on.rectangle") }
+                        .accessibilityIdentifier("chat.attach.photos")
+                    Button { importing = true } label: { Label(ShellStrings.text("From Files"), systemImage: "folder") }
+                        .accessibilityIdentifier("chat.attach.files")
+                } label: {
+                    Group {
+                        if sending { ProgressView() } else { Image(systemName: "paperclip").font(.system(size: 17, weight: .medium)) }
+                    }
+                    .frame(width: 26, height: 26)
                 }
+                .menuStyle(.button)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .disabled(sending)
-                .accessibilityLabel(ShellStrings.text("Send a picture"))
-                .accessibilityIdentifier("chat.picture")
+                .accessibilityLabel(ShellStrings.text("Attach"))
+                .accessibilityIdentifier("chat.attach")
                 HStack(spacing: 6) {
                     TextField(ShellStrings.text("Write a message"), text: $draft)
                         .focused($typing)
@@ -164,35 +179,49 @@ struct NextendoChatView: View {
         }
     }
 
-    private func sendPicture(_ item: PhotosPickerItem) {
+    private func sendPhotos(_ items: [PhotosPickerItem]) {
         guard !sending else { return }
-        let caption = draft
         sending = true
         problem = nil
         Task {
-            defer { sending = false }
-            guard let data = try? await item.loadTransferable(type: Data.self) else {
-                problem = ShellStrings.text("This picture could not be read.")
-                return
+            var files: [URL] = []
+            for item in items {
+                if let picked = try? await item.loadTransferable(type: PickedFile.self) { files.append(picked.url) }
             }
-            guard UInt64(data.count) <= P2PFriends.chatPictureLimit else {
-                let limit = ByteCountFormatter.string(fromByteCount: Int64(P2PFriends.chatPictureLimit), countStyle: .file)
-                problem = ShellStrings.text("This picture is too big to send. Pictures up to \(limit) go through.")
-                return
+            if files.count < items.count { problem = ShellStrings.text("Some of these could not be read.") }
+            await sendFiles(files)
+        }
+    }
+
+    private func sendImported(_ urls: [URL]) {
+        guard !sending, !urls.isEmpty else { return }
+        sending = true
+        problem = nil
+        Task {
+            var files: [URL] = []
+            for url in urls {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                if let copy = try? ChatOutbox.copy(url) { files.append(copy) }
             }
-            let type = item.supportedContentTypes.first { $0.conforms(to: .image) }
-            let ext = type?.preferredFilenameExtension ?? "jpg"
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("chat-out", isDirectory: true)
-            let file = folder.appendingPathComponent("picture-\(Int(Date().timeIntervalSince1970)).\(ext)")
-            do {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try data.write(to: file, options: .atomic)
-            } catch {
-                problem = ShellStrings.text("This picture could not be read.")
-                return
-            }
-            if await p2p.send(picture: file, caption: caption, to: person), draft == caption { draft = "" }
-            try? FileManager.default.removeItem(at: file)
+            if files.count < urls.count { problem = ShellStrings.text("Some of these could not be read.") }
+            await sendFiles(files)
+        }
+    }
+
+    private func sendFiles(_ files: [URL]) async {
+        defer {
+            ChatOutbox.clear(files)
+            sending = false
+        }
+        guard !files.isEmpty else { return }
+        let caption = draft
+        var first = true
+        for start in stride(from: 0, to: files.count, by: ChatOutbox.perMessage) {
+            let chunk = Array(files[start..<min(start + ChatOutbox.perMessage, files.count)])
+            guard await p2p.send(files: chunk, caption: first ? caption : "", to: person) else { return }
+            if first, draft == caption { draft = "" }
+            first = false
         }
     }
 
@@ -203,23 +232,52 @@ struct NextendoChatView: View {
     }
 }
 
-struct ChatPicture: Identifiable {
+struct PickedFile: Transferable, Sendable {
     let url: URL
-    var id: URL { url }
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { try PickedFile(url: ChatOutbox.copy($0.file)) }
+        FileRepresentation(importedContentType: .image) { try PickedFile(url: ChatOutbox.copy($0.file)) }
+        FileRepresentation(importedContentType: .item) { try PickedFile(url: ChatOutbox.copy($0.file)) }
+    }
+}
+
+enum ChatOutbox {
+    static let perMessage = 16
+
+    static func copy(_ file: URL) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("chat-out", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = folder.appendingPathComponent(file.lastPathComponent)
+        try FileManager.default.copyItem(at: file, to: target)
+        return target
+    }
+
+    static func clear(_ files: [URL]) {
+        for file in files { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+    }
 }
 
 struct NextendoChatBubble: View {
     let message: ChatMessage
     let person: String
-    let p2p: P2PFriends
+    let sender: String
+    let senderAway: Bool
+    @ObservedObject var p2p: P2PFriends
     let open: (URL) -> Void
+
+    private var roomLink: String? {
+        message.text.split(whereSeparator: \.isWhitespace).map(String.init).first { $0.hasPrefix("nx2a-online://room/") }
+    }
 
     var body: some View {
         HStack(spacing: 0) {
             if message.mine { Spacer(minLength: 56) }
             VStack(alignment: message.mine ? .trailing : .leading, spacing: 3) {
                 ForEach(message.attachments) { attachment in
-                    ChatAttachmentView(attachment: attachment, person: person, p2p: p2p, open: open)
+                    ChatAttachmentView(attachment: attachment, person: person, sender: sender, senderAway: senderAway && !message.mine,
+                                       p2p: p2p, open: open)
                 }
                 if !message.text.isEmpty {
                     Text(message.text)
@@ -228,6 +286,13 @@ struct NextendoChatBubble: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(message.mine ? ShellPalette.cream : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18))
+                }
+                if let link = roomLink, !message.mine, p2p.room?.link != link {
+                    Button { Task { await OnlineLinks.join(link, friends: p2p) } } label: {
+                        Label(ShellStrings.text("Join"), systemImage: "shareplay")
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("chat.join")
                 }
                 HStack(spacing: 4) {
                     Text(message.sent.formatted(date: .omitted, time: .shortened))
@@ -248,79 +313,276 @@ struct NextendoChatBubble: View {
 struct ChatAttachmentView: View {
     let attachment: ChatAttachment
     let person: String
-    let p2p: P2PFriends
+    let sender: String
+    let senderAway: Bool
+    @ObservedObject var p2p: P2PFriends
     let open: (URL) -> Void
-    @State private var url: URL?
-    @State private var image: CGImage?
-    @State private var failed = false
+    @State private var stopped = false
 
     var body: some View {
-        Button { if let url { open(url) } } label: { content }
-            .buttonStyle(.plain)
-            .disabled(url == nil)
-            .accessibilityLabel(attachment.isImage ? ShellStrings.text("Open picture") : attachment.name)
-            .task(id: attachment.id) {
-                guard url == nil else { return }
-                let file = await p2p.file(for: attachment, in: person)
-                url = file
-                if attachment.isImage { image = file.flatMap { ChatThumbnails.image($0) } }
-                failed = file == nil || (attachment.isImage && image == nil)
+        let local = p2p.localFile(for: attachment)
+        let here = p2p.chatTransfers[attachment.id] == nil && FileManager.default.fileExists(atPath: local.path)
+        Group {
+            if here, attachment.isImage, let image = ChatThumbnails.image(local) {
+                Button { open(local) } label: {
+                    Image(decorative: image, scale: 1).resizable().scaledToFit()
+                        .frame(maxWidth: 240, maxHeight: 240)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(ShellStrings.text("Open picture"))
+            } else if here, attachment.isVideo {
+                ChatVideoView(url: local, open: { open(local) })
+            } else if here, attachment.isAudio {
+                ChatAudioView(url: local)
+            } else {
+                ChatFileChip(attachment: attachment, file: here ? local : nil, transfer: p2p.chatTransfers[attachment.id],
+                             sender: sender, senderAway: senderAway, stopped: stopped,
+                             open: { open(local) }, download: download, cancel: cancel)
             }
+        }
+        .task(id: attachment.id) {
+            guard !stopped, !FileManager.default.fileExists(atPath: p2p.localFile(for: attachment).path) else { return }
+            _ = await p2p.file(for: attachment, in: person)
+        }
     }
 
-    @ViewBuilder private var content: some View {
-        if attachment.isImage, let image {
-            Image(decorative: image, scale: 1).resizable().scaledToFit()
-                .frame(maxWidth: 240, maxHeight: 240)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-        } else if attachment.isImage, !failed {
-            ProgressView()
-                .frame(width: 180, height: 110)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+    private func download() {
+        stopped = false
+        p2p.download(attachment, from: person)
+    }
+
+    private func cancel() {
+        stopped = true
+        p2p.cancelDownload(attachment)
+    }
+}
+
+struct ChatFileChip: View {
+    let attachment: ChatAttachment
+    let file: URL?
+    let transfer: ChatTransfer?
+    let sender: String
+    let senderAway: Bool
+    let stopped: Bool
+    let open: () -> Void
+    let download: () -> Void
+    let cancel: () -> Void
+
+    private var size: String { Self.bytes(attachment.size) }
+    private var symbol: String {
+        attachment.isImage ? "photo" : attachment.isVideo ? "film" : attachment.isAudio ? "waveform" : attachment.isPDF ? "doc.richtext" : "doc"
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).font(.title3).foregroundStyle(ShellPalette.cream).frame(width: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(attachment.name.isEmpty ? ShellStrings.text("File") : attachment.name)
+                    .lineLimit(1).truncationMode(.middle)
+                status
+            }
+            Spacer(minLength: 4)
+            trailing
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(width: 260, alignment: .leading)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .onTapGesture { if file != nil { open() } }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(file != nil ? .isButton : [])
+    }
+
+    @ViewBuilder private var status: some View {
+        if file != nil {
+            Text(size).font(.caption).foregroundStyle(.secondary)
+        } else if let transfer {
+            switch transfer.state {
+            case .running:
+                ProgressView(value: transfer.fraction).tint(ShellPalette.cream)
+                Text(ShellStrings.text("\(Self.bytes(transfer.done)) of \(size)")).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            case .paused:
+                if transfer.done > 0 { ProgressView(value: transfer.fraction).tint(.secondary) }
+                Text(transfer.done == 0
+                     ? ShellStrings.text("Waiting for \(sender) to come online")
+                     : ShellStrings.text("Paused, resumes when \(sender) is back"))
+                    .font(.caption).foregroundStyle(.secondary)
+            case .failed(let reason):
+                Text(reason.isEmpty ? ShellStrings.text("Could not download") : reason)
+                    .font(.caption).foregroundStyle(ShellPalette.attention).lineLimit(2)
+            }
+        } else if senderAway && !stopped {
+            Text(ShellStrings.text("Waiting for \(sender) to come online")).font(.caption).foregroundStyle(.secondary)
         } else {
-            Label(failed ? ShellStrings.text("Picture not available right now") : attachment.name, systemImage: attachment.isImage ? "photo" : "doc")
-                .font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))
+            Text(size).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        if file != nil {
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+        } else if let transfer {
+            if case .failed = transfer.state {
+                Button(ShellStrings.text("Try again"), action: download).buttonStyle(.bordered).controlSize(.small)
+                    .accessibilityIdentifier("chat.file.retry")
+            } else {
+                Button(action: cancel) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(ShellStrings.text("Cancel"))
+                    .accessibilityIdentifier("chat.file.cancel")
+            }
+        } else if stopped {
+            Button(action: download) { Image(systemName: "arrow.down.circle.fill").font(.title3).foregroundStyle(ShellPalette.cream) }
+                .buttonStyle(.plain)
+                .accessibilityLabel(ShellStrings.text("Download"))
+                .accessibilityIdentifier("chat.file.download")
+        }
+    }
+
+    static func bytes(_ count: UInt64) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(clamping: count), countStyle: .file)
+    }
+}
+
+struct ChatVideoView: View {
+    let url: URL
+    let open: () -> Void
+    @State private var player: AVPlayer?
+    @State private var poster: CGImage?
+
+    var body: some View {
+        Group {
+            if let player {
+                VideoPlayer(player: player)
+            } else {
+                Button(action: start) {
+                    ZStack {
+                        Color.black
+                        if let poster { Image(decorative: poster, scale: 1).resizable().scaledToFill() }
+                        Image(systemName: "play.circle.fill").font(.system(size: 46)).symbolRenderingMode(.palette)
+                            .foregroundStyle(.black, .white.opacity(0.9))
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(ShellStrings.text("Play video"))
+            }
+        }
+        .frame(width: 240, height: 160)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(alignment: .topTrailing) {
+            Button(action: open) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.caption.weight(.bold)).padding(7)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .padding(6)
+            .accessibilityLabel(ShellStrings.text("Open video"))
+        }
+        .task(id: url) { poster = await Self.poster(url) }
+        .onDisappear { player?.pause() }
+    }
+
+    private func start() {
+        guard player == nil else { return }
+        let started = AVPlayer(url: url)
+        player = started
+        started.play()
+    }
+
+    static func poster(_ url: URL) async -> CGImage? {
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 720, height: 720)
+        return try? await generator.image(at: .zero).image
+    }
+}
+
+@MainActor
+final class ChatAudioPlayer: ObservableObject {
+    @Published private(set) var playing = false
+    @Published var position: Double = 0
+    @Published private(set) var duration: Double = 0
+    private var player: AVPlayer?
+    private var timeObserver: Any?
+    private var endObserver: NSObjectProtocol?
+
+    func load(_ url: URL) async {
+        let length = (try? await AVURLAsset(url: url).load(.duration))?.seconds ?? 0
+        duration = length.isFinite ? length : 0
+    }
+
+    func toggle(_ url: URL) {
+        if player == nil { prepare(url) }
+        if playing {
+            player?.pause()
+        } else {
+            player?.play()
+        }
+        playing.toggle()
+    }
+
+    func seek(_ seconds: Double) {
+        player?.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
+    }
+
+    func stop() {
+        player?.pause()
+        if let timeObserver { player?.removeTimeObserver(timeObserver) }
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        timeObserver = nil
+        endObserver = nil
+        player = nil
+        playing = false
+    }
+
+    private func prepare(_ url: URL) {
+        let made = AVPlayer(url: url)
+        player = made
+        timeObserver = made.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] time in
+            MainActor.assumeIsolated { self?.position = time.seconds }
+        }
+        endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: made.currentItem,
+                                                             queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.playing = false
+                self?.position = 0
+                self?.player?.seek(to: .zero)
+            }
         }
     }
 }
 
-struct ChatPictureViewer: View {
-    let picture: ChatPicture
-    @Environment(\.dismiss) private var dismiss
-    @State private var zoom: CGFloat = 1
-    @GestureState private var pinch: CGFloat = 1
+struct ChatAudioView: View {
+    let url: URL
+    @StateObject private var audio = ChatAudioPlayer()
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                if let image = ChatThumbnails.image(picture.url, side: 2400) {
-                    Image(decorative: image, scale: 1).resizable().scaledToFit()
-                        .scaleEffect(max(1, zoom * pinch))
-                        .gesture(MagnifyGesture()
-                            .updating($pinch) { value, state, _ in state = value.magnification }
-                            .onEnded { value in withAnimation(.smooth) { zoom = min(4, max(1, zoom * value.magnification)) } })
-                        .onTapGesture(count: 2) { withAnimation(.smooth) { zoom = zoom > 1 ? 1 : 2 } }
-                        .accessibilityLabel(ShellStrings.text("Open picture"))
-                } else {
-                    Label(ShellStrings.text("Picture not available right now"), systemImage: "photo").foregroundStyle(.secondary)
-                }
+        HStack(spacing: 10) {
+            Button { audio.toggle(url) } label: {
+                Image(systemName: audio.playing ? "pause.circle.fill" : "play.circle.fill")
+                    .font(.system(size: 30)).symbolRenderingMode(.palette).foregroundStyle(.black, ShellPalette.cream)
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(ShellStrings.text("Done")) { dismiss() }.accessibilityIdentifier("chat.viewer.done")
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    ShareLink(item: picture.url).accessibilityIdentifier("chat.viewer.share")
-                }
-            }
-            #if os(iOS)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            #endif
+            .buttonStyle(.plain)
+            .accessibilityLabel(audio.playing ? ShellStrings.text("Pause playback") : ShellStrings.text("Play"))
+            Slider(value: $audio.position, in: 0...max(audio.duration, 0.1), onEditingChanged: { editing in
+                if !editing { audio.seek(audio.position) }
+            })
+            .tint(ShellPalette.cream)
+            Text(Self.time(audio.playing || audio.position > 0 ? audio.position : audio.duration))
+                .font(.caption).monospacedDigit().foregroundStyle(.secondary)
         }
-        .preferredColorScheme(.dark)
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(width: 260)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+        .task(id: url) { await audio.load(url) }
+        .onDisappear { audio.stop() }
+    }
+
+    static func time(_ seconds: Double) -> String {
+        guard seconds.isFinite else { return "0:00" }
+        let total = Int(seconds.rounded())
+        return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
 
@@ -337,63 +599,6 @@ enum ChatThumbnails {
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
         cache[key] = image
         return image
-    }
-}
-
-struct ChatsSection: View {
-    @ObservedObject var friends: OnlineFriends
-    @ObservedObject private var p2p: P2PFriends
-
-    init(friends: OnlineFriends) {
-        self.friends = friends
-        p2p = friends.p2p
-    }
-
-    var body: some View {
-        if !p2p.chatList.isEmpty {
-            Section(ShellStrings.text("Chats")) {
-                ForEach(p2p.chatList) { chat in
-                    let player = friends.player(person: chat.person)
-                    let name = player?.displayName ?? ShellStrings.text("Someone")
-                    NavigationLink {
-                        NextendoChatView(person: chat.person, friends: friends)
-                    } label: {
-                        HStack(spacing: 12) {
-                            FriendPicture(player: player, friends: friends, size: 36)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(name).font(chat.unread > 0 ? .body.weight(.semibold) : .body).lineLimit(1)
-                                    if chat.muted { Image(systemName: "bell.slash.fill").font(.caption2).foregroundStyle(.secondary) }
-                                }
-                                Text(Self.preview(chat)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                            Spacer(minLength: 8)
-                            VStack(alignment: .trailing, spacing: 4) {
-                                if let last = chat.last {
-                                    Text(Self.when(last.sent)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                                }
-                                ChatCountBadge(count: chat.unread)
-                            }
-                        }
-                    }
-                    .accessibilityLabel(name)
-                    .accessibilityValue(chat.unread > 0 ? ShellStrings.text("\(String(chat.unread)) unread") : Self.preview(chat))
-                    .accessibilityIdentifier("friends.chat.\(chat.person)")
-                }
-            }
-        }
-    }
-
-    static func preview(_ chat: ChatConversation) -> String {
-        guard let last = chat.last else { return "" }
-        let line = last.text.isEmpty
-            ? (last.attachments.isEmpty ? "" : ShellStrings.text("Photo"))
-            : last.text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-        return last.mine ? ShellStrings.text("You: \(line)") : line
-    }
-
-    static func when(_ date: Date) -> String {
-        Calendar.current.isDateInToday(date) ? date.formatted(date: .omitted, time: .shortened) : date.formatted(date: .abbreviated, time: .omitted)
     }
 }
 

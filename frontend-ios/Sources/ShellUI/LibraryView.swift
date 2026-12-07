@@ -67,6 +67,7 @@ public struct LibraryView: View {
     /// Counts the opening and closing of the settings pane, so a wait for one opening does not act on a later one.
     @State var settingsOpenings = 0
     @State var friendsOpen = false
+    @State var chatsOpen = false
     @State var shellSettingsOpen: Bool
     @State var activityLogOpen: Bool
     @State var controllersOpen: Bool
@@ -201,6 +202,7 @@ public struct LibraryView: View {
             }
             .toolbar { libraryToolbarItems }
             .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
+            .sheet(isPresented: $chatsOpen) { OnlineChatsView() }
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }
         }
         .environment(\.shellNativeBars, true)
@@ -617,6 +619,14 @@ public struct LibraryView: View {
                 .accessibilityIdentifier("friends.open")
                 .shellTarget("lib.friends", radius: 22) { friendsOpen = true }
                 .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.friends", action: { friendsOpen = true }))
+                .disabled(menuPresented).accessibilityHidden(menuPresented)
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            Button { if !fromSystemEcho { chatsOpen = true } } label: { ChatsToolbarLabel() }
+                .accessibilityIdentifier("chats.open")
+                .shellTarget("lib.chats", radius: 22) { chatsOpen = true }
+                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.chats", action: { chatsOpen = true }))
                 .disabled(menuPresented).accessibilityHidden(menuPresented)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
