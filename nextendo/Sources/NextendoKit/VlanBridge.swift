@@ -55,6 +55,10 @@ enum VlanFrame {
 }
 
 final class VlanBridge: @unchecked Sendable {
+    /// The bridge's wire format between devices. Players only meet in a public lobby when theirs match (P2PFriends.lobbyTopic);
+    /// raise it with any change the other side must understand.
+    static let protocolVersion = 1
+
     let port: UInt16
     let address: UInt32
     private let room: BurrowRoom
