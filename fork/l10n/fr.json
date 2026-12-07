@@ -407,5 +407,13 @@
   "friends.chat.tooBig": "Cette image est trop lourde. Les images jusqu'à %@ passent.",
   "friends.chat.unavailable": "Image indisponible pour le moment",
   "friends.chat.unread": "%@ non lus",
-  "friends.chat.you": "Vous : %@"
+  "friends.chat.you": "Vous : %@",
+  "nextendo.rooms.chat.title": "Discussion du salon",
+  "nextendo.rooms.chat.empty": "Aucun message pour l'instant. Dites bonjour au salon.",
+  "nextendo.rooms.chat.placeholder": "Écrire au salon",
+  "nextendo.rooms.chat.returnSends": "Retour envoie la ligne.",
+  "nextendo.rooms.chat.left": "Encore %@ octets",
+  "nextendo.rooms.chat.tooLong": "Trop long pour une ligne. Raccourcissez un peu.",
+  "nextendo.rooms.chat.failed": "La ligne n'est pas passée. Réessayez.",
+  "nextendo.rooms.chat.unread": "Nouvelles lignes dans la discussion du salon"
 }

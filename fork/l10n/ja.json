@@ -407,5 +407,13 @@
   "friends.chat.tooBig": "この画像は大きすぎて送れません。%@ までの画像を送れます。",
   "friends.chat.unavailable": "今は画像を表示できません",
   "friends.chat.unread": "未読 %@ 件",
-  "friends.chat.you": "あなた: %@"
+  "friends.chat.you": "あなた: %@",
+  "nextendo.rooms.chat.title": "ルームのチャット",
+  "nextendo.rooms.chat.empty": "まだメッセージはありません。ルームにあいさつしてみましょう。",
+  "nextendo.rooms.chat.placeholder": "ルームにメッセージ",
+  "nextendo.rooms.chat.returnSends": "Return キーで送信します。",
+  "nextendo.rooms.chat.left": "残り %@ バイト",
+  "nextendo.rooms.chat.tooLong": "1 行には長すぎます。少し短くしてください。",
+  "nextendo.rooms.chat.failed": "送信できませんでした。もう一度試してください。",
+  "nextendo.rooms.chat.unread": "ルームのチャットに新しいメッセージ"
 }
