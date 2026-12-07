@@ -8,19 +8,25 @@ public enum RoomServer {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var sink: ((String) -> Void)?
 
+    private static func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
     public static func start(titleID: UInt64, log: @escaping @Sendable (String) -> Void) -> UInt16? {
-        lock.withLock { sink = log }
+        locked { sink = log }
         let port = roomserver_start(titleID, { line, _ in
             guard let line else { return }
             let text = String(cString: line)
-            RoomServer.lock.withLock { RoomServer.sink }?(text)
+            RoomServer.locked { RoomServer.sink }?(text)
         }, nil)
         return port == 0 ? nil : port
     }
 
     public static func stop() {
         roomserver_stop()
-        lock.withLock { sink = nil }
+        locked { sink = nil }
     }
 
     public static func natCheck(_ request: [UInt8], from: (address: UInt32, port: UInt16), to: (address: UInt32, port: UInt16),
