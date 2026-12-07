@@ -575,6 +575,9 @@ def rules(fork):
           '        var game = baseGame\n        game.environment.merge(await NextendoSession.shared.launchEnvironment(titleID: game.titleID)) { $1 }\n'
           '        NextendoPresenceFeed.shared.playing(game.titleID) { [config, titleID = game.titleID] in config.activeRunningGameID() == titleID }\n'
           '        // Remembered when Play is triggered'),
+        r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        env["DM_SCREENSHOT_TEXT"] = Self.screenshotText()\n',
+          '        env["DM_SCREENSHOT_TEXT"] = Self.screenshotText()\n'
+          '        env["DM_GPU_LOST_TEXT"] = [hostText("The graphics processor stopped responding. Reopen the game."), hostText("OK")].joined(separator: "\\n")\n'),
         r('.github/workflows/tests.yml', '    name: Stack (is this the tip?)\n', '    name: Stack (is this the tip?)\n' + SYNC_PUSH_SKIP),
         r('.github/workflows/build-mac-app.yml', '    name: Stack (tip, packaging)\n', '    name: Stack (tip, packaging)\n' + SYNC_PUSH_SKIP),
         r('.github/workflows/tests.yml', r"|\.upstream-ref$|frontend-ios/|\.github/workflows/tests", r"|\.upstream-ref$|frontend-ios/|nextendo/|fork/fork\.json|\.github/workflows/tests"),

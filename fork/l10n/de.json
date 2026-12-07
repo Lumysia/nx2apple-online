@@ -306,5 +306,6 @@
   "ios.ui.nextendo.setup.note": "Freunde finden dich über einen Schlüssel, der auf diesem Gerät erstellt wird. Erstelle einen neuen Spieler oder hole den, den du schon hast, von einem anderen Gerät.",
   "ios.ui.nextendo.setup.recoverField": "24 Wörter",
   "ios.ui.nextendo.devices.removeAsk": "%@ aus deinem Spieler entfernen?",
-  "ios.ui.nextendo.rooms.needsPlayer": "Erstelle zuerst in Freunde deinen Spieler, dann kannst du hier einen Raum öffnen."
+  "ios.ui.nextendo.rooms.needsPlayer": "Erstelle zuerst in Freunde deinen Spieler, dann kannst du hier einen Raum öffnen.",
+  "ios.host.gpuLost": "Der Grafikprozessor reagiert nicht mehr. Öffne das Spiel erneut."
 }

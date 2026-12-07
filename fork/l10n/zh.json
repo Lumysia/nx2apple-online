@@ -306,5 +306,6 @@
   "ios.ui.nextendo.setup.note": "好友通过这台设备上生成的密钥找到你。新建一个玩家，或者把你在别的设备上已有的玩家带过来。",
   "ios.ui.nextendo.setup.recoverField": "24 个单词",
   "ios.ui.nextendo.devices.removeAsk": "把“%@”从你的玩家里移除？",
-  "ios.ui.nextendo.rooms.needsPlayer": "先在“好友”里创建你的玩家，再回来这里开房间。"
+  "ios.ui.nextendo.rooms.needsPlayer": "先在“好友”里创建你的玩家，再回来这里开房间。",
+  "ios.host.gpuLost": "图形处理器已停止响应。请重新打开游戏。"
 }

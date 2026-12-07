@@ -1500,6 +1500,7 @@
   "ios.host.folderPickerUnavailable": "Il selettore di cartelle non si è potuto aprire qui. Apri l’app da sola e riprova.",
   "ios.host.folderUnreadable": "La cartella scelta prima non è più leggibile. Sceglila di nuovo.",
   "ios.host.frameworkNoManifest": "%@ non ha un game.manifest.json.",
+  "ios.host.gpuLost": "Il processore grafico ha smesso di rispondere. Riapri il gioco.",
   "ios.host.hotFrameworkCertMismatch": "Impossibile caricare il framework del gioco perché il certificato di firma non corrisponde a questa app. Reinstalla l'app dal tuo computer.",
   "ios.host.hotFrameworkTeamMismatch": "Il framework di questo gioco è firmato per %@, mentre questa app è firmata per il team %@. Reinstallalo con lo stesso team di firma da NX2Apple Online oppure importa il certificato .p12 di sideload in Impostazioni per firmarlo automaticamente su questo dispositivo.",
   "ios.host.hotFrameworkUnreadable": "Impossibile leggere l'eseguibile del framework del gioco. Installa di nuovo il gioco da NX2Apple Online.",

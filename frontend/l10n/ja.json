@@ -1499,6 +1499,7 @@
   "ios.host.folderPickerUnavailable": "ここではフォルダ選択を開けませんでした。アプリを単独で開いて、もう一度お試しください。",
   "ios.host.folderUnreadable": "以前選んだフォルダを読み込めなくなりました。もう一度選んでください。",
   "ios.host.frameworkNoManifest": "%@ に game.manifest.json がありません。",
+  "ios.host.gpuLost": "グラフィックプロセッサが応答しなくなりました。ゲームを開き直してください。",
   "ios.host.hotFrameworkCertMismatch": "署名証明書がアプリと一致しないためゲームフレームワークを読み込めません。パソコンからアプリを再インストールしてください。",
   "ios.host.hotFrameworkTeamMismatch": "このゲームのフレームワークは %@ で署名されていますが、このアプリはチーム %@ で署名されています。NX2Apple Online から同じ署名チームで再インストールするか、設定でサイドロード用 .p12 証明書を読み込むとこの端末で自動署名して起動できます。",
   "ios.host.hotFrameworkUnreadable": "ゲームのフレームワーク実行ファイルを読み取れませんでした。NX2Apple Online からもう一度インストールしてください。",

@@ -23,7 +23,8 @@
     "9010-host-net-answer-from-the-local-play-table-on-ios.patch",
     "9011-host-ldn-wireless-communication-off-outside-a-ro.patch",
     "9012-host-account-in-a-room-user-1-is-the-player-thei.patch",
-    "9013-host-save-sync-and-account-saves-sync-by-who-pla.patch"
+    "9013-host-save-sync-and-account-saves-sync-by-who-pla.patch",
+    "9014-ios-end-the-app-cleanly-when-ios-revokes-gpu-acc.patch"
   ],
   "skipped_releases": [
     "v1.5.3"

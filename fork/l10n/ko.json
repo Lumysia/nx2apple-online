@@ -306,5 +306,6 @@
   "ios.ui.nextendo.setup.note": "친구는 이 기기에서 만든 키로 나를 찾아요. 새 플레이어를 만들거나, 다른 기기에 이미 있는 플레이어를 가져오세요.",
   "ios.ui.nextendo.setup.recoverField": "24단어",
   "ios.ui.nextendo.devices.removeAsk": "%@을(를) 플레이어에서 제거할까요?",
-  "ios.ui.nextendo.rooms.needsPlayer": "먼저 친구에서 플레이어를 만든 다음, 여기서 방을 여세요."
+  "ios.ui.nextendo.rooms.needsPlayer": "먼저 친구에서 플레이어를 만든 다음, 여기서 방을 여세요.",
+  "ios.host.gpuLost": "그래픽 프로세서가 응답하지 않습니다. 게임을 다시 여세요."
 }

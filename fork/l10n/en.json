@@ -306,5 +306,6 @@
   "ios.ui.nextendo.setup.note": "Friends find you by a key made on this device. Make a new player, or bring the one you already have from another device.",
   "ios.ui.nextendo.setup.recoverField": "24 words",
   "ios.ui.nextendo.devices.removeAsk": "Remove %@ from your player?",
-  "ios.ui.nextendo.rooms.needsPlayer": "Create your player in Friends first, then open a room here."
+  "ios.ui.nextendo.rooms.needsPlayer": "Create your player in Friends first, then open a room here.",
+  "ios.host.gpuLost": "The graphics processor stopped responding. Reopen the game."
 }
