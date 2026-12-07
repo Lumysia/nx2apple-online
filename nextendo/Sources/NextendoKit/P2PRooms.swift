@@ -134,12 +134,12 @@ extension P2PFriends {
     public func roomLaunch(titleID: String) async -> RoomLaunch {
         let id = titleID.uppercased()
         if let room, room.titleID == id {
-            return bridge.map { .ready($0.environment) } ?? .lost
+            return bridge.map { .ready(gameEnvironment($0)) } ?? .lost
         }
         guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.first == id else { return .none }
         await open()
         await roomOpenedAgain()
-        if let room, room.titleID == id, let bridge { return .ready(bridge.environment) }
+        if let room, room.titleID == id, let bridge { return .ready(gameEnvironment(bridge)) }
         defaults.removeObject(forKey: Self.roomKey)
         notice = .roomClosed
         return .lost
@@ -147,10 +147,25 @@ extension P2PFriends {
 
     public func roomEnvironment(titleID: String) -> [String: String]? {
         guard let room, room.titleID == titleID.uppercased() else { return nil }
-        return bridge?.environment
+        return bridge.map(gameEnvironment)
     }
 
     private static let roomKey = "p2p.room"
+
+    /// The bridge's environment plus the player's name and picture as the game's user profile (RoomProfile).
+    func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
+        var environment = bridge.environment
+        #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
+        let key = me?.key.p2p ?? name
+        let animal: String = {
+            if case .animal(let animal)? = avatar { return animal }
+            return AvatarAnimals.animal(forKey: key)
+        }()
+        environment.merge(RoomProfile.environment(name: name, picture: picture(of: avatar), animal: animal,
+                                                  color: AvatarAnimals.color(forKey: key), in: NextendoStores.appFolder())) { _, profile in profile }
+        #endif
+        return environment
+    }
 
     private func attach(_ opened: BurrowRoom, _ room: OnlineRoom) throws {
         bridge = try VlanBridge(room: opened)
