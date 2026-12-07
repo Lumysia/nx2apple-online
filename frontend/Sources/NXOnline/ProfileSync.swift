@@ -25,6 +25,12 @@ package final class ProfileSync: ObservableObject {
         guard self.players == nil else { return }
         self.players = players
         self.localizer = localizer
+        // One name and one picture per profile: an online profile's are its online player's (OnlineProfiles.adoptOnline).
+        profiles.renamePlayer = { [weak players] id, name in
+            guard let players, players.profiles.contains(where: { $0.id == id }) else { return }
+            players.rename(id, to: name)
+        }
+        profiles.sharePicture = { [weak self] _ in await self?.shareCurrentPicture() }
         if players.profiles.contains(where: { $0.id == profiles.current }) {
             players.select(profiles.current)
         } else {
@@ -94,12 +100,13 @@ package final class ProfileSync: ObservableObject {
         guard let players, let profile = players.profiles.first(where: { $0.id == id }),
               players.displayName(profile) != name.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
         players.rename(id, to: name)
+        profiles.renamed(id, to: name)
     }
 
     package func setPicture(_ id: String, animal: String, photo: Data?) {
         profiles.setAnimal(id, animal)
         profiles.setPicture(id, jpeg: photo)
-        guard id == profiles.current else { return }
+        guard id == profiles.current, P2PFriends.shared.ready else { profiles.pictureChangedLater(id); return }
         Task { await shareCurrentPicture() }
     }
 

@@ -291,7 +291,7 @@ public struct ShellHostConfig: Sendable {
         globalPadMap = shellSettings.padMap
         globalKeyMap = shellSettings.keyMap
         padMerge = shellSettings.padMerge
-        ProfileSwitch.shared.start(settings: shellSettings, defaultName: hostText("Player 1"))
+        ProfileSwitch.shared.start(settings: shellSettings, defaultName: hostText("Player 1")) { [weak self] slot, name in self?.renamePlayer(slot: slot, to: name) ?? false }
         players = shellSettings.players
         activePlayerSlot = shellSettings.activePlayerSlot
         reload(afterClaim: true)

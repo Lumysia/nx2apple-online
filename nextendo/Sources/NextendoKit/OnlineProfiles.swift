@@ -17,7 +17,15 @@ public final class OnlineProfiles: ObservableObject {
         public var person: String? = nil
         /// The profile's animal when it has no picture.
         public var animal: String? = nil
+        /// Edited while another profile played: the online player takes it when the profile next plays.
+        public var pendingName: String? = nil
+        public var pendingPicture: Bool? = nil
     }
+
+    /// The app renames its own player record (the launcher's player list belongs to the app). Set by ProfileSync and ProfileSwitch.
+    public var renamePlayer: ((_ id: String, _ name: String) -> Void)?
+    /// The app shares the profile's picture with its online player (the app scales it). Set by ProfileSync and ProfileSwitch.
+    public var sharePicture: ((_ id: String) async -> Void)?
 
     public static let shared = OnlineProfiles()
     /// The upstream stores' id of the default profile (slot 1) on the Mac and the iPhone.
@@ -153,6 +161,62 @@ public final class OnlineProfiles: ObservableObject {
         profile.person = person
         profiles[current] = profile
         save()
+    }
+
+    // MARK: One name and one picture
+
+    /// The profile manager renamed a profile. An online profile's name is its online player's: it goes out to friends now when
+    /// the profile plays, else when it next plays.
+    public func renamed(_ id: String, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isOnline(id), !name.isEmpty else { return }
+        if id == current, p2p.ready {
+            guard p2p.name != name else { return }
+            Task { await p2p.setName(name) }
+        } else {
+            var profile = profiles[id] ?? Profile(mode: .online)
+            profile.pendingName = name
+            profiles[id] = profile
+            save()
+        }
+    }
+
+    /// The profile manager changed an online profile's picture while another profile plays: shared when it next plays.
+    public func pictureChangedLater(_ id: String) {
+        guard isOnline(id), id != current || !p2p.ready else { return }
+        var profile = profiles[id] ?? Profile(mode: .online)
+        profile.pendingPicture = true
+        profiles[id] = profile
+        save()
+    }
+
+    /// The current online profile's player as Burrow has it (each refresh): its name and picture are the profile's, the
+    /// same record friends see. Edits made while the profile was not playing go out first instead.
+    public func adoptOnline(name: String, picture: Data?, animal: String?) {
+        let id = current
+        guard isOnline(id), !name.isEmpty else { return }
+        var profile = profiles[id] ?? Profile(mode: .online)
+        if let pending = profile.pendingName {
+            profile.pendingName = nil
+            profiles[id] = profile
+            save()
+            if pending != name { Task { await p2p.setName(pending) } }
+        } else if known.first(where: { $0.id == id })?.name != name {
+            renamePlayer?(id, name)
+        }
+        if profile.pendingPicture == true {
+            profile.pendingPicture = nil
+            profiles[id] = profile
+            save()
+            if let sharePicture { Task { await sharePicture(id) } }
+            return
+        }
+        if let picture {
+            if self.picture(id).flatMap({ try? Data(contentsOf: $0) }) != picture { setPicture(id, jpeg: picture) }
+        } else if let animal {
+            if profiles[id]?.animal != animal { setAnimal(id, animal) }
+            if self.picture(id) != nil { setPicture(id, jpeg: nil) }
+        }
     }
 
     // MARK: The game's environment
