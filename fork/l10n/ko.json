@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "열고 플레이",
   "ios.ui.nextendo.lobby.public": "공개된 방",
   "ios.ui.nextendo.lobby.hostingNote": "방이 목록에 올라갔어요. 가득 찰 때까지 이 게임의 플레이어가 들어올 수 있어요.",
-  "ios.ui.nextendo.lobby.joinedNote": "공개 방에 들어왔어요. 게임을 시작하면 모두와 함께 플레이해요."
+  "ios.ui.nextendo.lobby.joinedNote": "공개 방에 들어왔어요. 게임을 시작하면 모두와 함께 플레이해요.",
+  "ios.ui.nextendo.devices.ring": "링 색상",
+  "ios.ui.nextendo.devices.ringNote": "이 기기에서 플레이하는 게임은 내 사진을 이 링으로 둘러 보여 줘요.",
+  "ios.ui.nextendo.devices.ringNumber": "링 %@",
+  "ios.ui.nextendo.devices.more": "더 보기"
 }

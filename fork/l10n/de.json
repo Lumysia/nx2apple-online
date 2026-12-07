@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "Öffnen und spielen",
   "ios.ui.nextendo.lobby.public": "Öffentlicher Raum",
   "ios.ui.nextendo.lobby.hostingNote": "Dein Raum ist gelistet. Spieler dieses Spiels können beitreten, bis er voll ist.",
-  "ios.ui.nextendo.lobby.joinedNote": "Du bist in einem öffentlichen Raum. Starte das Spiel, um mit allen darin zu spielen."
+  "ios.ui.nextendo.lobby.joinedNote": "Du bist in einem öffentlichen Raum. Starte das Spiel, um mit allen darin zu spielen.",
+  "ios.ui.nextendo.devices.ring": "Ringfarbe",
+  "ios.ui.nextendo.devices.ringNote": "Spiele auf diesem Gerät zeigen dein Bild in diesem Ring.",
+  "ios.ui.nextendo.devices.ringNumber": "Ring Nr. %@",
+  "ios.ui.nextendo.devices.more": "Weitere Optionen"
 }

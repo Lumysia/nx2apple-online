@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "开房并开始游戏",
   "ios.ui.nextendo.lobby.public": "公开中",
   "ios.ui.nextendo.lobby.hostingNote": "你的房间已列出。这款游戏的玩家可以加入，直到满员。",
-  "ios.ui.nextendo.lobby.joinedNote": "你在一个公开房间里。开始游戏就能和大家一起玩。"
+  "ios.ui.nextendo.lobby.joinedNote": "你在一个公开房间里。开始游戏就能和大家一起玩。",
+  "ios.ui.nextendo.devices.ring": "光环颜色",
+  "ios.ui.nextendo.devices.ringNote": "从这台设备玩的游戏会用这个光环围住你的头像。",
+  "ios.ui.nextendo.devices.ringNumber": "光环 %@",
+  "ios.ui.nextendo.devices.more": "更多选项"
 }

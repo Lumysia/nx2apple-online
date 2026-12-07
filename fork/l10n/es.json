@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "Abrir y jugar",
   "ios.ui.nextendo.lobby.public": "Sala pública",
   "ios.ui.nextendo.lobby.hostingNote": "Tu sala aparece en la lista. Los jugadores de este juego pueden unirse hasta que se llene.",
-  "ios.ui.nextendo.lobby.joinedNote": "Estás en una sala pública. Inicia el juego para jugar con todos los que están en ella."
+  "ios.ui.nextendo.lobby.joinedNote": "Estás en una sala pública. Inicia el juego para jugar con todos los que están en ella.",
+  "ios.ui.nextendo.devices.ring": "Color del aro",
+  "ios.ui.nextendo.devices.ringNote": "Los juegos de este dispositivo muestran tu imagen con este aro.",
+  "ios.ui.nextendo.devices.ringNumber": "Aro %@",
+  "ios.ui.nextendo.devices.more": "Más opciones"
 }

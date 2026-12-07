@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "Apri e gioca",
   "ios.ui.nextendo.lobby.public": "Stanza pubblica",
   "ios.ui.nextendo.lobby.hostingNote": "La tua stanza è in elenco. I giocatori di questo gioco possono entrare finché non è piena.",
-  "ios.ui.nextendo.lobby.joinedNote": "Sei in una stanza pubblica. Avvia il gioco per giocare con tutti."
+  "ios.ui.nextendo.lobby.joinedNote": "Sei in una stanza pubblica. Avvia il gioco per giocare con tutti.",
+  "ios.ui.nextendo.devices.ring": "Colore dell'anello",
+  "ios.ui.nextendo.devices.ringNote": "I giochi avviati da questo dispositivo mostrano la tua immagine in questo anello.",
+  "ios.ui.nextendo.devices.ringNumber": "Anello %@",
+  "ios.ui.nextendo.devices.more": "Altre opzioni"
 }

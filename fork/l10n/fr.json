@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "Ouvrir et jouer",
   "ios.ui.nextendo.lobby.public": "Salon public",
   "ios.ui.nextendo.lobby.hostingNote": "Ton salon est listé. Les joueurs de ce jeu peuvent le rejoindre jusqu'à ce qu'il soit complet.",
-  "ios.ui.nextendo.lobby.joinedNote": "Tu es dans un salon public. Lance le jeu pour jouer avec tout le monde."
+  "ios.ui.nextendo.lobby.joinedNote": "Tu es dans un salon public. Lance le jeu pour jouer avec tout le monde.",
+  "ios.ui.nextendo.devices.ring": "Couleur de l'anneau",
+  "ios.ui.nextendo.devices.ringNote": "Les jeux lancés depuis cet appareil montrent ton image dans cet anneau.",
+  "ios.ui.nextendo.devices.ringNumber": "Anneau %@",
+  "ios.ui.nextendo.devices.more": "Plus d'options"
 }

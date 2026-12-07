@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "Öppna och spela",
   "ios.ui.nextendo.lobby.public": "Offentligt rum",
   "ios.ui.nextendo.lobby.hostingNote": "Ditt rum syns i listan. Spelare av spelet kan gå med tills det är fullt.",
-  "ios.ui.nextendo.lobby.joinedNote": "Du är i ett offentligt rum. Starta spelet för att spela med alla i det."
+  "ios.ui.nextendo.lobby.joinedNote": "Du är i ett offentligt rum. Starta spelet för att spela med alla i det.",
+  "ios.ui.nextendo.devices.ring": "Ringfärg",
+  "ios.ui.nextendo.devices.ringNote": "Spel från den här enheten visar din bild i den här ringen.",
+  "ios.ui.nextendo.devices.ringNumber": "Ring nr %@",
+  "ios.ui.nextendo.devices.more": "Fler alternativ"
 }

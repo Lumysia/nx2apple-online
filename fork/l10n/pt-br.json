@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "Abrir e jogar",
   "ios.ui.nextendo.lobby.public": "Sala pública",
   "ios.ui.nextendo.lobby.hostingNote": "Sua sala está na lista. Jogadores deste jogo podem entrar até ela lotar.",
-  "ios.ui.nextendo.lobby.joinedNote": "Você está em uma sala pública. Inicie o jogo para jogar com todo mundo."
+  "ios.ui.nextendo.lobby.joinedNote": "Você está em uma sala pública. Inicie o jogo para jogar com todo mundo.",
+  "ios.ui.nextendo.devices.ring": "Cor do anel",
+  "ios.ui.nextendo.devices.ringNote": "Os jogos abertos neste aparelho mostram sua imagem com este anel.",
+  "ios.ui.nextendo.devices.ringNumber": "Anel %@",
+  "ios.ui.nextendo.devices.more": "Mais opções"
 }

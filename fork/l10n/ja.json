@@ -497,5 +497,9 @@
   "ios.ui.nextendo.lobby.openAndPlay": "開いて遊ぶ",
   "ios.ui.nextendo.lobby.public": "公開中のルーム",
   "ios.ui.nextendo.lobby.hostingNote": "ルームが一覧に出ています。満員になるまでこのゲームのプレイヤーが参加できます。",
-  "ios.ui.nextendo.lobby.joinedNote": "公開ルームに参加しています。ゲームを始めると、みんなと遊べます。"
+  "ios.ui.nextendo.lobby.joinedNote": "公開ルームに参加しています。ゲームを始めると、みんなと遊べます。",
+  "ios.ui.nextendo.devices.ring": "リングの色",
+  "ios.ui.nextendo.devices.ringNote": "このデバイスで遊ぶゲームでは、あなたの画像がこのリングで囲まれます。",
+  "ios.ui.nextendo.devices.ringNumber": "リング %@",
+  "ios.ui.nextendo.devices.more": "その他のオプション"
 }
