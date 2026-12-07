@@ -19,7 +19,8 @@
     "9006-host-net-a-local-play-answer-table-read-at-start.patch",
     "9007-host-net-the-traced-imports-come-from-a-list-in.patch",
     "9008-host-net-unanswered-only-for-a-failed-nn-result.patch",
-    "9009-host-account-users-belong-to-the-device-the-netw.patch"
+    "9009-host-account-users-belong-to-the-device-the-netw.patch",
+    "9010-host-net-answer-from-the-local-play-table-on-ios.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
