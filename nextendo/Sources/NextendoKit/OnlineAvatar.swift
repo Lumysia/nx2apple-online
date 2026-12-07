@@ -22,12 +22,17 @@ public enum AvatarAnimals {
     /// Animals other Burrow apps may set that the picker does not offer: shown as themselves, never as another animal.
     /// (`all` stays as it is: a player without a chosen animal gets one from it by key, and that must not change.)
     static let known: [(name: String, emoji: String)] = [
-        ("Cat", "🐱"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
+        ("Cat", "🐈"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
         ("Mouse", "🐭"), ("Hamster", "🐹"), ("Chick", "🐥"), ("Unicorn", "🦄"), ("Whale", "🐳"), ("Octopus", "🐙"),
         ("Duck", "🦆"), ("Sloth", "🦥"), ("Raccoon", "🦝"), ("Cow", "🐮"), ("Pig", "🐷"), ("Wolf", "🐺"), ("Bee", "🐝"),
     ]
 
-    public static var names: [String] { all.map(\.name) }
+    /// The animals a player can choose: Burrow's list (`animals()`, lowercase ids, new ones only ever at the end), each
+    /// drawn from this table. A Burrow id the table cannot draw is left out of the picker.
+    public static var names: [String] {
+        let offered = BurrowKit.animals().map { $0.prefix(1).uppercased() + $0.dropFirst() }.filter { emoji($0) != nil }
+        return offered.isEmpty ? all.map(\.name) : offered
+    }
 
     /// The animal's emoji, matched without regard to case ("cat" from a command line is Cat). Nil for a name no list has:
     /// the apps then show the player's initial, never a different animal.

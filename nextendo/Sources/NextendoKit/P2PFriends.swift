@@ -67,6 +67,9 @@ public final class P2PFriends: ObservableObject {
     @Published public internal(set) var chatList: [ChatConversation] = []
     @Published public internal(set) var chats: [String: [ChatMessage]] = [:]
     @Published public internal(set) var chatError: String?
+    /// Received files on their way (P2PChat.swift), by attachment id.
+    @Published public internal(set) var chatTransfers: [String: ChatTransfer] = [:]
+    var chatDownloads: [String: Task<Void, Never>] = [:]
     var chatHasEarlier: [String: Bool] = [:]
     var openChat: String?
 
@@ -513,6 +516,7 @@ public final class P2PFriends: ObservableObject {
         invite = (try? burrow.invite()) ?? ""
         refresh()
         Task { await loadConversations() }
+        resumeDownloads()
         if let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
         if let link = awaitingPlayer {
             awaitingPlayer = nil
@@ -571,6 +575,8 @@ public final class P2PFriends: ObservableObject {
 
     fileprivate func handle(_ event: BurrowEvent) {
         switch event {
+        case .presence(let person, _, let presence):
+            if presence != .offline { resumeDownloads(from: person) }   // a paused file from them goes on
         case .profile(_, let profile):
             if case .picture(let hash) = profile.avatar { Task { await keepPicture(hash) } }
         case .thisDeviceRemoved:
