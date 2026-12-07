@@ -506,14 +506,7 @@ def rules(fork):
           '- NX2Apple Online\'s Friends tab: NXOnline\'s own captures draw it in every language. `LauncherPage.friends`\n'),
         r('frontend/Sources/NX2Apple/LauncherView.swift', '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,',
           '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
-          '        .onAppear {\n'
-          '            // nx2a-online://refresh/<title ID> on a Mac that opted in: the Refresh button for that game\'s Mac app\n'
-          '            OnlineLinkHandler.refresh { titleID in\n'
-          '                guard let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.nxnativeMacBuildForRefresh != nil })\n'
-          '                else { return }\n'
-          '                triggerSingleRefresh(game, targets: [BuildTarget.mac])\n'
-          '            }\n'
-          '        }\n'
+          '        .onAppear(perform: answerRefreshLinks)\n'
           '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,'),
         r('frontend/Sources/NX2Apple/LauncherView+RefreshUI.swift',
           '    func openBatchRefresh() {\n        toolsAge.cancelSingleRefreshProbe()\n        batchRefreshOpen = true\n    }\n',
