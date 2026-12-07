@@ -2,12 +2,13 @@ import SwiftUI
 import NXCore
 
 enum LauncherPage: String, CaseIterable {
-    case library, builds, friends, settings
+    case library, builds, friends, chats, settings
     var symbol: String {
         switch self {
         case .library: return "gamecontroller"
         case .builds: return "shippingbox"
         case .friends: return "person.2"
+        case .chats: return "bubble.left.and.bubble.right"
         case .settings: return "slider.horizontal.3"
         }
     }

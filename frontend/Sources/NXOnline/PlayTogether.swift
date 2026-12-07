@@ -173,10 +173,19 @@ package struct PlayTogetherPanel: View {
                 let mine = room.isMe(member)
                 HStack(spacing: DS.Space.s) {
                     let known = p2p.list.friends.first { $0.key.p2p == member.person } ?? (p2p.me?.key.p2p == member.person ? p2p.me : nil)
-                    FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: AvatarAnimals.color(forKey: member.person),
-                                 emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.person)),
-                                 status: member.connected ? .online : .offline, size: 28)
-                    Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                    Button { OnlineNavigation.shared.openProfile(p2p.player(for: member)) } label: {
+                        HStack(spacing: DS.Space.s) {
+                            FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: AvatarAnimals.color(forKey: member.person),
+                                         emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.person)),
+                                         status: member.connected ? .online : .offline, size: 28)
+                            Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).launcherHover(enabled: !mine)
+                    .disabled(mine)
+                    .help(mine ? "" : loc.t("friends.profile.open"))
+                    .padTarget("rooms.member.\(member.slot)", scope: "main", enabled: !mine) { OnlineNavigation.shared.openProfile(p2p.player(for: member)) }
                     if member.host { badge(loc.t("nextendo.rooms.hostBadge")) }
                     if mine { badge(loc.t("nextendo.rooms.you")) }
                     Spacer(minLength: DS.Space.s)

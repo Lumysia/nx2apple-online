@@ -109,14 +109,16 @@ package struct OnlineSettingsPointer: View {
 package struct FriendsTabBadge: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
+    private let chats: Bool
 
-    package init(friends: OnlineFriends = .shared) {
+    package init(friends: OnlineFriends = .shared, chats: Bool = false) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
+        self.chats = chats
     }
 
     package var body: some View {
-        ZStack { CountBadge(count: friends.list.requests.count + p2p.unreadMessages) }
+        ZStack { CountBadge(count: chats ? p2p.unreadMessages : friends.list.requests.count) }
         .task {
             guard NSClassFromString("XCTestCase") == nil else { return }
             await friends.p2p.open()
