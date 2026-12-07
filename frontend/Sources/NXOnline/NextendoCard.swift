@@ -138,8 +138,19 @@ package struct FriendsTabBadge: View {
 package enum NextendoLaunch {
     package static func start(_ titleID: String, _ go: @escaping ([String: String]) -> Void) {
         let session = NextendoSession.shared
+        let p2p = P2PFriends.shared
+        if let room = p2p.roomEnvironment(titleID: titleID) {
+            go(room)
+            share(titleID)
+            return
+        }
+        guard p2p.wantsRoom(titleID: titleID) || session.games.isEnabled(titleID) else {
+            go([:])
+            share(titleID)
+            return
+        }
         Task { @MainActor in
-            switch await P2PFriends.shared.roomLaunch(titleID: titleID) {
+            switch await p2p.roomLaunch(titleID: titleID) {
             case .ready(let room):
                 go(room)
                 share(titleID)

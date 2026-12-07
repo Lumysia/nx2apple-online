@@ -118,6 +118,12 @@ extension P2PFriends {
         case lost
     }
 
+    public func wantsRoom(titleID: String) -> Bool {
+        let id = titleID.uppercased()
+        if let room, room.titleID == id { return true }
+        return defaults.stringArray(forKey: Self.roomKey)?.first == id
+    }
+
     public func roomLaunch(titleID: String) async -> RoomLaunch {
         let id = titleID.uppercased()
         if let room, room.titleID == id {
