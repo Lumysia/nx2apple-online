@@ -17,6 +17,8 @@ package struct FriendsPage: View {
     @State private var open: PlayerKey?
     @State private var asking: Question?
     @State private var choosingAvatar = false
+    @State private var chatting: ChatTarget?
+    @EnvironmentObject private var pad: PadFocus
     private let games: [OnlineGame]
     private let session: NextendoSession
 
@@ -45,6 +47,7 @@ package struct FriendsPage: View {
                 NextendoCard(games: games, session: session, friends: friends)
             } else if p2p.ready {
                 if let phrase = p2p.recoveryPhrase { RecoveryPhraseCard(p2p: p2p, phrase: phrase) }
+                if !p2p.chatList.isEmpty { ChatsCard(friends: friends, open: chat) }
                 profile
                 addFriend
                 if !friends.list.requests.isEmpty { requests }
@@ -58,6 +61,11 @@ package struct FriendsPage: View {
                 PlayerSetupCard(p2p: p2p)
                 NextendoCard(games: games, session: session, friends: friends)
             }
+        }
+        .sheet(item: $chatting, onDismiss: { pad.scope = "main" }) { target in
+            ChatSheet(friends: friends, person: target.person) { chatting = nil }
+                .environmentObject(loc)
+                .environmentObject(pad)
         }
         .task {
             while !Task.isCancelled {
@@ -194,6 +202,17 @@ package struct FriendsPage: View {
                 if index > 0 { CardDivider() }
                 Button { toggle(friend) } label: {
                     row(friend, detail: loc.presence(friend.presence), open: open == friend.key) {
+                        if let person = friend.key.p2p {
+                            Button { chat(person) } label: {
+                                HStack(spacing: DS.Space.xxs) {
+                                    Text(loc.t("friends.chat.message"))
+                                    CountBadge(count: p2p.unread(from: person))
+                                }
+                            }
+                            .buttonStyle(LauncherSecondaryButtonStyle())
+                            .accessibilityLabel(String(format: loc.t("friends.chat.messageFor"), friend.displayName))
+                            .padTarget("friends.message.\(friend.key.tag)", scope: "main") { chat(person) }
+                        }
                         if let room = friend.presence.room, friends.p2p.room?.link != room {
                             Button(loc.t("nextendo.rooms.friendJoin")) { join(room) }
                                 .buttonStyle(LauncherSecondaryButtonStyle())
@@ -208,6 +227,10 @@ package struct FriendsPage: View {
                 if open == friend.key { details(friend) }
             }
         }
+    }
+
+    private func chat(_ person: String) {
+        chatting = ChatTarget(person: person)
     }
 
     private func join(_ room: String) {

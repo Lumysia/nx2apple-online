@@ -108,21 +108,15 @@ package struct OnlineSettingsPointer: View {
 
 package struct FriendsTabBadge: View {
     @ObservedObject private var friends: OnlineFriends
+    @ObservedObject private var p2p: P2PFriends
 
-    package init(friends: OnlineFriends = .shared) { self.friends = friends }
+    package init(friends: OnlineFriends = .shared) {
+        _friends = ObservedObject(wrappedValue: friends)
+        _p2p = ObservedObject(wrappedValue: friends.p2p)
+    }
 
     package var body: some View {
-        let count = friends.list.requests.count
-        Group {
-            if count > 0 {
-                Text(count > 9 ? "9+" : String(count))
-                    .font(.system(size: 10, weight: .bold)).monospacedDigit()
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 5).frame(minWidth: 16, minHeight: 16)
-                    .background(Color.red, in: Capsule())
-                    .accessibilityLabel(String(count))
-            }
-        }
+        ZStack { CountBadge(count: friends.list.requests.count + p2p.unreadMessages) }
         .task {
             guard NSClassFromString("XCTestCase") == nil else { return }
             await friends.p2p.open()
