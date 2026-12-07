@@ -265,6 +265,7 @@
   "rooms.lost.message": "NX2Apple Online n’a pas pu rouvrir ton salon, le jeu démarrerait donc sans lui. Ouvre un nouveau salon depuis Jouer ensemble, ou joue hors ligne.",
   "rooms.lost.offline": "Jouer hors ligne",
   "rooms.lost.cancel": "Annuler",
+  "rooms.padGone": "Manette déconnectée. Le jeu continue pour les autres dans le salon.",
   "rooms.needsPlayer": "Crée d'abord ton joueur dans l'onglet Amis, puis ouvre un salon ici.",
   "ios.ui.nextendo.setup.title": "Ton joueur",
   "ios.ui.nextendo.setup.namePlaceholder": "Nom (facultatif)",

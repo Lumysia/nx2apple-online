@@ -1,0 +1,136 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 12:38:01 -0500
+Subject: [PATCH] host/mac: in a room a controller disconnect shows a notice
+ and the game keeps running
+
+In an NX2Apple Online room (DM_VLAN_IP) a game paused for minutes misses the other
+consoles' local play traffic, and they end the session. When every controller is gone for
+3 s, the Mac front end now shows a notice over the game (DM_DISCONNECT_ROOM_TEXT, in the
+player's language) until one is back, and the game keeps running. Pause When Unfocused is
+off in a room for the same reason. Outside rooms nothing changes.
+
+Upstream-Status: fork-only
+Reason: Rooms: a controller that drops no longer freezes the game and ends the session for everyone
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/front_mac.m         | 39 ++++++++++++++++++++++++++++++++++++-
+ dm/host/home_quit.h         |  5 +++++
+ dm/host/tests/t_home_quit.c |  1 +
+ 3 files changed, 44 insertions(+), 1 deletion(-)
+
+diff --git a/dm/host/front_mac.m b/dm/host/front_mac.m
+index dd7a8d4..7fc4f1e 100644
+--- a/dm/host/front_mac.m
++++ b/dm/host/front_mac.m
+@@ -486,6 +486,7 @@ static void hq_start(void) {
+     g_hq.launcher = hq_launcher(getenv("DM_HOME_MENU_LAUNCHER"));
+     g_hq_on = !g_hq.no_hold || g_hq.menu;
+     hq_disconnect_init(&g_dc, getenv("DM_DISCONNECT_PAUSE"));
++    g_dc_room = hq_in_room(getenv("DM_VLAN_IP"));
+     char title[256]; snprintf(title, sizeof title, "Quit %s?", dm_profile()->name);
+     const char *def[HQ_TEXTS] = {"Keep holding to quit", title, "Unsaved progress will be lost.", "Quit", "Cancel", "Resume", "Back to console mode", dm_profile()->name};
+     const char *text = getenv("DM_HOME_QUIT_TEXT");   // a front end's, in the player's language: one line per text, in home_quit.h's order
+@@ -494,7 +495,7 @@ static void hq_start(void) {
+     LOG("front end: hold the Home button to quit %s", !g_hq.no_hold ? "is on" : "is off (DM_HOME_QUIT=0)");
+     LOG("front end: a short press of Home opens the Home menu %s%s", g_hq.menu ? "(on)" : "is off (DM_HOME_MENU=0)",
+         g_hq.menu ? (g_hq.launcher ? ", with Back to console mode (DM_HOME_MENU_LAUNCHER=1)" : ", without Back to console mode") : "");
+-    LOG("front end: auto-pause on controller disconnect %s", g_dc.enabled ? "is on (3 s)" : "is off (DM_DISCONNECT_PAUSE=0)");
++    LOG("front end: auto-pause on controller disconnect %s", !g_dc.enabled ? "is off (DM_DISCONNECT_PAUSE=0)" : g_dc_room ? "is a notice in this room (3 s)" : "is on (3 s)");
+ }
+ // The Home button setting for apps (macOS 27), once, when the first controller is there (GameController reads it only while one is connected): "system" in the log
+ // explains a hold that does nothing, since the system keeps Home whatever the host asks. A front end reads the setting itself (GCControllerHomeButtonSettingsManager)
+@@ -827,7 +828,10 @@ static int dc_handle_key(unsigned short keyCode, int down) {
+     if (down && (keyCode == 53 || keyCode == 36 || keyCode == 49)) dc_resume_now("keyboard resume");
+     return 1;
+ }
++static void dc_room_notice(int show);
++static int g_dc_room;   // in a room (hq_in_room): a disconnect shows a notice and the game keeps running
+ static void dc_count_changed(int count) {
++    if (g_dc_room && count > 0) dc_room_notice(0);
+     hq_disconnect_action act = hq_disconnect_update(&g_dc, count, CACurrentMediaTime());
+     if (act == HQ_DC_ARM) {
+         uint64_t gen = g_dc.gen;
+@@ -837,6 +841,12 @@ static void dc_count_changed(int count) {
+                 return;
+             }
+             if (hq_disconnect_due(&g_dc, gen, front_controllers_connected_count()) != HQ_DC_PAUSE) return;
++            if (g_dc_room) {
++                hq_disconnect_resume(&g_dc);
++                LOG("front end: all controllers disconnected for %.0f s; in a room the game keeps running, with a notice", HQ_DISCONNECT_S);
++                dc_room_notice(1);
++                return;
++            }
+             LOG("front end: all controllers disconnected for %.0f s, pausing the game", HQ_DISCONNECT_S);
+             if (g_hq.phase != HQ_MENU && g_hq.phase != HQ_PROMPT) {
+                 hq_phase was = g_hq.phase;
+@@ -1369,6 +1379,29 @@ static void shot_toast(NSString *text, int flash) {
+     g_shot_toast = pill; hq_fade(pill, 1);
+     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ if (g_shot_toast == pill) { hq_fade(pill, 0); g_shot_toast = nil; } });
+ }
++// The notice over the game while no controller is connected in a room (dc_count_changed): it stays until one is back. Its text is the
++// launcher's, in the player's language (DM_DISCONNECT_ROOM_TEXT), English otherwise
++static NSView *g_dc_notice;
++static void dc_room_notice(int show) {
++    if (![NSThread isMainThread]) { dispatch_async(dispatch_get_main_queue(), ^{ dc_room_notice(show); }); return; }
++    if (!show) {
++        if (g_dc_notice) { NSView *v = g_dc_notice; g_dc_notice = nil; hq_fade(v, 0); LOG("front end: a controller is back, the notice is gone"); }
++        return;
++    }
++    NSView *cv = g_win.contentView; if (!cv || g_dc_notice) return;
++    const char *env = getenv("DM_DISCONNECT_ROOM_TEXT");
++    NSString *text = env && *env ? @(env) : @"Controller disconnected. The game keeps running for the others in the room.";
++    CGFloat k = hq_scale(cv.bounds.size);
++    NSTextField *t = hq_label(text, 15 * k, NSFontWeightSemibold, NSColor.whiteColor, 0);
++    NSImageView *icon = hq_glyph(@"gamecontroller.fill", @"controller", 15 * k, NSColor.whiteColor);
++    NSStackView *row = [NSStackView stackViewWithViews:@[icon, t]]; row.spacing = 8 * k; row.translatesAutoresizingMaskIntoConstraints = NO;
++    NSView *pill = [DmShotOverlay new]; pill.wantsLayer = YES; pill.layer.cornerRadius = 20 * k; pill.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:0.7].CGColor;
++    pill.translatesAutoresizingMaskIntoConstraints = NO; [pill addSubview:row]; [cv addSubview:pill];
++    [NSLayoutConstraint activateConstraints:@[[row.leadingAnchor constraintEqualToAnchor:pill.leadingAnchor constant:16 * k], [row.trailingAnchor constraintEqualToAnchor:pill.trailingAnchor constant:-16 * k],
++        [row.centerYAnchor constraintEqualToAnchor:pill.centerYAnchor], [pill.heightAnchor constraintEqualToConstant:40 * k],
++        [pill.centerXAnchor constraintEqualToAnchor:cv.centerXAnchor], [pill.topAnchor constraintEqualToAnchor:cv.topAnchor constant:16 * k]]];
++    g_dc_notice = pill; hq_fade(pill, 1);
++}
+ static void shot_toast_main(NSString *text, int flash) {
+     if ([NSThread isMainThread]) { shot_toast(text, flash); return; }
+     dispatch_async(dispatch_get_main_queue(), ^{ shot_toast(text, flash); });
+@@ -2143,6 +2176,10 @@ void front_run(void (*guest)(void)) {
+         DmGameView *v = [[DmGameView alloc] initWithFrame:r];
+         win.contentView = v;
+         v.pauseOnFocusLoss = front_mac_pause_on_focus_loss(getenv("DM_PAUSE_ON_FOCUS_LOSS"), strict_focus_keep) != 0;
++        if (v.pauseOnFocusLoss && hq_in_room(getenv("DM_VLAN_IP"))) {   // the others in the room would lose the game (hq_in_room)
++            v.pauseOnFocusLoss = NO;
++            LOG("front end: Pause When Unfocused is off while in a room");
++        }
+         // DM_FOCUS_KEEP (on by default when Pause When Unfocused is off; =0 turns it off): keep guest focus so games like
+         // Tears of the Kingdom and Ocarina of Time do not freeze when clicking another app.
+         g_focus_keep = strict_focus_keep || (!v.pauseOnFocusLoss && (!getenv("DM_FOCUS_KEEP") || atoi(getenv("DM_FOCUS_KEEP"))));
+diff --git a/dm/host/home_quit.h b/dm/host/home_quit.h
+index f2933a9..c0e0bd5 100644
+--- a/dm/host/home_quit.h
++++ b/dm/host/home_quit.h
+@@ -156,6 +156,11 @@ typedef struct {
+ 
+ static inline int hq_disconnect_enabled(const char *env) { return !(env && !strcmp(env, "0")); }
+ 
++// In an NX2Apple Online room (DM_VLAN_IP set: local play with other consoles over the network) the game must keep running when the
++// controllers go or the window loses focus: a game that stops for minutes misses the other consoles' traffic and they end the session.
++// The front end says the controller is gone in a notice over the game instead of pausing it
++static inline int hq_in_room(const char *vlan_ip) { return vlan_ip && *vlan_ip; }
++
+ static inline void hq_disconnect_init(hq_disconnect *d, const char *env) {
+     memset(d, 0, sizeof *d);
+     d->enabled = hq_disconnect_enabled(env);
+diff --git a/dm/host/tests/t_home_quit.c b/dm/host/tests/t_home_quit.c
+index 6431357..96d4b51 100644
+--- a/dm/host/tests/t_home_quit.c
++++ b/dm/host/tests/t_home_quit.c
+@@ -198,6 +198,7 @@ int main(void) {
+     // DM_DISCONNECT_PAUSE=0 turns auto-pause off
+     hq_disconnect_init(&dc, "0");
+     CHECK(!dc.enabled && !hq_disconnect_enabled("0") && hq_disconnect_enabled("1") && hq_disconnect_enabled(NULL), "DM_DISCONNECT_PAUSE=0 disables auto-pause");
++    CHECK(hq_in_room("10.13.0.2/16") && !hq_in_room("") && !hq_in_room(NULL), "a room (DM_VLAN_IP) keeps the game running on a disconnect");
+     CHECK(hq_disconnect_update(&dc, 1, 0.0) == HQ_DC_NONE, "connect ignored when disabled");
+     CHECK(hq_disconnect_update(&dc, 0, 1.0) == HQ_DC_NONE && !dc.pending, "disconnect never arms when disabled");
+ 

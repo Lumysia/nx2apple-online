@@ -3520,6 +3520,7 @@
   "rooms.lost.offline": "Gioca offline",
   "rooms.lost.title": "La stanza non è più aperta",
   "rooms.needsPlayer": "Prima crea il tuo giocatore nella scheda Amici, poi apri una stanza qui.",
+  "rooms.padGone": "Controller scollegato. Il gioco continua per gli altri nella stanza.",
   "saves.askNote": "Chiudi prima il gioco su %1$@: se resta aperto, potrebbe sovrascrivere la copia con il proprio salvataggio. Prima della sostituzione viene conservato un backup in %2$@.",
   "saves.askToDevice": "Sostituire il salvataggio su %@ con quello di questo Mac?",
   "saves.askToMac": "Sostituire il salvataggio di questo Mac con quello di %@?",

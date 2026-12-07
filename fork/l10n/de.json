@@ -265,6 +265,7 @@
   "rooms.lost.message": "NX2Apple Online konnte deinen Raum nicht wieder öffnen, das Spiel würde ohne ihn starten. Öffne unter „Zusammen spielen“ einen neuen Raum oder spiel offline.",
   "rooms.lost.offline": "Offline spielen",
   "rooms.lost.cancel": "Abbrechen",
+  "rooms.padGone": "Controller getrennt. Das Spiel läuft für die anderen im Raum weiter.",
   "rooms.needsPlayer": "Erstelle zuerst im Tab „Freunde“ deinen Spieler, dann kannst du hier einen Raum öffnen.",
   "ios.ui.nextendo.setup.title": "Dein Spieler",
   "ios.ui.nextendo.setup.namePlaceholder": "Name (freiwillig)",

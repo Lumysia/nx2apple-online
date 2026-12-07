@@ -265,6 +265,7 @@
   "rooms.lost.message": "NX2Apple Online non è riuscito a riaprire la tua stanza, quindi il gioco partirebbe senza. Apri una nuova stanza da Gioca insieme o gioca offline.",
   "rooms.lost.offline": "Gioca offline",
   "rooms.lost.cancel": "Annulla",
+  "rooms.padGone": "Controller scollegato. Il gioco continua per gli altri nella stanza.",
   "rooms.needsPlayer": "Prima crea il tuo giocatore nella scheda Amici, poi apri una stanza qui.",
   "ios.ui.nextendo.setup.title": "Il tuo giocatore",
   "ios.ui.nextendo.setup.namePlaceholder": "Nome (facoltativo)",
