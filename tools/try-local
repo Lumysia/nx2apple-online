@@ -134,7 +134,7 @@ done_step
 step "assemble the bundle (mirrors the step 'Assemble the bundle' of build-mac-app.yml)"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp frontend/.build/release/NX2Apple "$app/Contents/MacOS/NSPortBuilder"
-mkdir -p "$app/Contents/Frameworks" && ditto frontend/.build/release/BurrowFFI.framework "$app/Contents/Frameworks/BurrowFFI.framework" && install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/NSPortBuilder"
+mkdir -p "$app/Contents/Frameworks" && ditto frontend/.build/release/BurrowFFI.framework "$app/Contents/Frameworks/BurrowFFI.framework" && ditto frontend/.build/release/RoomServerFFI.framework "$app/Contents/Frameworks/RoomServerFFI.framework" && install_name_tool -add_rpath @executable_path/../Frameworks "$app/Contents/MacOS/NSPortBuilder"
 if [ "$have_icon" = 1 ]; then cp "$icon_cache/Assets.car" "$icon_cache/AppIcon.icns" "$app/Contents/Resources/"; fi
 ditto "$tools_cache/res/tools" "$app/Contents/Resources/tools"
 ditto "$tools_cache/res/python" "$app/Contents/Resources/python"

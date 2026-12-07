@@ -948,7 +948,7 @@ def _stage_and_pack_shell_ipa(
         staged_app.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(tpl, staged_app, symlinks=True)
         for fw in (staged_app / 'Frameworks').glob('*'):
-            if fw.name != 'BurrowFFI.framework':
+            if fw.name not in ('BurrowFFI.framework', 'RoomServerFFI.framework'):
                 shutil.rmtree(fw, ignore_errors=True)
 
         _prepare_fonts(staged_app, repo_p, py_exe)
@@ -980,6 +980,8 @@ def _stage_and_pack_shell_ipa(
         executables = [f'Payload/{APP_NAME}/{SCHEME}']
         if (staged_app / 'Frameworks' / 'BurrowFFI.framework' / 'BurrowFFI').is_file():
             executables.append(f'Payload/{APP_NAME}/Frameworks/BurrowFFI.framework/BurrowFFI')
+        if (staged_app / 'Frameworks' / 'RoomServerFFI.framework' / 'RoomServerFFI').is_file():
+            executables.append(f'Payload/{APP_NAME}/Frameworks/RoomServerFFI.framework/RoomServerFFI')
         for fw_path in effective_fw_paths:
             fw_name = fw_path.name
             fw_exe = fw_path.stem
