@@ -8,7 +8,7 @@ final class PresenceFeedTests: XCTestCase {
         P2PFriends(showing: OnlinePlayer(key: .p2p("lia"), username: "Lia"))
     }
 
-    private func defaults() -> UserDefaults { UserDefaults(suiteName: "online.tests.\(UUID().uuidString)")! }
+    private func defaults() -> UserDefaults { TestDefaults.make("presence") }
 
     func testAPresenceWaitsForTheGameToRun() async throws {
         let friends = p2p()
@@ -19,6 +19,16 @@ final class PresenceFeedTests: XCTestCase {
         feed.playing("0100000000010000") { true }
         try await Task.sleep(nanoseconds: 500_000_000)
         XCTAssertEqual(friends.lastShared, OnlinePresence(status: .playing, titleID: "0100000000010000"))
+    }
+
+    func testTheChoiceSavedBeforeTheRenameIsKept() {
+        let saved = defaults()
+        saved.set("offline", forKey: "nextendo.presence")
+        XCTAssertEqual(OnlinePresenceFeed(p2p: p2p(), defaults: saved).visibility, .offline)
+        XCTAssertEqual(saved.string(forKey: "online.presence"), "offline")
+        XCTAssertNil(saved.object(forKey: "nextendo.presence"))
+        saved.set("online", forKey: "nextendo.presence")
+        XCTAssertEqual(OnlinePresenceFeed(p2p: p2p(), defaults: saved).visibility, .offline, "a choice made since wins")
     }
 
     func testWhatFriendsSeeIsThePlayersChoice() async throws {

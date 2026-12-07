@@ -60,7 +60,7 @@ final class OnlineRoomTests: XCTestCase {
     }
 
     @MainActor func testSavesSyncByWhoPlaysNotBySlot() {
-        let defaults = UserDefaults(suiteName: "profiles-\(UUID().uuidString)")!
+        let defaults = TestDefaults.make("profiles")
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)")
         let profiles = OnlineProfiles(defaults: defaults, root: root, p2p: P2PFriends(showing: nil))
         XCTAssertTrue(profiles.isOnline(OnlineProfiles.defaultID))

@@ -4,7 +4,7 @@ import XCTest
 @MainActor final class ProfileLookTests: XCTestCase {
     private func profiles() -> OnlineProfiles {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("look-\(UUID().uuidString)")
-        let defaults = UserDefaults(suiteName: root.path)!
+        let defaults = TestDefaults.make("look")
         return OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
     }
 
