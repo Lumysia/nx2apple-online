@@ -1500,6 +1500,7 @@
   "ios.host.folderPickerUnavailable": "Mappväljaren kunde inte öppnas här. Öppna appen på egen hand och försök igen.",
   "ios.host.folderUnreadable": "Mappen du valde tidigare går inte längre att läsa. Välj den igen.",
   "ios.host.frameworkNoManifest": "%@ har ingen game.manifest.json.",
+  "ios.host.gpuLost": "Grafikprocessorn slutade svara. Öppna spelet igen.",
   "ios.host.hotFrameworkCertMismatch": "Det gick inte att läsa in spelramverket eftersom signeringscertifikatet inte stämmer överens med appen. Installera om appen från datorn.",
   "ios.host.hotFrameworkTeamMismatch": "Det här spelets framework är signerat för %@, medan den här appen är signerad för team %@. Installera om det med samma signeringsteam från NX2Apple Online eller importera ditt .p12-certifikat för sidoladdning i Inställningar för automatisk signering på den här enheten.",
   "ios.host.hotFrameworkUnreadable": "Spelets ramverksfil kunde inte läsas. Installera spelet igen från NX2Apple Online.",

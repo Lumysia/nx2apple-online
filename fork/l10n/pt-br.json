@@ -306,5 +306,6 @@
   "ios.ui.nextendo.setup.note": "Seus amigos encontram você por uma chave criada neste dispositivo. Crie um jogador novo ou traga o que você já tem de outro dispositivo.",
   "ios.ui.nextendo.setup.recoverField": "24 palavras",
   "ios.ui.nextendo.devices.removeAsk": "Remover %@ do seu jogador?",
-  "ios.ui.nextendo.rooms.needsPlayer": "Primeiro crie seu jogador em Amigos e depois abra uma sala aqui."
+  "ios.ui.nextendo.rooms.needsPlayer": "Primeiro crie seu jogador em Amigos e depois abra uma sala aqui.",
+  "ios.host.gpuLost": "O processador gráfico parou de responder. Abra o jogo novamente."
 }

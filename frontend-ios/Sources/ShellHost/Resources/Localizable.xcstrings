@@ -10753,6 +10753,70 @@
         }
       }
     },
+    "The graphics processor stopped responding. Reopen the game.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Grafikprozessor reagiert nicht mehr. Öffne das Spiel erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The graphics processor stopped responding. Reopen the game."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El procesador gráfico dejó de responder. Vuelve a abrir el juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le processeur graphique ne répond plus. Rouvrez le jeu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il processore grafico ha smesso di rispondere. Riapri il gioco."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グラフィックプロセッサが応答しなくなりました。ゲームを開き直してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래픽 프로세서가 응답하지 않습니다. 게임을 다시 여세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O processador gráfico parou de responder. Abra o jogo novamente."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafikprocessorn slutade svara. Öppna spelet igen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图形处理器已停止响应。请重新打开游戏。"
+          }
+        }
+      }
+    },
     "The imported certificate uses an unsupported signing key type.": {
       "localizations": {
         "de": {

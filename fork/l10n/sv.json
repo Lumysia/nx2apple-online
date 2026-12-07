@@ -306,5 +306,6 @@
   "ios.ui.nextendo.setup.note": "Vänner hittar dig med en nyckel som skapas på den här enheten. Skapa en ny spelare eller hämta den du redan har från en annan enhet.",
   "ios.ui.nextendo.setup.recoverField": "24 ord",
   "ios.ui.nextendo.devices.removeAsk": "Ta bort %@ från din spelare?",
-  "ios.ui.nextendo.rooms.needsPlayer": "Skapa först din spelare i Vänner, öppna sedan ett rum här."
+  "ios.ui.nextendo.rooms.needsPlayer": "Skapa först din spelare i Vänner, öppna sedan ett rum här.",
+  "ios.host.gpuLost": "Grafikprocessorn slutade svara. Öppna spelet igen."
 }

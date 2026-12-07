@@ -306,5 +306,6 @@
   "ios.ui.nextendo.setup.note": "フレンドは、このデバイスで作られる鍵であなたを見つけます。新しいプレイヤーを作るか、ほかのデバイスですでにあるプレイヤーを引き継いでください。",
   "ios.ui.nextendo.setup.recoverField": "24 語",
   "ios.ui.nextendo.devices.removeAsk": "%@ をプレイヤーから削除しますか？",
-  "ios.ui.nextendo.rooms.needsPlayer": "先に「フレンド」でプレイヤーを作ってから、ここでルームを開いてください。"
+  "ios.ui.nextendo.rooms.needsPlayer": "先に「フレンド」でプレイヤーを作ってから、ここでルームを開いてください。",
+  "ios.host.gpuLost": "グラフィックプロセッサが応答しなくなりました。ゲームを開き直してください。"
 }

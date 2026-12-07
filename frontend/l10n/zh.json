@@ -1500,6 +1500,7 @@
   "ios.host.folderPickerUnavailable": "此处无法打开文件夹选择器。请单独打开此 App 后再试。",
   "ios.host.folderUnreadable": "之前选择的文件夹已无法读取。请重新选择。",
   "ios.host.frameworkNoManifest": "%@ 中没有 game.manifest.json。",
+  "ios.host.gpuLost": "图形处理器已停止响应。请重新打开游戏。",
   "ios.host.hotFrameworkCertMismatch": "无法加载游戏框架：证书不一致，请在电脑上重新安装。",
   "ios.host.hotFrameworkTeamMismatch": "该游戏框架的签名团队为 %@，而当前应用的签名团队为 %@。请从 NX2Apple Online 使用相同签名团队重新安装，或在「设置」中导入侧载 .p12 证书即可在本机自动签名运行。",
   "ios.host.hotFrameworkUnreadable": "无法读取此游戏的框架可执行文件。请在 NX2Apple Online 中重新安装该游戏。",

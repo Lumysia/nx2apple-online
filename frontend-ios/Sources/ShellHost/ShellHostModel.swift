@@ -2402,6 +2402,7 @@ public struct ShellHostConfig: Sendable {
         env["DM_GAME_MENU_TEXT"] = Self.gameMenuText
         // Localized in-game screenshot toast messages for front_ios.m.
         env["DM_SCREENSHOT_TEXT"] = Self.screenshotText()
+        env["DM_GPU_LOST_TEXT"] = [hostText("The graphics processor stopped responding. Reopen the game."), hostText("OK")].joined(separator: "\n")
         if let cheatsMenuText = ShellCheatsMenuText.encode() {
             env["DM_CHEATS_MENU_TEXT"] = cheatsMenuText
         }

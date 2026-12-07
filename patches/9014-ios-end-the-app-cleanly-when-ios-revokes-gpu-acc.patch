@@ -1,0 +1,314 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 10:22:44 -0500
+Subject: [PATCH] ios: end the app cleanly when iOS revokes GPU access, and
+ name each fault wave
+
+When iOS stops running the process's GPU work (SubmissionsIgnored after GPU
+restarts it blamed on the process), the iPhone front end fell through to the
+weak front_gpu_lost and aborted. front_ios.m now sends the saves out as a quit
+does, leaves local play (dm_ldn_leave: the access point or station closes its
+sockets, so the other consoles see it go), takes the game's focus, input and
+sound, shows an alert in the player's language (DM_GPU_LOST_TEXT) and ends with
+exit status 70. It never returns to the shell's library, since a game started
+there would run in the same refused process.
+
+A GPU restart the firmware blames on no command buffer ("DSF Pause Timeout")
+returns every command buffer as an innocent victim, so the host printed no
+details or shaders for it. Each wave of failures now logs its start with the
+thermal state, its first command buffer's details and shaders, and its size.
+
+Upstream-Status: fork-only
+Reason: iPhone: a revoked GPU ended the app with an abort, now it ends with a message after saving and leaving local play
+Issue: Lumysia/nx2apple-online#19
+---
+ dm/gfx/nvn/nvn_mtl.m                    | 51 +++++++++++++++++--
+ dm/gfx/nvn/nvn_teardown.inc             |  1 +
+ dm/host/front.h                         |  5 +-
+ dm/host/hle_ldn.c                       |  9 ++++
+ dm/host/tests/t_ldn.c                   |  7 +++
+ dm/ios/Sources/front_ios.m              | 66 ++++++++++++++++++++++---
+ dm/ios/tests/duo/Sources/DuoStubsQuit.m |  1 +
+ docs/reference/rendering.md             |  4 +-
+ 8 files changed, 130 insertions(+), 14 deletions(-)
+
+diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
+index caeec019..ef6ee0b2 100644
+--- a/dm/gfx/nvn/nvn_mtl.m
++++ b/dm/gfx/nvn/nvn_mtl.m
+@@ -374,6 +374,34 @@ static int gpu_err_only_victim(NSError *e, int include_ignored, int depth) {
+     for (NSError *c in u) if (!gpu_err_only_victim(c, include_ignored, depth + 1)) return 0;
+     return 1;
+ }
++// A GPU restart fails every command buffer on the GPU at once: a wave of errors, from the first failed command buffer to the next one that ran. With a restart the firmware blamed on
++// no command buffer (an iPhone's "DSF Pause Timeout", gpuEvent restart_reason 12) every one of them comes back an innocent victim, even when iOS counts the restart against the
++// process and refuses its work after the second one, so the wave's first command buffer has its details and shaders printed whatever its error, and the wave says how hot the
++// device was. gpu_wave_note is called with each submission and segment command buffer's feedback; it returns the wave's number for the first failed command buffer of a wave, else 0
++static pthread_mutex_t g_wave_mu = PTHREAD_MUTEX_INITIALIZER;
++static _Atomic int g_wave_open;
++static uint64_t g_waves, g_wave_failed;
++static const char *thermal_name(NSProcessInfoThermalState t) {
++    return t == NSProcessInfoThermalStateNominal ? "nominal" : t == NSProcessInfoThermalStateFair ? "fair" : t == NSProcessInfoThermalStateSerious ? "serious" : t == NSProcessInfoThermalStateCritical ? "critical" : "unknown";
++}
++static uint64_t gpu_wave_note(NSError *e, uint64_t fence, const char *kind) {
++    if (!e && !atomic_load_explicit(&g_wave_open, memory_order_relaxed)) return 0;
++    pthread_mutex_lock(&g_wave_mu);
++    uint64_t first = 0;
++    if (!e) {
++        if (atomic_exchange(&g_wave_open, 0)) MLOG("[RED] GPU fault wave #%llu over: %llu command buffers failed", (unsigned long long)g_waves, (unsigned long long)g_wave_failed);
++    } else {
++        if (!atomic_exchange(&g_wave_open, 1)) {
++            first = ++g_waves; g_wave_failed = 0;
++            NSProcessInfoThermalState t = NSProcessInfo.processInfo.thermalState;
++            MLOG("[RED] GPU fault wave #%llu from the %s command buffer of fence %llu (%s); thermal state %s (%ld)", (unsigned long long)first, kind, (unsigned long long)fence,
++                 gpu_err_only_victim(e, 1, 0) ? "a victim of an error elsewhere" : "its own error", thermal_name(t), (long)t);
++        }
++        g_wave_failed++;
++    }
++    pthread_mutex_unlock(&g_wave_mu);
++    return first;
++}
+ static void gpu_lost_check(NSError *e, const char *where) {
+     if (!e || atomic_load(&g_gpu_lost) || !gpu_err_has(e, MTL4CommandQueueErrorAccessRevoked, 0) || atomic_exchange(&g_gpu_lost, 1)) return;
+     gpu_keep_wake();
+@@ -4331,6 +4359,7 @@ static cctx_t cctx_take(void);   // What is in this submission (formatted only o
+ typedef struct cbs_list cbs_list;   // The game's shaders one command buffer encoded (defined before encode_args)
+ static cbs_list *cbs_take(void);
+ static void cbs_feedback(cbs_list *l, NSError *err, const char *where);
++static void cbs_wave_report(const cbs_list *l, const char *where, uint64_t wave);
+ static void cbs_fly_report(uint64_t fence); static void cbs_fly_put(uint64_t fence, const cbs_list *l); static void ind_fly_put(const char *key, uint64_t ind, uint64_t off, void *buf);
+ static void lc_land(void); static void lc_take_rt(void); static void lc_land_tex(const tex_t *t); static void lc_land_storage_backed(void); static int lc_overlaps_tex(const tex_t *t); static int lc_sel_on(void); static int g_nlc, g_lc_landing;   // lazy clears (lc_push): land / take the waiting ones, and how many wait
+ // A submission's CPU-side writes at its end (events, samples-passed and counter reports): run once, by its feedback handler or, when a game's SyncWait wakes on the
+@@ -4523,8 +4552,10 @@ uint64_t mtl_sub_commit(void) {
+         gpu_tag_done(gpu_f, cb.GPUStartTime, cb.GPUEndTime);
+         if (ws_on()) ws_fb(fence, cb.GPUEndTime);
+         uint64_t c0 = 0, c1 = 0; if (seg_ts()) { c0 = gpu_s_guest_ns(cb.GPUStartTime); c1 = gpu_s_guest_ns(cb.GPUEndTime); }
+-        if (cb.error) { atomic_store(&g_last_commit_error, 1); res_top_once(cb.error); static int n, nv; int victim = gpu_err_only_victim(cb.error, 0, 0); if (victim ? nv++ < 1 : n++ < 8) MLOG("[RED] command buffer error details fence=%llu: %s | GPU %.3f→%.3f", (unsigned long long)fence, cb.error.description.UTF8String, cb.GPUStartTime, cb.GPUEndTime); if (!victim) MLOG("[RED] state of the failed submission fence=%llu: frame %llu; since the last submission: passes +%llu, first texture uploads +%llu, re-uploads +%llu, serial table changes +%llu; deferred-release queue %lu", (unsigned long long)fence, (unsigned long long)cctx.frame, (unsigned long long)cctx.dpass, (unsigned long long)cctx.dup, (unsigned long long)cctx.dreup, (unsigned long long)cctx.dser, cctx.nd); MLOG("[RED] command buffer execution error: %s", cb.error.localizedDescription.UTF8String); }
+-        char where[64]; snprintf(where, sizeof where, "fence %llu, its last command buffer", (unsigned long long)fence); cbs_feedback(cbs, cb.error, where);
++        uint64_t wave = gpu_wave_note(cb.error, fence, "submission");
++        char where[64]; snprintf(where, sizeof where, "fence %llu, its last command buffer", (unsigned long long)fence);
++        if (cb.error) { atomic_store(&g_last_commit_error, 1); res_top_once(cb.error); static int n; int victim = gpu_err_only_victim(cb.error, 0, 0); if (victim && wave) cbs_wave_report(cbs, where, wave); if (victim ? wave != 0 : n++ < 8) MLOG("[RED] command buffer error details fence=%llu: %s | GPU %.3f→%.3f", (unsigned long long)fence, cb.error.description.UTF8String, cb.GPUStartTime, cb.GPUEndTime); if (!victim) MLOG("[RED] state of the failed submission fence=%llu: frame %llu; since the last submission: passes +%llu, first texture uploads +%llu, re-uploads +%llu, serial table changes +%llu; deferred-release queue %lu", (unsigned long long)fence, (unsigned long long)cctx.frame, (unsigned long long)cctx.dpass, (unsigned long long)cctx.dup, (unsigned long long)cctx.dreup, (unsigned long long)cctx.dser, cctx.nd); MLOG("[RED] command buffer execution error: %s", cb.error.localizedDescription.UTF8String); }
++        cbs_feedback(cbs, cb.error, where);
+         gpu_lost_check(lost_test ? gpu_lost_test_error() : cb.error, "submission");
+         post_complete(fence, c0, c1);
+         defer_drain(); defer_idle_commit();
+@@ -20304,6 +20335,15 @@ static void cbs_report(const cbs_list *l, const char *where, uint64_t nth) {   /
+     MLOG("[RED] zero GPU addresses in failed command buffer #%llu: %u%s%s%s%s%s%s%s%s (%llu in the run)", (unsigned long long)nth, l->nz, l->nz ? ": " : " (none)",
+          l->nz > 0 ? l->z[0] : "", l->nz > 1 ? "; " : "", l->nz > 1 ? l->z[1] : "", l->nz > 2 ? "; " : "", l->nz > 2 ? l->z[2] : "", l->nz > 3 ? "; " : "", l->nz > 3 ? l->z[3] : "", (unsigned long long)g_za_total);
+ }
++static void cbs_wave_report(const cbs_list *l, const char *where, uint64_t wave) {   // the first command buffer of a wave of victims (gpu_wave_note): its shaders, kept out of the counts
++    if (!l) return;
++    uint32_t show = l->n < CBS_SHOW ? l->n : CBS_SHOW;
++    size_t room = show * (CBS_KEY + 1) + 32; char *b = malloc(room), *e = b; if (!b) return;
++    *b = 0; for (uint32_t i = 0; i < show; i++) e += snprintf(e, room - (size_t)(e - b), "%s%s", i ? " " : "", l->e[i].key);
++    if (l->n > show) snprintf(e, room - (size_t)(e - b), " and %u more", l->n - show);
++    MLOG("[RED] game shaders of the first command buffer of GPU fault wave #%llu (%s, a victim): %u: %s", (unsigned long long)wave, where, l->n, l->n ? b : "none");
++    free(b);
++}
+ static void cbs_feedback(cbs_list *l, NSError *err, const char *where) {   // from a command buffer's feedback handler; owns l
+     if (err && l && !gpu_err_only_victim(err, 1, 0)) {
+         pthread_mutex_lock(&g_cbs_mu);
+@@ -28635,8 +28675,11 @@ static void sub_cut_(int force) {
+         atomic_fetch_sub(&g_seg_inflight, 1);
+         gpu_tag_done(f, cb.GPUStartTime, cb.GPUEndTime);
+         if (sc) { if (k < SEG_CLK_N) { atomic_store(&sc->t[k][0], gpu_s_guest_ns(cb.GPUStartTime)); atomic_store(&sc->t[k][1], gpu_s_guest_ns(cb.GPUEndTime)); } seg_clk_put(sc); }
+-        if (cb.error) { atomic_store(&g_last_commit_error, 1); static int k; if (k++ < 8) MLOG("[RED] segment command buffer execution error: %s", cb.error.description.UTF8String); res_top_once(cb.error); }
+-        char where[64]; snprintf(where, sizeof where, "fence %llu, segment %u", (unsigned long long)cbs_fence, k); cbs_feedback(cbs, cb.error, where);
++        uint64_t wave = gpu_wave_note(cb.error, cbs_fence, "segment");
++        char where[64]; snprintf(where, sizeof where, "fence %llu, segment %u", (unsigned long long)cbs_fence, k);
++        if (cb.error) { atomic_store(&g_last_commit_error, 1); static int k; int victim = gpu_err_only_victim(cb.error, 0, 0); if (victim && wave) cbs_wave_report(cbs, where, wave);
++            if (k++ < 8 || (victim && wave)) MLOG("[RED] segment command buffer execution error: %s", cb.error.description.UTF8String); res_top_once(cb.error); }
++        cbs_feedback(cbs, cb.error, where);
+         gpu_lost_check(cb.error, "segment");
+     }];
+     cb_commit(o, (can_hold && rec_on() && rx_merge_on()) ? REC_CMT_SEG : REC_CMT_NOW);
+diff --git a/dm/gfx/nvn/nvn_teardown.inc b/dm/gfx/nvn/nvn_teardown.inc
+index 305655fe..a2d87b2a 100644
+--- a/dm/gfx/nvn/nvn_teardown.inc
++++ b/dm/gfx/nvn/nvn_teardown.inc
+@@ -330,6 +330,7 @@ void dm_gfx_teardown(void) { @autoreleasepool {
+     free(g_gmem_slots); g_gmem_slots = NULL; g_gmem_nslots = g_gmem_cslots = 0;
+     free(g_cbs); g_cbs = NULL; g_cbs_n = g_cbs_cap = 0;
+     free(g_cbs_tally); g_cbs_tally = NULL; g_cbs_tally_n = g_cbs_tally_cap = 0;
++    pthread_mutex_lock(&g_wave_mu); atomic_store(&g_wave_open, 0); g_waves = g_wave_failed = 0; pthread_mutex_unlock(&g_wave_mu);
+     free(g_sbwp); g_sbwp = NULL;
+     free(g_sbw_list); g_sbw_list = NULL;
+     g_sbw_cap = g_sbw_shift = g_nsbw = 0; g_sbw_over = 0;
+diff --git a/dm/host/front.h b/dm/host/front.h
+index 5120d47a..8c4c180b 100644
+--- a/dm/host/front.h
++++ b/dm/host/front.h
+@@ -113,8 +113,9 @@ void front_save_failed(int err);
+ 
+ // GPU lost (called by the graphics backend's nvn_mtl.m gpu_lost_check, once): the first command buffer came back MTL4CommandQueueErrorAccessRevoked, so macOS runs none of the process's GPU work
+ // any more and nothing is drawn again. By then presents have stopped and the game's waits for the GPU are released, so the game runs on with nothing on screen until the front end ends it.
+-// The Mac front end leaves full screen, says why in an alert and quits with exit status 70; without a window it ends the run as the default weak implementation (nvn_mtl.m) does, which the iOS
+-// front end keeps: a FATAL line and an abort. Called on Metal's feedback queue; the front end switches to the main thread itself and must not block
++// The Mac front end leaves full screen, says why in an alert and quits with exit status 70; without a window it ends the run as the default weak implementation (nvn_mtl.m) does: a FATAL
++// line and an abort. The iOS front end sends the saves out, leaves local play, holds the game's input and sound under an alert and ends the app with exit status 70 (front_ios.m), never
++// returning to the shell's library, whose next game would run in the same refused process. Called on Metal's feedback queue; the front end switches to the main thread itself and must not block
+ void front_gpu_lost(void);
+ 
+ // Offline HTML pages (the web applet's offline pages; hle_web.c): a web view over the game picture (web_apple.m, Mac and iPhone). Called from guest threads; the front end works on its main
+diff --git a/dm/host/hle_ldn.c b/dm/host/hle_ldn.c
+index 8750de7d..c178f7d3 100644
+--- a/dm/host/hle_ldn.c
++++ b/dm/host/hle_ldn.c
+@@ -1618,3 +1618,12 @@ HLE_FORCE("_ZN2nn8settings6system20IsWirelessLanEnabledEv", "wireless LAN settin
+ void dm_ldn_teardown(void) {
+     ldn_fini(&g_ldn);
+ }
++// The console leaves local play before the process ends on its own (front_gpu_lost on iOS): the access point's or the station's thread stops and closes its sockets, as
++// DestroyNetwork and Disconnect do, so the other consoles see it leave the network instead of going quiet until they time out
++static void ldn_leave(ldn_ctx *ctx, const char *why) {
++    int st = ldn_get_state(ctx);
++    if (st == LDN_NONE) return;
++    ldn_fini(ctx);
++    LOG("local wireless: left (%s; it was %s)", why, st == LDN_AP_CREATED ? "hosting a network" : st == LDN_STA_CONNECTED ? "in a network" : "not in a network");
++}
++void dm_ldn_leave(const char *why) { ldn_leave(&g_ldn, why); }
+diff --git a/dm/host/tests/t_ldn.c b/dm/host/tests/t_ldn.c
+index f8368389..0c41c64a 100644
+--- a/dm/host/tests/t_ldn.c
++++ b/dm/host/tests/t_ldn.c
+@@ -374,6 +374,13 @@ static void check_loopback_room(void) {
+     CHECK(ldn_get_netinfo(&ap, &ap_ni, ap_upd, 8) == RES_OK && ap_upd[1].state_change == LDN_CHANGE_DISCONNECT,
+           "AP NodeLatestUpdate marks node 1 disconnected");
+ 
++    // Station 1 leaves on its own before its process ends (dm_ldn_leave, after the GPU was lost) -> the AP sees it go as for Disconnect
++    CHECK(ldn_set_policy(&ap, LDN_POLICY_ACCEPT) == RES_OK && ldn_connect(&sta1, &scanned[0], &u1, 3) == RES_OK && wait_for_nodes(&ap, 2),
++          "Station 1 joins again");
++    ldn_leave(&sta1, "test");
++    CHECK(ldn_get_state(&sta1) == LDN_NONE && wait_for_nodes(&ap, 1), "a station that leaves on its own drops the AP to 1 node");
++    CHECK(ldn_init(&sta1) == RES_OK && ldn_open_sta(&sta1) == RES_OK, "Station 1 opens its station again after leaving");
++
+     CHECK(atomic_load(&g_ap_signals) > 0 && atomic_load(&g_sta1_signals) > 0 && atomic_load(&g_sta2_signals) > 0,
+           "state change events fired for AP and both stations");
+ 
+diff --git a/dm/ios/Sources/front_ios.m b/dm/ios/Sources/front_ios.m
+index 94a6720c..b5913a42 100644
+--- a/dm/ios/Sources/front_ios.m
++++ b/dm/ios/Sources/front_ios.m
+@@ -756,6 +756,13 @@ int front_text_input(const char *title, const char *sub, const char *guide, cons
+ 
+ // Error applet dialog (front.h): a UIAlertController on the main thread while the guest thread waits until dismissed. OK only: an iOS app does not terminate itself, and the
+ // player can leave a game repeating an error from the app switcher. Resets gamepad/touch inputs like front_user_select and guards vc.isBeingDismissed so a refused presentation never deadlocks.
++static UIViewController *alert_host(void) {   // main thread: what an alert is presented on, the key window's topmost controller, nil when there is none or it is going away
++    UIViewController *vc = nil;
++    for (UIScene *s in UIApplication.sharedApplication.connectedScenes) if ([s isKindOfClass:UIWindowScene.class])
++        for (UIWindow *w in ((UIWindowScene *)s).windows) if (w.isKeyWindow) vc = w.rootViewController;
++    while (vc.presentedViewController) vc = vc.presentedViewController;
++    return vc.isBeingDismissed ? nil : vc;
++}
+ int front_message(const char *title, const char *text) {
+     if (!g_layer) return -1;
+     dispatch_semaphore_t done = dispatch_semaphore_create(0);
+@@ -763,11 +770,8 @@ int front_message(const char *title, const char *text) {
+     NSString *t = (title ? [NSString stringWithUTF8String:title] : nil) ?: @"", *m = (text ? [NSString stringWithUTF8String:text] : nil) ?: @"";
+     __block int shown = 0;
+     dispatch_async(dispatch_get_main_queue(), ^{
+-        UIViewController *vc = nil;
+-        for (UIScene *s in UIApplication.sharedApplication.connectedScenes) if ([s isKindOfClass:UIWindowScene.class])
+-            for (UIWindow *w in ((UIWindowScene *)s).windows) if (w.isKeyWindow) vc = w.rootViewController;
+-        while (vc.presentedViewController) vc = vc.presentedViewController;
+-        if (!vc || vc.isBeingDismissed) { dispatch_semaphore_signal(done); return; }
++        UIViewController *vc = alert_host();
++        if (!vc) { dispatch_semaphore_signal(done); return; }
+         UIAlertController *ac = [UIAlertController alertControllerWithTitle:t message:m preferredStyle:UIAlertControllerStyleAlert];
+         [ac addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { (void)x; dispatch_semaphore_signal(done); }]];
+         dm_gamepad_reset();
+@@ -1312,12 +1316,62 @@ static void quit_touch(int hit) {   // DmQuitView: a tap on Quit, on Cancel or o
+     quit_changed(was, now, nil);
+     if (now == HQ_SETTLE) front_ios_quit_poll();   // with every button up the game has its input again at once
+ }
+-int front_ios_quit_blocks_input(void) { return hq_blocks_input(g_hq.phase); }
++static _Atomic int g_gpu_lost_ui;
++int front_ios_quit_blocks_input(void) { return hq_blocks_input(g_hq.phase) || atomic_load(&g_gpu_lost_ui); }
+ static void quit_close(void) {   // the app is leaving the foreground: whatever is shown closes, a Home still held needs a new press
+     if (g_hq.phase == HQ_IDLE || g_hq.phase == HQ_QUIT) return;
+     if (g_hq.phase == HQ_PROMPT || g_hq.phase == HQ_SETTLE) LOG("front end: quit prompt closed, the app left the foreground");
+     hq_cancel(&g_hq); quit_hide_hold(); quit_hide_prompt();
+ }
++
++// ---- The GPU lost (front.h) ----
++// iOS runs none of this process's GPU work any more (nvn_mtl.m gpu_lost_check, after GPU restarts it blamed on the process): nothing is drawn again, and a game the shell started next
++// in the same process would be refused from its first frame, so the game ends with the app and never returns to the library. What the game committed goes to the cloud as at a quit,
++// local play is left the way the game leaves it, so the other players see this console go instead of waiting for it to time out, and the relay gets a moment to carry that out.
++// Meanwhile the game has lost the focus and gets no input and no sound under an alert in the player's language (DM_GPU_LOST_TEXT: the message, then the button, English otherwise).
++// OK ends the process with exit status 70, as the Mac's alert does; with no window to show the alert on, it ends once the saves and the leave are done
++void dm_ldn_leave(const char *why);   // hle_ldn.c
++enum { GPU_LOST_FLUSH_MS = 8000, GPU_LOST_RELAY_MS = 500 };
++void front_gpu_lost(void) {
++    if (atomic_exchange(&g_gpu_lost_ui, 1)) return;
++    atomic_store(&g_quitting, 1);
++    LOG("front end: GPU access revoked: the saves go out, local play is left, and the app closes after the alert (exit 70)");
++    dispatch_semaphore_t settled = dispatch_semaphore_create(0);
++    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
++        if (!save_sync_flush(GPU_LOST_FLUSH_MS)) LOG("front end: the save did not reach the cloud before the app closed, it goes at the next start");
++        dm_ldn_leave("the GPU was lost");
++        usleep(GPU_LOST_RELAY_MS * 1000);
++        dispatch_semaphore_signal(settled);
++    });
++    void (^end)(void) = ^{
++        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
++            if (dispatch_semaphore_wait(settled, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(GPU_LOST_FLUSH_MS + 4000) * NSEC_PER_MSEC)))
++                LOG("[RED] front end: the saves and the local play leave were not done in time, the app closes all the same");
++            LOG("front end: the app closes, the GPU was lost (exit 70)");
++            _exit(70);
++        });
++    };
++    dispatch_async(dispatch_get_main_queue(), ^{
++        dm_cheat_scanner_teardown();
++        dm_amiibo_picker_teardown();
++        hq_cancel(&g_hq); quit_hide_hold(); quit_hide_prompt();
++        dm_gamepad_reset();
++        dm_focus_set(2);
++        dm_audio_suspend(1);
++        g_root.pad.userInteractionEnabled = NO;
++        UIApplication.sharedApplication.idleTimerDisabled = NO;
++        const char *text = getenv("DM_GPU_LOST_TEXT");
++        char message[512], button[64];
++        hq_text_line(text, 0, "The graphics processor stopped responding. Reopen the game.", message, sizeof message);
++        hq_text_line(text, 1, "OK", button, sizeof button);
++        UIViewController *vc = alert_host();
++        if (!vc) { LOG("front end: no window for the GPU alert"); end(); return; }
++        UIAlertController *ac = [UIAlertController alertControllerWithTitle:[NSString stringWithUTF8String:message] ?: @"The graphics processor stopped responding. Reopen the game."
++                                                                    message:nil preferredStyle:UIAlertControllerStyleAlert];
++        [ac addAction:[UIAlertAction actionWithTitle:[NSString stringWithUTF8String:button] ?: @"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { (void)x; end(); }]];
++        [vc presentViewController:ac animated:YES completion:nil];
++    });
++}
+ // The in-game menu's last item: "Quit <game>" (the prompt's title without its question mark), destructive, opening the prompt. A retained UIMenu (DmGameMenu.h)
+ void *dm_quit_menu(void) {
+     quit_start();
+diff --git a/dm/ios/tests/duo/Sources/DuoStubsQuit.m b/dm/ios/tests/duo/Sources/DuoStubsQuit.m
+index 06e08a70..0310337e 100644
+--- a/dm/ios/tests/duo/Sources/DuoStubsQuit.m
++++ b/dm/ios/tests/duo/Sources/DuoStubsQuit.m
+@@ -1,3 +1,4 @@
+ #include "dm.h"
+ 
+ void dm_host_shutdown(const char *why) { (void)why; }
++void dm_ldn_leave(const char *why) { (void)why; }
+diff --git a/docs/reference/rendering.md b/docs/reference/rendering.md
+index 5d93f7d2..30a8f9ad 100644
+--- a/docs/reference/rendering.md
++++ b/docs/reference/rendering.md
+@@ -1066,7 +1066,7 @@ The replay on Metal (`dm/gfx/nvn/nvn_mtl.m`) and the Vulkan and OpenGL layers. E
+ 
+ - **Symptom:** `kIOGPUCommandBufferCallbackErrorPageFault` or `kIOGPUCommandBufferCallbackErrorHang` on a command buffer, and nothing says which draw or dispatch caused it; `DM_RES_CHECK=1` reports no `missing residency`.
+ - **Cause:** Metal 4's commit feedback gives only the error and two times, so the log can name a submission but no pass or shader. `MTL_SHADER_VALIDATION=1` can name one, at about a fifth of the frame rate, which is little use for a fault several minutes into a game.
+-- **Fix:** each command buffer keeps the list of the game shaders it encoded (`cbs_note` in `encode_args`, one comparison per binding once a shader is listed). On an error that command buffer caused, the log has `[RED] game shaders of failed command buffer #N (fence F, segment K): …`, then `[RED] game shaders by failed/ran over N failed of M command buffers: key failed/ran, …`, most often failed first: in how many failed command buffers the shader was, of how many that encoded it. Read the second line of the last report: a shader in most failures with a high ratio is the suspect; one that runs everywhere has a low ratio. A victim of another's fault and a submission refused after one do not count; for merged Metal 4 commits (`DM_NVN_SUB_MERGE`), `gpu_err_only_victim` inspects `underlyingErrors` recursively so a commit holding both a guilty hang/fault and trailing `InnocentVictim` entries still reports its submission state, shaders and zero GPU addresses instead of being dropped as a victim. The first 16 failures are printed. The lists leave out the host's own passes and geometry emulation's kernels, so no shader standing out points there. Nothing here shows a shader is wrong, only that it was present: check it with validation or by reading what it addresses. A validation run must not share a `pso_archive` with normal runs: they cannot use the files it writes.
++- **Fix:** each command buffer keeps the list of the game shaders it encoded (`cbs_note` in `encode_args`, one comparison per binding once a shader is listed). On an error that command buffer caused, the log has `[RED] game shaders of failed command buffer #N (fence F, segment K): …`, then `[RED] game shaders by failed/ran over N failed of M command buffers: key failed/ran, …`, most often failed first: in how many failed command buffers the shader was, of how many that encoded it. Read the second line of the last report: a shader in most failures with a high ratio is the suspect; one that runs everywhere has a low ratio. A victim of another's fault and a submission refused after one do not count, except that the first command buffer of each wave of failures (from a failure to the next command buffer that ran, `gpu_wave_note`) has its error details and shaders printed even as a victim, with the device's thermal state: a GPU restart the firmware blames on no command buffer (an iPhone's `DSF Pause Timeout`, `restart_reason 12`) returns every command buffer as a victim, and iOS may still count it against the process; for merged Metal 4 commits (`DM_NVN_SUB_MERGE`), `gpu_err_only_victim` inspects `underlyingErrors` recursively so a commit holding both a guilty hang/fault and trailing `InnocentVictim` entries still reports its submission state, shaders and zero GPU addresses instead of being dropped as a victim. The first 16 failures are printed. The lists leave out the host's own passes and geometry emulation's kernels, so no shader standing out points there. Nothing here shows a shader is wrong, only that it was present: check it with validation or by reading what it addresses. A validation run must not share a `pso_archive` with normal runs: they cannot use the files it writes.
+ - **What can fault:** measured on an M4 Pro, with a Metal 4 queue: loads and atomics through a buffer address that is unmapped, freed, not resident or null, from compute or fragment shaders, raise no error (reads give 0 or whatever is mapped there, so an overrun can silently write into another allocation). A fragment shader sampling a texture not in the residency set, or one freed whose resource ID nothing holds, raises `PageFault`; after two of these macOS refused every later submission. A freed texture's resource ID goes to the next texture made, and a stale binding then reads that texture with no error. An M6 behaves the same ([A GPU fault at address 0](#a-gpu-fault-at-address-0) has its measurements); the M5 does not.
+ - **Early release:** `DM_RES_CHECK=1` also reports `[RED] released too early`: an object retired behind an earlier fence than a binding of it. Its `missing residency` line cannot see this, as the object is still in the set at that binding.
+ - **Found on:** [Splatoon Raiders](../../dm/games/0400380020056000/README.md) ([issue #1289](https://github.com/seedds/nxnative/issues/1289)), whose faults recur every minute or so before a fatal one; merged-commit `InnocentVictim` suppression found on [The Legend of Zelda: Ocarina of Time](../../dm/games/0400486024DEC000/README.md) ([issue #3747](https://github.com/seedds/nxnative/issues/3747)).
+@@ -1104,7 +1104,7 @@ The replay on Metal (`dm/gfx/nvn/nvn_mtl.m`) and the Vulkan and OpenGL layers. E
+ - **Fix:** `gpu_lost_check` (`nvn_mtl.m`) looks for `MTL4CommandQueueErrorAccessRevoked` in each command buffer's error and the errors under it; the first one stops the game, for every game:
+   - presents stop (`present_now`);
+   - the shared event is raised from the CPU by `post_complete` (`fence_ev_raise`, [A failed GPU command buffer completes via feedback without signaling its event](nvn-objects.md#a-failed-gpu-command-buffer-completes-via-feedback-without-signaling-its-event)) for every fence whose feedback has come back, so no SyncWait waits for a signal that will not come, and no command allocator is reset before Metal hands its command buffer back;
+-  - the front end is told once (`front_gpu_lost`, `dm/host/front.h`). A Mac app leaves full screen, says why in an alert that points to the log and `scripts/bug_report.py`, and quits with exit status 70 (⌘Q's is 0). Without a window, and on the iPhone, the run ends with a FATAL line and an abort.
++  - the front end is told once (`front_gpu_lost`, `dm/host/front.h`). A Mac app leaves full screen, says why in an alert that points to the log and `scripts/bug_report.py`, and quits with exit status 70 (⌘Q's is 0). Without a window the run ends with a FATAL line and an abort. On the iPhone (`front_ios.m`) the game's saves go to the cloud as at a quit, local play is left (`dm_ldn_leave`: the access point or station stops and closes its sockets, so the other consoles see it go rather than time out), the game loses the focus and gets no input or sound under an alert in the player's language (`DM_GPU_LOST_TEXT`: the message, then the button), and OK ends the app with exit status 70. It never returns to the shell's library: a game started there would run in the same refused process.
+ 
+   A hang or a page fault alone does not stop the game: the GPU recovers from those, and command buffers discarded as innocent victims (`kIOGPUCommandBufferCallbackErrorInnocentVictim`, also a timeout) come back while the game goes on. `DM_TEST_GPU_LOST=<n>` imitates the revoked access from the nth submission on, and `t_gpu_lost` checks the error's shape, the single call, the released waits and the stopped presents.
+ - **Found on:** [The Legend of Zelda: Ocarina of Time](../../dm/games/0400486024DEC000/README.md) (v131072) on a Mac ([GitHub issue #1326](https://github.com/seedds/nxnative/issues/1326)). Its first run hung in full screen and every command buffer after the hang was ignored. Its second run, in a window, recovered from several innocent-victim timeouts, page-faulted at fences 110102 and 110108, and had every command buffer ignored from fence 110114, two frames later.
