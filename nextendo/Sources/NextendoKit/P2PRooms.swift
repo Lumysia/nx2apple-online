@@ -19,6 +19,8 @@ public struct OnlineRoom: Equatable, Sendable {
     public var link: String { "nx2a-online://room/\(titleID.uppercased())/\(code)" }
     /// This device's own row (its slot, its link to the host when a guest).
     public var me: RoomMember?
+    /// The room's text chat in the host's order, the last lines before joining first. Gone with the room.
+    public var lines: [RoomLine] = []
 
     /// Everyone in the room including this device, the host first, then by slot.
     public var everyone: [RoomMember] {
@@ -85,6 +87,23 @@ public struct RoomLink: Equatable, Sendable {
         case "aps1", "ap1", "apn1": return "AP"
         default: return region.uppercased()
         }
+    }
+}
+
+/// One line of a room's text chat.
+public struct RoomLine: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var slot: UInt16
+    public var name: String
+    public var text: String
+    public var sent: Date
+
+    public init(id: Int, slot: UInt16, name: String, text: String, sent: Date) {
+        self.id = id
+        self.slot = slot
+        self.name = name
+        self.text = text
+        self.sent = sent
     }
 }
 
@@ -318,6 +337,13 @@ extension P2PFriends {
             bridge.say("path to \(who): \(relayed ? "relayed" : "direct")")
         case .reconnecting(let reason): bridge.say("reconnecting: \(reason)")
         case .reconnected(let seconds): bridge.say(String(format: "reconnected after %.1f s", seconds))
+        case .said(let slot, let name, let text, let sent):
+            guard var current = room else { return }
+            current.lines.append(RoomLine(id: (current.lines.last?.id ?? 0) + 1, slot: slot, name: name, text: text,
+                                          sent: Date(timeIntervalSince1970: TimeInterval(sent))))
+            if current.lines.count > Self.roomLinesKept { current.lines.removeFirst(current.lines.count - Self.roomLinesKept) }
+            room = current
+            return
         case .ended(let reason):
             bridge.say("the room ended: \(reason)")
             leaveRoom()
@@ -327,6 +353,24 @@ extension P2PFriends {
         Task { [weak self] in
             guard let self, let opened = await self.burrow?.room() else { return }
             self.members(of: opened)
+        }
+    }
+
+    static let roomLinesKept = 200
+    /// The longest line Burrow carries, in UTF-8 bytes.
+    public static let roomLineLimit = 512
+
+    /// Says a line in the room's chat; it shows when the host sends it back, in the same order for everyone.
+    @discardableResult
+    public func say(_ text: String) async -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.utf8.count <= Self.roomLineLimit, room != nil, let opened = await burrow?.room() else { return false }
+        do {
+            try await opened.say(text: text)
+            return true
+        } catch {
+            chatError = Self.reason(error)
+            return false
         }
     }
 
