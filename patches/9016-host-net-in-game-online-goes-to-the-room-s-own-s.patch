@@ -25,7 +25,7 @@ Issue: Lumysia/nx2apple-online#19
  dm/host/hle_net_backend.c                |   3 +-
  dm/host/hle_net_resolve.c                |   4 +-
  dm/host/hle_offline.c                    |   8 +-
- dm/host/{hle_nextendo.c => hle_online.c} | 100 ++++++++++++-----------
+ dm/host/{hle_nextendo.c => hle_online.c} | 103 ++++++++++++-----------
  dm/host/hle_sdk16.c                      |   4 +-
  dm/host/hle_ssl_apple.m                  |  11 +--
  dm/host/hle_time.c                       |   4 +-
@@ -33,16 +33,16 @@ Issue: Lumysia/nx2apple-online#19
  dm/host/online.h                         |  18 ++++
  dm/host/tests/Makefile                   |  12 +--
  dm/host/tests/t_nextendo.c               |  80 ------------------
- dm/host/tests/t_online.c                 |  69 ++++++++++++++++
- 16 files changed, 179 insertions(+), 187 deletions(-)
- rename dm/host/{hle_nextendo.c => hle_online.c} (65%)
+ dm/host/tests/t_online.c                 |  70 +++++++++++++++
+ 16 files changed, 182 insertions(+), 188 deletions(-)
+ rename dm/host/{hle_nextendo.c => hle_online.c} (64%)
  delete mode 100644 dm/host/nextendo.h
  create mode 100644 dm/host/online.h
  delete mode 100644 dm/host/tests/t_nextendo.c
  create mode 100644 dm/host/tests/t_online.c
 
 diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
-index 7d2607e..9c6e75c 100644
+index 7d2607e..995d755 100644
 --- a/dm/host/hle_account.c
 +++ b/dm/host/hle_account.c
 @@ -2,7 +2,7 @@
@@ -76,7 +76,7 @@ index 7d2607e..9c6e75c 100644
  }
  HLE_FORCE("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10UserHandleE", "network service account token, out of scope; cut", Result, h_acc_LoadTok, uint64_t *n, char *buf, uint64_t sz, const UserHandle *h) {
 -    (void)h; if (dm_nextendo_enabled()) return dm_nextendo_id_token(n, buf, sz) ? RES_FAIL : RES_OK;
-+    if (dm_online_enabled()) return dm_online_id_token(room_nsa_id(h), n, buf, sz) ? RES_FAIL : RES_OK;
++    if (dm_online_enabled()) return dm_online_id_token(room_nsa_id(h), dm_uid_hi(), n, buf, sz) ? RES_FAIL : RES_OK;
      if (n) *n = 0; return RES_FAIL;
  }
  HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleE", "online membership notice applet, out of scope; cut", Result, h_acc_ShowLic, const UserHandle *h) { (void)h; return RES_FAIL; }
@@ -257,10 +257,10 @@ index 8a8e3d1..4db12df 100644
  HLE_FORCE("_ZN2nn7friends14AddPlayHistoryERKNS_7account3UidERKNS0_26PlayHistoryRegistrationKeyERKNS0_15InAppScreenNameESA_", "play history is not kept; accepted in network mode, else not registered (cut)",
            Result, h_fr_PlayHist2, const void *uid, const void *key, const void *a, const void *b) { (void)uid; (void)key; (void)a; (void)b; return dm_net_enabled() ? RES_OK : RES_FAIL; }
 diff --git a/dm/host/hle_nextendo.c b/dm/host/hle_online.c
-similarity index 65%
+similarity index 64%
 rename from dm/host/hle_nextendo.c
 rename to dm/host/hle_online.c
-index 9a71bff..5482075 100644
+index 9a71bff..5d34ea4 100644
 --- a/dm/host/hle_nextendo.c
 +++ b/dm/host/hle_online.c
 @@ -1,5 +1,6 @@
@@ -418,7 +418,7 @@ index 9a71bff..5482075 100644
  static size_t b64url(const uint8_t *in, size_t n, char *out) {
      static const char k[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
      size_t o = 0;
-@@ -165,22 +178,22 @@ static int json_safe(const char *s) {
+@@ -165,26 +178,27 @@ static int json_safe(const char *s) {
  
  static void display_version(char out[17]) {
      memset(out, 0, 17);
@@ -431,9 +431,10 @@ index 9a71bff..5482075 100644
  
 -uint32_t dm_nextendo_id_token(uint64_t *n, char *buf, uint64_t cap) {
 -    const char *token = env_or("DM_NEXTENDO_TOKEN", "nx2.none"), *aud = env_or("DM_NEXTENDO_AUD", "0000000000000000");
-+// The network service account's id token, made here: its subject is the account id (the room server reads it as the
-+// player), its version the game's display version.
-+uint32_t dm_online_id_token(uint64_t id, uint64_t *n, char *buf, uint64_t cap) {
++// The network service account's id token, made here: its subject is the account id (the player, the same on all their
++// devices), `di` this device (so one player on two devices is two players to the room server), its version the game's
++// display version.
++uint32_t dm_online_id_token(uint64_t id, uint64_t device, uint64_t *n, char *buf, uint64_t cap) {
 +    const char *token = "nx2.none", *aud = env_or("DM_ONLINE_AUD", "0000000000000000");
      char version[17];
      display_version(version);
@@ -446,7 +447,12 @@ index 9a71bff..5482075 100644
      int cn = snprintf(claims, sizeof claims,
                        "{\"iss\":\"https://e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com\",\"aud\":\"%s\",\"typ\":\"id_token\",\"sub\":\"%016llx\","
                        "\"di\":\"%016llx\",\"sn\":\"XAW10000000000\",\"hm\":true,\"tv\":\"%s\",\"iat\":%llu,\"exp\":%llu,\"nnex\":\"%s\"}",
-@@ -200,11 +213,6 @@ uint32_t dm_nextendo_id_token(uint64_t *n, char *buf, uint64_t cap) {
+-                      aud, (unsigned long long)id, (unsigned long long)id, version, (unsigned long long)now, (unsigned long long)now + 3600, token);
++                      aud, (unsigned long long)id, (unsigned long long)device, version, (unsigned long long)now, (unsigned long long)now + 3600, token);
+     if (cn <= 0 || cn >= (int)sizeof claims) return 1;
+     static const char header[] = "{\"alg\":\"RS256\",\"typ\":\"JWT\"}";
+     uint8_t sig[64];
+@@ -200,11 +214,6 @@ uint32_t dm_nextendo_id_token(uint64_t *n, char *buf, uint64_t cap) {
      if (n) *n = o;
      static _Atomic int said;
      if (!atomic_exchange(&said, 1))
@@ -565,7 +571,7 @@ index aa46719..0000000
 -DM_NEXTENDO_FN(const char *, dm_nextendo_nickname, (void), { return NULL; })
 diff --git a/dm/host/online.h b/dm/host/online.h
 new file mode 100644
-index 0000000..9c2b217
+index 0000000..257e370
 --- /dev/null
 +++ b/dm/host/online.h
 @@ -0,0 +1,18 @@
@@ -586,7 +592,7 @@ index 0000000..9c2b217
 +DM_ONLINE_FN(size_t, dm_online_ca_der, (const uint8_t **der), { if (der) *der = NULL; return 0; })
 +DM_ONLINE_FN(uint32_t, dm_online_builtin_size, (uint32_t *out), { if (out) *out = 0; return 1; })
 +DM_ONLINE_FN(uint32_t, dm_online_builtin_certs, (void **out, uint8_t *buf, unsigned cap, const void *ids, unsigned count), { (void)out; (void)buf; (void)cap; (void)ids; (void)count; return 1; })
-+DM_ONLINE_FN(uint32_t, dm_online_id_token, (uint64_t id, uint64_t *n, char *buf, uint64_t cap), { (void)id; (void)buf; (void)cap; if (n) *n = 0; return 1; })
++DM_ONLINE_FN(uint32_t, dm_online_id_token, (uint64_t id, uint64_t device, uint64_t *n, char *buf, uint64_t cap), { (void)id; (void)device; (void)buf; (void)cap; if (n) *n = 0; return 1; })
 diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
 index 4d97229..126ab40 100644
 --- a/dm/host/tests/Makefile
@@ -698,10 +704,10 @@ index 604be93..0000000
 -}
 diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
 new file mode 100644
-index 0000000..5e70eb9
+index 0000000..b88451e
 --- /dev/null
 +++ b/dm/host/tests/t_online.c
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,70 @@
 +#include "../hle_online.c"
 +
 +static dm_net_mode_t g_mode = DM_NET_VLAN;
@@ -764,10 +770,11 @@ index 0000000..5e70eb9
 +    setenv("DM_ONLINE_AUD", "ed9e2f05d286f7b8", 1);
 +    char jwt[8192];
 +    uint64_t len = 0;
-+    CHECK(dm_online_id_token(0x4e580000000004d2ull, &len, jwt, sizeof jwt) == 0 && len == strlen(jwt), "an id token is made");
++    CHECK(dm_online_id_token(0x4e580000000004d2ull, 0xd15c0000000000abull, &len, jwt, sizeof jwt) == 0 && len == strlen(jwt), "an id token is made");
++    CHECK(claims_have(jwt, "\"di\":\"d15c0000000000ab\""), "it names this device in di");
 +    CHECK(claims_have(jwt, "\"sub\":\"4e580000000004d2\""), "its subject is the account id");
 +    CHECK(claims_have(jwt, "\"aud\":\"ed9e2f05d286f7b8\""), "it names the game's audience");
-+    CHECK(dm_online_id_token(1, &len, jwt, 10) == 1, "a buffer too small for the token is refused");
++    CHECK(dm_online_id_token(1, 2, &len, jwt, 10) == 1, "a buffer too small for the token is refused");
 +    printf("online: %d checks, %d failed\n", checks, fails);
 +    return fails != 0;
 +}
