@@ -907,13 +907,30 @@ def rules(fork):
         *profile_rules(),
         *ios_profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
-          '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n'
-          '            if settings != nil {\n'
+          '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)\n'
+          '            .sheet(isPresented: $choosingRoom) { PlaySheet(titleID: game.id, name: game.title, version: game.version, play: primary) }\n'
+          '            if playsOnline {\n'
+          '                PlayOfflineButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)\n'
+          '                    .glassEffectID("offline", in: namespace)\n'
+          '                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)\n'
+          '            } else if settings != nil {\n'
           '                PlayTogetherButton(titleID: game.id, name: game.title, version: game.version, play: primary, focusPrefix: focusPrefix)\n'
           '                    .glassEffectID("together", in: namespace)\n'
           '                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)\n'
           '            }\n'
           '            if let settings {\n'),
+        r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
+          '            Button(action: launch) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n'),
+        r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '    private func buttons(in namespace: Namespace.ID) -> some View {\n',
+          '    @State private var choosingRoom = false\n\n'
+          '    private var playsOnline: Bool {\n'
+          '        if case .playable = game.state { return true }\n'
+          '        return false\n'
+          '    }\n\n'
+          '    private func launch() {\n'
+          '        if playsOnline, OnlinePlayStart.needsSheet(titleID: game.id) { choosingRoom = true } else { primary() }\n'
+          '    }\n\n'
+          '    private func buttons(in namespace: Namespace.ID) -> some View {\n'),
         r('frontend/Sources/NXCore/ShellExport.swift', '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n',
           '        ShellLocalPackages.link(project: proj, package: shellPackage(resources: resources, repo: repo, fm: fm), fm: fm)\n'
           '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n'),

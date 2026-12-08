@@ -2195,6 +2195,7 @@
   "ios.ui.online.phrase.done": "I saved them",
   "ios.ui.online.phrase.note": "These 24 words bring your player back if every device is lost. Write them down somewhere safe. They are shown only now.",
   "ios.ui.online.phrase.title": "Save your recovery key",
+  "ios.ui.online.play.offline": "Play offline",
   "ios.ui.online.profile.goesBy": "Goes by %@",
   "ios.ui.online.profile.invite": "Invite to my room",
   "ios.ui.online.profile.inviteText": "Come play with me: %@",

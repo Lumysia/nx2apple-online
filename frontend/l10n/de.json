@@ -2197,6 +2197,7 @@
   "ios.ui.online.phrase.done": "Ich habe sie gesichert",
   "ios.ui.online.phrase.note": "Mit diesen 24 Wörtern bekommst du deinen Spieler zurück, wenn alle Geräte verloren sind. Schreib sie an einem sicheren Ort auf. Sie werden nur jetzt angezeigt.",
   "ios.ui.online.phrase.title": "Sichere deinen Wiederherstellungsschlüssel",
+  "ios.ui.online.play.offline": "Offline spielen",
   "ios.ui.online.profile.goesBy": "Nennt sich %@",
   "ios.ui.online.profile.invite": "In meinen Raum einladen",
   "ios.ui.online.profile.inviteText": "Spiel mit mir: %@",

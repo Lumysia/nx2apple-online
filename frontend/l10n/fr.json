@@ -2196,6 +2196,7 @@
   "ios.ui.online.phrase.done": "Je les ai enregistrés",
   "ios.ui.online.phrase.note": "Ces 24 mots te permettent de retrouver ton joueur si tu perds tous tes appareils. Note-les dans un endroit sûr. Ils ne sont affichés que maintenant.",
   "ios.ui.online.phrase.title": "Enregistre ta clé de récupération",
+  "ios.ui.online.play.offline": "Jouer hors ligne",
   "ios.ui.online.profile.goesBy": "Se fait appeler %@",
   "ios.ui.online.profile.invite": "Inviter dans mon salon",
   "ios.ui.online.profile.inviteText": "Viens jouer avec moi : %@",

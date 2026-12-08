@@ -2196,6 +2196,7 @@
   "ios.ui.online.phrase.done": "Jag har sparat dem",
   "ios.ui.online.phrase.note": "De här 24 orden ger dig tillbaka din spelare om alla enheter går förlorade. Skriv ner dem på ett säkert ställe. De visas bara nu.",
   "ios.ui.online.phrase.title": "Spara din återställningsnyckel",
+  "ios.ui.online.play.offline": "Spela offline",
   "ios.ui.online.profile.goesBy": "Kallar sig %@",
   "ios.ui.online.profile.invite": "Bjud in till mitt rum",
   "ios.ui.online.profile.inviteText": "Kom och spela med mig: %@",

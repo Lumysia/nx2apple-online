@@ -34,10 +34,21 @@ struct GameLaunchActions: View {
             return EdgeInsets()
         } action: { divisionInsets = $0 }
     }
+    @State private var choosingRoom = false
+
+    private var playsOnline: Bool {
+        if case .playable = game.state { return true }
+        return false
+    }
+
+    private func launch() {
+        if playsOnline, OnlinePlayStart.needsSheet(titleID: game.id) { choosingRoom = true } else { primary() }
+    }
+
     private func buttons(in namespace: Namespace.ID) -> some View {
         let joining = game.state.isJoining
         return HStack(spacing: 12) {
-            Button(action: primary) {
+            Button(action: launch) {
                 Label(game.state.actionTitle, systemImage: game.state.actionSymbol)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
@@ -54,8 +65,13 @@ struct GameLaunchActions: View {
             .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
             .accessibilityLabel(game.state.actionTitle + ", " + game.title)
             .accessibilityIdentifier("state.action")
-            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)
-            if settings != nil {
+            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)
+            .sheet(isPresented: $choosingRoom) { PlaySheet(titleID: game.id, name: game.title, version: game.version, play: primary) }
+            if playsOnline {
+                PlayOfflineButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)
+                    .glassEffectID("offline", in: namespace)
+                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
+            } else if settings != nil {
                 PlayTogetherButton(titleID: game.id, name: game.title, version: game.version, play: primary, focusPrefix: focusPrefix)
                     .glassEffectID("together", in: namespace)
                     .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)

@@ -626,5 +626,6 @@
   "ios.ui.online.relays.already": "Já está na lista.",
   "ios.ui.online.relays.unreachable": "Não respondeu (%@).",
   "ios.ui.online.relays.addAnyway": "Adicionar mesmo assim",
-  "ios.ui.online.relays.keepOne": "Mantenha pelo menos um relay. Sem nenhum, amigos em redes restritas não conseguem chegar até você."
+  "ios.ui.online.relays.keepOne": "Mantenha pelo menos um relay. Sem nenhum, amigos em redes restritas não conseguem chegar até você.",
+  "ios.ui.online.play.offline": "Jogar offline"
 }

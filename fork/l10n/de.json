@@ -626,5 +626,6 @@
   "ios.ui.online.relays.already": "Diese Adresse steht schon in der Liste.",
   "ios.ui.online.relays.unreachable": "Keine Antwort (%@).",
   "ios.ui.online.relays.addAnyway": "Trotzdem hinzufügen",
-  "ios.ui.online.relays.keepOne": "Behalte mindestens ein Relay. Ohne eines erreichen dich Freunde in strengen Netzen nicht."
+  "ios.ui.online.relays.keepOne": "Behalte mindestens ein Relay. Ohne eines erreichen dich Freunde in strengen Netzen nicht.",
+  "ios.ui.online.play.offline": "Offline spielen"
 }
