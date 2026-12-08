@@ -176,7 +176,7 @@ package struct PlayTogetherPanel: View {
                     .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
             members(room)
-            roomChat(room)
+            RoomChatButton(room: room)
             if room.hosting && !room.isPublic {
                 HStack(spacing: DS.Space.s) {
                     Text(room.code).font(DS.Font.body.monospaced()).textSelection(.enabled)
@@ -194,10 +194,6 @@ package struct PlayTogetherPanel: View {
                     .padTarget("rooms.leave", scope: "main", activate: leave)
             }
         }
-    }
-
-    private func roomChat(_ room: OnlineRoom) -> some View {
-        RoomChat(p2p: p2p, room: room)
     }
 
     private func members(_ room: OnlineRoom) -> some View {
@@ -231,8 +227,7 @@ package struct PlayTogetherPanel: View {
                         linkLabel(link)
                     }
                 }
-                .padding(.horizontal, DS.Space.xs).padding(.vertical, 2)
-                .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                .padding(.vertical, 2)
                 .opacity(member.connected ? 1 : 0.6)
             }
         }
