@@ -34,7 +34,8 @@
     "9021-host-online-the-id-token-names-the-game-s-applic.patch",
     "9022-host-account-answer-the-online-licence-check-wit.patch",
     "9023-host-friends-in-a-room-the-blocked-list-and-onli.patch",
-    "9024-host-friends-a-room-answers-profile-lists-from-t.patch"
+    "9024-host-friends-a-room-answers-profile-lists-from-t.patch",
+    "9025-host-account-the-membership-notice-returns-onlin.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
