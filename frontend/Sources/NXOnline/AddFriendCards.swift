@@ -68,7 +68,7 @@ struct AddFriendCards: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: DS.Space.s) {
                 FriendAvatar(url: nil, name: player.name, color: AvatarAnimals.color(forKey: player.person),
-                             emoji: AvatarAnimals.emoji(player.animal), size: 40)
+                             emoji: player.animal.flatMap(AvatarAnimals.emoji), size: 40)
                 Text(player.name).font(DS.Font.bodyStrong).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                 Spacer(minLength: DS.Space.s)
                 Button(loc.t("online.friends.cancel")) { found = nil }
