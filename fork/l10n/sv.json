@@ -607,5 +607,6 @@
   "online.relays.restore": "Återställ standard",
   "online.relays.already": "Den finns redan i listan.",
   "online.relays.unreachable": "Inget svar (%@).",
-  "online.relays.addAnyway": "Lägg till ändå"
+  "online.relays.addAnyway": "Lägg till ändå",
+  "online.relays.keepOne": "Behåll minst ett relä. Utan det når vänner på strikta nätverk dig inte."
 }

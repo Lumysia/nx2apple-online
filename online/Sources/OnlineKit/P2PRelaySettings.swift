@@ -25,6 +25,7 @@ extension P2PFriends {
 
     public func removeRelay(_ url: String, _ kind: OnlineRelays.Kind) async {
         let relays = OnlineRelays.shared
+        guard relays.canRemove(kind) else { return }
         relays.set(relays.list(kind).filter { !OnlineRelays.same($0, url) }, kind)
         await applyRelays()
     }

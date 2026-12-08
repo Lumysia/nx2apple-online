@@ -51,6 +51,10 @@ import BurrowKit
         return trimmed
     }
 
+    /// The last relay stays: without one, players behind strict networks (mainland China among them) cannot be reached.
+    /// Boards may all go, since friends and rooms also work through the DHT.
+    public func canRemove(_ kind: Kind) -> Bool { kind == .board || list(.relay).count > 1 }
+
     public func contains(_ url: String, _ kind: Kind) -> Bool { list(kind).contains { Self.same($0, url) } }
 
     func set(_ list: [String], _ kind: Kind) {
@@ -76,6 +80,7 @@ import BurrowKit
         }
     }
 
+    /// A list with an entry that is no https relay or wss board is ignored as a whole, and Burrow's defaults are used.
     static func read(_ file: URL) -> Saved {
         guard let data = try? Data(contentsOf: file), let found = try? JSONDecoder().decode(Saved.self, from: data) else { return Saved() }
         return Saved(relays: found.relays.flatMap { list in list.allSatisfy { address($0, .relay) != nil } ? list : nil },

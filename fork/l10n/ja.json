@@ -607,5 +607,6 @@
   "online.relays.restore": "デフォルトに戻す",
   "online.relays.already": "すでにリストにあります。",
   "online.relays.unreachable": "応答がありませんでした（%@）。",
-  "online.relays.addAnyway": "それでも追加"
+  "online.relays.addAnyway": "それでも追加",
+  "online.relays.keepOne": "リレーは少なくとも 1 つ残してください。ないと、制限の厳しいネットワークのフレンドがつながれません。"
 }

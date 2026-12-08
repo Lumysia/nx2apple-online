@@ -3411,6 +3411,7 @@
   "online.relays.already": "Diese Adresse steht schon in der Liste.",
   "online.relays.checking": "Wird geprüft …",
   "online.relays.default": "Standard",
+  "online.relays.keepOne": "Behalte mindestens ein Relay. Ohne eines erreichen dich Freunde in strengen Netzen nicht.",
   "online.relays.none": "Keine Relays. Nur direkte Verbindungen funktionieren.",
   "online.relays.notAddress": "Eine Relay-Adresse beginnt mit https://",
   "online.relays.note": "Verbindungen, die nicht direkt zustande kommen, laufen über ein Relay. Füge eines hinzu, das bei dir funktioniert, oder entferne eines, das nicht geht. Änderungen gelten sofort und nur auf diesem Gerät.",

@@ -3410,6 +3410,7 @@
   "online.relays.already": "Já está na lista.",
   "online.relays.checking": "Verificando…",
   "online.relays.default": "Padrão",
+  "online.relays.keepOne": "Mantenha pelo menos um relay. Sem nenhum, amigos em redes restritas não conseguem chegar até você.",
   "online.relays.none": "Nenhum relay. Só conexões diretas funcionam.",
   "online.relays.notAddress": "O endereço de um relay começa com https://",
   "online.relays.note": "Conexões que não conseguem ir direto passam por um relay. Adicione um que funcione onde você está ou remova o que não funciona. As mudanças valem na hora, só neste dispositivo.",

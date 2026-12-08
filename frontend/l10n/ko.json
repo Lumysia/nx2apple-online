@@ -3410,6 +3410,7 @@
   "online.relays.already": "이미 목록에 있어요.",
   "online.relays.checking": "확인 중…",
   "online.relays.default": "기본",
+  "online.relays.keepOne": "릴레이를 하나 이상 남겨 두세요. 없으면 제한이 심한 네트워크의 친구가 연결할 수 없어요.",
   "online.relays.none": "릴레이 없음. 직접 연결만 돼요.",
   "online.relays.notAddress": "릴레이 주소는 https://로 시작해요",
   "online.relays.note": "직접 연결되지 않는 연결은 릴레이를 거쳐요. 지금 있는 곳에서 되는 릴레이를 추가하거나 안 되는 것을 빼세요. 변경은 바로, 이 기기에만 적용돼요.",

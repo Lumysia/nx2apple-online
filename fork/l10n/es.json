@@ -607,5 +607,6 @@
   "online.relays.restore": "Restaurar predeterminados",
   "online.relays.already": "Ya está en la lista.",
   "online.relays.unreachable": "No respondió (%@).",
-  "online.relays.addAnyway": "Añadir igualmente"
+  "online.relays.addAnyway": "Añadir igualmente",
+  "online.relays.keepOne": "Deja al menos un relé. Sin ninguno, los amigos en redes estrictas no pueden llegar a ti."
 }

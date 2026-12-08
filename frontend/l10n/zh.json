@@ -3410,6 +3410,7 @@
   "online.relays.already": "已经在列表里了。",
   "online.relays.checking": "正在检查…",
   "online.relays.default": "默认",
+  "online.relays.keepOne": "请至少保留一个中继，否则网络受限的好友无法连到你。",
   "online.relays.none": "没有中继，只能直连。",
   "online.relays.notAddress": "中继地址以 https:// 开头",
   "online.relays.note": "无法直连的连接会经过中继。可以添加在你所在网络能用的中继，或移除用不了的。修改立即生效，只作用于这台设备。",

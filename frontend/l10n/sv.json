@@ -3410,6 +3410,7 @@
   "online.relays.already": "Den finns redan i listan.",
   "online.relays.checking": "Kontrollerar …",
   "online.relays.default": "Standard",
+  "online.relays.keepOne": "Behåll minst ett relä. Utan det når vänner på strikta nätverk dig inte.",
   "online.relays.none": "Inga reläer. Bara direkta anslutningar fungerar.",
   "online.relays.notAddress": "En reläadress börjar med https://",
   "online.relays.note": "Anslutningar som inte kan gå direkt går via ett relä. Lägg till ett som fungerar där du är eller ta bort ett som inte gör det. Ändringar gäller direkt, bara på den här enheten.",

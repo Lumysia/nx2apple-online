@@ -607,5 +607,6 @@
   "online.relays.restore": "Standard wiederherstellen",
   "online.relays.already": "Diese Adresse steht schon in der Liste.",
   "online.relays.unreachable": "Keine Antwort (%@).",
-  "online.relays.addAnyway": "Trotzdem hinzufügen"
+  "online.relays.addAnyway": "Trotzdem hinzufügen",
+  "online.relays.keepOne": "Behalte mindestens ein Relay. Ohne eines erreichen dich Freunde in strengen Netzen nicht."
 }

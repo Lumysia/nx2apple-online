@@ -607,5 +607,6 @@
   "online.relays.restore": "恢复默认",
   "online.relays.already": "已经在列表里了。",
   "online.relays.unreachable": "没有响应（%@）。",
-  "online.relays.addAnyway": "仍然添加"
+  "online.relays.addAnyway": "仍然添加",
+  "online.relays.keepOne": "请至少保留一个中继，否则网络受限的好友无法连到你。"
 }

@@ -36,6 +36,15 @@ import XCTest
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
     }
 
+    func testTheLastRelayStaysButBoardsMayAllGo() {
+        let relays = OnlineRelays(folder: folder, defaults: defaults)
+        XCTAssertTrue(relays.canRemove(.relay))
+        relays.set(["https://one.example/"], .relay)
+        XCTAssertFalse(relays.canRemove(.relay))
+        relays.set(["wss://board.example"], .board)
+        XCTAssertTrue(relays.canRemove(.board))
+    }
+
     func testOnlyHttpsRelaysAndWssBoards() {
         XCTAssertEqual(OnlineRelays.address("  https://relay.example ", .relay), "https://relay.example")
         XCTAssertNil(OnlineRelays.address("http://relay.example", .relay))

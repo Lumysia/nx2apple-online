@@ -3410,6 +3410,7 @@
   "online.relays.already": "Ya está en la lista.",
   "online.relays.checking": "Comprobando…",
   "online.relays.default": "Predeterminado",
+  "online.relays.keepOne": "Deja al menos un relé. Sin ninguno, los amigos en redes estrictas no pueden llegar a ti.",
   "online.relays.none": "Sin relés. Solo funcionan las conexiones directas.",
   "online.relays.notAddress": "La dirección de un relé empieza por https://",
   "online.relays.note": "Las conexiones que no pueden ir directas pasan por un relé. Añade uno que funcione donde estás o quita uno que no. Los cambios se aplican al momento y solo en este dispositivo.",

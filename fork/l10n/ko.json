@@ -607,5 +607,6 @@
   "online.relays.restore": "기본값 복원",
   "online.relays.already": "이미 목록에 있어요.",
   "online.relays.unreachable": "응답이 없었어요(%@).",
-  "online.relays.addAnyway": "그래도 추가"
+  "online.relays.addAnyway": "그래도 추가",
+  "online.relays.keepOne": "릴레이를 하나 이상 남겨 두세요. 없으면 제한이 심한 네트워크의 친구가 연결할 수 없어요."
 }

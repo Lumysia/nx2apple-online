@@ -3409,6 +3409,7 @@
   "online.relays.already": "すでにリストにあります。",
   "online.relays.checking": "確認中…",
   "online.relays.default": "デフォルト",
+  "online.relays.keepOne": "リレーは少なくとも 1 つ残してください。ないと、制限の厳しいネットワークのフレンドがつながれません。",
   "online.relays.none": "リレーなし。直接接続だけが使えます。",
   "online.relays.notAddress": "リレーのアドレスは https:// で始まります",
   "online.relays.note": "直接つながれない接続はリレーを経由します。今いる場所で使えるリレーを追加したり、使えないものを外したりできます。変更はすぐに、このデバイスだけに反映されます。",

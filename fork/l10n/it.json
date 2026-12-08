@@ -607,5 +607,6 @@
   "online.relays.restore": "Ripristina predefiniti",
   "online.relays.already": "È già nell'elenco.",
   "online.relays.unreachable": "Nessuna risposta (%@).",
-  "online.relays.addAnyway": "Aggiungi comunque"
+  "online.relays.addAnyway": "Aggiungi comunque",
+  "online.relays.keepOne": "Tieni almeno un relay. Senza, gli amici su reti restrittive non ti raggiungono."
 }

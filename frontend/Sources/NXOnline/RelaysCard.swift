@@ -70,7 +70,9 @@ struct RelayListCard: View {
             }
             Spacer(minLength: DS.Space.s)
             Button(loc.t("online.relays.remove")) { remove(url) }
-                .padTarget("online.\(name).remove.\(url)", scope: "main") { remove(url) }
+                .disabled(!relays.canRemove(kind))
+                .help(relays.canRemove(kind) ? "" : loc.t("online.relays.keepOne"))
+                .padTarget("online.\(name).remove.\(url)", scope: "main", enabled: relays.canRemove(kind)) { remove(url) }
         }
         .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
     }

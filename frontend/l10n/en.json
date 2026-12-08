@@ -3409,6 +3409,7 @@
   "online.relays.already": "This one is already in the list.",
   "online.relays.checking": "Checking…",
   "online.relays.default": "Default",
+  "online.relays.keepOne": "Keep at least one relay. Without one, friends on strict networks cannot reach you.",
   "online.relays.none": "No relays. Only direct connections work.",
   "online.relays.notAddress": "A relay address starts with https://",
   "online.relays.note": "Connections that cannot go direct pass through a relay. Add one that works where you are, or remove one that doesn't. Changes apply at once, on this device only.",

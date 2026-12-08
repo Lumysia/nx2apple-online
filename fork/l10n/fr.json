@@ -607,5 +607,6 @@
   "online.relays.restore": "Rétablir par défaut",
   "online.relays.already": "Elle est déjà dans la liste.",
   "online.relays.unreachable": "Pas de réponse (%@).",
-  "online.relays.addAnyway": "Ajouter quand même"
+  "online.relays.addAnyway": "Ajouter quand même",
+  "online.relays.keepOne": "Gardez au moins un relais. Sans relais, les amis sur des réseaux stricts ne peuvent pas vous joindre."
 }

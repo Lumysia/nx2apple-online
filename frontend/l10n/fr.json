@@ -3410,6 +3410,7 @@
   "online.relays.already": "Elle est déjà dans la liste.",
   "online.relays.checking": "Vérification…",
   "online.relays.default": "Par défaut",
+  "online.relays.keepOne": "Gardez au moins un relais. Sans relais, les amis sur des réseaux stricts ne peuvent pas vous joindre.",
   "online.relays.none": "Aucun relais. Seules les connexions directes fonctionnent.",
   "online.relays.notAddress": "L'adresse d'un relais commence par https://",
   "online.relays.note": "Les connexions qui ne passent pas en direct passent par un relais. Ajoutez-en un qui fonctionne là où vous êtes, ou retirez celui qui ne marche pas. Les changements s'appliquent tout de suite, sur cet appareil seulement.",

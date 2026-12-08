@@ -607,5 +607,6 @@
   "online.relays.restore": "Restore defaults",
   "online.relays.already": "This one is already in the list.",
   "online.relays.unreachable": "It did not answer (%@).",
-  "online.relays.addAnyway": "Add anyway"
+  "online.relays.addAnyway": "Add anyway",
+  "online.relays.keepOne": "Keep at least one relay. Without one, friends on strict networks cannot reach you."
 }
