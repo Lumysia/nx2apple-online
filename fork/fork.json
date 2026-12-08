@@ -30,7 +30,8 @@
     "9017-host-net-a-room-s-games-reach-the-room-server-by.patch",
     "9018-host-ssl-say-why-tls-with-the-room-server-ended.patch",
     "9019-host-ssl-the-tls-server-name-gets-the-environmen.patch",
-    "9020-answer-friend-lists-from-the-room-s-burrow-frien.patch"
+    "9020-answer-friend-lists-from-the-room-s-burrow-frien.patch",
+    "9021-host-online-the-id-token-names-the-game-s-applic.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
@@ -51,7 +52,7 @@
   },
   "nxroomserver": {
     "repo": "Lumysia/nxroomserver",
-    "tag": "v0.1.0",
-    "commit": "5b9a9b0c77d457907dd624fed3b378c735b2e731"
+    "tag": "v0.2.0",
+    "commit": "426b800052741db2853bba620b1dddb9036c32be"
   }
 }
