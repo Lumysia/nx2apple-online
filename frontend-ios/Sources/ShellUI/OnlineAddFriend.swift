@@ -51,7 +51,7 @@ struct AddFriendView: View {
                 Section {
                     if let friendCode = friends.me?.friendCode {
                         LabeledContent(ShellStrings.text("Friend code")) {
-                            Text(verbatim: friendCode).font(.body.monospaced()).textSelection(.enabled)
+                            Text(verbatim: friendCode).font(.body.monospaced()).onTapGesture { copy(friendCode) }
                         }
                         CopyButton(id: "friends.copyCode", title: ShellStrings.text("Copy code"), copiedTitle: ShellStrings.text("Copied")) {
                             copy(friendCode)

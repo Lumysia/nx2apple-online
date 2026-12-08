@@ -92,8 +92,17 @@ struct OnlineMyProfileView: View {
                     .shellTarget("onl.profile.rename") { nameDraft = p2p.name; renaming = true }
                 }
                 if let code = friends.me?.friendCode {
-                    Text(verbatim: "\(ShellStrings.text("Friend code")) \(code)").font(.footnote).monospacedDigit().foregroundStyle(.secondary)
-                        .lineLimit(1).textSelection(.enabled)
+                    Text(verbatim: "\(ShellStrings.text("Friend code")) \(code)").font(.footnote.monospaced()).foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .onTapGesture { copyCode(code) }
+                    CopyButton(id: "profile.copyCode", title: ShellStrings.text("Copy code"), copiedTitle: ShellStrings.text("Copied")) {
+                        copyCode(code)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityIdentifier("profile.copyCode")
+                    .shellTarget("onl.profile.copyCode", radius: ShellFocusTarget.capsule) { copyCode(code) }
                 }
                 if let invite = URL(string: friends.invite), !friends.invite.isEmpty {
                     ShareLink(item: invite) {
@@ -112,6 +121,13 @@ struct OnlineMyProfileView: View {
             .padding(.vertical, 8)
             .listRowBackground(Color.clear)
         }
+    }
+
+    private func copyCode(_ code: String) {
+        #if os(iOS)
+        UIPasteboard.general.string = code
+        #endif
+        CopyFeedback.shared.flash("profile.copyCode")
     }
 
     private var myStatus: OnlinePresence.Status {
