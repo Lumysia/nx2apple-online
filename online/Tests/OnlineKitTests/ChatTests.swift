@@ -1,7 +1,25 @@
 import XCTest
+import BurrowKit
 @testable import OnlineKit
 
 final class ChatTests: XCTestCase {
+    func testADeletedMessageShowsNothingAndAnEditedOneSaysSo() {
+        func entry(mine: Bool, edited: UInt64?, retracted: Bool) -> InboxEntry {
+            InboxEntry(seq: 1, id: Data([1, 2]), kind: .direct, author: "a", mine: mine, sent: 1_700_000_000_000, received: 1_700_000_000_000,
+                       text: "hi", replyTo: nil, attachments: [Attachment(hash: Data([9]), key: Data([8]), size: 3, name: "a.png", mime: "image/png")],
+                       delivered: true, edited: edited, retracted: retracted)
+        }
+        let gone = ChatMessage(entry(mine: true, edited: nil, retracted: true))
+        XCTAssertTrue(gone.retracted)
+        XCTAssertEqual(gone.text, "")
+        XCTAssertTrue(gone.attachments.isEmpty)
+        XCTAssertFalse(gone.canChange)
+        let changed = ChatMessage(entry(mine: true, edited: 1_700_000_060_000, retracted: false))
+        XCTAssertEqual(changed.edited, Date(timeIntervalSince1970: 1_700_000_060))
+        XCTAssertTrue(changed.canChange)
+        XCTAssertFalse(ChatMessage(entry(mine: false, edited: nil, retracted: false)).canChange, "only the author changes a message")
+    }
+
     func testStampsReadInMillisecondsOrSeconds() {
         XCTAssertEqual(ChatMessage.timeScale(1_765_000_000_000), 1000)
         XCTAssertEqual(ChatMessage.timeScale(1_765_000_000), 1)

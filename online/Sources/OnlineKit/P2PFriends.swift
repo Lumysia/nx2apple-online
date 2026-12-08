@@ -624,6 +624,10 @@ public final class P2PFriends: ObservableObject {
             groupChanged()
         case .history(let person, _):
             chatHistoryChanged(person)
+        case .edited(let person, let entry):
+            chatEdited(in: person, entry)
+        case .retracted(let person, let id):
+            chatRetracted(in: person, id: id)
         default:
             break
         }
