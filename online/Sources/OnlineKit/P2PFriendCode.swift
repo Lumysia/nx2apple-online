@@ -5,8 +5,8 @@ import BurrowKit
 public struct FoundPlayer: Equatable, Sendable {
     public var person: String
     public var name: String
-    /// The animal they chose (lowercase Burrow id), for the picture beside the name.
-    public var animal: String
+    /// The animal they chose (lowercase Burrow id), for the picture beside the name; nil when they show a picture.
+    public var animal: String?
     var invite: String
 }
 
