@@ -36,8 +36,8 @@ struct NetworkCheckView: View {
                     Section {
                         CopyButton(id: "network.copy", title: ShellStrings.text("Copy"), copiedTitle: ShellStrings.text("Copied")) { copy(text) }
                             .accessibilityIdentifier("network.copy")
-                        Button { run += 1 } label: { Label(ShellStrings.text("Check again"), systemImage: "arrow.clockwise") }
-                            .accessibilityIdentifier("network.again")
+                            .shellTarget("onl.network.copy") { copy(text) }
+                        againButton
                     }
                     Section {
                         ScrollView([.vertical, .horizontal]) {
@@ -56,11 +56,13 @@ struct NetworkCheckView: View {
             .onlineTitle(ShellStrings.text("Network check"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(ShellStrings.text("Done")) { dismiss() }.accessibilityIdentifier("network.done")
+                    Button(ShellStrings.text("Done")) { dismiss() }
+                        .accessibilityIdentifier("network.done")
+                        .shellTarget("onl.network.done", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
             }
         }
-        .onlineSheet()
+        .onlineSheet("onl.network.done")
         .presentationSizing(.page)
         .task(id: run) {
             outcome = .running
@@ -69,10 +71,13 @@ struct NetworkCheckView: View {
     }
 
     private var again: some View {
-        Section {
-            Button { run += 1 } label: { Label(ShellStrings.text("Check again"), systemImage: "arrow.clockwise") }
-                .accessibilityIdentifier("network.again")
-        }
+        Section { againButton }
+    }
+
+    private var againButton: some View {
+        Button { run += 1 } label: { Label(ShellStrings.text("Check again"), systemImage: "arrow.clockwise") }
+            .accessibilityIdentifier("network.again")
+            .shellTarget("onl.network.again") { run += 1 }
     }
 
     private func copy(_ text: String) {

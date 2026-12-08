@@ -20,7 +20,7 @@ import XCTest
                 return nil
             })), Self.screen),
             ("network-none", AnyView(NetworkCheckView(check: { nil })), Self.screen),
-            ("settings-online", AnyView(Form { FriendsSettingsSection() }.onlineForm().onlineSheet()), Self.screen),
+            ("settings-online", AnyView(Form { FriendsSettingsSection() }.onlineForm()), Self.screen),
             ("group", AnyView(OnlineFriendsView(friends: sample, route: .conversation(P2PFriends.sampleGroup.conversation))), Self.screen),
             ("add-friend", AnyView(OnlineFriendsView(friends: sample, route: .addFriend)), Self.screen),
             ("setup", AnyView(OnlineFriendsView(friends: newcomer)), Self.screen),
