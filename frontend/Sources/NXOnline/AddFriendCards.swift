@@ -50,8 +50,9 @@ struct AddFriendCards: View {
             if friends.notice != nil { friends.dismissNotice() }
         }
         CardGroup(loc.t("friends.add.yours"), footnote: loc.t("friends.add.yoursNote")) {
-            PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me?.friendCode ?? "", code: true) {
-                CopyButton(id: "friends.copyCode", title: loc.t("friends.add.copyCode"), copiedTitle: loc.t("online.friends.copied"), action: copyCode)
+            PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me?.friendCode ?? "", code: true,
+                      copyDetail: (loc.t("friends.add.copyCode"), copyCode)) {
+                CopyButton(id: OwnFriendCode.copiedID, title: loc.t("friends.add.copyCode"), copiedTitle: loc.t("online.friends.copied"), action: copyCode)
                     .disabled(friends.me?.friendCode.isEmpty ?? true)
                     .padTarget("friends.copyCode", scope: "main", activate: copyCode)
                 CopyButton(id: "friends.copy", title: loc.t("online.friends.copy"), copiedTitle: loc.t("online.friends.copied"), action: copyInvite)
@@ -110,12 +111,7 @@ struct AddFriendCards: View {
         }
     }
 
-    private func copyCode() {
-        guard let code = friends.me?.friendCode, !code.isEmpty else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(code, forType: .string)
-        CopyFeedback.shared.flash("friends.copyCode")
-    }
+    private func copyCode() { OwnFriendCode.copy(friends) }
 
     private func copyInvite() {
         guard !friends.invite.isEmpty else { return }
