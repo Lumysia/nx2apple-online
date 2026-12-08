@@ -144,9 +144,14 @@ struct RoomControls: View {
             .sheet(item: $showing) { player in
                 NavigationStack {
                     FriendProfileView(friend: player)
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(ShellStrings.text("Done")) { showing = nil } } }
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(ShellStrings.text("Done")) { showing = nil }
+                                    .shellTarget("onl.room.profile.done", radius: ShellFocusTarget.capsule) { showing = nil }
+                            }
+                        }
                 }
-                .onlineSheet()
+                .onlineSheet("onl.room.profile.done", back: { showing = nil })
             }
         } else if p2p.offline {
             Text(ShellStrings.text("This profile plays offline. Go online to play in rooms.")).font(.footnote).foregroundStyle(.secondary)

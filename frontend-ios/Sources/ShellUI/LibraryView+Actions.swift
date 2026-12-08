@@ -656,7 +656,8 @@ extension LibraryView {
     }
     func back() {
         guard !fromSystemEcho else { return }
-        if activeCoverCrop != nil { closeCoverCrop() }
+        if onlineOpen { onlineBack() }
+        else if activeCoverCrop != nil { closeCoverCrop() }
         else if buttonTestOpen { closeButtonTest() }
         else if padMapping?.row != nil { closePadRow() }
         else if padMapping != nil { closePadMapping() }
@@ -706,6 +707,7 @@ extension LibraryView {
             if !Self.shouldDispatchWhenFocusMissing(action: action, topLayer: topLayer, hadTileFocus: hadTileFocus, isCoverFlow: layout.isCoverFlow, hasGames: !games.isEmpty) { return }
         }
         let tileFocused = focus.id == nil || focus.id?.hasPrefix("lib.tile.") == true
+        if topLayer == .online, action == .settings || action == .controllers || action == .shellSettings { return }
         switch action {
         case .activate:
             if let target = activeTargets.first(where: { $0.id == focus.id }) {
@@ -764,6 +766,7 @@ extension LibraryView {
     }
     /// The dialog or panel on top, in the order of `FocusLayer`.
     var topLayer: FocusLayer? {
+        if onlineOpen { return .online }
         if activeCoverCrop != nil { return .coverCrop }
         if buttonTestOpen { return .buttonTest }
         if padMapping != nil { return .padMapping }
@@ -829,6 +832,7 @@ extension LibraryView {
         if let id = focus.id, id.hasPrefix("lib.tile.") { select(String(id.dropFirst("lib.tile.".count))) }
     }
     var defaultFocus: String? {
+        if onlineOpen { return onlineFocus.fallback }
         if activeCoverCrop != nil { return "crp.done" }
         if buttonTestOpen { return "test.close" }
         if let padMapping { return padMapping.row == nil ? "map.close" : "map.back" }

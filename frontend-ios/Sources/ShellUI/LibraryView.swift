@@ -68,6 +68,7 @@ public struct LibraryView: View {
     @State var settingsOpenings = 0
     @State var friendsOpen = false
     @State var profileOpen = false
+    @State var onlineFocus = OnlineFocusScopes()
     @State var shellSettingsOpen: Bool
     @State var activityLogOpen: Bool
     @State var controllersOpen: Bool
@@ -207,6 +208,7 @@ public struct LibraryView: View {
         }
         .environment(\.shellNativeBars, true)
         .environment(\.onlineGames, onlineGames)
+        .environment(\.onlineFocus, onlineFocusLink)
         .environment(\.shellFocus, focus)
         .environment(\.shellFocusRefresh, focusRefresh)
         .coordinateSpace(name: "shell")
@@ -750,6 +752,7 @@ public struct LibraryView: View {
     }
 
     var activeTargets: [FocusTarget] {
+        if onlineOpen { return onlineFocus.targets }
         let prefix: String
         if activeCoverCrop != nil { prefix = "crp." }
         else if buttonTestOpen { prefix = "test." }

@@ -51,7 +51,7 @@ struct FriendProfileView: View {
                         .foregroundStyle(.black)
                         .padding(.top, 4)
                         .accessibilityIdentifier("profile.join")
-                        .shellTarget("profile.join", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(room, friends: p2p) } }
+                        .shellTarget("onl.profile.join", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(room, friends: p2p) } }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -91,7 +91,7 @@ struct FriendProfileView: View {
                         }
                         .disabled(invited)
                         .accessibilityIdentifier("profile.invite")
-                        .shellTarget("profile.invite", enabled: !invited, action: invite)
+                        .shellTarget("onl.profile.invite", enabled: !invited, action: invite)
                     }
                     if let since = current.since {
                         LabeledContent(ShellStrings.text("Friends since"), value: since.formatted(date: .long, time: .omitted))
@@ -107,7 +107,7 @@ struct FriendProfileView: View {
                             .labelStyle(SettingsRowLabelStyle())
                     }
                     .accessibilityIdentifier("profile.favorite")
-                    .shellTarget("profile.favorite") { Task { await friends.setFavorite(!current.favorite, for: current) } }
+                    .shellTarget("onl.profile.favorite") { Task { await friends.setFavorite(!current.favorite, for: current) } }
                     if current.key.p2p != nil {
                         Button { Task { await p2p.setMuted(!current.muted, for: current) } } label: {
                             Label(current.muted ? ShellStrings.text("Unmute") : ShellStrings.text("Mute"),
@@ -115,7 +115,7 @@ struct FriendProfileView: View {
                                 .labelStyle(SettingsRowLabelStyle())
                         }
                         .accessibilityIdentifier("friends.mute")
-                        .shellTarget("friends.mute") { Task { await p2p.setMuted(!current.muted, for: current) } }
+                        .shellTarget("onl.friends.mute") { Task { await p2p.setMuted(!current.muted, for: current) } }
                     }
                 }
                 Section {
@@ -123,13 +123,13 @@ struct FriendProfileView: View {
                         Label(ShellStrings.text("Block"), systemImage: "nosign").labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
                     }
                     .accessibilityIdentifier("profile.block")
-                    .shellTarget("profile.block") { asking = .block }
+                    .shellTarget("onl.profile.block") { asking = .block }
                     Button(role: .destructive) { asking = .remove } label: {
                         Label(ShellStrings.text("Remove friend"), systemImage: "person.badge.minus")
                             .labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
                     }
                     .accessibilityIdentifier("profile.remove")
-                    .shellTarget("profile.remove") { asking = .remove }
+                    .shellTarget("onl.profile.remove") { asking = .remove }
                 }
             }
         }

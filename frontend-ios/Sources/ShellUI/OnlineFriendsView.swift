@@ -35,7 +35,7 @@ struct OnlineFriendsView: View {
                 }
             }
         }
-        .onlineSheet()
+        .onlineSheet("onl.friends.done", back: { if route != nil { route = nil } else { dismiss() } })
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
     }
@@ -74,6 +74,6 @@ struct OnlineFriendsView: View {
     private var doneButton: some View {
         Button(ShellStrings.text("Done")) { dismiss() }
             .accessibilityIdentifier("friends.done")
-            .shellTarget("friends.done", radius: ShellFocusTarget.capsule) { dismiss() }
+            .shellTarget("onl.friends.done", radius: ShellFocusTarget.capsule) { dismiss() }
     }
 }

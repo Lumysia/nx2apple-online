@@ -20,10 +20,11 @@ extension View {
         #endif
     }
 
-    func onlineSheet() -> some View {
+    func onlineSheet(_ focus: String, back: (() -> Void)? = nil) -> some View {
         tint(ShellPalette.cream)
             .preferredColorScheme(.dark)
             .presentationBackground(ShellPalette.background)
+            .onlineFocus(focus, back: back)
     }
 
     func onlineTitle(_ title: String) -> some View {

@@ -23,7 +23,7 @@ struct FriendPickerRows: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(chosen ? .isSelected : [])
                 .accessibilityIdentifier("group.pick.\(player.key.tag)")
-                .shellTarget("group.pick.\(player.key.tag)") { toggle(person) }
+                .shellTarget("onl.group.pick.\(player.key.tag)") { toggle(person) }
             }
         }
     }
@@ -76,17 +76,17 @@ struct NewGroupSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(ShellStrings.text("Cancel")) { dismiss() }
-                        .shellTarget("group.cancel", radius: ShellFocusTarget.capsule) { dismiss() }
+                        .shellTarget("onl.group.cancel", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(ShellStrings.text("Create"), action: create)
                         .disabled(!valid)
                         .accessibilityIdentifier("group.create")
-                        .shellTarget("group.create", enabled: valid, radius: ShellFocusTarget.capsule, action: create)
+                        .shellTarget("onl.group.create", enabled: valid, radius: ShellFocusTarget.capsule, action: create)
                 }
             }
         }
-        .onlineSheet()
+        .onlineSheet("onl.group.cancel")
         .presentationDetents([.large])
     }
 
@@ -140,17 +140,17 @@ struct AddToGroupSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(ShellStrings.text("Cancel")) { dismiss() }
-                        .shellTarget("group.add.cancel", radius: ShellFocusTarget.capsule) { dismiss() }
+                        .shellTarget("onl.group.add.cancel", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(ShellStrings.text("Add"), action: add)
                         .disabled(picked.isEmpty || busy)
                         .accessibilityIdentifier("group.add.confirm")
-                        .shellTarget("group.add.confirm", enabled: !picked.isEmpty && !busy, radius: ShellFocusTarget.capsule, action: add)
+                        .shellTarget("onl.group.add.confirm", enabled: !picked.isEmpty && !busy, radius: ShellFocusTarget.capsule, action: add)
                 }
             }
         }
-        .onlineSheet()
+        .onlineSheet("onl.group.add.cancel")
         .presentationDetents([.large])
     }
 
@@ -264,7 +264,7 @@ struct GroupInfoView: View {
                     Label(ShellStrings.text("Add people"), systemImage: "plus").labelStyle(SettingsRowLabelStyle())
                 }
                 .accessibilityIdentifier("group.add")
-                .shellTarget("group.add") { adding = true }
+                .shellTarget("onl.group.add") { adding = true }
                 .sheet(isPresented: $adding) {
                     AddToGroupSheet(group: group, present: Set(members.map(\.person)), friends: friends) { Task { await reload() } }
                 }
@@ -320,7 +320,7 @@ struct GroupInfoView: View {
                     .labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
             }
             .accessibilityIdentifier("group.leave")
-            .shellTarget("group.leave") { leaving = true }
+            .shellTarget("onl.group.leave") { leaving = true }
         }
     }
 

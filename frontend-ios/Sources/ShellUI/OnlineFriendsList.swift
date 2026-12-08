@@ -32,7 +32,7 @@ struct FriendsListView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button(ShellStrings.text("Done"), action: close)
                     .accessibilityIdentifier("friends.done")
-                    .shellTarget("friends.done", radius: ShellFocusTarget.capsule, action: close)
+                    .shellTarget("onl.friends.done", radius: ShellFocusTarget.capsule, action: close)
             }
         }
         .refreshable { await friends.reload() }
@@ -52,7 +52,7 @@ struct FriendsListView: View {
                 SettingsLinkRow(title: ShellStrings.text("Add a friend"), symbol: "person.badge.plus")
             }
             .accessibilityIdentifier("friends.add")
-            .shellTarget("friends.add") { selection = .addFriend }
+            .shellTarget("onl.friends.add") { selection = .addFriend }
         } footer: {
             if empty { Text(ShellStrings.text("No friends yet. Add one with their invite link.")) }
         }
@@ -82,7 +82,7 @@ struct FriendsListView: View {
                         Button { selection = .profile(person) } label: { Label(ShellStrings.text("Profile"), systemImage: "person.crop.circle") }
                     }
                     .accessibilityIdentifier("friends.friend.\(player.key.tag)")
-                    .shellTarget("friends.friend.\(player.key.tag)") { selection = .conversation(person) }
+                    .shellTarget("onl.friends.friend.\(player.key.tag)") { selection = .conversation(person) }
                 }
             }
         } header: {
@@ -103,7 +103,7 @@ struct FriendsListView: View {
                     }
                 }
                 .accessibilityIdentifier("friends.other.\(chat.person)")
-                .shellTarget("friends.other.\(chat.person)") { selection = .conversation(chat.person) }
+                .shellTarget("onl.friends.other.\(chat.person)") { selection = .conversation(chat.person) }
             }
         }
     }
@@ -115,13 +115,13 @@ struct FriendsListView: View {
                     GroupRow(group: group, unread: p2p.unread(from: group.conversation))
                 }
                 .accessibilityIdentifier("friends.group.\(group.id)")
-                .shellTarget("friends.group.\(group.id)") { selection = .conversation(group.conversation) }
+                .shellTarget("onl.friends.group.\(group.id)") { selection = .conversation(group.conversation) }
             }
             Button { makingGroup = true } label: {
                 Label(ShellStrings.text("New group"), systemImage: "plus").labelStyle(SettingsRowLabelStyle())
             }
             .accessibilityIdentifier("friends.group.new")
-            .shellTarget("friends.group.new") { makingGroup = true }
+            .shellTarget("onl.friends.group.new") { makingGroup = true }
         } header: {
             CountedHeader(title: ShellStrings.text("Groups"), count: groups.count)
         }
@@ -133,7 +133,7 @@ struct FriendsListView: View {
                 SettingsLinkRow(title: ShellStrings.text("Blocked players"), symbol: "nosign", value: String(friends.blocked.count))
             }
             .accessibilityIdentifier("friends.blocked")
-            .shellTarget("friends.blocked") { selection = .blocked }
+            .shellTarget("onl.friends.blocked") { selection = .blocked }
         }
     }
 }
