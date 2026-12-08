@@ -545,5 +545,11 @@
   "ios.ui.online.friends.wantsYou": "Veut devenir votre ami",
   "ios.ui.online.group.setRole": "Rôle : %@",
   "ios.ui.online.together.open": "Ouvrir un salon pour %@",
-  "ios.ui.online.together.inviteRoom": "Inviter dans mon salon (%@)"
+  "ios.ui.online.together.inviteRoom": "Inviter dans mon salon (%@)",
+  "online.networkCheck.title": "Test du réseau",
+  "online.networkCheck.detail": "Teste la connexion aux relais et à chaque appareil de vos amis. Prend quelques secondes.",
+  "online.networkCheck.run": "Lancer le test",
+  "online.networkCheck.running": "Test en cours…",
+  "online.networkCheck.copy": "Copier",
+  "online.networkCheck.notReady": "Le jeu en ligne n'est pas encore actif, il n'y a donc rien à tester."
 }

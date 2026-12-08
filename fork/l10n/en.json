@@ -545,5 +545,11 @@
   "ios.ui.online.friends.wantsYou": "Wants to be friends",
   "ios.ui.online.group.setRole": "Role: %@",
   "ios.ui.online.together.open": "Open a room for %@",
-  "ios.ui.online.together.inviteRoom": "Invite to my room (%@)"
+  "ios.ui.online.together.inviteRoom": "Invite to my room (%@)",
+  "online.networkCheck.title": "Network check",
+  "online.networkCheck.detail": "Tests the connection to the relays and to each of your friends' devices. Takes a few seconds.",
+  "online.networkCheck.run": "Run check",
+  "online.networkCheck.running": "Checking…",
+  "online.networkCheck.copy": "Copy",
+  "online.networkCheck.notReady": "Online play isn't on yet, so there is nothing to check."
 }

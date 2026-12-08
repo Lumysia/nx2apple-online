@@ -545,5 +545,11 @@
   "ios.ui.online.friends.wantsYou": "フレンド申請",
   "ios.ui.online.group.setRole": "役割：%@",
   "ios.ui.online.together.open": "%@ のルームを開く",
-  "ios.ui.online.together.inviteRoom": "自分のルームに招待（%@）"
+  "ios.ui.online.together.inviteRoom": "自分のルームに招待（%@）",
+  "online.networkCheck.title": "ネットワークチェック",
+  "online.networkCheck.detail": "リレーとフレンドの各デバイスへの接続をテストします。数秒かかります。",
+  "online.networkCheck.run": "チェックする",
+  "online.networkCheck.running": "チェック中…",
+  "online.networkCheck.copy": "コピー",
+  "online.networkCheck.notReady": "オンラインプレイがまだオンになっていないため、チェックするものがありません。"
 }

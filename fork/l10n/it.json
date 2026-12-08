@@ -545,5 +545,11 @@
   "ios.ui.online.friends.wantsYou": "Vuole essere tuo amico",
   "ios.ui.online.group.setRole": "Ruolo: %@",
   "ios.ui.online.together.open": "Apri una stanza per %@",
-  "ios.ui.online.together.inviteRoom": "Invita nella mia stanza (%@)"
+  "ios.ui.online.together.inviteRoom": "Invita nella mia stanza (%@)",
+  "online.networkCheck.title": "Controllo di rete",
+  "online.networkCheck.detail": "Prova la connessione ai relay e a ogni dispositivo dei tuoi amici. Richiede qualche secondo.",
+  "online.networkCheck.run": "Avvia controllo",
+  "online.networkCheck.running": "Controllo in corso…",
+  "online.networkCheck.copy": "Copia",
+  "online.networkCheck.notReady": "Il gioco online non è ancora attivo, quindi non c'è niente da controllare."
 }

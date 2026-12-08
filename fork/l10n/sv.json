@@ -545,5 +545,11 @@
   "ios.ui.online.friends.wantsYou": "Vill bli vän",
   "ios.ui.online.group.setRole": "Roll: %@",
   "ios.ui.online.together.open": "Öppna ett rum för %@",
-  "ios.ui.online.together.inviteRoom": "Bjud in till mitt rum (%@)"
+  "ios.ui.online.together.inviteRoom": "Bjud in till mitt rum (%@)",
+  "online.networkCheck.title": "Nätverkskontroll",
+  "online.networkCheck.detail": "Testar anslutningen till reläerna och till varje enhet hos dina vänner. Tar några sekunder.",
+  "online.networkCheck.run": "Kontrollera",
+  "online.networkCheck.running": "Kontrollerar…",
+  "online.networkCheck.copy": "Kopiera",
+  "online.networkCheck.notReady": "Onlinespel är inte på än, så det finns inget att kontrollera."
 }

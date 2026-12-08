@@ -545,5 +545,11 @@
   "ios.ui.online.friends.wantsYou": "친구 요청",
   "ios.ui.online.group.setRole": "역할: %@",
   "ios.ui.online.together.open": "%@ 방 열기",
-  "ios.ui.online.together.inviteRoom": "내 방에 초대 (%@)"
+  "ios.ui.online.together.inviteRoom": "내 방에 초대 (%@)",
+  "online.networkCheck.title": "네트워크 점검",
+  "online.networkCheck.detail": "릴레이와 친구들의 각 기기까지의 연결을 테스트합니다. 몇 초 걸립니다.",
+  "online.networkCheck.run": "점검하기",
+  "online.networkCheck.running": "점검 중…",
+  "online.networkCheck.copy": "복사",
+  "online.networkCheck.notReady": "온라인 플레이가 아직 켜지지 않아 점검할 것이 없습니다."
 }

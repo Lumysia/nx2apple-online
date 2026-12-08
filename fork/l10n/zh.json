@@ -545,5 +545,11 @@
   "ios.ui.online.friends.wantsYou": "想加你为好友",
   "ios.ui.online.group.setRole": "角色：%@",
   "ios.ui.online.together.open": "为 %@ 开一个房间",
-  "ios.ui.online.together.inviteRoom": "邀请到我的房间（%@）"
+  "ios.ui.online.together.inviteRoom": "邀请到我的房间（%@）",
+  "online.networkCheck.title": "网络检测",
+  "online.networkCheck.detail": "测试与中继以及每位好友设备之间的连接，需要几秒钟。",
+  "online.networkCheck.run": "开始检测",
+  "online.networkCheck.running": "正在检测…",
+  "online.networkCheck.copy": "复制",
+  "online.networkCheck.notReady": "在线游戏还没有开启，暂时没有可检测的内容。"
 }
