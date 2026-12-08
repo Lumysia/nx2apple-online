@@ -15,6 +15,7 @@ package struct FriendsPage: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
     @ObservedObject private var navigation: OnlineNavigation
+    @ObservedObject private var seen = RoomChatSeen.shared
     @EnvironmentObject private var loc: Localizer
     @EnvironmentObject private var pad: PadFocus
     @State private var search = ""
@@ -81,6 +82,8 @@ package struct FriendsPage: View {
             LauncherPageScroll(memoryKey: "friends.group") { GroupPage(friends: friends, group: group, navigation: navigation).id(group.id) }
         } else if navigation.adding || (navigation.chat == nil && friends.list.friends.isEmpty) {
             LauncherPageScroll(memoryKey: "friends.add") { AddFriendCards(friends: friends) }
+        } else if navigation.chat == OnlineRoom.chatConversation {
+            if let room = p2p.room { RoomChatThread(friends: friends, p2p: p2p, room: room).id(room.code) } else { placeholder }
         } else if let person = navigation.chat {
             ChatThread(friends: friends, person: person, games: games).id(person)
         } else {
@@ -137,6 +140,9 @@ package struct FriendsPage: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
+                        if let room = p2p.room, search.isEmpty {
+                            roomRow(room).padding(.top, DS.Space.xs)
+                        }
                         if !waiting.isEmpty {
                             section(loc.t("online.friends.requests"), count: friends.list.requests.count)
                             ForEach(waiting, id: \.key) { requestRow($0) }
@@ -300,6 +306,28 @@ package struct FriendsPage: View {
         .buttonStyle(.plain)
         .accessibilityLabel(name(of: person))
         .padTarget("friends.chat.\(person)", scope: "main", radius: DS.Radius.chip, activate: open)
+    }
+
+    private func roomRow(_ room: OnlineRoom) -> some View {
+        let unread = seen.unreadCount(room)
+        let selected = navigation.chat == OnlineRoom.chatConversation && navigation.profile == nil && navigation.groupPage == nil && !navigation.adding
+        let open = { open(OnlineRoom.chatConversation) }
+        return Button(action: open) {
+            rowShell(selected: selected) {
+                RoomChatIcon(size: 36)
+                VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                    Text(loc.t("online.rooms.chat.title")).font(unread > 0 ? DS.Font.bodyStrong : DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                    Text(RoomChatPreview.text(room, loc: loc)).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                }
+                Spacer(minLength: DS.Space.xxs)
+                CountBadge(count: unread)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc.t("online.rooms.chat.title"))
+        .accessibilityValue(unread > 0 ? String(format: loc.t("friends.chat.unread"), String(unread)) : "")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .padTarget("friends.room", scope: "main", radius: DS.Radius.chip, activate: open)
     }
 
     private func groupRow(_ group: ChatGroup) -> some View {
