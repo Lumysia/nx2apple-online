@@ -561,6 +561,9 @@ def rules(fork):
         r('frontend-qt/nspb_qt/app_update.py', f"'https://api.github.com/repos/{upstream}/releases/latest'", f"'https://api.github.com/repos/{repo}/releases/latest'"),
         r('frontend-qt/nspb_qt/app_update.py', f"'{github}/releases/latest'", f"'{ours}/releases'"),
         r('frontend-qt/nspb_qt/model.py', f"REPO_URL = '{github}.git'", f"REPO_URL = '{ours}.git'"),
+        # A system sitecustomize (Debian and Ubuntu ship one) is already imported, so the probe must load the shim's own.
+        r('frontend-qt/tests/test_win.py', 'f"import sys; sys.path.insert(0, {str(sd)!r}); import sitecustomize\\n"',
+          'f"import sys; sys.path.insert(0, {str(sd)!r}); sys.modules.pop(\'sitecustomize\', None); import sitecustomize\\n"'),
         r('frontend-qt/nspb_qt/ui.py', f"url = '{github}'", f"url = '{ours}'"),
         r('frontend-qt/nspb_qt/ui.py', "self.title_label = QLabel('NX2Apple')", f"self.title_label = QLabel('{app}')"),
         r('frontend-qt/nspb_qt/ui.py', "self.setWindowTitle(f'NX2Apple v{APP_VERSION}')", f"self.setWindowTitle(f'{app} v{{APP_VERSION}}')"),
