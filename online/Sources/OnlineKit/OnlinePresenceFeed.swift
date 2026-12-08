@@ -11,10 +11,14 @@ public final class OnlinePresenceFeed: ObservableObject {
     public static let shared = OnlinePresenceFeed()
     static let visibilityKey = "online.presence"
     static let earlierVisibilityKey = "nextendo.presence"
+    /// What friends see is a setting of the player, kept by Burrow on all of their devices; `visibilityKey` is this device's
+    /// copy for before Burrow is open.
+    static let visibilitySetting = "nx2a.visibility"
 
     @Published public var visibility: Visibility {
         didSet {
             defaults.set(visibility.rawValue, forKey: Self.visibilityKey)
+            p2p.setSetting(Self.visibilitySetting, visibility.rawValue)
             if let running = current { Task { await send(OnlinePresence(status: .playing, titleID: running), friends: presence(running)) } }
         }
     }
@@ -37,6 +41,16 @@ public final class OnlinePresenceFeed: ObservableObject {
         }
         defaults.removeObject(forKey: Self.earlierVisibilityKey)
         visibility = defaults.string(forKey: Self.visibilityKey).flatMap(Visibility.init(rawValue:)) ?? .playing
+        p2p.settingsObservers.append { [weak self] in self?.settingSynced() }
+    }
+
+    /// Burrow opened or another device changed it: the player's choice from Burrow, or this device's, given to Burrow once.
+    func settingSynced() {
+        if let synced = p2p.setting(Self.visibilitySetting).flatMap(Visibility.init(rawValue:)) {
+            if synced != visibility { visibility = synced }
+        } else {
+            p2p.setSetting(Self.visibilitySetting, visibility.rawValue)
+        }
     }
 
     public func playing(_ titleID: String, while running: @escaping @MainActor () -> Bool) {

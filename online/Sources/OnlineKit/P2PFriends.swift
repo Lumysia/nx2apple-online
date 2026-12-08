@@ -230,7 +230,7 @@ public final class P2PFriends: ObservableObject {
             let chosen = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let name = chosen.isEmpty ? AvatarAnimals.madeUpName() : chosen
             let animal = AvatarAnimals.animal(inName: name) ?? AvatarAnimals.animal(forKey: self.me?.key.p2p ?? name)
-            _ = try await done.burrow.setProfile(name: name, avatar: .animal(name: animal))
+            _ = try await done.burrow.setProfile(name: name, fields: [OnlineAvatar.animalField: animal])
             self.refresh()
         }
     }
@@ -243,7 +243,8 @@ public final class P2PFriends: ObservableObject {
             self.adopt(done.burrow)
             if (try? done.burrow.me())?.profile == nil {
                 let name = AvatarAnimals.madeUpName()
-                _ = try await done.burrow.setProfile(name: name, avatar: .animal(name: AvatarAnimals.animal(inName: name) ?? "Otter"))
+                let animal = AvatarAnimals.animal(inName: name) ?? "Otter"
+                _ = try await done.burrow.setProfile(name: name, fields: [OnlineAvatar.animalField: animal])
                 self.refresh()
             }
         }
@@ -306,13 +307,30 @@ public final class P2PFriends: ObservableObject {
     public func setName(_ name: String) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, let burrow else { return }
-        await work { _ = try await burrow.setProfile(name: String(name.prefix(32)), avatar: await self.currentAvatar(burrow)) }
+        await work { _ = try await burrow.setProfile(name: String(name.prefix(32)), fields: self.ownFields(burrow)) }
         refresh()
     }
 
+    /// An animal instead of a picture: the picture goes, the animal is kept in the profile's fields.
     public func setAvatar(animal: String) async {
         guard let burrow, AvatarAnimals.emoji(animal) != nil else { return }
-        await work { _ = try await burrow.setProfile(name: self.name, avatar: .animal(name: animal)) }
+        await work {
+            var fields = self.ownFields(burrow)
+            fields[OnlineAvatar.animalField] = animal
+            _ = try await burrow.setProfile(name: self.name, fields: fields)
+            if (try? burrow.me())?.profile?.picture != nil { _ = try await burrow.setPicture(bytes: nil) }
+        }
+        refresh()
+    }
+
+    /// Sets one of the app's own profile fields (`nx2a.<name>`); nil removes it. The name and the other fields stay.
+    public func setProfileField(_ key: String, _ value: String?) async {
+        guard let burrow else { return }
+        await work {
+            var fields = self.ownFields(burrow)
+            fields[key] = value
+            _ = try await burrow.setProfile(name: self.name, fields: fields)
+        }
         refresh()
     }
 
@@ -321,22 +339,15 @@ public final class P2PFriends: ObservableObject {
         guard let burrow, !data.isEmpty, data.count <= Int(maxPicture()) else { return false }
         var done = false
         await work {
-            _ = try await burrow.setProfile(name: self.name, avatar: .picture(bytes: data))
+            _ = try await burrow.setPicture(bytes: data)
             done = true
         }
         refresh()
         return done
     }
 
-    private func currentAvatar(_ burrow: Burrow) async -> NewAvatar {
-        switch (try? burrow.me())?.profile?.avatar {
-        case .picture(let hash):
-            if let bytes = try? await burrow.picture(hash: hash) { return .picture(bytes: bytes) }
-            return .animal(name: AvatarAnimals.animal(forKey: me?.key.p2p ?? ""))
-        case .animal(let name): return .animal(name: name)
-        case nil: return .animal(name: AvatarAnimals.animal(forKey: me?.key.p2p ?? ""))
-        }
-    }
+    /// The player's own profile fields as Burrow has them, so a change to one keeps the others.
+    private func ownFields(_ burrow: Burrow) -> [String: String] { (try? burrow.me())?.profile?.fields ?? [:] }
 
     public func picture(of avatar: OnlineAvatar?) -> URL? {
         guard case .picture(let hash) = avatar else { return nil }
@@ -448,24 +459,81 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    static let nicknamesKey = "p2p.nicknames"
+    /// The player's settings Burrow keeps and syncs to all of their devices (0.33, newest change wins; keys `nx2a.<name>`).
+    /// Nil before Burrow is open or when never set.
+    public func setting(_ key: String) -> String? { localSettings.map { $0[key] } ?? burrow?.setting(key: key) }
 
-    /// Calls a friend by a name of the player's own choosing on this device; an empty name goes back to theirs.
+    func setSetting(_ key: String, _ value: String?) {
+        guard setting(key) != value else { return }
+        if localSettings != nil { localSettings?[key] = value; return }
+        guard let burrow else { return }
+        do { try burrow.setSetting(key: key, value: value) } catch { notice = .friends(Self.reason(error)) }
+    }
+
+    /// Settings without Burrow, for samples and tests (nil: Burrow's).
+    var localSettings: [String: String]?
+
+    func settingsChangedElsewhere() { settingsSynced() }
+
+    /// Called when Burrow opens and whenever another of the player's devices changed a setting (`BurrowEvent.synced`).
+    var settingsObservers: [@MainActor () -> Void] = []
+
+    private func settingsSynced() { for observer in settingsObservers { observer() } }
+
+    /// Burrow notes on a friend (0.33: kept with the friend and synced to all of the player's devices, newest change wins).
+    nonisolated static let nicknameNote = "nx2a.nickname", favoriteNote = "nx2a.favorite"
+    /// Where this device kept nicknames and favourites before they were notes; moved into notes once (`moveMarksToNotes`).
+    static let nicknamesKey = "p2p.nicknames", favoritesKey = "p2p.favorites"
+
+    /// Calls a friend by a name of the player's own choosing, on all of the player's devices; an empty name goes back to theirs.
     public func setNickname(_ nickname: String, for friend: OnlinePlayer) {
-        guard let id = friend.key.p2p else { return }
-        var all = defaults.dictionary(forKey: Self.nicknamesKey) as? [String: String] ?? [:]
+        guard let id = friend.key.p2p, let burrow else { return }
         let trimmed = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-        all[id] = trimmed.isEmpty || trimmed == friend.ownName ? nil : String(trimmed.prefix(64))
-        defaults.set(all, forKey: Self.nicknamesKey)
+        let value = trimmed.isEmpty || trimmed == friend.ownName ? nil : String(trimmed.prefix(64))
+        do { try burrow.setFriendNote(person: id, key: Self.nicknameNote, value: value) } catch { notice = .friends(Self.reason(error)) }
         refresh()
     }
 
     public func setFavorite(_ favorite: Bool, for friend: OnlinePlayer) {
-        guard let id = friend.key.p2p else { return }
-        var kept = Set(defaults.stringArray(forKey: "p2p.favorites") ?? [])
-        if favorite { kept.insert(id) } else { kept.remove(id) }
-        defaults.set(Array(kept).sorted(), forKey: "p2p.favorites")
+        guard let id = friend.key.p2p, let burrow else { return }
+        do { try burrow.setFriendNote(person: id, key: Self.favoriteNote, value: favorite ? "1" : nil) } catch { notice = .friends(Self.reason(error)) }
         refresh()
+    }
+
+    /// The notes the old lists become: only for friends, and never over a note another device already set.
+    nonisolated static func notesToMove(nicknames: [String: String], favorites: [String],
+                                        friends: [String: [String: String]]) -> [(person: String, key: String, value: String)] {
+        var notes: [(person: String, key: String, value: String)] = []
+        for (person, nickname) in nicknames.sorted(by: { $0.key < $1.key }) where friends[person].map({ $0[nicknameNote] == nil }) == true {
+            notes.append((person, nicknameNote, nickname))
+        }
+        for person in Set(favorites).sorted() where friends[person].map({ $0[favoriteNote] == nil }) == true {
+            notes.append((person, favoriteNote, "1"))
+        }
+        return notes
+    }
+
+    /// What the player noted on a friend, on the friend as the apps show them.
+    nonisolated static func apply(notes: [String: String], to player: inout OnlinePlayer) {
+        player.favorite = notes[favoriteNote] == "1"
+        player.nickname = notes[nicknameNote] ?? ""
+    }
+
+    /// Nicknames and favourites this device kept for itself before Burrow 0.33 become notes, so the player's other devices get
+    /// them too. A note another device already has wins; the old lists go once moved.
+    func moveMarksToNotes(_ burrow: Burrow) {
+        let nicknames = defaults.dictionary(forKey: Self.nicknamesKey) as? [String: String] ?? [:]
+        let favorites = defaults.stringArray(forKey: Self.favoritesKey) ?? []
+        guard !nicknames.isEmpty || !favorites.isEmpty else { return }
+        let friends = Dictionary(burrow.friends().map { ($0.person, $0.notes) }, uniquingKeysWith: { a, _ in a })
+        var moved = true
+        for note in Self.notesToMove(nicknames: nicknames, favorites: favorites, friends: friends) {
+            if (try? burrow.setFriendNote(person: note.person, key: note.key, value: note.value)) == nil { moved = false }
+        }
+        if moved {
+            defaults.removeObject(forKey: Self.nicknamesKey)
+            defaults.removeObject(forKey: Self.favoritesKey)
+        }
     }
 
     /// Shares what the player is doing. The player's own devices always get `presence` (rooms included, so another device
@@ -556,7 +624,9 @@ public final class P2PFriends: ObservableObject {
         setup = nil
         phase = .ready
         invite = (try? burrow.invite()) ?? ""
+        moveMarksToNotes(burrow)
         refresh()
+        settingsSynced()
         Task { await loadGroups(); await loadConversations() }
         resumeDownloads()
         if let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
@@ -585,15 +655,12 @@ public final class P2PFriends: ObservableObject {
             guard !device.this, case .playing(_, _, let room?) = device.presence else { return nil }
             return OpenRoomOffer(link: room, host: device.label, ownDevice: true)
         }
-        let favorites = Set(defaults.stringArray(forKey: "p2p.favorites") ?? [])
-        let nicknames = defaults.dictionary(forKey: Self.nicknamesKey) as? [String: String] ?? [:]
         me = mine.map { player($0.person, name: $0.profile?.name ?? "", profile: $0.profile, presence: lastShared ?? OnlinePresence(status: .online)) }
         if speaksForCurrent, let me { adoptIdentity(me) }
         list = FriendList(
             friends: burrow.friends().map { friend in
                 var player = self.player(friend.person, name: friend.name, profile: friend.profile, presence: Self.presence(friend.presence))
-                player.favorite = favorites.contains(friend.person)
-                player.nickname = nicknames[friend.person] ?? ""
+                Self.apply(notes: friend.notes, to: &player)
                 player.muted = friend.muted
                 player.lastSeen = friend.lastSeen > 0 ? Date(timeIntervalSince1970: TimeInterval(friend.lastSeen)) : nil
                 return player
@@ -602,13 +669,13 @@ public final class P2PFriends: ObservableObject {
             sent: burrow.sentRequests().map { player($0.person, name: "", profile: nil, presence: .offline) })
         blocked = burrow.blocked().filter(\.blocked).map { player($0.person, name: "", profile: nil, presence: .offline) }
         for profile in [mine?.profile] + burrow.friends().map(\.profile) {
-            if case .picture(let hash)? = profile?.avatar { Task { await keepPicture(hash) } }
+            if let hash = profile?.picture { Task { await keepPicture(hash) } }
         }
     }
 
     private func player(_ person: String, name: String, profile: Profile?, presence: OnlinePresence) -> OnlinePlayer {
         OnlinePlayer(key: .p2p(person), username: name, name: profile?.name ?? "", friendCode: (try? personFriendCode(id: person)) ?? "",
-                     color: AvatarAnimals.color(forKey: person), presence: presence, avatar: profile.map { OnlineAvatar($0.avatar) })
+                     color: AvatarAnimals.color(forKey: person), presence: presence, avatar: profile.flatMap { OnlineAvatar($0) })
     }
 
     private static func presence(_ presence: Presence) -> OnlinePresence {
@@ -625,7 +692,9 @@ public final class P2PFriends: ObservableObject {
         case .presence(let person, _, let presence):
             if presence != .offline { resumeDownloads(from: person) }   // a paused file from them goes on
         case .profile(_, let profile):
-            if case .picture(let hash) = profile.avatar { Task { await keepPicture(hash) } }
+            if let hash = profile.picture { Task { await keepPicture(hash) } }
+        case .synced:
+            settingsSynced()
         case .thisDeviceRemoved:
             phase = .removed
         case .room(let event):
