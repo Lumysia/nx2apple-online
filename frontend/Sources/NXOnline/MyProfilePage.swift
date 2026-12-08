@@ -164,6 +164,7 @@ private struct ProfilesRow: View {
     @ObservedObject var sync: ProfileSync
     @ObservedObject var players: PlayerProfileStore
     @ObservedObject private var profiles = OnlineProfiles.shared
+    @ObservedObject private var p2p = P2PFriends.shared
     @EnvironmentObject private var loc: Localizer
 
     var body: some View {
@@ -171,8 +172,10 @@ private struct ProfilesRow: View {
             HStack(spacing: DS.Space.s) {
                 profiles.picture(of: players.activeID, size: 40).padding(.leading, DS.Space.m)
                 PlayerRow(name: players.displayName(players.active), detail: loc.t(profiles.currentIsOnline ? "profile.onlineProfile" : "profiles.local")) {
-                    Button(loc.t("profiles.edit")) { sync.openEditor() }
-                        .padTarget("profile.edit", scope: "main") { sync.openEditor() }
+                    if !hasPlayerCard {
+                        Button(loc.t("profiles.edit")) { sync.openEditor() }
+                            .padTarget("profile.edit", scope: "main") { sync.openEditor() }
+                    }
                     Button(loc.t("profile.switch")) { sync.openSwitcher() }
                         .padTarget("profile.switch", scope: "main") { sync.openSwitcher() }
                 }
@@ -180,4 +183,6 @@ private struct ProfilesRow: View {
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
     }
+
+    private var hasPlayerCard: Bool { !p2p.offline && p2p.ready }
 }
