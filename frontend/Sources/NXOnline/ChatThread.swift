@@ -137,6 +137,9 @@ struct ChatThread: View {
                 let titleID = String(value.dropFirst(5))
                 let game = games.first { $0.titleID == titleID }?.name ?? ""
                 guard await p2p.hostRoom(titleID: titleID, game: game) else { return }
+                if let room = p2p.room, !room.link.isEmpty { _ = await p2p.send(room.link, to: conversation) }
+                OnlineLinks.play?(titleID.uppercased())
+                return
             }
             if let room = p2p.room, !room.link.isEmpty { _ = await p2p.send(room.link, to: conversation) }
         }

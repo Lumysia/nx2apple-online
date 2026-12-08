@@ -49,7 +49,7 @@ package struct FriendsPage: View {
         .padding(.horizontal, DS.Space.xl).padding(.top, DS.Space.xl).padding(.bottom, DS.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(DS.Color.background)
-        .sheet(isPresented: $navigation.creatingGroup) {
+        .sheet(isPresented: $navigation.creatingGroup, onDismiss: { pad.scope = "main" }) {
             NewGroupSheet(friends: friends, navigation: navigation).environmentObject(loc).environmentObject(pad)
         }
         .task {

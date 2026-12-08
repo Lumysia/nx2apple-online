@@ -22,7 +22,18 @@ import AppKit
         chatting.chat = person
         let adding = OnlineNavigation()
         adding.adding = true
-        friends.p2p.groups = [ChatGroup(id: "kart", conversation: "kart-chat", name: "Kart night", role: .admin, members: 4)]
+        let kart = ChatGroup(id: "kart", conversation: "kart-chat", name: "Kart night", role: .admin, members: 4)
+        friends.p2p.groups = [kart]
+        let now = Date()
+        friends.p2p.chats["kart-chat"] = [
+            ChatMessage(id: "1", seq: 1, author: "mio", mine: false, sent: now.addingTimeInterval(-900), text: "Kart night at 9?"),
+            ChatMessage(id: "2", seq: 2, author: "mio", mine: false, sent: now.addingTimeInterval(-880), text: "", retracted: true),
+            ChatMessage(id: "3", seq: 3, author: "kaito", mine: false, sent: now.addingTimeInterval(-600), text: "I'm in, bringing two pads", edited: now.addingTimeInterval(-500)),
+            ChatMessage(id: "4", seq: 4, author: "sakura", mine: true, sent: now.addingTimeInterval(-300), text: "Opening a room now"),
+            ChatMessage(id: "5", seq: 5, author: "sakura", mine: true, sent: now.addingTimeInterval(-290), text: "nx2a-online://room/0400C3F00006E000/K7P4-QX2M-9TDA")
+        ]
+        let members = [ChatGroupMember(person: "sakura", role: .admin, friend: false), ChatGroupMember(person: "mio", role: .inviter, friend: true),
+                       ChatGroupMember(person: "kaito", role: .member, friend: true), ChatGroupMember(person: "lumi", role: .reader, friend: false)]
         let grouping = OnlineNavigation()
         grouping.chat = "kart-chat"
         for lang in Lang.all {
@@ -33,6 +44,18 @@ import AppKit
                     XCTAssertGreaterThan(png.count, 5_000, "Friends (\(state)) draws in \(lang.code)")
                     if let folder { try png.write(to: folder.appendingPathComponent("friends-\(state)-\(Int(size.width))-\(lang.code).png")) }
                 }
+            }
+            let groupPage = try XCTUnwrap(FriendsCaptureTests.png(FriendsCaptureTests.CardPage {
+                GroupPage(friends: friends, group: kart, navigation: OnlineNavigation(), showing: members)
+            }, loc: loc, size: CGSize(width: 1000, height: 900)), lang.code)
+            let newGroup = try XCTUnwrap(FriendsCaptureTests.png(FriendsCaptureTests.CardPage {
+                NewGroupSheet(friends: friends, navigation: OnlineNavigation())
+            }, loc: loc, size: CGSize(width: 640, height: 640)), lang.code)
+            XCTAssertGreaterThan(groupPage.count, 5_000, "the group page draws in \(lang.code)")
+            XCTAssertGreaterThan(newGroup.count, 5_000, "New group draws in \(lang.code)")
+            if let folder {
+                try groupPage.write(to: folder.appendingPathComponent("group-page-\(lang.code).png"))
+                try newGroup.write(to: folder.appendingPathComponent("group-new-\(lang.code).png"))
             }
             let page = FriendProfilePage(friends: friends, target: OnlineNavigation.Profile(key: friend.key, fallback: nil))
             let profile = try XCTUnwrap(FriendsCaptureTests.png(FriendsCaptureTests.CardPage { page }, loc: loc, size: CGSize(width: 1000, height: 900)), lang.code)

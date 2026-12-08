@@ -150,24 +150,30 @@ package struct MyProfilePage: View {
 
 struct ProfilesCard: View {
     @ObservedObject private var sync = ProfileSync.shared
+
+    var body: some View {
+        if let players = sync.players { ProfilesRow(sync: sync, players: players) }
+    }
+}
+
+private struct ProfilesRow: View {
+    @ObservedObject var sync: ProfileSync
+    @ObservedObject var players: PlayerProfileStore
     @ObservedObject private var profiles = OnlineProfiles.shared
     @EnvironmentObject private var loc: Localizer
 
     var body: some View {
-        if let players = sync.players {
-            let name = players.displayName(players.active)
-            CardGroup(loc.t("profiles.title")) {
-                HStack(spacing: DS.Space.s) {
-                    profiles.picture(of: players.activeID, size: 40).padding(.leading, DS.Space.m)
-                    PlayerRow(name: name, detail: loc.t(profiles.currentIsOnline ? "profile.onlineProfile" : "profiles.local")) {
-                        Button(loc.t("profiles.edit")) { sync.openEditor() }
-                            .padTarget("profile.edit", scope: "main") { sync.openEditor() }
-                        Button(loc.t("profile.switch")) { sync.openSwitcher() }
-                            .padTarget("profile.switch", scope: "main") { sync.openSwitcher() }
-                    }
+        CardGroup(loc.t("profiles.title")) {
+            HStack(spacing: DS.Space.s) {
+                profiles.picture(of: players.activeID, size: 40).padding(.leading, DS.Space.m)
+                PlayerRow(name: players.displayName(players.active), detail: loc.t(profiles.currentIsOnline ? "profile.onlineProfile" : "profiles.local")) {
+                    Button(loc.t("profiles.edit")) { sync.openEditor() }
+                        .padTarget("profile.edit", scope: "main") { sync.openEditor() }
+                    Button(loc.t("profile.switch")) { sync.openSwitcher() }
+                        .padTarget("profile.switch", scope: "main") { sync.openSwitcher() }
                 }
             }
-            .buttonStyle(LauncherSecondaryButtonStyle())
         }
+        .buttonStyle(LauncherSecondaryButtonStyle())
     }
 }
