@@ -54,6 +54,7 @@ package struct PlayTogetherPanel: View {
     @State private var link = ""
     @State private var busy = false
     @State private var opening = false
+    @State private var endingOnline = false
     let titleID: String
     let name: String
     let version: String?
@@ -91,8 +92,17 @@ package struct PlayTogetherPanel: View {
         }
         .padding(DS.Space.l)
         .frame(width: 360)
+        .confirmationDialog(loc.t("online.rooms.endOnline"), isPresented: $endingOnline) {
+            Button(p2p.room?.hosting == true ? loc.t("online.rooms.close") : loc.t("online.rooms.leave"), role: .destructive) { p2p.leaveRoom() }
+        } message: {
+            Text(loc.t("online.rooms.endOnlineNote"))
+        }
         .task { await p2p.open() }
         .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private func leave() {
+        if p2p.gameOnlineInRoom { endingOnline = true } else { p2p.leaveRoom() }
     }
 
     private func goOnline() {
@@ -162,8 +172,8 @@ package struct PlayTogetherPanel: View {
                     .buttonStyle(LauncherActionButtonStyle())
                     .padTarget("rooms.play", scope: "main", activate: play)
                 Spacer(minLength: DS.Space.s)
-                Button(room.hosting ? loc.t("online.rooms.close") : loc.t("online.rooms.leave")) { p2p.leaveRoom() }
-                    .padTarget("rooms.leave", scope: "main") { p2p.leaveRoom() }
+                Button(room.hosting ? loc.t("online.rooms.close") : loc.t("online.rooms.leave"), action: leave)
+                    .padTarget("rooms.leave", scope: "main", activate: leave)
             }
         }
     }

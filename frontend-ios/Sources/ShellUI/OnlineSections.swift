@@ -85,6 +85,7 @@ struct RoomControls: View {
     @State private var busy = false
     @State private var opening = false
     @State private var showing: OnlinePlayer?
+    @State private var endingOnline = false
 
     var body: some View {
         if let room = p2p.room, room.titleID == titleID.uppercased() {
@@ -144,8 +145,15 @@ struct RoomControls: View {
                         Button(ShellStrings.text("Play"), action: play).buttonStyle(.bordered).accessibilityIdentifier("room.play")
                     }
                     Spacer()
-                    Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) { p2p.leaveRoom() }
-                        .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
+                    Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) {
+                        if p2p.gameOnlineInRoom { endingOnline = true } else { p2p.leaveRoom() }
+                    }
+                    .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
+                    .confirmationDialog(ShellStrings.text("A game is playing online in this room"), isPresented: $endingOnline, titleVisibility: .visible) {
+                        Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) { p2p.leaveRoom() }
+                    } message: {
+                        Text(ShellStrings.text("Its online play ends now and the game shows a connection error. Finish the online match in the game first."))
+                    }
                 }
             }
             .sheet(item: $showing) { player in

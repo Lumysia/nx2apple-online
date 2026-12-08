@@ -178,6 +178,9 @@ extension P2PFriends {
         }
     }
 
+    /// A game in this room is connected to the room's game server: leaving or closing the room now ends its online play with an error.
+    public var gameOnlineInRoom: Bool { (bridge?.gamesOnline ?? 0) > 0 }
+
     public func leaveRoom() {
         let hosted = room?.hosting == true
         let opened = openedRoom, wasPublic = room?.isPublic == true

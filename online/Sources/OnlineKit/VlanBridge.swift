@@ -278,7 +278,7 @@ final class VlanBridge: @unchecked Sendable {
                 return
             }
             say("room server: a game on this device connects")
-            await Self.splice(socket, server)
+            await online { await Self.splice(socket, server) }
             return
         }
         guard target.to != address, let slot = VlanAddress.slot(of: target.to),
@@ -287,7 +287,11 @@ final class VlanBridge: @unchecked Sendable {
             socket.close()
             return
         }
-        await Self.pump(socket, stream)
+        if target.to == VlanAddress.roomServer && target.port == RoomServer.gamePort {
+            await online { await Self.pump(socket, stream) }
+        } else {
+            await Self.pump(socket, stream)
+        }
     }
 
     private func incoming(_ incoming: BurrowIncomingStream) async {
@@ -300,7 +304,7 @@ final class VlanBridge: @unchecked Sendable {
         if let server = server(for: frame.toPort) {
             say("room server: a game from slot \(incoming.from) connects")
             if head.count > 4, !server.write(Data(head[4...])) { server.close(); return }
-            await Self.pump(server, incoming.stream)
+            await online { await Self.pump(server, incoming.stream) }
             return
         }
         let inbox = queue.sync { self.inbox }
@@ -326,6 +330,16 @@ final class VlanBridge: @unchecked Sendable {
             return
         }
         await Self.pump(socket, incoming.stream)
+    }
+
+    private var liveGames = 0
+
+    var gamesOnline: Int { queue.sync { liveGames } }
+
+    private func online(_ connection: () async -> Void) async {
+        queue.sync { liveGames += 1 }
+        await connection()
+        queue.sync { liveGames -= 1 }
     }
 
     private func server(for port: UInt16) -> VlanSocket? {
