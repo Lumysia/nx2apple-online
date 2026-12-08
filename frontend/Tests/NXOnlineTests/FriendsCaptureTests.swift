@@ -96,8 +96,7 @@ import OnlineKit
             XCTAssertGreaterThan(png.count, 5_000, "the avatars draw on \(scheme)")
             if let folder { try png.write(to: folder.appendingPathComponent("avatars-\(scheme).png")) }
         }
-        let p2p = P2PFriends.sample(hosting: nil)
-        let chooser = try XCTUnwrap(Self.png(CardPage { AvatarChooser(p2p: p2p) {} }, loc: loc, size: CGSize(width: 420, height: 240)))
+        let chooser = try XCTUnwrap(Self.png(CardPage { AvatarChooser {} }, loc: loc, size: CGSize(width: 420, height: 240)))
         XCTAssertGreaterThan(chooser.count, 5_000, "the chooser draws")
         if let folder { try chooser.write(to: folder.appendingPathComponent("avatar-chooser.png")) }
     }

@@ -53,7 +53,7 @@ package struct MyProfilePage: View {
                 .help(loc.t("friends.avatar.change")).accessibilityLabel(loc.t("friends.avatar.change"))
                 .padTarget("friends.avatar", scope: "main") { choosingAvatar.toggle() }
                 .popover(isPresented: $choosingAvatar, arrowEdge: .bottom) {
-                    AvatarChooser(p2p: friends.p2p) { choosingAvatar = false }.environmentObject(loc)
+                    AvatarChooser { choosingAvatar = false }.environmentObject(loc)
                 }
                 .padding(.leading, DS.Space.m)
                 if renaming {
