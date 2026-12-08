@@ -27,7 +27,7 @@ import sys
 import unicodedata
 
 DEFAULT_REPO = 'Lumysia/nx2apple-online'
-FINAL_TAG = re.compile(r'^v(\d+)\.(\d+)\.(\d+)$')
+FINAL_TAG = re.compile(r'^v(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$')
 
 HEADING_ZH = '## 中文'
 HEADING_EN = '## English'
@@ -151,7 +151,7 @@ def cmd_check(args):
 
 def final_key(tag):
     m = FINAL_TAG.match(tag)
-    return tuple(int(x) for x in m.groups()) if m else None
+    return tuple(int(x or 0) for x in m.groups()) if m else None
 
 
 def previous_final(tag, tags):

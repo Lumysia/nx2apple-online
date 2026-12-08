@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import re
 import shutil
@@ -113,6 +114,26 @@ class Releases(unittest.TestCase):
     def test_the_next_candidate_counts_up(self):
         self.assertEqual(sync.next_rc('1.5.4.1', []), 'v1.5.4.1-rc1')
         self.assertEqual(sync.next_rc('1.5.4.1', ['v1.5.4.1-rc1', 'v1.5.4.1-rc3', 'v1.5.4-rc9', 'v1.5.4.10-rc7']), 'v1.5.4.1-rc4')
+
+
+class ReleaseNotes(unittest.TestCase):
+    @staticmethod
+    def tool():
+        spec = importlib.util.spec_from_file_location('release_notes_tool', ROOT / 'tools' / 'release_notes.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_the_forks_final_tags_have_four_numbers(self):
+        tool = self.tool()
+        tags = ['v1.5.4.1', 'v1.5.4.2', 'v1.5.5.1', 'v1.5.5.1-rc1', 'nightly']
+        self.assertEqual(tool.previous_final('v1.5.4.2', tags), 'v1.5.4.1')
+        self.assertEqual(tool.previous_final('v1.5.5.1', tags), 'v1.5.4.2')
+        self.assertEqual(tool.previous_final('v1.5.4.1', ['v1.5.4.1-rc3']), '')
+
+    def test_a_candidate_is_not_a_final_tag(self):
+        with self.assertRaises(ValueError):
+            self.tool().previous_final('v1.5.4.1-rc3', [])
 
 
 class Issue(unittest.TestCase):
