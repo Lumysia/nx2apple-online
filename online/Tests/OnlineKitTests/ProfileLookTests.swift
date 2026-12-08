@@ -22,6 +22,18 @@ import XCTest
         XCTAssertEqual(profiles.color(id), friend.color)
     }
 
+    func testAProfileThatChoseLynxKeepsTheCatFaceOnce() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("look-\(UUID().uuidString)")
+        let defaults = TestDefaults.make("lynx")
+        let saved = ["default": OnlineProfiles.Profile(mode: .online, animal: "Lynx"), "mia": OnlineProfiles.Profile(mode: .local, animal: "Fox")]
+        defaults.set(try JSONEncoder().encode(saved), forKey: "profiles.online")
+        let moved = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
+        XCTAssertEqual(moved.animal("default"), "Cat")
+        XCTAssertEqual(moved.animal("mia"), "Fox")
+        moved.setAnimal("default", "Lynx")
+        XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).animal("default"), "Lynx", "a Lynx chosen since stays")
+    }
+
     func testALocalProfileKeepsItsOwnLook() {
         let profiles = profiles()
         profiles.add("mia", mode: .local, animal: "Fox")
@@ -33,11 +45,12 @@ import XCTest
 
 final class AnimalNameTests: XCTestCase {
     func testAnAnimalIsItselfOrAnInitialNeverAnotherAnimal() {
-        XCTAssertEqual(AvatarAnimals.emoji("cat"), "🐈")
+        XCTAssertEqual(AvatarAnimals.emoji("cat"), "🐱")
+        XCTAssertEqual(AvatarAnimals.emoji("lynx"), "🐆")
         XCTAssertEqual(AvatarAnimals.emoji("otter"), "🦦")
         XCTAssertNil(AvatarAnimals.emoji("zebracorn"))
         let stranger = OnlinePlayer(key: .p2p("someone"), username: "Kai", avatar: .animal("zebracorn"))
         XCTAssertNil(stranger.avatarEmoji)
-        XCTAssertEqual(OnlinePlayer(key: .p2p("someone"), username: "Kai", avatar: .animal("cat")).avatarEmoji, "🐈")
+        XCTAssertEqual(OnlinePlayer(key: .p2p("someone"), username: "Kai", avatar: .animal("cat")).avatarEmoji, "🐱")
     }
 }

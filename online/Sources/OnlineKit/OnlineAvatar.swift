@@ -16,13 +16,13 @@ public enum OnlineAvatar: Equatable, Hashable, Sendable {
 public enum AvatarAnimals {
     public static let all: [(name: String, emoji: String)] = [
         ("Otter", "🦦"), ("Panda", "🐼"), ("Fox", "🦊"), ("Koala", "🐨"), ("Penguin", "🐧"), ("Owl", "🦉"),
-        ("Rabbit", "🐰"), ("Turtle", "🐢"), ("Squid", "🦑"), ("Hedgehog", "🦔"), ("Dolphin", "🐬"), ("Lynx", "🐱"),
+        ("Rabbit", "🐰"), ("Turtle", "🐢"), ("Squid", "🦑"), ("Hedgehog", "🦔"), ("Dolphin", "🐬"), ("Cat", "🐱"),
     ]
 
     /// Animals other Burrow apps may set that the picker does not offer: shown as themselves, never as another animal.
     /// (`all` stays as it is: a player without a chosen animal gets one from it by key, and that must not change.)
     static let known: [(name: String, emoji: String)] = [
-        ("Cat", "🐈"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
+        ("Lynx", "🐆"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
         ("Mouse", "🐭"), ("Hamster", "🐹"), ("Chick", "🐥"), ("Unicorn", "🦄"), ("Whale", "🐳"), ("Octopus", "🐙"),
         ("Duck", "🦆"), ("Sloth", "🦥"), ("Raccoon", "🦝"), ("Cow", "🐮"), ("Pig", "🐷"), ("Wolf", "🐺"), ("Bee", "🐝"),
     ]
@@ -39,6 +39,10 @@ public enum AvatarAnimals {
     public static func emoji(_ name: String) -> String? {
         (all + known).first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.emoji
     }
+
+    /// Lynx used to be drawn as 🐱, which is Cat's face now: a player who chose Lynx then chose that face, and is moved to Cat
+    /// once (`OnlineProfiles`, which also sets it on the player friends see).
+    static func choseCatFace(_ animal: String?) -> Bool { animal?.caseInsensitiveCompare("Lynx") == .orderedSame }
 
     public static func animal(inName name: String) -> String? {
         let last = name.split(separator: " ").last.map(String.init) ?? ""
