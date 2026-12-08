@@ -20,6 +20,8 @@ public final class OnlineProfiles: ObservableObject {
         /// Edited while another profile played: the online player takes it when the profile next plays.
         public var pendingName: String? = nil
         public var pendingPicture: Bool? = nil
+        /// Moved from Lynx to Cat before the player friends see was (`AvatarAnimals.choseCatFace`).
+        public var pendingCat: Bool? = nil
     }
 
     /// The app renames its own player record (the launcher's player list belongs to the app). Set by ProfileSync and ProfileSwitch.
@@ -49,6 +51,7 @@ public final class OnlineProfiles: ObservableObject {
     private let root: URL
     private let p2p: P2PFriends
     private static let listKey = "profiles.online", currentKey = "profiles.current", askKey = "profiles.askAtLaunch"
+    private static let catFaceKey = "profiles.lynxIsCat"
 
     public init(defaults: UserDefaults = .standard, root: URL = OnlineStores.appFolder(), p2p: P2PFriends = .shared) {
         self.defaults = defaults
@@ -57,6 +60,14 @@ public final class OnlineProfiles: ObservableObject {
         profiles = defaults.data(forKey: Self.listKey).flatMap { try? JSONDecoder().decode([String: Profile].self, from: $0) } ?? [:]
         current = defaults.string(forKey: Self.currentKey) ?? Self.defaultID
         askAtLaunch = defaults.bool(forKey: Self.askKey)
+        if !defaults.bool(forKey: Self.catFaceKey) {
+            defaults.set(true, forKey: Self.catFaceKey)
+            for (id, profile) in profiles where AvatarAnimals.choseCatFace(profile.animal) {
+                profiles[id]?.animal = "Cat"
+                profiles[id]?.pendingCat = true
+            }
+            save()
+        }
     }
 
     // MARK: Reading
@@ -213,6 +224,15 @@ public final class OnlineProfiles: ObservableObject {
             save()
             if let sharePicture { Task { await sharePicture(id) } }
             return
+        }
+        if profile.pendingCat == true {
+            profile.pendingCat = nil
+            profiles[id] = profile
+            save()
+            if picture == nil, AvatarAnimals.choseCatFace(animal) {
+                Task { await p2p.setAvatar(animal: "Cat") }
+                return
+            }
         }
         if let picture {
             if self.picture(id).flatMap({ try? Data(contentsOf: $0) }) != picture { setPicture(id, jpeg: picture) }
