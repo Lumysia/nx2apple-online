@@ -1,0 +1,113 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 12:29:14 -0500
+Subject: [PATCH] host/account: answer the online licence check without the
+ SDK's account service
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Pokémon Scarlet and Violet check the Nintendo Switch Online licence before Internet play.
+The SDK's LoadNetworkServiceLicenseInfoAsync reads the user handle's third word as its
+account service object and calls through it, but that word is the host's session token,
+so the game faulted at sdk+0xa354 right after loading the id token. Take it over with
+the context's GetNetworkServiceLicenseKind: licensed online, failing otherwise.
+
+Upstream-Status: pending
+Reason: Room server NPLN: Scarlet/Violet online licence check
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_account.c            |  9 ++++++++
+ dm/host/tests/Makefile           |  4 ++++
+ dm/host/tests/t_account_online.c | 39 ++++++++++++++++++++++++++++++++
+ 3 files changed, 52 insertions(+)
+ create mode 100644 dm/host/tests/t_account_online.c
+
+diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
+index 995d755..4b612f9 100644
+--- a/dm/host/hle_account.c
++++ b/dm/host/hle_account.c
+@@ -219,6 +219,15 @@ HLE_FORCE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAc
+ // and that call jumped through them (docs/reference/services.md, "An account AsyncContext needs its SDK constructor").
+ // NintendoAccountAuthorizationRequestContext has no vtable: its constructor writes no memory, and its contents are read and written only by the interfaces below.
+ HLE_FORCE("_ZN2nn7account44EnsureNetworkServiceAccountIdTokenCacheAsyncEPNS0_12AsyncContextERKNS0_10UserHandleE", "network service account token, out of scope; cut", Result, h_acc_EnsureTokAsync, void *ctx, const UserHandle *h) { (void)ctx; (void)h; return dm_online_enabled() ? RES_OK : RES_FAIL; }
++// The Nintendo Switch Online licence check (Pokémon Scarlet and Violet, before Internet play). The SDK's LoadNetworkServiceLicenseInfoAsync reads the handle's third
++// word as its account service object and calls through it, and the third word is our session token: it faulted at sdk+0xa354. The context is an
++// AsyncContext whose IPC object stays null, so its kind getter, which calls through that object, is taken over too. Online, the user holds the licence (kind 1).
++HLE_FORCE("_ZN2nn7account34LoadNetworkServiceLicenseInfoAsyncEPNS0_37AsyncNetworkServiceLicenseInfoContextERKNS0_10UserHandleE", "online licence check; licensed online, fails otherwise", Result, h_acc_LicenseAsync, void *ctx, const UserHandle *h) {
++    (void)ctx; (void)h; return dm_online_enabled() ? RES_OK : RES_FAIL;
++}
++HLE_FORCE("_ZN2nn7account37AsyncNetworkServiceLicenseInfoContext28GetNetworkServiceLicenseKindEv", "online licence kind: 1 (licensed) online, 0 otherwise", uint32_t, h_acc_LicenseKind, void *self) {
++    (void)self; return dm_online_enabled() ? 1u : 0u;
++}
+ HLE_FORCE("_ZN2nn7account12AsyncContext14GetSystemEventEPNS_2os11SystemEventE", "async completion event; fires immediately", Result, h_acc_AcGetEv, void *self, void *ev) { (void)self; hle_signal_system_event(ev); return RES_OK; }
+ HLE_FORCE("_ZN2nn7account12AsyncContext9GetResultEv", "async result; networking is cut, always fails", Result, h_acc_AcGetRes, void *self) { (void)self; return dm_online_enabled() ? RES_OK : RES_FAIL; }
+ HLE_FORCE("_ZN2nn7account42NintendoAccountAuthorizationRequestContextC1Ev", "Nintendo Account authorization, out of scope; the constructor writes no memory", void, h_acc_NaCtor, void *self) { (void)self; }
+diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
+index a669071..2955992 100644
+--- a/dm/host/tests/Makefile
++++ b/dm/host/tests/Makefile
+@@ -83,6 +83,7 @@ run: $(B)/t_mii $(B)/t_net_eventfd $(B)/t_language $(B)/t_motion $(B)/t_heap_siz
+ 	$(B)/t_motion_apple
+ 	$(B)/t_pad_apple
+ 	$(B)/t_account
++	$(B)/t_account_online
+ 	TMPDIR="$(abspath $(B))" $(B)/t_album $(QUIET)
+ 	$(B)/t_home_quit
+ 	$(B)/t_home_quit_mac
+@@ -407,6 +408,9 @@ $(B)/t_pad_apple: t_pad_apple.m ../pad_apple.h ../dm_input.h | $(B)
+ run: $(B)/t_account
+ $(B)/t_account: t_account.c ../hle_account.c ../hle_account_users.c ../account_users.h ../front.h ../hle_bigstack.c ../hle.h ../dm.h $(GAME_H) | $(B)
+ 	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function $(GINC) -o $@ t_account.c ../hle_account_users.c ../hle_bigstack.c
++run: $(B)/t_account_online
++$(B)/t_account_online: t_account_online.c ../hle_account.c ../hle_account_users.c ../account_users.h ../online.h ../front.h ../hle_bigstack.c ../hle.h ../dm.h $(GAME_H) | $(B)
++	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function $(GINC) -o $@ t_account_online.c ../hle_account_users.c ../hle_bigstack.c
+ run: account-saves
+ .PHONY: account-saves
+ account-saves: $(B)/t_account_save
+diff --git a/dm/host/tests/t_account_online.c b/dm/host/tests/t_account_online.c
+new file mode 100644
+index 0000000..22de85c
+--- /dev/null
++++ b/dm/host/tests/t_account_online.c
+@@ -0,0 +1,39 @@
++#define DM_ONLINE_IMPL
++#include "../hle_account.c"
++#include <assert.h>
++#include <stdio.h>
++
++static int online;
++int dm_online_enabled(void) { return online; }
++uint32_t dm_online_id_token(uint64_t id, uint64_t device, uint64_t *n, char *buf, uint64_t cap) {
++    (void)id; (void)device;
++    if (cap < 4) return 1;
++    memcpy(buf, "eyJ", 4); if (n) *n = 3; return 0;
++}
++void hle_signal_system_event(void *g) { (void)g; }
++void dm_applet_enter(const char *name) { (void)name; }
++void dm_applet_leave(void) {}
++int dm_guest_as_contains(uintptr_t a) { (void)a; return 0; }
++void dm_thread_native_wait(int entering) { (void)entering; }
++int front_user_select(const front_user *users, int n, int create, int skip) { (void)users; (void)n; (void)create; (void)skip; return FRONT_USER_CANCEL; }
++
++int main(void) {
++    UserHandle h = {{0, 0, UINT64_C(0x5553455200000001)}};
++    uint8_t ctx[0x40] = {0};
++    char tok[64]; uint64_t n = 0;
++    online = 0;
++    assert(h_acc_LicenseAsync(ctx, &h) == RES_FAIL);
++    assert(h_acc_LicenseKind(ctx) == 0);
++    online = 1;
++    assert(h_acc_EnsureNsa(&h) == RES_OK);
++    assert(h_acc_EnsureTokAsync(ctx, &h) == RES_OK);
++    assert(h_acc_LoadTok(&n, tok, sizeof tok, &h) == RES_OK && n == 3);
++    assert(h_acc_LicenseAsync(ctx, &h) == RES_OK);
++    uint8_t done = 0;
++    assert(h_acc_AcHasDone(ctx, &done) == RES_OK && done);
++    assert(h_acc_AcGetRes(ctx) == RES_OK);
++    assert(h_acc_LicenseKind(ctx) == 1);
++    for (size_t i = 0; i < sizeof ctx; i++) assert(!ctx[i]);
++    puts("t_account_online: licence check passes online, fails offline");
++    return 0;
++}
