@@ -33,9 +33,16 @@ package enum ShellLocalPackages {
     }
 
     /// Links `<project>/<name>` to `<package>/../<name>` for each sibling; a link that points elsewhere is replaced, a real folder is left alone.
+    /// A link to a package the launcher no longer carries (renamed or removed) goes.
     package static func link(project: String, package: String?, fm: FileManager = .default) {
         guard let package else { return }
         let parent = (package as NSString).deletingLastPathComponent
+        for name in (try? fm.contentsOfDirectory(atPath: project)) ?? [] {
+            let link = project + "/" + name
+            guard let target = try? fm.destinationOfSymbolicLink(atPath: link), !fm.fileExists(atPath: link),
+                  (target as NSString).deletingLastPathComponent == parent else { continue }
+            try? fm.removeItem(atPath: link)
+        }
         for name in siblings(of: package, fm: fm) {
             let link = project + "/" + name, target = parent + "/" + name
             guard fm.fileExists(atPath: target) else { continue }
