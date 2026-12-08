@@ -1,6 +1,9 @@
 import XCTest
+import SwiftUI
+import AppKit
 @testable import NXCore
 @testable import NXModel
+@testable import NXLauncher
 @testable import NXOnline
 import OnlineKit
 
@@ -69,6 +72,19 @@ import OnlineKit
         XCTAssertFalse(stores(ask: true).0.switcherOpen)
         XCTAssertTrue(stores(ask: true) { _ = $0.create(name: "Mia") }.0.switcherOpen)
         XCTAssertFalse(stores(ask: false) { _ = $0.create(name: "Mia") }.0.switcherOpen)
+    }
+
+    func testTheSwitcherDrawsInEveryLanguage() throws {
+        NSApplication.shared.setActivationPolicy(.accessory)
+        let folder = ProcessInfo.processInfo.environment["NX_ONLINE_CAPTURE_DIR"].map(URL.init(fileURLWithPath:))
+        if let folder { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let (sync, players, _) = stores { _ = $0.create(name: "Mia"); _ = $0.create(name: "Kai") }
+        for lang in Lang.all {
+            let png = try XCTUnwrap(FriendsCaptureTests.png(ProfileSheet(sync: sync, players: players).background(DS.Color.background).launcherAppearance(),
+                                                            loc: Localizer(lang), size: CGSize(width: 680, height: 520)), lang.code)
+            XCTAssertGreaterThan(png.count, 5_000, "the switcher draws in \(lang.code)")
+            if let folder { try png.write(to: folder.appendingPathComponent("profiles-switcher-\(lang.code).png")) }
+        }
     }
 
     func testBackStepsOutOneLevelAtATime() {
