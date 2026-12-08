@@ -32,6 +32,7 @@
     "9019-host-ssl-the-tls-server-name-gets-the-environmen.patch",
     "9020-answer-friend-lists-from-the-room-s-burrow-frien.patch",
     "9021-host-online-the-id-token-names-the-game-s-applic.patch",
+    "9022-host-account-answer-the-online-licence-check-wit.patch",
     "9023-host-friends-in-a-room-the-blocked-list-and-onli.patch"
   ],
   "skipped_releases": [
