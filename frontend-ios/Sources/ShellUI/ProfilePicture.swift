@@ -97,7 +97,7 @@ struct OfflineProfileSection: View {
             }
             Button(ShellStrings.text("Go online"), action: goOnline)
                 .accessibilityIdentifier("friends.goOnline")
-                .shellTarget("friends.goOnline", action: goOnline)
+                .shellTarget("onl.friends.goOnline", action: goOnline)
         } footer: {
             Text(ShellStrings.text("Go online to add friends, play in rooms and sync saves with your other devices."))
         }

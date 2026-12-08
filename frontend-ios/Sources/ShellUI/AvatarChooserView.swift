@@ -28,7 +28,7 @@ struct AvatarChooserView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(animal)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
-                        .shellTarget("friends.avatar.\(animal)", radius: ShellFocusTarget.capsule) {
+                        .shellTarget("onl.friends.avatar.\(animal)", radius: ShellFocusTarget.capsule) {
                             Task { await p2p.setAvatar(animal: animal) }
                             dismiss()
                         }
@@ -48,7 +48,7 @@ struct AvatarChooserView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(ShellStrings.text("Done")) { dismiss() }
-                        .shellTarget("friends.avatar.done", radius: ShellFocusTarget.capsule) { dismiss() }
+                        .shellTarget("onl.friends.avatar.done", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
             }
             .onChange(of: photo) { _, item in
@@ -61,7 +61,7 @@ struct AvatarChooserView: View {
                 }
             }
         }
-        .onlineSheet()
+        .onlineSheet("onl.friends.avatar.done")
         .presentationDetents([.medium, .large])
     }
 }

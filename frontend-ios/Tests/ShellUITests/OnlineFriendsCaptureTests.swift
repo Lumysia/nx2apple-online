@@ -19,7 +19,7 @@ import XCTest
             ("setup", AnyView(OnlineFriendsView(friends: newcomer)), Self.screen),
             ("group-info", AnyView(NavigationStack {
                 GroupInfoView(conversation: P2PFriends.sampleGroup.conversation, friends: sample, members: P2PFriends.sampleMembers)
-            }.onlineSheet()), Self.screen),
+            }.onlineSheet("onl.group.cancel")), Self.screen),
             ("new-group", AnyView(NewGroupSheet(friends: sample) { _ in }), Self.screen),
             ("together", AnyView(PlayTogetherInviteSheet(conversation: P2PFriends.sampleGroup.conversation, friends: sample)
                 .environment(\.onlineGames, [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World"),

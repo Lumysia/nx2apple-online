@@ -46,7 +46,7 @@ struct PlayTogetherInviteSheet: View {
                         }
                         .disabled(opening != nil)
                         .accessibilityIdentifier("together.invite")
-                        .shellTarget("together.invite", enabled: opening == nil) { invite(room) }
+                        .shellTarget("onl.together.invite", enabled: opening == nil) { invite(room) }
                     }
                 }
                 Section {
@@ -60,7 +60,7 @@ struct PlayTogetherInviteSheet: View {
                         }
                         .disabled(opening != nil)
                         .accessibilityIdentifier("together.game.\(game.id)")
-                        .shellTarget("together.game.\(game.id)", enabled: opening == nil) { open(game) }
+                        .shellTarget("onl.together.game.\(game.id)", enabled: opening == nil) { open(game) }
                     }
                 } footer: {
                     if failed {
@@ -77,11 +77,11 @@ struct PlayTogetherInviteSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(ShellStrings.text("Cancel")) { dismiss() }
-                        .shellTarget("together.cancel", radius: ShellFocusTarget.capsule) { dismiss() }
+                        .shellTarget("onl.together.cancel", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
             }
         }
-        .onlineSheet()
+        .onlineSheet("onl.together.cancel")
         .presentationDetents([.medium, .large])
     }
 

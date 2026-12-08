@@ -50,13 +50,13 @@ struct OnlineMyProfileView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(ShellStrings.text("Done")) { dismiss() }
                         .accessibilityIdentifier("profile.done")
-                        .shellTarget("profile.done", radius: ShellFocusTarget.capsule) { dismiss() }
+                        .shellTarget("onl.profile.done", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
             }
             .refreshable { await friends.reload() }
             .task { await friends.reload() }
         }
-        .onlineSheet()
+        .onlineSheet("onl.profile.done")
         .presentationSizing(.form)
         .presentationDragIndicator(.visible)
     }
@@ -74,7 +74,7 @@ struct OnlineMyProfileView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(ShellStrings.text("Change avatar"))
                 .accessibilityIdentifier("profile.avatar")
-                .shellTarget("profile.avatar", radius: ShellFocusTarget.capsule) { choosingAvatar = true }
+                .shellTarget("onl.profile.avatar", radius: ShellFocusTarget.capsule) { choosingAvatar = true }
                 .sheet(isPresented: $choosingAvatar) { AvatarChooserView(p2p: p2p) }
                 if renaming {
                     nameField
@@ -87,7 +87,7 @@ struct OnlineMyProfileView: View {
                     }
                     .buttonStyle(.borderless).foregroundStyle(.primary)
                     .accessibilityIdentifier("profile.rename")
-                    .shellTarget("profile.rename") { nameDraft = p2p.name; renaming = true }
+                    .shellTarget("onl.profile.rename") { nameDraft = p2p.name; renaming = true }
                 }
                 if let code = friends.me?.friendCode {
                     Text(verbatim: "\(ShellStrings.text("Friend code")) \(code)").font(.footnote).monospacedDigit().foregroundStyle(.secondary)
@@ -128,7 +128,7 @@ struct OnlineMyProfileView: View {
                 Button(ShellStrings.text("Save"), action: saveName)
                     .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
                     .accessibilityIdentifier("profile.name.keep")
-                    .shellTarget("profile.name.keep", radius: ShellFocusTarget.capsule, action: saveName)
+                    .shellTarget("onl.profile.name.keep", radius: ShellFocusTarget.capsule, action: saveName)
             }
         }
     }
@@ -196,13 +196,13 @@ struct OnlineMyProfileView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(current ? .isSelected : [])
                 .accessibilityIdentifier("profile.switch.\(profile.slot)")
-                .shellTarget("profile.switch.\(profile.slot)") { select(profile) }
+                .shellTarget("onl.profile.switch.\(profile.slot)") { select(profile) }
             }
             Button(action: onManage) {
                 Label(ShellStrings.text("Manage profiles"), systemImage: "slider.horizontal.3").labelStyle(SettingsRowLabelStyle())
             }
             .accessibilityIdentifier("profile.manage")
-            .shellTarget("profile.manage", action: onManage)
+            .shellTarget("onl.profile.manage", action: onManage)
         } header: {
             Text(ShellStrings.text("Profiles"))
         }

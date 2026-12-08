@@ -23,7 +23,7 @@ struct AddFriendView: View {
                         .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
                         .disabled(!canSend)
                         .accessibilityIdentifier("friends.send")
-                        .shellTarget("friends.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
+                        .shellTarget("onl.friends.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
                 }
             } header: {
                 Text(ShellStrings.text("Add a friend"))
@@ -74,7 +74,7 @@ struct BlockedPlayersView: View {
                         Button(ShellStrings.text("Unblock")) { Task { await friends.perform(.unblock, on: player) } }
                             .buttonStyle(.bordered).controlSize(.small)
                             .accessibilityIdentifier("friends.unblock.\(player.key.tag)")
-                            .shellTarget("friends.unblock.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
+                            .shellTarget("onl.friends.unblock.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
                                 Task { await friends.perform(.unblock, on: player) }
                             }
                     }

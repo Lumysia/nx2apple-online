@@ -58,7 +58,7 @@ struct FriendRow: View {
                 Button(ShellStrings.text("Join")) { join(room) }
                     .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
                     .accessibilityIdentifier("friends.join.\(player.key.tag)")
-                    .shellTarget("friends.join.\(player.key.tag)", radius: ShellFocusTarget.capsule) { join(room) }
+                    .shellTarget("onl.friends.join.\(player.key.tag)", radius: ShellFocusTarget.capsule) { join(room) }
             }
             if player.muted { Image(systemName: "bell.slash.fill").font(.caption).foregroundStyle(.secondary) }
             CountBadge(count: unread)
@@ -104,7 +104,7 @@ struct RequestButtons: View {
             .buttonStyle(.bordered)
             .accessibilityLabel(ShellStrings.text("Decline"))
             .accessibilityIdentifier("friends.decline.\(player.key.tag)")
-            .shellTarget("friends.decline.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
+            .shellTarget("onl.friends.decline.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
                 Task { await friends.perform(.decline, on: player) }
             }
             Button { Task { await friends.perform(.accept, on: player) } } label: {
@@ -113,7 +113,7 @@ struct RequestButtons: View {
             .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black)
             .accessibilityLabel(ShellStrings.text("Accept"))
             .accessibilityIdentifier("friends.accept.\(player.key.tag)")
-            .shellTarget("friends.accept.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
+            .shellTarget("onl.friends.accept.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
                 Task { await friends.perform(.accept, on: player) }
             }
         }

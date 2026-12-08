@@ -49,7 +49,7 @@ struct OnlineChatView: View {
                             .disabled(loadingEarlier)
                             .padding(.bottom, 8)
                             .accessibilityIdentifier("chat.earlier")
-                            .shellTarget("chat.earlier", enabled: !loadingEarlier, radius: ShellFocusTarget.capsule, action: loadEarlier)
+                            .shellTarget("onl.chat.earlier", enabled: !loadingEarlier, radius: ShellFocusTarget.capsule, action: loadEarlier)
                     }
                     if messages.isEmpty { emptyState }
                     ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
@@ -135,7 +135,7 @@ struct OnlineChatView: View {
         .disabled(group == nil && player == nil)
         .accessibilityLabel(ShellStrings.text("About \(title)"))
         .accessibilityIdentifier("chat.friend")
-        .shellTarget("chat.friend", radius: ShellFocusTarget.capsule) { showsInfo = true }
+        .shellTarget("onl.chat.friend", radius: ShellFocusTarget.capsule) { showsInfo = true }
     }
 
     private var emptyState: some View {
@@ -189,7 +189,7 @@ struct OnlineChatView: View {
             .disabled(sending)
             .accessibilityLabel(ShellStrings.text("Attach"))
             .accessibilityIdentifier("chat.attach")
-            .shellTarget("chat.attach", enabled: !sending, radius: ShellFocusTarget.capsule) { choosingPhotos = true }
+            .shellTarget("onl.chat.attach", enabled: !sending, radius: ShellFocusTarget.capsule) { choosingPhotos = true }
             Button { inviting = true } label: {
                 Image(systemName: "shareplay").font(.system(size: 17, weight: .medium)).frame(width: 26, height: 26)
             }
@@ -197,7 +197,7 @@ struct OnlineChatView: View {
             .buttonBorderShape(.circle)
             .accessibilityLabel(ShellStrings.text("Play together"))
             .accessibilityIdentifier("chat.together")
-            .shellTarget("chat.together", radius: ShellFocusTarget.capsule) { inviting = true }
+            .shellTarget("onl.chat.together", radius: ShellFocusTarget.capsule) { inviting = true }
             .sheet(isPresented: $inviting) { PlayTogetherInviteSheet(conversation: conversation, friends: friends) }
             HStack(spacing: 6) {
                 TextField(ShellStrings.text("Write a message"), text: $draft)
@@ -216,7 +216,7 @@ struct OnlineChatView: View {
                 .opacity(canSend ? 1 : 0.4)
                 .accessibilityLabel(ShellStrings.text("Send"))
                 .accessibilityIdentifier("chat.send")
-                .shellTarget("chat.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
+                .shellTarget("onl.chat.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
             }
             .padding(.leading, 14).padding(.trailing, 5).padding(.vertical, 5)
             .glassEffect(.regular.interactive(), in: .capsule)
@@ -368,7 +368,7 @@ struct ChatBubble: View {
                     }
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("chat.join")
-                    .shellTarget("chat.join.\(message.id)", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(link, friends: p2p) } }
+                    .shellTarget("onl.chat.join.\(message.id)", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(link, friends: p2p) } }
                 }
                 HStack(spacing: 4) {
                     Text(message.sent.formatted(date: .omitted, time: .shortened))

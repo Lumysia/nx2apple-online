@@ -683,7 +683,7 @@ def rules(fork):
           '            } else {\n'),
         # the iPhone shell: Friends beside the profile button in the library's top bar, a sheet as Settings' Controllers is
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '    @State var settingsOpenings = 0\n',
-          '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n    @State var profileOpen = false\n'),
+          '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n    @State var profileOpen = false\n    @State var onlineFocus = OnlineFocusScopes()\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '            .toolbar { libraryToolbarItems }\n',
           '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }\n'
           '            .sheet(isPresented: $profileOpen, onDismiss: runPendingMenuAction) { profileSheet }\n'
@@ -698,7 +698,48 @@ def rules(fork):
           '        }\n'
           '        ToolbarSpacer(.fixed, placement: .primaryAction)\n' + PROFILE_BUTTON),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '        .environment(\\.shellNativeBars, true)\n',
-          '        .environment(\\.shellNativeBars, true)\n        .environment(\\.onlineGames, onlineGames)\n'),
+          '        .environment(\\.shellNativeBars, true)\n        .environment(\\.onlineGames, onlineGames)\n        .environment(\\.onlineFocus, onlineFocusLink)\n'),
+        r('frontend-ios/Sources/ShellUI/InputGate.swift',
+          '    case cloudConflict, coverCrop,',
+          '    case online, cloudConflict, coverCrop,'),
+        r('frontend-ios/Sources/ShellUI/InputGate.swift',
+          '        case .cloudConflict: "cld."\n',
+          '        case .online: "onl."\n'
+          '        case .cloudConflict: "cld."\n'),
+        r('frontend-ios/Sources/ShellUI/LibraryView.swift',
+          '    var activeTargets: [FocusTarget] {\n'
+          '        let prefix: String\n',
+          '    var activeTargets: [FocusTarget] {\n'
+          '        if onlineOpen { return onlineFocus.targets }\n'
+          '        let prefix: String\n'),
+        r('frontend-ios/Sources/ShellUI/LibraryView+Actions.swift',
+          '    var topLayer: FocusLayer? {\n'
+          '        if activeCoverCrop != nil { return .coverCrop }\n',
+          '    var topLayer: FocusLayer? {\n'
+          '        if onlineOpen { return .online }\n'
+          '        if activeCoverCrop != nil { return .coverCrop }\n'),
+        r('frontend-ios/Sources/ShellUI/LibraryView+Actions.swift',
+          '    var defaultFocus: String? {\n'
+          '        if activeCoverCrop != nil { return "crp.done" }\n',
+          '    var defaultFocus: String? {\n'
+          '        if onlineOpen { return onlineFocus.fallback }\n'
+          '        if activeCoverCrop != nil { return "crp.done" }\n'),
+        r('frontend-ios/Sources/ShellUI/LibraryView+Actions.swift',
+          '        guard !fromSystemEcho else { return }\n'
+          '        if activeCoverCrop != nil { closeCoverCrop() }\n'
+          '        else if buttonTestOpen { closeButtonTest() }\n',
+          '        guard !fromSystemEcho else { return }\n'
+          '        if onlineOpen { onlineBack() }\n'
+          '        else if activeCoverCrop != nil { closeCoverCrop() }\n'
+          '        else if buttonTestOpen { closeButtonTest() }\n'),
+        r('frontend-ios/Sources/ShellUI/LibraryView+Actions.swift',
+          '        switch action {\n'
+          '        case .activate:\n'
+          '            if let target = activeTargets.first(where: { $0.id == focus.id }) {\n',
+          '        if topLayer == .online, action == .settings || action == .controllers || action == .shellSettings { return }\n'
+          '        switch action {\n'
+          '        case .activate:\n'
+          '            if let target = activeTargets.first(where: { $0.id == focus.id }) {\n'),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        for id in ["tab.library", "tab.builds", "top.rescan", "top.update", "top.settings"] {\n',
           '        for id in ["tab.library", "tab.builds", "tab.friends", "top.rescan", "top.update", "top.settings"] {\n'),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.rescan")\n',
