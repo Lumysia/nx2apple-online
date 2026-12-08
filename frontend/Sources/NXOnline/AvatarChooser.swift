@@ -7,8 +7,8 @@ import NXModel
 import OnlineKit
 
 struct AvatarChooser: View {
-    @ObservedObject var p2p: P2PFriends
     let done: () -> Void
+    @ObservedObject private var profiles = OnlineProfiles.shared
     @EnvironmentObject private var loc: Localizer
 
     private let columns = Array(repeating: GridItem(.fixed(44), spacing: DS.Space.s), count: 6)
@@ -18,7 +18,7 @@ struct AvatarChooser: View {
             Text(loc.t("friends.avatar.change")).font(DS.Font.headline).foregroundStyle(DS.Color.textPrimary)
             LazyVGrid(columns: columns, spacing: DS.Space.s) {
                 ForEach(AvatarAnimals.names, id: \.self) { animal in
-                    let chosen = p2p.avatar == .animal(animal)
+                    let chosen = profiles.picture(profiles.current) == nil && profiles.animal(profiles.current) == animal
                     Button { choose(animal) } label: {
                         FriendAvatar(url: nil, name: animal, color: color, emoji: AvatarAnimals.emoji(animal), size: 40)
                             .padding(2)
@@ -37,10 +37,10 @@ struct AvatarChooser: View {
         .frame(width: 6 * 44 + 5 * DS.Space.s + 2 * DS.Space.m)
     }
 
-    private var color: String? { p2p.me?.color }
+    private var color: String? { profiles.color(profiles.current) }
 
     private func choose(_ animal: String) {
-        Task { await p2p.setAvatar(animal: animal) }
+        ProfileSync.shared.setPicture(profiles.current, animal: animal, photo: nil)
         done()
     }
 
@@ -50,7 +50,8 @@ struct AvatarChooser: View {
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url, let image = NSImage(contentsOf: url),
               let data = AvatarPicture.square(image) else { return }
-        Task { if await p2p.setPicture(data) { done() } }
+        ProfileSync.shared.setPicture(profiles.current, animal: profiles.animal(profiles.current), photo: data)
+        done()
     }
 }
 

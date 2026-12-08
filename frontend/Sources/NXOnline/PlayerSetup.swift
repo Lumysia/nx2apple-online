@@ -13,6 +13,8 @@ struct PlayerSetupCard: View {
     @State private var having = false
     @State private var deviceName = P2PFriends.defaultDeviceName
     @State private var phrase = ""
+    @State private var choosingAvatar = false
+    @ObservedObject private var profiles = OnlineProfiles.shared
 
     var body: some View {
         CardGroup(loc.t("friends.setup.title"), footnote: footnote) {
@@ -67,6 +69,15 @@ struct PlayerSetupCard: View {
 
     private var start: some View {
         VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: DS.Space.s) {
+                profiles.picture(of: profiles.current, size: 40)
+                Button(loc.t("friends.avatar.change")) { choosingAvatar.toggle() }
+                    .padTarget("friends.setup.avatar", scope: "main") { choosingAvatar.toggle() }
+                    .popover(isPresented: $choosingAvatar, arrowEdge: .bottom) {
+                        AvatarChooser { choosingAvatar = false }.environmentObject(loc)
+                    }
+            }
+            .padding(.horizontal, DS.Space.m).padding(.top, DS.Space.s)
             HStack(spacing: DS.Space.s) {
                 OnlineField(placeholder: loc.t("friends.setup.namePlaceholder"), text: $name, label: loc.t("online.friends.name"), onSubmit: create)
                 Button(action: create) {
