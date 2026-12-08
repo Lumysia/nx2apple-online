@@ -579,6 +579,7 @@ public final class P2PFriends: ObservableObject {
                 player.favorite = favorites.contains(friend.person)
                 player.nickname = nicknames[friend.person] ?? ""
                 player.muted = friend.muted
+                player.lastSeen = friend.lastSeen > 0 ? Date(timeIntervalSince1970: TimeInterval(friend.lastSeen)) : nil
                 return player
             },
             requests: burrow.requests().map { player($0.person, name: $0.name, profile: nil, presence: .offline) },

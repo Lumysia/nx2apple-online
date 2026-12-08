@@ -49,6 +49,8 @@ public struct OnlinePlayer: Identifiable, Equatable, Sendable {
     public var muted = false
     /// The name this player gave the friend, shown instead of the friend's own (Burrow friends only).
     public var nickname = ""
+    /// When one of the friend's devices was last connected to this one (now while connected); nil if never.
+    public var lastSeen: Date?
 
     public init(key: PlayerKey, username: String, name: String = "", friendCode: String = "", color: String? = nil,
                 presence: OnlinePresence = .offline, favorite: Bool = false, since: Date? = nil, avatar: OnlineAvatar? = nil) {

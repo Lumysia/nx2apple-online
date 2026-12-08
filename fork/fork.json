@@ -42,7 +42,7 @@
   ],
   "burrow": {
     "repo": "Lumysia/burrow",
-    "tag": "v0.17.0",
-    "commit": "a977c91f70855d7effadc136915c5c032ea840e4"
+    "tag": "v0.18.0",
+    "commit": "7766549ebefa4562b99b8fc0e6381a51d7ee00a6"
   }
 }
