@@ -13,22 +13,22 @@ extension OnlineFriends {
             player.lastSeen = hoursAgo.map { Date().addingTimeInterval(-$0 * 3600) }
             return player
         }
-        let me = own("sakura", "Sakura", "4821-0937-5512", "Otter", presence: OnlinePresence(status: .online))
+        let me = own("sakura", "Sakura", "BWRS-N02S-C1XV-GMT4", "Otter", presence: OnlinePresence(status: .online))
         let list = FriendList(
             friends: [
-                own("mio", "Mio", "1180-2231-9043", "Fox", presence: kart, favorite: true),
-                own("kaito", "Kaito", "7712-5530-1209", "Panda", presence: OnlinePresence(status: .online)),
-                own("rin", "rin", "3390-1182-4410", seen: 3),
-                own("yuki", "Yuki", "6204-3317-8850", "Cat", seen: 52)
+                own("mio", "Mio", "BA7G-T6AS-H0PG-CEM5", "Fox", presence: kart, favorite: true),
+                own("kaito", "Kaito", "NYJR-1G8M-SG4W-ZV4B", "Panda", presence: OnlinePresence(status: .online)),
+                own("rin", "rin", "NYZ6-BW4M-XCAS-J83C", seen: 3),
+                own("yuki", "Yuki", "ATXM-5TN3-JX90-RY0P", "Cat", seen: 52)
             ],
-            requests: [own("haru", "Haru", "5521-8830-1127", "Penguin")],
-            sent: [own("noa", "Noa", "9031-4472-0086", "Owl")])
+            requests: [own("haru", "Haru", "CGMP-ECER-1Z6E-PBEX", "Penguin")],
+            sent: [own("noa", "Noa", "T1EW-9B1X-HN8M-XKDZ", "Owl")])
         let p2p = P2PFriends(showing: me, list: list,
                              devices: [OnlineDevice(device: "phone", label: "iPhone", added: 1_796_000_000, this: true, keeper: true, color: "#E8618C"),
                                        OnlineDevice(device: "mac", label: "MacBook Pro", added: 1_796_400_000, this: false, keeper: false,
                                                     color: "#4C8DF6")])
         p2p.showSampleChats()
-        return OnlineFriends(showing: p2p, me: me, invite: "nx2a-online://friend/sakura", blocked: [own("spam", "spam", "0000-1111-2222")])
+        return OnlineFriends(showing: p2p, me: me, invite: "nx2a-online://friend/sakura", blocked: [own("spam", "spam", "E0BV-DX5D-PE3Y-6YPH")])
     }
 }
 
