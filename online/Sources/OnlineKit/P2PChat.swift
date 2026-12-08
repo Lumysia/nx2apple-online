@@ -43,9 +43,13 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
     public var text: String
     public var attachments: [ChatAttachment]
     public var delivered: Bool
+    /// When its author last changed the text; nil if never.
+    public var edited: Date?
+    /// Deleted for everyone by its author: shown in place as deleted, with no text or files.
+    public var retracted: Bool
 
     public init(id: String, seq: UInt64, author: String, mine: Bool, sent: Date, text: String,
-                attachments: [ChatAttachment] = [], delivered: Bool = true) {
+                attachments: [ChatAttachment] = [], delivered: Bool = true, edited: Date? = nil, retracted: Bool = false) {
         self.id = id
         self.seq = seq
         self.author = author
@@ -54,15 +58,23 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
         self.text = text
         self.attachments = attachments
         self.delivered = delivered
+        self.edited = edited
+        self.retracted = retracted
     }
 
     init(_ entry: InboxEntry) {
         self.init(id: Self.hex(entry.id), seq: entry.seq, author: entry.author, mine: entry.mine,
                   sent: Date(timeIntervalSince1970: TimeInterval(entry.sent) / Self.timeScale(entry.sent)),
-                  text: entry.text, attachments: entry.attachments.map(ChatAttachment.init), delivered: entry.delivered)
+                  text: entry.retracted ? "" : entry.text, attachments: entry.retracted ? [] : entry.attachments.map(ChatAttachment.init),
+                  delivered: entry.delivered, edited: entry.edited.map(Self.date), retracted: entry.retracted)
     }
 
     static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
+
+    static func date(_ stamp: UInt64) -> Date { Date(timeIntervalSince1970: TimeInterval(stamp) / timeScale(stamp)) }
+
+    /// What the player may do to it: only their own messages change for everyone, and not once deleted.
+    public var canChange: Bool { mine && !retracted }
 
     /// Burrow stamps in milliseconds; a seconds stamp (older entries) reads as is.
     static func timeScale(_ stamp: UInt64) -> Double { stamp > 100_000_000_000 ? 1000 : 1 }
@@ -299,6 +311,77 @@ extension P2PFriends {
             if openChat == person { await markRead(person) }
             await loadConversations()
         }
+    }
+
+    /// Changes the text of one of the player's own messages for everyone in the conversation.
+    @discardableResult
+    public func edit(_ message: ChatMessage, to text: String, in conversation: String) async -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard message.canChange, !text.isEmpty, let burrow, let id = Self.bytes(hex: message.id) else { return false }
+        var done = false
+        await chatWork {
+            let entry = try await burrow.editMessage(conversation: conversation, id: id, text: text)
+            self.replace(ChatMessage(entry), in: conversation)
+            done = true
+        }
+        await loadConversations()
+        return done
+    }
+
+    /// Deletes one of the player's own messages for everyone (whoever already got it may have kept a copy).
+    public func deleteForEveryone(_ message: ChatMessage, in conversation: String) async {
+        guard message.canChange, let burrow, let id = Self.bytes(hex: message.id) else { return }
+        await chatWork {
+            try await burrow.deleteForEveryone(conversation: conversation, id: id)
+            self.retract(id, in: conversation)
+        }
+        await loadConversations()
+    }
+
+    /// Removes messages from this player's devices only.
+    public func deleteForMe(_ messages: [ChatMessage], in conversation: String) async {
+        let ids = messages.compactMap { Self.bytes(hex: $0.id) }
+        guard let burrow, !ids.isEmpty else { return }
+        await chatWork {
+            try await burrow.deleteForMe(conversation: conversation, ids: ids)
+            let gone = Set(messages.map(\.id))
+            self.chats[conversation]?.removeAll { gone.contains($0.id) }
+        }
+        await loadConversations()
+    }
+
+    /// Empties the conversation on all of this player's devices; new messages still come in.
+    public func clearConversation(_ conversation: String) async {
+        guard let burrow else { return }
+        await chatWork {
+            try await burrow.clearConversation(conversation: conversation)
+            self.chats[conversation] = []
+            self.chatHasEarlier[conversation] = false
+        }
+        await loadConversations()
+    }
+
+    func chatEdited(in person: String, _ entry: InboxEntry) {
+        replace(ChatMessage(entry), in: person)
+        Task { await loadConversations() }
+    }
+
+    func chatRetracted(in person: String, id: Data) {
+        retract(id, in: person)
+        Task { await loadConversations() }
+    }
+
+    private func replace(_ message: ChatMessage, in conversation: String) {
+        guard let i = chats[conversation]?.firstIndex(where: { $0.id == message.id }) else { return }
+        chats[conversation]?[i] = message
+    }
+
+    private func retract(_ id: Data, in conversation: String) {
+        let hex = ChatMessage.hex(id)
+        guard let i = chats[conversation]?.firstIndex(where: { $0.id == hex }) else { return }
+        chats[conversation]?[i].retracted = true
+        chats[conversation]?[i].text = ""
+        chats[conversation]?[i].attachments = []
     }
 
     /// Another of the player's devices filled in this conversation: its order is rewritten, so what is shown is read again.
