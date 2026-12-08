@@ -591,6 +591,7 @@
   "ios.ui.online.friends.foundNote": "¿Es a quien quieres añadir? Envía la solicitud solo si lo conoces.",
   "ios.ui.online.friends.copyCode": "Copiar código",
   "ios.ui.online.friends.requestSent": "Solicitud enviada a %@.",
+  "friends.avatar.background": "Fondo",
   "online.relays.title": "Relés",
   "online.relays.note": "Las conexiones que no pueden ir directas pasan por un relé. Añade uno que funcione donde estás o quita uno que no. Los cambios se aplican al momento y solo en este dispositivo.",
   "online.relays.none": "Sin relés. Solo funcionan las conexiones directas.",

@@ -1313,6 +1313,7 @@
   "friends.add.sent": "已向 %@ 发送请求。",
   "friends.add.yours": "你的好友码",
   "friends.add.yoursNote": "把这个好友码告诉朋友，或发送邀请链接，TA 的请求会出现在你的好友列表里。",
+  "friends.avatar.background": "背景色",
   "friends.avatar.change": "更换头像",
   "friends.avatar.photo": "选择照片…",
   "friends.chat.attach": "添加附件",

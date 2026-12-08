@@ -591,6 +591,7 @@
   "ios.ui.online.friends.foundNote": "추가하려는 사람이 맞나요? 아는 사람에게만 요청을 보내세요.",
   "ios.ui.online.friends.copyCode": "코드 복사",
   "ios.ui.online.friends.requestSent": "%@에게 요청을 보냈어요.",
+  "friends.avatar.background": "배경",
   "online.relays.title": "릴레이",
   "online.relays.note": "직접 연결되지 않는 연결은 릴레이를 거쳐요. 지금 있는 곳에서 되는 릴레이를 추가하거나 안 되는 것을 빼세요. 변경은 바로, 이 기기에만 적용돼요.",
   "online.relays.none": "릴레이 없음. 직접 연결만 돼요.",

@@ -12,6 +12,8 @@ struct AvatarChooser: View {
     @EnvironmentObject private var loc: Localizer
 
     private let columns = Array(repeating: GridItem(.fixed(44), spacing: DS.Space.s), count: 6)
+    private let swatchColumns = Array(repeating: GridItem(.fixed(30), spacing: DS.Space.s), count: 7)
+    private var profileSync: ProfileSync { ProfileSync.shared }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
@@ -27,6 +29,20 @@ struct AvatarChooser: View {
                     .buttonStyle(.plain).launcherHover()
                     .accessibilityLabel(animal).accessibilityAddTraits(chosen ? .isSelected : [])
                     .padTarget("friends.avatar.\(animal)", scope: "main") { choose(animal) }
+                }
+            }
+            Text(loc.t("friends.avatar.background")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+            LazyVGrid(columns: swatchColumns, spacing: DS.Space.s) {
+                ForEach(AvatarAnimals.backgrounds, id: \.self) { hex in
+                    let chosen = profiles.chosenColor(profiles.current) == hex
+                    Button { profileSync.setColor(profiles.current, hex) } label: {
+                        Circle().fill(Color(profileHex: hex) ?? .gray).frame(width: 26, height: 26)
+                            .padding(2)
+                            .overlay(Circle().strokeBorder(chosen ? LauncherPalette.cream : .clear, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain).launcherHover()
+                    .accessibilityLabel(hex).accessibilityAddTraits(chosen ? .isSelected : [])
+                    .padTarget("friends.avatar.color.\(hex)", scope: "main") { profileSync.setColor(profiles.current, hex) }
                 }
             }
             Button(loc.t("friends.avatar.photo"), action: choosePhoto)
