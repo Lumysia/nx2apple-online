@@ -326,24 +326,14 @@ UPSTREAM_PLAYERS_MENU = (
     '            ToolbarSpacer(.fixed, placement: .primaryAction)\n'
     '        }\n'
 )
-CHATS_BUTTON = (
-    '        ToolbarItem(placement: .primaryAction) {\n'
-    '            Button { if !fromSystemEcho { chatsOpen = true } } label: { ChatsToolbarLabel() }\n'
-    '                .accessibilityIdentifier("chats.open")\n'
-    '                .shellTarget("lib.chats", radius: 22) { chatsOpen = true }\n'
-    '                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.chats", action: { chatsOpen = true }))\n'
-    '                .disabled(menuPresented).accessibilityHidden(menuPresented)\n'
-    '        }\n'
-    '        ToolbarSpacer(.fixed, placement: .primaryAction)\n'
-)
 PROFILE_BUTTON = (
     '        ToolbarItem(placement: .primaryAction) {\n'
-    '            Button { if !fromSystemEcho { openPlayers() } } label: {\n'
+    '            Button { if !fromSystemEcho { profileOpen = true } } label: {\n'
     '                ProfileToolbarLabel(id: players.first { $0.slot == activePlayerSlot }?.id ?? ShellPlayerProfile.defaultID, name: activePlayerDisplayName)\n'
     '            }\n'
     '            .accessibilityIdentifier("players.picker")\n'
-    '            .shellTarget("lib.players", radius: 22) { openPlayers() }\n'
-    '            .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: openPlayers))\n'
+    '            .shellTarget("lib.players", radius: 22) { profileOpen = true }\n'
+    '            .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: { profileOpen = true }))\n'
     '            .disabled(menuPresented).accessibilityHidden(menuPresented)\n'
     '        }\n'
     '        ToolbarSpacer(.fixed, placement: .primaryAction)\n'
@@ -367,7 +357,8 @@ def ios_profile_rules():
     return [
         r(lib, '    @State var playersOpen: Bool = false\n',
           '    @State var playersOpen: Bool = false\n    @ObservedObject var profileSwitch = ProfileSwitch.shared\n'),
-        r(lib, '        if !games.isEmpty || players.count > 1 {\n' + players + '        }\n', players[4:]),
+        r(lib, '        if !games.isEmpty || players.count > 1 {\n' + players + '        }\n',
+          players[4:].replace('action: openPlayers', 'action: { profileOpen = true }')),
         r(lib, f'            return [{closing}]\n',
           '            return [.init(title: profileSwitch.page == .pick ? "Close" : "Back", symbol: profileSwitch.page == .pick ? "xmark" : "chevron.left", '
           'id: "players.close", target: "ply.close", placement: .close, action: closePlayers)]\n'),
@@ -692,10 +683,10 @@ def rules(fork):
           '            } else {\n'),
         # the iPhone shell: Friends beside the profile button in the library's top bar, a sheet as Settings' Controllers is
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '    @State var settingsOpenings = 0\n',
-          '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n    @State var chatsOpen = false\n'),
+          '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n    @State var profileOpen = false\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '            .toolbar { libraryToolbarItems }\n',
           '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }\n'
-          '            .sheet(isPresented: $chatsOpen) { OnlineChatsView() }\n'
+          '            .sheet(isPresented: $profileOpen, onDismiss: runPendingMenuAction) { profileSheet }\n'
           '            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', UPSTREAM_PLAYERS_MENU,
           '        ToolbarItem(placement: .primaryAction) {\n'
@@ -705,7 +696,9 @@ def rules(fork):
           '                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.friends", action: { friendsOpen = true }))\n'
           '                .disabled(menuPresented).accessibilityHidden(menuPresented)\n'
           '        }\n'
-          '        ToolbarSpacer(.fixed, placement: .primaryAction)\n' + CHATS_BUTTON + PROFILE_BUTTON),
+          '        ToolbarSpacer(.fixed, placement: .primaryAction)\n' + PROFILE_BUTTON),
+        r('frontend-ios/Sources/ShellUI/LibraryView.swift', '        .environment(\\.shellNativeBars, true)\n',
+          '        .environment(\\.shellNativeBars, true)\n        .environment(\\.onlineGames, onlineGames)\n'),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        for id in ["tab.library", "tab.builds", "top.rescan", "top.update", "top.settings"] {\n',
           '        for id in ["tab.library", "tab.builds", "tab.friends", "top.rescan", "top.update", "top.settings"] {\n'),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.rescan")\n',

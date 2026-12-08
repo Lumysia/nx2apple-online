@@ -26,12 +26,16 @@ public final class OnlineFriends: ObservableObject {
         gather()
     }
 
-    public init(showing me: OnlinePlayer, invite: String, list: FriendList, blocked: [OnlinePlayer] = []) {
-        p2p = P2PFriends(showing: me, list: list)
+    public convenience init(showing me: OnlinePlayer, invite: String, list: FriendList, blocked: [OnlinePlayer] = []) {
+        self.init(showing: P2PFriends(showing: me, list: list), me: me, invite: invite, blocked: blocked)
+    }
+
+    init(showing p2p: P2PFriends, me: OnlinePlayer, invite: String, blocked: [OnlinePlayer] = []) {
+        self.p2p = p2p
         live = false
         self.me = me
         self.invite = invite
-        self.list = list
+        list = p2p.list
         self.blocked = blocked
     }
 

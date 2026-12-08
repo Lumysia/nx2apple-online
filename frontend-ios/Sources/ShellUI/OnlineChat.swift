@@ -8,16 +8,11 @@ import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
-extension OnlineFriends {
-    func player(person: String) -> OnlinePlayer? {
-        (list.friends + list.requests + list.sent + blocked).first { $0.key.p2p == person }
-    }
-}
-
 struct OnlineChatView: View {
-    let person: String
+    let conversation: String
     @ObservedObject var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
+    var leave: () -> Void
     @State private var draft = ""
     @State private var sending = false
     @State private var problem: String?
@@ -25,43 +20,47 @@ struct OnlineChatView: View {
     @State private var choosingPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var importing = false
+    @State private var inviting = false
+    @State private var showsInfo = false
     @State private var preview: URL?
     @FocusState private var typing: Bool
 
-    init(person: String, friends: OnlineFriends = .shared) {
-        self.person = person
+    init(conversation: String, friends: OnlineFriends = .shared, leave: @escaping () -> Void = {}) {
+        self.conversation = conversation
         self.friends = friends
+        self.leave = leave
         p2p = friends.p2p
     }
 
-    private var player: OnlinePlayer? { friends.player(person: person) }
-    private var name: String { player?.displayName ?? ShellStrings.text("Someone") }
-    private var away: Bool { player?.presence.status == .offline }
-    private var messages: [ChatMessage] { p2p.messages(with: person) }
-    private var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var group: ChatGroup? { p2p.group(conversation) }
+    private var player: OnlinePlayer? { friends.player(person: conversation) }
+    private var title: String { group?.name ?? player?.displayName ?? ShellStrings.text("Someone") }
+    private var messages: [ChatMessage] { p2p.messages(with: conversation) }
+    private var canWrite: Bool { group?.canWrite ?? true }
+    private var canSend: Bool { canWrite && !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 6) {
-                    if p2p.hasEarlier(with: person) {
+                    if p2p.hasEarlier(with: conversation) {
                         Button(ShellStrings.text("Load earlier messages"), action: loadEarlier)
                             .buttonStyle(.bordered)
                             .disabled(loadingEarlier)
                             .padding(.bottom, 8)
                             .accessibilityIdentifier("chat.earlier")
+                            .shellTarget("chat.earlier", enabled: !loadingEarlier, radius: ShellFocusTarget.capsule, action: loadEarlier)
                     }
-                    if messages.isEmpty {
-                        Text(ShellStrings.text("No messages yet. Say hello to \(name)."))
-                            .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity).padding(.top, 40)
-                    }
+                    if messages.isEmpty { emptyState }
                     ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
-                        if index == 0 || !Calendar.current.isDate(messages[index - 1].sent, inSameDayAs: message.sent) {
+                        let previous = index > 0 ? messages[index - 1] : nil
+                        let newDay = previous.map { !Calendar.current.isDate($0.sent, inSameDayAs: message.sent) } ?? true
+                        if newDay {
                             Text(Self.day(message.sent)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
-                        ChatBubble(message: message, person: person, sender: name, senderAway: away, p2p: p2p) { preview = $0 }
+                        ChatBubble(message: message, author: author(of: message), showsAuthor: showsAuthor(message, after: previous, newDay: newDay),
+                                   conversation: conversation, friends: friends, p2p: p2p) { preview = $0 }
                             .id(message.id)
                     }
                 }
@@ -76,25 +75,20 @@ struct OnlineChatView: View {
         }
         .safeAreaInset(edge: .bottom) { composer }
         .background(ShellPalette.background)
-        .navigationTitle(name)
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .onlineTitle(title)
         .toolbar {
-            if let player {
-                ToolbarItem(placement: .primaryAction) {
-                    NavigationLink {
-                        FriendProfileView(friend: player, friends: friends, messages: false)
-                    } label: {
-                        FriendPicture(player: player, friends: friends, size: 30, status: player.presence.status)
-                    }
-                    .accessibilityLabel(ShellStrings.text("About \(name)"))
-                    .accessibilityIdentifier("chat.friend")
-                }
+            ToolbarItem(placement: .principal) { header }
+                .sharedBackgroundVisibility(.hidden)
+        }
+        .navigationDestination(isPresented: $showsInfo) {
+            if group != nil {
+                GroupInfoView(conversation: conversation, friends: friends, leave: leave)
+            } else if let player {
+                FriendProfileView(friend: player, friends: friends, messages: false)
             }
         }
-        .task { await p2p.openChat(with: person) }
-        .onDisappear { p2p.closeChat(with: person) }
+        .task { await p2p.openChat(with: conversation) }
+        .onDisappear { p2p.closeChat(with: conversation) }
         .photosPicker(isPresented: $choosingPhotos, selection: $photoItems, maxSelectionCount: 16,
                       matching: .any(of: [.images, .videos, .livePhotos]), photoLibrary: .shared())
         .onChange(of: photoItems) { _, items in
@@ -108,6 +102,56 @@ struct OnlineChatView: View {
         .quickLookPreview($preview)
     }
 
+    private func author(of message: ChatMessage) -> OnlinePlayer? {
+        message.mine ? nil : friends.player(person: message.author.isEmpty ? conversation : message.author)
+    }
+
+    private func showsAuthor(_ message: ChatMessage, after previous: ChatMessage?, newDay: Bool) -> Bool {
+        guard group != nil, !message.mine else { return false }
+        guard let previous, !newDay else { return true }
+        return previous.mine || previous.author != message.author
+    }
+
+    private var header: some View {
+        Button { showsInfo = true } label: {
+            HStack(spacing: 8) {
+                if let group {
+                    GroupPicture(key: group.id, size: 32)
+                } else {
+                    FriendPicture(player: player, friends: friends, size: 32, status: player?.presence.status)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if let group {
+                        Text(ShellStrings.text("\(String(group.members)) members")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    } else if let player {
+                        Text(player.statusText).font(.caption2).foregroundStyle(player.presence.status.color).lineLimit(1)
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(group == nil && player == nil)
+        .accessibilityLabel(ShellStrings.text("About \(title)"))
+        .accessibilityIdentifier("chat.friend")
+        .shellTarget("chat.friend", radius: ShellFocusTarget.capsule) { showsInfo = true }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 10) {
+            if let group {
+                GroupPicture(key: group.id, size: 84)
+            } else {
+                FriendPicture(player: player, friends: friends, size: 84, status: player?.presence.status)
+            }
+            Text(title).font(.title3.weight(.semibold))
+            Text(ShellStrings.text("No messages yet. Say hello to \(title)."))
+                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity).padding(.top, 48)
+    }
+
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let message = problem ?? p2p.chatError {
@@ -115,54 +159,75 @@ struct OnlineChatView: View {
                     .font(.footnote).foregroundStyle(ShellPalette.attention)
                     .padding(.horizontal, 6)
             }
-            HStack(spacing: 10) {
-                Menu {
-                    Button { choosingPhotos = true } label: { Label(ShellStrings.text("Photos and videos"), systemImage: "photo.on.rectangle") }
-                        .accessibilityIdentifier("chat.attach.photos")
-                    Button { importing = true } label: { Label(ShellStrings.text("From Files"), systemImage: "folder") }
-                        .accessibilityIdentifier("chat.attach.files")
-                } label: {
-                    Group {
-                        if sending { ProgressView() } else { Image(systemName: "paperclip").font(.system(size: 17, weight: .medium)) }
-                    }
-                    .frame(width: 26, height: 26)
-                }
-                .menuStyle(.button)
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .disabled(sending)
-                .accessibilityLabel(ShellStrings.text("Attach"))
-                .accessibilityIdentifier("chat.attach")
-                HStack(spacing: 6) {
-                    TextField(ShellStrings.text("Write a message"), text: $draft)
-                        .focused($typing)
-                        .submitLabel(.send)
-                        .onSubmit(send)
-                        .accessibilityIdentifier("chat.field")
-                    Button(action: send) {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 28))
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.black, ShellPalette.cream)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canSend)
-                    .opacity(canSend ? 1 : 0.4)
-                    .accessibilityLabel(ShellStrings.text("Send"))
-                    .accessibilityIdentifier("chat.send")
-                }
-                .padding(.leading, 14).padding(.trailing, 5).padding(.vertical, 5)
-                .glassEffect(.regular.interactive(), in: .capsule)
+            if canWrite {
+                inputBar
+            } else {
+                Label(ShellStrings.text("You can read this group but not write in it."), systemImage: "lock.fill")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 10)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+
+    private var inputBar: some View {
+        HStack(spacing: 10) {
+            Menu {
+                Button { choosingPhotos = true } label: { Label(ShellStrings.text("Photos and videos"), systemImage: "photo.on.rectangle") }
+                    .accessibilityIdentifier("chat.attach.photos")
+                Button { importing = true } label: { Label(ShellStrings.text("From Files"), systemImage: "folder") }
+                    .accessibilityIdentifier("chat.attach.files")
+            } label: {
+                Group {
+                    if sending { ProgressView() } else { Image(systemName: "paperclip").font(.system(size: 17, weight: .medium)) }
+                }
+                .frame(width: 26, height: 26)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .disabled(sending)
+            .accessibilityLabel(ShellStrings.text("Attach"))
+            .accessibilityIdentifier("chat.attach")
+            .shellTarget("chat.attach", enabled: !sending, radius: ShellFocusTarget.capsule) { choosingPhotos = true }
+            Button { inviting = true } label: {
+                Image(systemName: "shareplay").font(.system(size: 17, weight: .medium)).frame(width: 26, height: 26)
+            }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .accessibilityLabel(ShellStrings.text("Play together"))
+            .accessibilityIdentifier("chat.together")
+            .shellTarget("chat.together", radius: ShellFocusTarget.capsule) { inviting = true }
+            .sheet(isPresented: $inviting) { PlayTogetherInviteSheet(conversation: conversation, friends: friends) }
+            HStack(spacing: 6) {
+                TextField(ShellStrings.text("Write a message"), text: $draft)
+                    .focused($typing)
+                    .submitLabel(.send)
+                    .onSubmit(send)
+                    .accessibilityIdentifier("chat.field")
+                Button(action: send) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 28))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.black, ShellPalette.cream)
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSend)
+                .opacity(canSend ? 1 : 0.4)
+                .accessibilityLabel(ShellStrings.text("Send"))
+                .accessibilityIdentifier("chat.send")
+                .shellTarget("chat.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
+            }
+            .padding(.leading, 14).padding(.trailing, 5).padding(.vertical, 5)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
     }
 
     private func loadEarlier() {
         guard !loadingEarlier else { return }
         loadingEarlier = true
         Task {
-            await p2p.loadEarlier(with: person)
+            await p2p.loadEarlier(with: conversation)
             loadingEarlier = false
         }
     }
@@ -173,7 +238,7 @@ struct OnlineChatView: View {
         sending = true
         problem = nil
         Task {
-            if await p2p.send(text, to: person), draft == text { draft = "" }
+            if await p2p.send(text, to: conversation), draft == text { draft = "" }
             sending = false
             typing = true
         }
@@ -219,7 +284,7 @@ struct OnlineChatView: View {
         var first = true
         for start in stride(from: 0, to: files.count, by: ChatOutbox.perMessage) {
             let chunk = Array(files[start..<min(start + ChatOutbox.perMessage, files.count)])
-            guard await p2p.send(files: chunk, caption: first ? caption : "", to: person) else { return }
+            guard await p2p.send(files: chunk, caption: first ? caption : "", to: conversation) else { return }
             if first, draft == caption { draft = "" }
             first = false
         }
@@ -261,9 +326,10 @@ enum ChatOutbox {
 
 struct ChatBubble: View {
     let message: ChatMessage
-    let person: String
-    let sender: String
-    let senderAway: Bool
+    let author: OnlinePlayer?
+    let showsAuthor: Bool
+    let conversation: String
+    @ObservedObject var friends: OnlineFriends
     @ObservedObject var p2p: P2PFriends
     let open: (URL) -> Void
 
@@ -271,13 +337,22 @@ struct ChatBubble: View {
         message.text.split(whereSeparator: \.isWhitespace).map(String.init).first { $0.hasPrefix("nx2a-online://room/") }
     }
 
+    private var sender: String { author?.displayName ?? ShellStrings.text("Someone") }
+
     var body: some View {
         HStack(spacing: 0) {
             if message.mine { Spacer(minLength: 56) }
             VStack(alignment: message.mine ? .trailing : .leading, spacing: 3) {
+                if showsAuthor {
+                    HStack(spacing: 6) {
+                        FriendPicture(player: author, friends: friends, size: 20)
+                        Text(sender).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .padding(.leading, 4).padding(.top, 4)
+                }
                 ForEach(message.attachments) { attachment in
-                    ChatAttachmentView(attachment: attachment, person: person, sender: sender, senderAway: senderAway && !message.mine,
-                                       p2p: p2p, open: open)
+                    ChatAttachmentView(attachment: attachment, person: message.author.isEmpty ? conversation : message.author, sender: sender,
+                                       senderAway: author?.presence.status == .offline && !message.mine, p2p: p2p, open: open)
                 }
                 if !message.text.isEmpty {
                     Text(message.text)
@@ -285,7 +360,7 @@ struct ChatBubble: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(message.mine ? ShellPalette.cream : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18))
+                        .background(message.mine ? ShellPalette.cream : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 if let link = roomLink, !message.mine, p2p.room?.link != link {
                     Button { Task { await OnlineLinks.join(link, friends: p2p) } } label: {
@@ -293,6 +368,7 @@ struct ChatBubble: View {
                     }
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("chat.join")
+                    .shellTarget("chat.join.\(message.id)", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(link, friends: p2p) } }
                 }
                 HStack(spacing: 4) {
                     Text(message.sent.formatted(date: .omitted, time: .shortened))
@@ -305,6 +381,7 @@ struct ChatBubble: View {
                 .font(.caption2).foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
             }
+            .frame(maxWidth: 520, alignment: message.mine ? .trailing : .leading)
             if !message.mine { Spacer(minLength: 56) }
         }
     }
@@ -599,19 +676,5 @@ enum ChatThumbnails {
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
         cache[key] = image
         return image
-    }
-}
-
-struct ChatCountBadge: View {
-    let count: Int
-
-    var body: some View {
-        if count > 0 {
-            Text(count > 9 ? "9+" : String(count))
-                .font(.caption2.bold()).monospacedDigit().foregroundStyle(.white)
-                .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
-                .background(Color.red, in: Capsule())
-                .accessibilityHidden(true)
-        }
     }
 }

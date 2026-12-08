@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FriendsSettingsSection: View {
     @ObservedObject private var friends = OnlineFriends.shared
+    @ObservedObject private var p2p = P2PFriends.shared
     @State private var showsFriends = false
 
     var body: some View {
@@ -10,7 +11,7 @@ struct FriendsSettingsSection: View {
             Button { showsFriends = true } label: {
                 Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
             }
-            .badge(friends.list.requests.count)
+            .badge(friends.list.requests.count + p2p.unreadMessages)
             .accessibilityIdentifier("shellSettings.online.friends")
             .shellTarget("shs.online.friends") { showsFriends = true }
             .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
@@ -22,20 +23,12 @@ struct FriendsSettingsSection: View {
 
 struct FriendsToolbarLabel: View {
     @ObservedObject private var friends = OnlineFriends.shared
+    @ObservedObject private var p2p = P2PFriends.shared
 
     var body: some View {
-        let count = friends.list.requests.count
+        let count = friends.list.requests.count + p2p.unreadMessages
         Label(ShellStrings.text("Friends"), systemImage: "person.2")
-            .overlay(alignment: .topTrailing) {
-                if count > 0 {
-                    Text(count > 9 ? "9+" : String(count))
-                        .font(.caption2.bold()).monospacedDigit().foregroundStyle(.white)
-                        .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
-                        .background(Color.red, in: Capsule())
-                        .offset(x: 8, y: -6)
-                        .accessibilityHidden(true)
-                }
-            }
+            .overlay(alignment: .topTrailing) { CountBadge(count: count).offset(x: 8, y: -6) }
             .accessibilityValue(count > 0 ? String(count) : "")
             .task {
                 guard NSClassFromString("XCTestCase") == nil else { return }
@@ -150,8 +143,7 @@ struct RoomControls: View {
                     FriendProfileView(friend: player)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(ShellStrings.text("Done")) { showing = nil } } }
                 }
-                .tint(ShellPalette.cream)
-                .preferredColorScheme(.dark)
+                .onlineSheet()
             }
         } else if p2p.offline {
             Text(ShellStrings.text("This profile plays offline. Go online to play in rooms.")).font(.footnote).foregroundStyle(.secondary)

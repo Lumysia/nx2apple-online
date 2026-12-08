@@ -53,6 +53,12 @@ public struct ChatGroupMember: Equatable, Hashable, Sendable, Identifiable {
     public var person: String
     public var role: ChatGroup.Role
     public var friend: Bool
+
+    public init(person: String, role: ChatGroup.Role, friend: Bool) {
+        self.person = person
+        self.role = role
+        self.friend = friend
+    }
 }
 
 /// What the Friends page lists: requests, friends online then offline, then groups. Every row opens its conversation.
