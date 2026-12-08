@@ -34,6 +34,17 @@ import XCTest
         XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).animal("default"), "Lynx", "a Lynx chosen since stays")
     }
 
+    func testOpeningProfilesWritesNothingWhenThereIsNothingToMove() {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("look-\(UUID().uuidString)")
+        let defaults = TestDefaults.make("quiet")
+        _ = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
+        XCTAssertNil(defaults.object(forKey: "profiles.online"))
+        XCTAssertNil(defaults.object(forKey: "profiles.lynxIsCat"))
+        let later = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
+        later.add("mia", mode: .local, animal: "Lynx")
+        XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).animal("mia"), "Lynx", "a Lynx chosen now stays")
+    }
+
     func testALocalProfileKeepsItsOwnLook() {
         let profiles = profiles()
         profiles.add("mia", mode: .local, animal: "Fox")

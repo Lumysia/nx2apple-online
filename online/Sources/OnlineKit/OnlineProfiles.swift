@@ -60,8 +60,7 @@ public final class OnlineProfiles: ObservableObject {
         profiles = defaults.data(forKey: Self.listKey).flatMap { try? JSONDecoder().decode([String: Profile].self, from: $0) } ?? [:]
         current = defaults.string(forKey: Self.currentKey) ?? Self.defaultID
         askAtLaunch = defaults.bool(forKey: Self.askKey)
-        if !defaults.bool(forKey: Self.catFaceKey) {
-            defaults.set(true, forKey: Self.catFaceKey)
+        if !defaults.bool(forKey: Self.catFaceKey), profiles.values.contains(where: { AvatarAnimals.choseCatFace($0.animal) }) {
             for (id, profile) in profiles where AvatarAnimals.choseCatFace(profile.animal) {
                 profiles[id]?.animal = "Cat"
                 profiles[id]?.pendingCat = true
@@ -278,8 +277,10 @@ public final class OnlineProfiles: ObservableObject {
         return gameEnvironment(name: me.name, slot: me.slot, slots: known.map { ($0.id, $0.slot) })
     }
 
+    /// Every profile saved from this version on is past the move from Lynx to Cat.
     private func save() {
         if let data = try? JSONEncoder().encode(profiles) { defaults.set(data, forKey: Self.listKey) }
+        defaults.set(true, forKey: Self.catFaceKey)
     }
 
     private static func safe(_ id: String) -> String {
