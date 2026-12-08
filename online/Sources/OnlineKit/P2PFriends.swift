@@ -370,23 +370,31 @@ public final class P2PFriends: ObservableObject {
         return data
     }
 
+    static let colorField = "nx2a.color"
+
+    /// The background behind the avatar, one of `AvatarAnimals.backgrounds`, on every device and for every friend.
+    public func setAvatarColor(_ color: String?) async {
+        await setProfileField(Self.colorField, AvatarAnimals.background(color))
+    }
+
     /// The profile that plays takes this player's name and picture (one record, OnlineProfiles.adoptOnline).
     private func adoptIdentity(_ me: OnlinePlayer) {
+        let color = burrow.flatMap { try? $0.me() }?.profile?.fields[Self.colorField]
         switch me.avatar {
         case .picture(let hash)?:
             if let url = picture(of: me.avatar), let data = try? Data(contentsOf: url) {
-                OnlineProfiles.shared.adoptOnline(name: me.name, picture: data, animal: nil)
+                OnlineProfiles.shared.adoptOnline(name: me.name, picture: data, animal: nil, color: color)
             } else {
-                OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: nil)
+                OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: nil, color: color)
                 if !ownPictureTried.contains(hash), let bytes = Self.bytes(hex: hash) {
                     ownPictureTried.insert(hash)
                     Task { await keepPicture(bytes); refresh() }
                 }
             }
         case .animal(let animal)?:
-            OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: animal)
+            OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: animal, color: color)
         case nil:
-            OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: nil)
+            OnlineProfiles.shared.adoptOnline(name: me.name, picture: nil, animal: nil, color: color)
         }
     }
 
@@ -675,7 +683,8 @@ public final class P2PFriends: ObservableObject {
 
     private func player(_ person: String, name: String, profile: Profile?, presence: OnlinePresence) -> OnlinePlayer {
         OnlinePlayer(key: .p2p(person), username: name, name: profile?.name ?? "", friendCode: (try? personFriendCode(id: person)) ?? "",
-                     color: AvatarAnimals.color(forKey: person), presence: presence, avatar: profile.flatMap { OnlineAvatar($0) })
+                     color: AvatarAnimals.background(profile?.fields[Self.colorField]) ?? AvatarAnimals.color(forKey: person), presence: presence,
+                     avatar: profile.flatMap { OnlineAvatar($0) })
     }
 
     private static func presence(_ presence: Presence) -> OnlinePresence {
