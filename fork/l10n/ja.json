@@ -545,5 +545,15 @@
   "ios.ui.online.friends.wantsYou": "フレンド申請",
   "ios.ui.online.group.setRole": "役割：%@",
   "ios.ui.online.together.open": "%@ のルームを開く",
-  "ios.ui.online.together.inviteRoom": "自分のルームに招待（%@）"
+  "ios.ui.online.together.inviteRoom": "自分のルームに招待（%@）",
+  "friends.chat.more": "その他",
+  "friends.chat.clear": "会話を消去",
+  "friends.chat.clearAsk": "この会話を消去しますか？すべてのデバイスから削除されます。",
+  "friends.chat.deleteAsk": "全員に対して削除しますか？すでに受け取った人はコピーを残しているかもしれません。",
+  "friends.chat.deleteForEveryone": "全員に対して削除",
+  "friends.chat.deleteForMe": "自分だけ削除",
+  "friends.chat.edit": "編集",
+  "friends.chat.edited": "編集済み",
+  "friends.chat.editing": "メッセージを編集中",
+  "friends.chat.deleted": "メッセージは削除されました"
 }

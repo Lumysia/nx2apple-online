@@ -545,5 +545,15 @@
   "ios.ui.online.friends.wantsYou": "Vill bli vän",
   "ios.ui.online.group.setRole": "Roll: %@",
   "ios.ui.online.together.open": "Öppna ett rum för %@",
-  "ios.ui.online.together.inviteRoom": "Bjud in till mitt rum (%@)"
+  "ios.ui.online.together.inviteRoom": "Bjud in till mitt rum (%@)",
+  "friends.chat.more": "Mer",
+  "friends.chat.clear": "Rensa konversationen",
+  "friends.chat.clearAsk": "Rensa konversationen? Den tas bort på alla dina enheter.",
+  "friends.chat.deleteAsk": "Radera för alla? De som redan fått det kan ha sparat en kopia.",
+  "friends.chat.deleteForEveryone": "Radera för alla",
+  "friends.chat.deleteForMe": "Radera för mig",
+  "friends.chat.edit": "Redigera",
+  "friends.chat.edited": "redigerat",
+  "friends.chat.editing": "Redigerar ett meddelande",
+  "friends.chat.deleted": "Meddelandet raderades"
 }

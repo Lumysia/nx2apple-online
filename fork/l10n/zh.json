@@ -545,5 +545,15 @@
   "ios.ui.online.friends.wantsYou": "想加你为好友",
   "ios.ui.online.group.setRole": "角色：%@",
   "ios.ui.online.together.open": "为 %@ 开一个房间",
-  "ios.ui.online.together.inviteRoom": "邀请到我的房间（%@）"
+  "ios.ui.online.together.inviteRoom": "邀请到我的房间（%@）",
+  "friends.chat.more": "更多",
+  "friends.chat.clear": "清空对话",
+  "friends.chat.clearAsk": "清空这段对话？它会从你所有的设备上删除。",
+  "friends.chat.deleteAsk": "对所有人删除？已经收到的人可能留有副本。",
+  "friends.chat.deleteForEveryone": "对所有人删除",
+  "friends.chat.deleteForMe": "仅对我删除",
+  "friends.chat.edit": "编辑",
+  "friends.chat.edited": "已编辑",
+  "friends.chat.editing": "正在编辑消息",
+  "friends.chat.deleted": "消息已删除"
 }

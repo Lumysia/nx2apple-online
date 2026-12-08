@@ -15,6 +15,13 @@ struct ChatThread: View {
     @Environment(\.launcherDropdownHost) private var dropdowns
     @EnvironmentObject private var pad: PadFocus
     @State private var playMenu = UUID()
+    @State private var editing: ChatMessage?
+    @State private var asking: Ask?
+
+    private enum Ask: Equatable {
+        case deleteForEveryone(ChatMessage)
+        case clear
+    }
     @State private var draft = ""
     @State private var sending = false
     @State private var picking = false
@@ -50,7 +57,9 @@ struct ChatThread: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, DS.Space.l).padding(.top, DS.Space.s)
             }
+            if let asking { question(asking) }
             if writable {
+                if let editing { editBar(editing) }
                 composer
             } else {
                 Text(loc.t("friends.groups.readOnly")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
@@ -91,6 +100,7 @@ struct ChatThread: View {
                     .anchorPreference(key: LauncherDropdownAnchorKey.self, value: .bounds) { [playMenu: $0] }
                     .padTarget("chat.play", scope: "main", activate: openPlayMenu)
             }
+            moreMenu
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
     }
@@ -160,8 +170,72 @@ struct ChatThread: View {
                     .buttonStyle(LauncherSecondaryButtonStyle())
                     .padTarget("chat.join", scope: "main") { join(room) }
             }
+            moreMenu
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
+    }
+
+    private var moreMenu: some View {
+        DSOverflowMenu(label: loc.t("friends.chat.more"), options: [(value: "clear", label: loc.t("friends.chat.clear"))],
+                       padID: "chat.more", destructiveValues: ["clear"]) { _ in asking = .clear }
+    }
+
+    @ViewBuilder private func question(_ ask: Ask) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            switch ask {
+            case .deleteForEveryone(let message):
+                DSRowMessageView(.warning(loc.t("friends.chat.deleteAsk")))
+                DSSheetConfirmButtons(cancelTitle: loc.t("online.friends.cancel"), confirmTitle: loc.t("friends.chat.deleteForEveryone"),
+                                      role: .destructive, scope: "main", cancel: { asking = nil }) {
+                    asking = nil
+                    Task { await p2p.deleteForEveryone(message, in: person) }
+                }
+            case .clear:
+                DSRowMessageView(.warning(loc.t("friends.chat.clearAsk")))
+                DSSheetConfirmButtons(cancelTitle: loc.t("online.friends.cancel"), confirmTitle: loc.t("friends.chat.clear"),
+                                      role: .destructive, scope: "main", cancel: { asking = nil }) {
+                    asking = nil
+                    Task { await p2p.clearConversation(person) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DS.Space.l).padding(.top, DS.Space.s)
+    }
+
+    private func editBar(_ message: ChatMessage) -> some View {
+        HStack(spacing: DS.Space.s) {
+            Image(systemName: "pencil").font(.system(size: 12, weight: .semibold)).foregroundStyle(DS.Color.accent)
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                Text(loc.t("friends.chat.editing")).font(DS.Font.footnote.weight(.semibold)).foregroundStyle(DS.Color.textPrimary)
+                Text(message.text).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+            }
+            Spacer(minLength: DS.Space.s)
+            Button(action: cancelEditing) { Image(systemName: "xmark") }
+                .buttonStyle(LauncherIconButtonStyle(size: 24))
+                .help(loc.t("online.friends.cancel")).accessibilityLabel(loc.t("online.friends.cancel"))
+                .padTarget("chat.edit.cancel", scope: "main", activate: cancelEditing)
+        }
+        .padding(.horizontal, DS.Space.l).padding(.top, DS.Space.s)
+    }
+
+    private func startEditing(_ message: ChatMessage) {
+        asking = nil
+        editing = message
+        draft = message.text
+        typing = true
+    }
+
+    private func cancelEditing() {
+        editing = nil
+        draft = ""
+    }
+
+    private func actions(for message: ChatMessage) -> ChatBubble.Actions {
+        ChatBubble.Actions(
+            edit: message.canChange && !message.text.isEmpty && writable ? { startEditing(message) } : nil,
+            deleteForMe: { Task { await p2p.deleteForMe([message], in: person) } },
+            deleteForEveryone: message.canChange ? { asking = .deleteForEveryone(message) } : nil)
     }
 
     private func openProfile() {
@@ -195,7 +269,7 @@ struct ChatThread: View {
                         }
                         ChatBubble(message: message, person: group == nil ? person : message.author, sender: author(of: message),
                                    showsSender: group != nil && !message.mine && (index == 0 || messages[index - 1].author != message.author),
-                                   p2p: p2p, locale: locale).id(message.id)
+                                   p2p: p2p, locale: locale, actions: actions(for: message)).id(message.id)
                     }
                 }
                 .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
@@ -250,6 +324,7 @@ struct ChatThread: View {
                 .overlay(RoundedRectangle(cornerRadius: DS.Radius.chip).strokeBorder(typing ? DS.Color.accent : DS.Color.separator))
                 .focused($typing)
                 .onSubmit(send)
+                .onExitCommand { if editing != nil { cancelEditing() } }
                 .accessibilityLabel(loc.t("friends.chat.placeholder"))
                 .padTarget("chat.field", scope: "main", radius: DS.Radius.chip) { typing = true }
             Button(action: send) {
@@ -289,6 +364,17 @@ struct ChatThread: View {
         let text = draft
         sending = true
         problem = nil
+        if let message = editing {
+            Task {
+                if await p2p.edit(message, to: text.trimmingCharacters(in: .whitespacesAndNewlines), in: person) {
+                    editing = nil
+                    if draft == text { draft = "" }
+                }
+                sending = false
+                typing = true
+            }
+            return
+        }
         Task {
             if await p2p.send(text, to: person), draft == text { draft = "" }
             sending = false
@@ -363,7 +449,14 @@ struct ChatBubble: View {
     var showsSender = false
     let p2p: P2PFriends
     let locale: Locale
+    var actions = Actions()
     @EnvironmentObject private var loc: Localizer
+
+    struct Actions {
+        var edit: (() -> Void)?
+        var deleteForMe: (() -> Void)?
+        var deleteForEveryone: (() -> Void)?
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -373,36 +466,61 @@ struct ChatBubble: View {
                     Text(sender).font(DS.Font.footnote.weight(.semibold)).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
                         .padding(.horizontal, DS.Space.xxs).padding(.top, DS.Space.xs)
                 }
-                ForEach(message.attachments) { attachment in
-                    ChatAttachmentView(attachment: attachment, person: person, sender: message.mine ? nil : sender, p2p: p2p)
-                }
-                if !message.text.isEmpty {
-                    Text(message.text).font(DS.Font.body)
-                        .foregroundStyle(message.mine ? DS.Color.accentOn : DS.Color.textPrimary)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+                if message.retracted {
+                    Label(loc.t("friends.chat.deleted"), systemImage: "nosign").font(DS.Font.callout.italic())
+                        .foregroundStyle(DS.Color.textTertiary)
                         .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
-                        .background(message.mine ? DS.Color.accent : DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(DS.Color.separator))
+                } else {
+                    content
                 }
-                if !message.mine, let room = ChatInvite.room(in: message.text), p2p.room?.link != room {
-                    Button { Task { await OnlineLinks.join(room, friends: p2p) } } label: {
-                        Label(loc.t("friends.chat.joinRoom"), systemImage: "person.2.fill")
-                    }
-                    .buttonStyle(LauncherSecondaryButtonStyle())
-                    .padTarget("chat.invite." + message.id, scope: "main") { Task { await OnlineLinks.join(room, friends: p2p) } }
-                }
-                HStack(spacing: DS.Space.xxs) {
-                    Text(message.sent.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
-                        .font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
-                    if message.mine {
-                        Image(systemName: message.delivered ? "checkmark" : "clock")
-                            .font(.system(size: 9, weight: .semibold)).foregroundStyle(DS.Color.textTertiary)
-                            .help(loc.t(message.delivered ? "friends.chat.delivered" : "friends.chat.notDelivered"))
-                            .accessibilityLabel(loc.t(message.delivered ? "friends.chat.delivered" : "friends.chat.notDelivered"))
-                    }
+                footer
+            }
+            .contextMenu {
+                if let edit = actions.edit { Button(loc.t("friends.chat.edit"), action: edit) }
+                if let deleteForMe = actions.deleteForMe { Button(loc.t("friends.chat.deleteForMe"), action: deleteForMe) }
+                if let deleteForEveryone = actions.deleteForEveryone {
+                    Button(loc.t("friends.chat.deleteForEveryone"), role: .destructive, action: deleteForEveryone)
                 }
             }
             if !message.mine { Spacer(minLength: 72) }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        ForEach(message.attachments) { attachment in
+            ChatAttachmentView(attachment: attachment, person: person, sender: message.mine ? nil : sender, p2p: p2p)
+        }
+        if !message.text.isEmpty {
+            Text(message.text).font(DS.Font.body)
+                .foregroundStyle(message.mine ? DS.Color.accentOn : DS.Color.textPrimary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
+                .background(message.mine ? DS.Color.accent : DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+        }
+        if !message.mine, let room = ChatInvite.room(in: message.text), p2p.room?.link != room {
+            Button { Task { await OnlineLinks.join(room, friends: p2p) } } label: {
+                Label(loc.t("friends.chat.joinRoom"), systemImage: "person.2.fill")
+            }
+            .buttonStyle(LauncherSecondaryButtonStyle())
+            .padTarget("chat.invite." + message.id, scope: "main") { Task { await OnlineLinks.join(room, friends: p2p) } }
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: DS.Space.xxs) {
+            Text(message.sent.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
+                .font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
+            if message.edited != nil && !message.retracted {
+                Text(loc.t("friends.chat.edited")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
+            }
+            if message.mine {
+                Image(systemName: message.delivered ? "checkmark" : "clock")
+                    .font(.system(size: 9, weight: .semibold)).foregroundStyle(DS.Color.textTertiary)
+                    .help(loc.t(message.delivered ? "friends.chat.delivered" : "friends.chat.notDelivered"))
+                    .accessibilityLabel(loc.t(message.delivered ? "friends.chat.delivered" : "friends.chat.notDelivered"))
+            }
         }
     }
 }
