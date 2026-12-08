@@ -9,6 +9,7 @@ struct AvatarChooserView: View {
     @State private var photo: PhotosPickerItem?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
+    private let swatchColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 7)
 
     var body: some View {
         let id = profiles.current
@@ -29,6 +30,24 @@ struct AvatarChooserView: View {
                     }
                 }
                 .padding()
+                Text(ShellStrings.text("Background")).font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
+                LazyVGrid(columns: swatchColumns, spacing: 12) {
+                    ForEach(AvatarAnimals.backgrounds, id: \.self) { hex in
+                        let chosen = profiles.chosenColor(id) == hex
+                        Button { ProfileSwitch.shared.setColor(id, hex) } label: {
+                            Circle().fill(Color(profileHex: hex) ?? .gray).frame(width: 34, height: 34)
+                                .padding(3)
+                                .overlay(Circle().strokeBorder(chosen ? ShellPalette.cream : .clear, lineWidth: 3))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(hex)
+                        .accessibilityAddTraits(chosen ? .isSelected : [])
+                        .shellTarget("onl.friends.avatar.color.\(hex)", radius: ShellFocusTarget.capsule) { ProfileSwitch.shared.setColor(id, hex) }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom)
                 PhotosPicker(selection: $photo, matching: .images) {
                     Label(ShellStrings.text("Choose a photo…"), systemImage: "photo").padding(.horizontal, 8)
                 }

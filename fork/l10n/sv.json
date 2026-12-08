@@ -592,6 +592,7 @@
   "ios.ui.online.friends.copyCode": "Kopiera kod",
   "ios.ui.online.friends.requestSent": "Förfrågan skickad till %@.",
   "friends.avatar.background": "Bakgrund",
+  "ios.ui.online.friends.avatar.background": "Bakgrund",
   "online.relays.title": "Reläer",
   "online.relays.note": "Anslutningar som inte kan gå direkt går via ett relä. Lägg till ett som fungerar där du är eller ta bort ett som inte gör det. Ändringar gäller direkt, bara på den här enheten.",
   "online.relays.none": "Inga reläer. Bara direkta anslutningar fungerar.",

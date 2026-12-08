@@ -100,6 +100,12 @@ public final class ProfileSwitch: ObservableObject {
         Task { await shareCurrentPicture() }
     }
 
+    func setColor(_ id: String, _ color: String) {
+        profiles.setColor(id, color)
+        guard id == profiles.current, P2PFriends.shared.ready else { profiles.pictureChangedLater(id); return }
+        Task { await P2PFriends.shared.setAvatarColor(color) }
+    }
+
     func setOnline(_ id: String, _ online: Bool) {
         guard profiles.isOnline(id) != online else { return }
         let profiles = profiles
@@ -117,5 +123,6 @@ public final class ProfileSwitch: ObservableObject {
         } else {
             await p2p.setAvatar(animal: profiles.animal(id))
         }
+        if let color = profiles.chosenColor(id) { await p2p.setAvatarColor(color) }
     }
 }
