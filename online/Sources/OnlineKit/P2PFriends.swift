@@ -198,7 +198,7 @@ public final class P2PFriends: ObservableObject {
         #endif
         phase = .opening
         do {
-            let config = BurrowConfig(scheme: "nx2a-online", network: BurrowNetwork(relays: P2PRelays.load(in: folder)),
+            let config = BurrowConfig(scheme: "nx2a-online", network: OnlineRelays.shared.network,
                                       data: folder.appendingPathComponent("burrow-data", isDirectory: true).path)
             switch try await openBurrow(storage: try storage(), events: events, config: config) {
             case .ready(let burrow): adopt(burrow)
