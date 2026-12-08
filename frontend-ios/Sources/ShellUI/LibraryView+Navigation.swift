@@ -321,7 +321,7 @@ extension LibraryView {
                                       sideloadCertificate: sideloadCertificate,
                                       bundleIDMismatch: bundleIDMismatch,
                                       onOpenActivityLog: { shellSettingsOpen = false; openActivityLog() },
-                                      onOpenPlayers: { openPlayers() },
+                                      onOpenPlayers: { profileOpen = true },
                                       onClose: closeShellSettings,
                                       onModalPresentedChange: { childModalPresented = $0 })
                         .background(ShellPalette.background)

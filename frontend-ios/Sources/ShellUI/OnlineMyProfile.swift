@@ -5,8 +5,9 @@ struct OnlineMyProfileView: View {
     let players: [ShellPlayerProfile]
     let activeSlot: Int
     var onSelect: (Int) -> Void
-    var onEdit: () -> Void
+    var onEdit: (String) -> Void
     var onAdd: () -> Void
+    var onRemove: (Int) -> Void
     @ObservedObject var friends: OnlineFriends
     @ObservedObject var presence: OnlinePresenceFeed
     @ObservedObject private var p2p: P2PFriends
@@ -15,14 +16,17 @@ struct OnlineMyProfileView: View {
     @State private var nameDraft = ""
     @State private var renaming = false
     @State private var choosingAvatar = false
+    @State private var removing: ShellPlayerProfile?
 
-    init(players: [ShellPlayerProfile], activeSlot: Int, onSelect: @escaping (Int) -> Void, onEdit: @escaping () -> Void,
-         onAdd: @escaping () -> Void, friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
+    init(players: [ShellPlayerProfile], activeSlot: Int, onSelect: @escaping (Int) -> Void, onEdit: @escaping (String) -> Void,
+         onAdd: @escaping () -> Void, onRemove: @escaping (Int) -> Void = { _ in },
+         friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
         self.players = players
         self.activeSlot = activeSlot
         self.onSelect = onSelect
         self.onEdit = onEdit
         self.onAdd = onAdd
+        self.onRemove = onRemove
         self.friends = friends
         self.presence = presence
         p2p = friends.p2p
@@ -217,14 +221,20 @@ struct OnlineMyProfileView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(current ? .isSelected : [])
+                .contextMenu {
+                    Button { onEdit(profile.id) } label: { Label(ShellStrings.text("Edit profile"), systemImage: "pencil") }
+                    if canRemove(profile) {
+                        Button(role: .destructive) { removing = profile } label: { Label(ShellStrings.text("Remove profile"), systemImage: "trash") }
+                    }
+                }
                 .accessibilityIdentifier("profile.switch.\(profile.slot)")
                 .shellTarget("onl.profile.switch.\(profile.slot)") { select(profile) }
             }
-            Button(action: onEdit) {
+            Button { onEdit(activeID) } label: {
                 Label(ShellStrings.text("Edit profile"), systemImage: "pencil").labelStyle(SettingsRowLabelStyle())
             }
             .accessibilityIdentifier("profile.edit")
-            .shellTarget("onl.profile.edit", action: onEdit)
+            .shellTarget("onl.profile.edit") { onEdit(activeID) }
             Button(action: onAdd) {
                 Label(ShellStrings.text("Add profile"), systemImage: "person.badge.plus").labelStyle(SettingsRowLabelStyle())
             }
@@ -233,8 +243,28 @@ struct OnlineMyProfileView: View {
             .shellTarget("onl.profile.add", enabled: players.count < ShellPlayerValidation.maxUsers, action: onAdd)
         } header: {
             Text(ShellStrings.text("Profiles"))
+        } footer: {
+            Text(ShellStrings.text("Each player keeps separate saves and cloud sync. Games with an in-game user picker see all players together.")
+                 + " " + ShellStrings.text("Up to 8 players are supported."))
+        }
+        .confirmationDialog(ShellStrings.text("Remove \(removing.map { name($0) } ?? "")?"),
+                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+            if let profile = removing {
+                Button(ShellStrings.text("Remove"), role: .destructive) {
+                    removing = nil
+                    onRemove(profile.slot)
+                }
+                .accessibilityIdentifier("profile.remove.confirm")
+            }
+            Button(ShellStrings.text("Cancel"), role: .cancel) {}
+        } message: {
+            Text(removing.map { profiles.isOnline($0.id) } == true
+                 ? ShellStrings.text("Their saves stay on this device, and their online player stays on their other devices.")
+                 : ShellStrings.text("Their saves stay on this device and are not deleted."))
         }
     }
+
+    private func canRemove(_ profile: ShellPlayerProfile) -> Bool { !profile.isDefault && players.count > 1 }
 
     private func select(_ profile: ShellPlayerProfile) {
         if profile.id != activeID { onSelect(profile.slot) }
