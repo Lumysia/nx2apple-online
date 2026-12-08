@@ -637,6 +637,8 @@ def rules(fork):
         r('tools/try-local', '<key>CFBundleDisplayName</key><string>NX2Apple</string>', f'<key>CFBundleDisplayName</key><string>{app}</string>'),
         r('tools/release_manifest.py', f"GITHUB_REPO = '{upstream}'", f"GITHUB_REPO = '{repo}'"),
         r('tools/release_notes.py', f"DEFAULT_REPO = '{upstream}'", f"DEFAULT_REPO = '{repo}'"),
+        r('tools/release_notes.py', "FINAL_TAG = re.compile(r'^v(\\d+)\\.(\\d+)\\.(\\d+)$')", "FINAL_TAG = re.compile(r'^v(\\d+)\\.(\\d+)\\.(\\d+)(?:\\.(\\d+))?$')"),
+        r('tools/release_notes.py', 'return tuple(int(x) for x in m.groups()) if m else None', 'return tuple(int(x or 0) for x in m.groups()) if m else None'),
         r('.github/ISSUE_TEMPLATE/config.yml', f'url: {github}#readme', f'url: {ours}#readme'),
         r('.github/ISSUE_TEMPLATE/config.yml', QUESTIONS.format(github=github), FORK_QUESTIONS.format(github=github)),
         *[r(f'.github/ISSUE_TEMPLATE/{form}', f'  - type: dropdown\n    id: {first}\n', ALSO_UPSTREAM.format(github=github) + f'  - type: dropdown\n    id: {first}\n')
