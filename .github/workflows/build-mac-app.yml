@@ -396,7 +396,7 @@ jobs:
           tools/sign_engine_tree.sh "$APP/Contents/Resources/engine" "$RUNNER_TEMP/engine-tree"
           # The iPhone shell's Swift package: build_shell.sh links it by DM_SHELL_PACKAGE and the launcher passes this folder (the engine has
           # none since #214). The step runs in frontend/, the package is one level up. No .build or .swiftpm.
-          rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm ../online/ "$APP/Contents/Resources/online/" && rsync -a --exclude .build --exclude .swiftpm ../burrow/apple/ "$APP/Contents/Resources/burrow/apple/"
+          rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm ../online/ "$APP/Contents/Resources/online/" && rsync -a --exclude .build --exclude .swiftpm ../burrow/apple/ "$APP/Contents/Resources/burrow/apple/" && rsync -a --exclude .build --exclude .swiftpm ../roomserver/RoomServerKit/ "$APP/Contents/Resources/roomserver/RoomServerKit/" && rsync -a --exclude .build --exclude .swiftpm ../online/ "$APP/Contents/Resources/online/" && rsync -a --exclude .build --exclude .swiftpm ../burrow/apple/ "$APP/Contents/Resources/burrow/apple/"
           # The launcher's texts, one JSON file per language (#388): L10n reads Contents/Resources/l10n, not SwiftPM resources (this step builds the bundle by hand).
           rsync -a l10n/ "$APP/Contents/Resources/l10n/"
           V="${{ steps.ver.outputs.version }}"

@@ -776,10 +776,12 @@ def rules(fork):
           '      - name: iOS shell package (frontend-ios, swift test)\n'),
         r('.github/workflows/build-mac-app.yml', 'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/"',
           'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm ../online/ "$APP/Contents/Resources/online/"'
-          ' && rsync -a --exclude .build --exclude .swiftpm ../burrow/apple/ "$APP/Contents/Resources/burrow/apple/"'),
+          ' && rsync -a --exclude .build --exclude .swiftpm ../burrow/apple/ "$APP/Contents/Resources/burrow/apple/"'
+          ' && rsync -a --exclude .build --exclude .swiftpm ../roomserver/RoomServerKit/ "$APP/Contents/Resources/roomserver/RoomServerKit/"'),
         r('tools/try-local', 'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/"',
           'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm online/ "$app/Contents/Resources/online/"'
-          ' && rsync -a --exclude .build --exclude .swiftpm burrow/apple/ "$app/Contents/Resources/burrow/apple/"'),
+          ' && rsync -a --exclude .build --exclude .swiftpm burrow/apple/ "$app/Contents/Resources/burrow/apple/"'
+          ' && rsync -a --exclude .build --exclude .swiftpm roomserver/RoomServerKit/ "$app/Contents/Resources/roomserver/RoomServerKit/"'),
         r('frontend-ios/Package.swift', '    ],\n    targets: [\n', '    ],\n    dependencies: [.package(path: "../online")],\n    targets: [\n'),
         r('frontend-ios/Package.swift', '.target(name: "ShellUI", resources:', '.target(name: "ShellUI", dependencies: [.product(name: "OnlineKit", package: "online")], resources:'),
         r('frontend-ios/Package.swift', '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"],',
