@@ -71,6 +71,7 @@ struct LobbySection: View {
                 .disabled(listing.full || busy)
                 .accessibilityLabel(ShellStrings.text("Join \(listing.host)'s room"))
                 .accessibilityIdentifier("lobby.join.\(listing.id)")
+                .shellTarget("onl.lobby.join.\(listing.id)", enabled: !listing.full && !busy, radius: ShellFocusTarget.capsule) { join(listing) }
         }
     }
 
@@ -128,6 +129,7 @@ struct OpenRoomForm: View {
             HStack {
                 Button(ShellStrings.text("Cancel"), action: cancel)
                     .buttonStyle(.bordered)
+                    .shellTarget("onl.room.form.cancel", radius: ShellFocusTarget.capsule, action: cancel)
                 Spacer()
                 Button(action: open) {
                     if busy { ProgressView() } else { Label(ShellStrings.text("Open and play"), systemImage: isPublic ? "globe" : "person.2.fill") }
@@ -135,6 +137,7 @@ struct OpenRoomForm: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(!canOpen)
                 .accessibilityIdentifier("room.host")
+                .shellTarget("onl.room.form.open", enabled: canOpen, radius: ShellFocusTarget.capsule, action: open)
             }
         }
     }

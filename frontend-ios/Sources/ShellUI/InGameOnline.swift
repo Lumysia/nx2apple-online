@@ -23,6 +23,7 @@ import UIKit
     private var seen: [String: String] = [:]
     private var homeTimer: Timer?
     private var homeDown: Date?
+    private var lastRoomLine: Int?
 
     init(friends: OnlineFriends = .shared) { self.friends = friends }
 
@@ -37,8 +38,19 @@ import UIKit
         seen = Self.lastMessages(friends.p2p.chatList)
         let p2p = friends.p2p
         p2p.$chatList.receive(on: RunLoop.main).sink { [weak self] list in MainActor.assumeIsolated { self?.chatsChanged(list) } }.store(in: &watching)
-        p2p.$chatList.map { $0.filter { !$0.muted }.reduce(0) { $0 + $1.unread } }.removeDuplicates()
-            .receive(on: RunLoop.main).sink { [weak self] count in MainActor.assumeIsolated { self?.window?.overlay.unread = count } }.store(in: &watching)
+        let seenRooms = RoomChatSeen.shared
+        p2p.$chatList.combineLatest(p2p.$room, seenRooms.$seen)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] list, room, _ in
+                MainActor.assumeIsolated {
+                    let chats = list.filter { !$0.muted }.reduce(0) { $0 + $1.unread }
+                    let count = chats + (room.map { seenRooms.unreadCount($0) } ?? 0)
+                    if self?.window?.overlay.unread != count { self?.window?.overlay.unread = count }
+                }
+            }
+            .store(in: &watching)
+        lastRoomLine = p2p.room?.lines.last?.id
+        p2p.$room.receive(on: RunLoop.main).sink { [weak self] room in MainActor.assumeIsolated { self?.roomChanged(room) } }.store(in: &watching)
         p2p.$room.map { $0 != nil }.removeDuplicates().receive(on: RunLoop.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.applyGameFocus() } }.store(in: &watching)
         homeTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
@@ -135,6 +147,15 @@ import UIKit
                 self?.openPanel(route: .conversation(chat.person))
             }
             return
+        }
+    }
+
+    private func roomChanged(_ room: OnlineRoom?) {
+        let last = room?.lines.last
+        defer { lastRoomLine = last?.id }
+        guard !panelOpen, let room, let line = last, line.id != lastRoomLine, line.slot != room.me?.slot else { return }
+        window?.overlay.showToast(title: ShellStrings.text("Room chat"), text: RoomChatPreview.text(room)) { [weak self] in
+            self?.openPanel(route: .room)
         }
     }
 

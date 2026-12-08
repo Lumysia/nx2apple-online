@@ -133,6 +133,7 @@ struct RoomControls: View {
                     .buttonStyle(.borderless)
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("room.member.\(member.slot)")
+                    .shellTarget("onl.room.member.\(member.slot)", enabled: !mine) { showing = p2p.player(for: member) }
                 }
                 RoomChatRow(room: room)
                 if room.hosting, !room.isPublic {
@@ -144,17 +145,22 @@ struct RoomControls: View {
                         }
                         CopyButton(id: "room.copy", title: ShellStrings.text("Copy link"), copiedTitle: ShellStrings.text("Copied")) { copy(room) }
                             .buttonStyle(.bordered).accessibilityIdentifier("room.copy")
+                            .shellTarget("onl.room.copy", radius: ShellFocusTarget.capsule) { copy(room) }
                     }
                 }
                 HStack {
                     if let play {
                         Button(ShellStrings.text("Play"), action: play).buttonStyle(.bordered).accessibilityIdentifier("room.play")
+                            .shellTarget("onl.room.play", radius: ShellFocusTarget.capsule, action: play)
                     }
                     Spacer()
                     Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) {
                         if p2p.gameOnlineInRoom { endingOnline = true } else { p2p.leaveRoom() }
                     }
                     .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
+                    .shellTarget("onl.room.leave", radius: ShellFocusTarget.capsule) {
+                        if p2p.gameOnlineInRoom { endingOnline = true } else { p2p.leaveRoom() }
+                    }
                     .confirmationDialog(ShellStrings.text("A game is playing online in this room"), isPresented: $endingOnline, titleVisibility: .visible) {
                         Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) { p2p.leaveRoom() }
                     } message: {
@@ -182,6 +188,11 @@ struct RoomControls: View {
                 Task { await profiles.goOnline(id) }
             }
             .accessibilityIdentifier("room.goOnline")
+            .shellTarget("onl.room.goOnline") {
+                let profiles = OnlineProfiles.shared
+                let id = profiles.current
+                Task { await profiles.goOnline(id) }
+            }
         } else if p2p.phase == .needsSetup {
             Text(ShellStrings.text("Create your player in Friends first, then open a room here.")).font(.footnote).foregroundStyle(.secondary)
         } else {
@@ -191,18 +202,21 @@ struct RoomControls: View {
                     Spacer()
                     Button(ShellStrings.text("Join")) { join(offer.link) }.buttonStyle(.borderedProminent).disabled(busy)
                         .accessibilityIdentifier("room.offer")
+                        .shellTarget("onl.room.offer.\(offer.id)", enabled: !busy, radius: ShellFocusTarget.capsule) { join(offer.link) }
                 }
             }
             if opening {
                 OpenRoomForm(titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
             } else {
                 Button(ShellStrings.text("Open a room")) { opening = true }.disabled(busy).accessibilityIdentifier("room.open")
+                    .shellTarget("onl.room.open", enabled: !busy) { opening = true }
                     .task { await p2p.open() }
             }
             HStack {
                 TextField(ShellStrings.text("Paste a room link or code"), text: $link).onSubmit(join).accessibilityIdentifier("room.link")
                 Button(ShellStrings.text("Join and play"), action: join).disabled(busy || link.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("room.join")
+                    .shellTarget("onl.room.join", enabled: !busy && !link.trimmingCharacters(in: .whitespaces).isEmpty, radius: ShellFocusTarget.capsule, action: join)
             }
             if let notice = p2p.notice {
                 Text(notice.text).font(.footnote).foregroundStyle(.secondary)

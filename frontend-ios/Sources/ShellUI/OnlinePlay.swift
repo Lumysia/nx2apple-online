@@ -24,12 +24,19 @@ struct PlaySheet: View {
                     Section {
                         Button(action: start) { Label(ShellStrings.text("Play offline"), systemImage: "wifi.slash") }
                             .accessibilityIdentifier("room.playOffline")
+                            .shellTarget("onl.play.offline", action: start)
                     }
                 }
             }
             .navigationTitle(ShellStrings.text("Play"))
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(ShellStrings.text("Done")) { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(ShellStrings.text("Done")) { dismiss() }
+                        .shellTarget("onl.play.done", radius: ShellFocusTarget.capsule) { dismiss() }
+                }
+            }
         }
+        .onlineSheet("onl.play.done")
         .presentationDetents([.medium, .large])
         .task { await p2p.open() }
     }
