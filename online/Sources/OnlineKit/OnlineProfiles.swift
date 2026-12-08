@@ -51,6 +51,7 @@ public final class OnlineProfiles: ObservableObject {
     private let defaults: UserDefaults
     private let root: URL
     private let p2p: P2PFriends
+    private var defaultHasIdentity = false
     private static let listKey = "profiles.online", currentKey = "profiles.current", askKey = "profiles.askAtLaunch"
     private static let catFaceKey = "profiles.lynxIsCat"
 
@@ -68,12 +69,23 @@ public final class OnlineProfiles: ObservableObject {
             }
             save()
         }
+        defaultHasIdentity = hasIdentity(Self.defaultID)
+        if !defaultHasIdentity, profiles[Self.defaultID]?.mode == .online {
+            profiles[Self.defaultID]?.mode = .local
+            save()
+        }
     }
 
     // MARK: Reading
 
-    /// A profile plays online unless it was made or turned local-only. The default profile is online, as before profiles.
-    public func mode(_ id: String) -> Mode { profiles[id]?.mode ?? (id == Self.defaultID ? .online : .local) }
+    /// A profile plays online once it was made online or went online. The default profile starts local-only on a new install
+    /// and keeps the online player an earlier version made: online play begins when the player creates or links one.
+    public func mode(_ id: String) -> Mode { profiles[id]?.mode ?? (id == Self.defaultID && defaultHasIdentity ? .online : .local) }
+
+    public func hasIdentity(_ id: String) -> Bool {
+        profiles[id]?.person != nil
+            || FileManager.default.fileExists(atPath: folder(id).appendingPathComponent("burrow/v1", isDirectory: true).path)
+    }
     public func isOnline(_ id: String) -> Bool { mode(id) == .online }
     public var currentIsOnline: Bool { isOnline(current) }
 

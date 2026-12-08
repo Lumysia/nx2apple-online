@@ -14,6 +14,7 @@ import OnlineKit
         if let current { defaults.set(current, forKey: "profiles.current") }
         defaults.set(ask, forKey: "profiles.askAtLaunch")
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("profile-sync-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent("burrow/v1"), withIntermediateDirectories: true)
         let players = PlayerProfileStore(defaults: defaults, defaultName: { "Player 1" })
         setUp(players)
         let profiles = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())

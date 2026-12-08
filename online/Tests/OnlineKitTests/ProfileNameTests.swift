@@ -6,6 +6,7 @@ import XCTest
 
     private func profiles(current: String? = nil, defaults: UserDefaults? = nil) -> OnlineProfiles {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("name-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent("burrow/v1"), withIntermediateDirectories: true)
         let defaults = defaults ?? TestDefaults.make("name")
         if let current { defaults.set(current, forKey: "profiles.current") }
         return OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
