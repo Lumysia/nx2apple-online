@@ -7,6 +7,7 @@ struct OnlineField: View {
     var label: String = ""
     var monospaced = false
     var onSubmit: () -> Void = {}
+    var onLeave: () -> Void = {}
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -20,6 +21,7 @@ struct OnlineField: View {
             .overlay(RoundedRectangle(cornerRadius: DS.Radius.chip).strokeBorder(focused ? DS.Color.accent : DS.Color.separator))
             .focused($focused)
             .onSubmit(onSubmit)
+            .onChange(of: focused) { focused in if !focused { onLeave() } }
             .accessibilityLabel(label.isEmpty ? placeholder : label)
     }
 }

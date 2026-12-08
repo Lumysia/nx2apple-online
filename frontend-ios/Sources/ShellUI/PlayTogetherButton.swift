@@ -39,7 +39,7 @@ struct PlayTogetherButton: View {
         .sheet(isPresented: $open) {
             NavigationStack {
                 Form {
-                    Section { RoomControls(titleID: titleID, name: name, play: { open = false; play() }) } footer: { RoomFooter(titleID: titleID) }
+                    Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: { open = false; play() }) } footer: { RoomFooter(titleID: titleID) }
                     if inRoom == nil { LobbySection(p2p: p2p, titleID: titleID, name: name, version: LobbyVersion.usable(version), play: { open = false; play() }) }
                 }
                     .navigationTitle(ShellStrings.text("Play together"))

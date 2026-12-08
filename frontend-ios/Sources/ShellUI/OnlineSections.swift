@@ -41,13 +41,14 @@ struct RoomGameSection: View {
     let titleID: String
     var name = ""
     let native: Bool
+    var version: String?
     var play: (() -> Void)?
 
     var body: some View {
         if native {
-            Section { RoomControls(titleID: titleID, name: name, play: play) } header: { Text(ShellStrings.text("Play together")) } footer: { RoomFooter(titleID: titleID) }
+            Section { RoomControls(titleID: titleID, name: name, version: version, play: play) } header: { Text(ShellStrings.text("Play together")) } footer: { RoomFooter(titleID: titleID) }
         } else {
-            SettingsGroup(title: ShellStrings.text("Play together")) { RoomControls(titleID: titleID, name: name, play: play) }
+            SettingsGroup(title: ShellStrings.text("Play together")) { RoomControls(titleID: titleID, name: name, version: version, play: play) }
         }
     }
 }
@@ -70,10 +71,12 @@ struct RoomFooter: View {
 struct RoomControls: View {
     let titleID: String
     var name = ""
+    var version: String?
     var play: (() -> Void)?
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var link = ""
     @State private var busy = false
+    @State private var opening = false
     @State private var showing: OnlinePlayer?
 
     var body: some View {
@@ -164,8 +167,12 @@ struct RoomControls: View {
                         .accessibilityIdentifier("room.offer")
                 }
             }
-            Button(ShellStrings.text("Open a room"), action: open).disabled(busy).accessibilityIdentifier("room.open")
-                .task { await p2p.open() }
+            if opening {
+                OpenRoomForm(titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
+            } else {
+                Button(ShellStrings.text("Open a room")) { opening = true }.disabled(busy).accessibilityIdentifier("room.open")
+                    .task { await p2p.open() }
+            }
             HStack {
                 TextField(ShellStrings.text("Paste a room link or code"), text: $link).onSubmit(join).accessibilityIdentifier("room.link")
                 Button(ShellStrings.text("Join and play"), action: join).disabled(busy || link.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -177,12 +184,10 @@ struct RoomControls: View {
         }
     }
 
-    private func open() {
-        busy = true
-        Task {
-            _ = await p2p.hostRoom(titleID: titleID, game: name)
-            busy = false
-        }
+    private func opened(_ room: OnlineRoom) {
+        opening = false
+        if !room.isPublic { copy(room) }
+        play?()
     }
 
     private func join() { join(link) }

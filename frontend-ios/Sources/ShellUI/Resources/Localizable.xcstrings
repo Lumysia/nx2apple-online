@@ -35073,70 +35073,6 @@
         }
       }
     },
-    "Open a public room": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffentlichen Raum öffnen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open a public room"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir una sala pública"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir un salon public"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apri una stanza pubblica"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "公開ルームを開く"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "공개 방 열기"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir uma sala pública"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öppna ett offentligt rum"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开一个公开房间"
-          }
-        }
-      }
-    },
     "Open a room": {
       "localizations": {
         "de": {
@@ -36993,66 +36929,66 @@
         }
       }
     },
-    "Places: %@": {
+    "Places": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plätze: %@"
+            "value": "Plätze"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Places: %@"
+            "value": "Places"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plazas: %@"
+            "value": "Plazas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Places : %@"
+            "value": "Nombre de places"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Posti: %@"
+            "value": "Posti"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "定員: %@"
+            "value": "定員"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "자리: %@"
+            "value": "자리"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vagas: %@"
+            "value": "Vagas"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Platser: %@"
+            "value": "Platser"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "名额：%@"
+            "value": "名额"
           }
         }
       }
@@ -39425,6 +39361,70 @@
         }
       }
     },
+    "Private": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privat"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privata"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライベート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비공개"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privada"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privat"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私密"
+          }
+        }
+      }
+    },
     "Profile": {
       "localizations": {
         "de": {
@@ -39613,6 +39613,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "档案"
+          }
+        }
+      }
+    },
+    "Public": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffentlich"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pública"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvert à tous"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pubblica"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公開"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공개"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pública"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offentligt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开"
           }
         }
       }
@@ -57793,66 +57857,66 @@
         }
       }
     },
-    "Your own place counts. From 2 up to 64.": {
+    "Your own place counts. From 2 up to 32.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein eigener Platz zählt mit. Von 2 bis 64."
+            "value": "Dein eigener Platz zählt mit. Von 2 bis 32."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your own place counts. From 2 up to 64."
+            "value": "Your own place counts. From 2 up to 32."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu plaza también cuenta. De 2 a 64."
+            "value": "Tu plaza también cuenta. De 2 a 32."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ta place compte aussi. De 2 à 64."
+            "value": "Ta place compte aussi. De 2 à 32."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il tuo posto conta. Da 2 a 64."
+            "value": "Il tuo posto conta. Da 2 a 32."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分の分も含みます。2 から 64 まで。"
+            "value": "自分の分も含みます。2 から 32 まで。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내 자리도 포함돼요. 2부터 64까지."
+            "value": "내 자리도 포함돼요. 2부터 32까지."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A sua vaga conta. De 2 a 64."
+            "value": "A sua vaga conta. De 2 a 32."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Din egen plats räknas. Från 2 upp till 64."
+            "value": "Din egen plats räknas. Från 2 upp till 32."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你自己也占一个名额。2 到 64。"
+            "value": "你自己也占一个名额。2 到 32。"
           }
         }
       }
