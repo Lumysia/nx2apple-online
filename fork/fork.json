@@ -35,7 +35,8 @@
     "9022-host-account-answer-the-online-licence-check-wit.patch",
     "9023-host-friends-in-a-room-the-blocked-list-and-onli.patch",
     "9024-host-friends-a-room-answers-profile-lists-from-t.patch",
-    "9025-host-account-the-membership-notice-returns-onlin.patch"
+    "9025-host-account-the-membership-notice-returns-onlin.patch",
+    "9026-host-online-the-built-in-authority-is-the-room-c.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
@@ -56,7 +57,7 @@
   },
   "nxroomserver": {
     "repo": "Lumysia/nxroomserver",
-    "tag": "v0.2.2",
-    "commit": "f0c3f69349654f00886e7f728f07c0accee1495e"
+    "tag": "v0.2.3",
+    "commit": "d652441cd7dba7be0636dc8b92d9cddd6553c818"
   }
 }

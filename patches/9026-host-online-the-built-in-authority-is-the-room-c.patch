@@ -1,0 +1,197 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 13:27:10 -0500
+Subject: [PATCH] host/online: the built-in authority is the room CA, one entry
+ per id asked for
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Pokémon Scarlet's NPLN client is gRPC with its own TLS stack: it verifies the room
+server's chain against the authorities GetBuiltInCertificates returns, and closed
+every handshake against the made-up authority (error 2321-4992). Hand out the room
+CA nxroomserver 0.2.3 signs its per-name certificates with, under each requested id.
+
+Upstream-Status: pending
+Reason: Room server NPLN: games that verify TLS themselves trust the room CA
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/games/0100A3D008C5C000/README.md |  1 +
+ dm/host/hle_net.c                   |  2 +-
+ dm/host/hle_online.c                | 56 ++++++++++++++---------------
+ dm/host/online.h                    |  2 +-
+ dm/host/tests/t_online.c            | 13 ++++---
+ docs/reference/services.md          |  8 +++++
+ 6 files changed, 48 insertions(+), 34 deletions(-)
+
+diff --git a/dm/games/0100A3D008C5C000/README.md b/dm/games/0100A3D008C5C000/README.md
+index 85c5652..a454c63 100644
+--- a/dm/games/0100A3D008C5C000/README.md
++++ b/dm/games/0100A3D008C5C000/README.md
+@@ -256,6 +256,7 @@ existing [per-depth-mode entry-point mechanism](../../../docs/reference/shaders.
+ 
+ ## Found on this game
+ 
++- [A game's own TLS checks the room server against its built-in authorities](../../../docs/reference/services.md#a-games-own-tls-checks-the-room-server-against-its-built-in-authorities): NPLN's handshake ended at once (2321-4992), resolved with the room CA.
+ - [The online licence check reads the handle's session word](../../../docs/reference/services.md#the-online-licence-check-reads-the-handles-session-word): Internet play crashed at `sdk+0xa354`, resolved.
+ - [The split shader tables differ from a game profile's](../../../docs/reference/packing.md#the-split-shader-tables-differ-from-a-game-profiles): the `main` duplicate-selection mismatch is resolved, 2026-11-17, with the registered shader identities preserved.
+ 
+diff --git a/dm/host/hle_net.c b/dm/host/hle_net.c
+index b528ea4..240c630 100644
+--- a/dm/host/hle_net.c
++++ b/dm/host/hle_net.c
+@@ -616,7 +616,7 @@ HLE_FORCE("_ZN2nn3ssl10InitializeEv", "ssl initialization reference", Result, h_
+ HLE_FORCE("_ZN2nn3ssl10InitializeEj", "ssl initialization reference", Result, h_ssl_InitLimitCpp, unsigned limit) { (void)limit; return ssl_init(); }
+ HLE_FORCE("_ZN2nn3ssl8FinalizeEv", "releases an ssl initialization reference", Result, h_ssl_FinCpp, void) { return ssl_finalize(); }
+ SSF("_ZN2nn3ssl7Context19RegisterInternalPkiEPmNS1_11InternalPkiE", h_ssl_CtxRegPki, void *self, uint64_t *id, int p) { (void)self; (void)id; (void)p; return RES_FAIL; }
+-SSF("_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj", h_ssl_BiBufSize, uint32_t *o, void *ids, unsigned n) { (void)ids; (void)n; if (dm_online_enabled()) return dm_online_builtin_size(o) ? RES_FAIL : RES_OK; if (o) *o = 0; return RES_FAIL; }
++SSF("_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj", h_ssl_BiBufSize, uint32_t *o, void *ids, unsigned n) { (void)ids; if (dm_online_enabled()) return dm_online_builtin_size(o, n) ? RES_FAIL : RES_OK; if (o) *o = 0; return RES_FAIL; }
+ SSF("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS1_22BuiltInCertificateInfoEPhjPNS0_15CaCertificateIdEj", h_ssl_BiCerts, void **o, uint8_t *b, unsigned bs, void *ids, unsigned n) { if (dm_online_enabled()) return dm_online_builtin_certs(o, b, bs, ids, n) ? RES_FAIL : RES_OK; return RES_FAIL; }
+ 
+ __attribute__((weak)) void dm_ssl_apple_teardown(void) {}
+diff --git a/dm/host/hle_online.c b/dm/host/hle_online.c
+index 5743601..56e9645 100644
+--- a/dm/host/hle_online.c
++++ b/dm/host/hle_online.c
+@@ -10,28 +10,23 @@
+ #include <string.h>
+ #include <time.h>
+ 
+-// A certificate the game can import as its built-in authorities. Trust for the room server does not depend on it
+-// (dm_online_trusts); games only need the call to succeed.
++// The room CA (nxroomserver's ca/room-ca.pem), handed to the game as its built-in authorities for every id it asks for. The room server signs a
++// certificate for each name with it. Games whose own TLS stack checks the chain against these authorities need it: Pokémon Scarlet's NPLN client
++// (gRPC with its own TLS) closed every handshake against a certificate nothing here vouched for. Its key is public: the room's links authenticate
++// members, and nn::ssl connections to the room server are trusted without it (dm_online_trusts). The host has none of the console's real
++// authorities to hand out beside it.
+ static const char k_builtin_ca[] =
+     "-----BEGIN CERTIFICATE-----\n"
+-    "MIIDTTCCAjWgAwIBAgIUE3VUzsBqRzJr4mmR57zFDNFE8QkwDQYJKoZIhvcNAQEL\n"
+-    "BQAwNjEhMB8GA1UEAwwYTmludGVuZG8gQ2xhc3MgMiBDQSAtIEczMREwDwYDVQQK\n"
+-    "DAhOaW50ZW5kbzAeFw0yNjA2MjgxNDMyNTZaFw0zNjA2MjUxNDMyNTZaMDYxITAf\n"
+-    "BgNVBAMMGE5pbnRlbmRvIENsYXNzIDIgQ0EgLSBHMzERMA8GA1UECgwITmludGVu\n"
+-    "ZG8wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDX9qd+gMkWxSW6swys\n"
+-    "IoKYpstpveisbdpRo/t8VMcC/Jp2kJtMo7kbYZkNxPQ6i8rnQe+vajWm9eXH7iac\n"
+-    "YrRwwKkcxhlRUgHbIxhprOiBKORNv4BMvBPQP2kBeyMVbM4jq15Ym0IdJ/CzvqW2\n"
+-    "n0Piievi+060MabftCHph5CRynmh/WUdRYG84z+fVTKqoQlUjbTZVLpWpSFPfQY7\n"
+-    "31KEeIlPmm/RsFp8z52hxvmMqZ9PkH3ygc9GghsLFmVjfW041npchn08YvFz7Bcj\n"
+-    "tcPLypnjal7q0DR6R0UZeN7A2/OvfhtJxbHC948cEnkzm7XQu0EUKCYuidlO37CU\n"
+-    "9xZTAgMBAAGjUzBRMB0GA1UdDgQWBBSDzEjsXmuITcjV0HYchd3/9odp1TAfBgNV\n"
+-    "HSMEGDAWgBSDzEjsXmuITcjV0HYchd3/9odp1TAPBgNVHRMBAf8EBTADAQH/MA0G\n"
+-    "CSqGSIb3DQEBCwUAA4IBAQBFZeIZGGVae0Q7szj1wB1pgi8cevmMNRQPqt1hAu6W\n"
+-    "6IpJobU5Hvt0o046J+3Mcw2ML5ZTbgy9ad0k0dOXmJoahQxQ5pcOzTYV1ljSRBPF\n"
+-    "SVwm35fGNFnd3GMW3768VVzTO/VBSUyik2KSTveAfTJv/e6D6GM5Vm+1zbYqUJ08\n"
+-    "hzH4wHw3ZWkNAAR5lfRjmQeouIyKzkOZxEvO/874QdSNRu9Hw4KM+5SCTWMo6SPo\n"
+-    "sbr0bZDNwV3KaGV1ECxwz7yL5020yfGF0HUOr8PKwoqDSIzV/JOMHjh+bh5CxjlD\n"
+-    "Brs/F2G+Pi5J7ye5ZSJ/r3dISgTau1Ig810gPki1OFIF\n"
++    "MIIBszCCAVigAwIBAgIUfX6pAXSqwBLaCIkr0BPEh5+6d70wCgYIKoZIzj0EAwIw\n"
++    "NjEVMBMGA1UECgwMbnhyb29tc2VydmVyMR0wGwYDVQQDDBRueHJvb21zZXJ2ZXIg\n"
++    "cm9vbSBDQTAgFw0yMDAxMDEwMDAwMDBaGA8yMDk5MTIzMTAwMDAwMFowNjEVMBMG\n"
++    "A1UECgwMbnhyb29tc2VydmVyMR0wGwYDVQQDDBRueHJvb21zZXJ2ZXIgcm9vbSBD\n"
++    "QTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABE3Xd0YgQnm0waft+xLmciAlMT5+\n"
++    "qx0ktOsWkrVIn5+aZZmjsOydIZtaEXDPYCQCuOvebwl8fZIP9akSYFTtzFOjQjBA\n"
++    "MA4GA1UdDwEB/wQEAwIBhjAdBgNVHQ4EFgQUIrmUsvm4ljmmnKmtzEt0nRU3f4Ew\n"
++    "DwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNJADBGAiEAtc3+Eh21/jtUUrdq\n"
++    "SfcLCkcDCzLrKfWzTKK3HcDh5FgCIQCA767PCoRj+X6qySaxQpLzoY+pcETuPh4W\n"
++    "hWT177l+6A==\n"
+     "-----END CERTIFICATE-----\n";
+ 
+ static const char *env_or(const char *name, const char *fallback) {
+@@ -149,23 +144,28 @@ size_t dm_online_ca_der(const uint8_t **der) {
+ 
+ typedef struct { uint32_t id, status, size, pad; const uint8_t *data; } online_cert_info;
+ 
+-uint32_t dm_online_builtin_size(uint32_t *out) {
++static size_t builtin_entries(unsigned count) { return (size_t)(count ? count : 1) + 1; }
++
++uint32_t dm_online_builtin_size(uint32_t *out, unsigned count) {
+     const uint8_t *der;
+     size_t n = dm_online_ca_der(&der);
+-    if (out) *out = n ? (uint32_t)(sizeof(online_cert_info) + n) : 0;
++    if (out) *out = n ? (uint32_t)(builtin_entries(count) * sizeof(online_cert_info) + n) : 0;
+     return n ? 0 : 1;
+ }
+ 
+ uint32_t dm_online_builtin_certs(void **out, uint8_t *buf, unsigned cap, const void *ids, unsigned count) {
+     const uint8_t *der;
+     size_t n = dm_online_ca_der(&der);
+-    if (!n || !out || !buf || cap < sizeof(online_cert_info) + n) return 1;
++    size_t entries = builtin_entries(ids ? count : 0), head = entries * sizeof(online_cert_info);
++    if (!n || !out || !buf || cap < head + n) return 1;
+     online_cert_info *info = (online_cert_info *)buf;
+-    memset(info, 0, sizeof *info);
+-    info->id = ids && count ? *(const uint32_t *)ids : 0;
+-    info->size = (uint32_t)n;
+-    info->data = buf + sizeof *info;
+-    memcpy(buf + sizeof *info, der, n);
++    memset(info, 0, head);
++    memcpy(buf + head, der, n);
++    for (size_t i = 0; i + 1 < entries; i++) {
++        info[i].id = ids && count ? ((const uint32_t *)ids)[i] : 0;
++        info[i].size = (uint32_t)n;
++        info[i].data = buf + head;
++    }
+     *out = info;
+     return 0;
+ }
+diff --git a/dm/host/online.h b/dm/host/online.h
+index e1aa2c7..844917e 100644
+--- a/dm/host/online.h
++++ b/dm/host/online.h
+@@ -17,7 +17,7 @@ DM_ONLINE_FN(uint32_t, dm_online_profiles, (void *out, const uint64_t *ids, int
+ DM_ONLINE_FN(int, dm_online_owns, (const char *name), { (void)name; return 0; })
+ DM_ONLINE_FN(const char *, dm_online_fqdn, (const char *name, char *buf, size_t cap), { (void)buf; (void)cap; return name; })
+ DM_ONLINE_FN(size_t, dm_online_ca_der, (const uint8_t **der), { if (der) *der = NULL; return 0; })
+-DM_ONLINE_FN(uint32_t, dm_online_builtin_size, (uint32_t *out), { if (out) *out = 0; return 1; })
++DM_ONLINE_FN(uint32_t, dm_online_builtin_size, (uint32_t *out, unsigned count), { (void)count; if (out) *out = 0; return 1; })
+ DM_ONLINE_FN(uint32_t, dm_online_builtin_certs, (void **out, uint8_t *buf, unsigned cap, const void *ids, unsigned count), { (void)out; (void)buf; (void)cap; (void)ids; (void)count; return 1; })
+ DM_ONLINE_FN(uint32_t, dm_online_id_token, (uint64_t id, uint64_t device, uint64_t *n, char *buf, uint64_t cap), { (void)id; (void)device; (void)buf; (void)cap; if (n) *n = 0; return 1; })
+ 
+diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
+index c9d8365..3edde75 100644
+--- a/dm/host/tests/t_online.c
++++ b/dm/host/tests/t_online.c
+@@ -86,14 +86,19 @@ int main(void) {
+     CHECK(dm_online_trusts("g1234abcd-lp1.s.n.srv.nintendo.net") && !dm_online_trusts("example.com"), "TLS trusts the room server only for Nintendo's names");
+     const uint8_t *der = NULL;
+     size_t n = dm_online_ca_der(&der);
+-    CHECK(n > 800 && der && der[0] == 0x30 && der[1] == 0x82, "the built-in authority the game imports is a DER certificate");
++    CHECK(n > 300 && der && der[0] == 0x30 && der[1] == 0x82, "the built-in authority the game imports is a DER certificate");
++    CHECK(memmem(der, n, "nxroomserver room CA", 20) != NULL, "it is the room CA the room server signs its certificates with");
+     uint32_t size = 0;
+-    CHECK(dm_online_builtin_size(&size) == 0 && size == sizeof(online_cert_info) + n, "the built-in certificates hold it");
++    CHECK(dm_online_builtin_size(&size, 3) == 0 && size == 4 * sizeof(online_cert_info) + n, "the built-in certificates hold one entry per id asked for and an end");
+     uint8_t buf[8192];
+     void *info = NULL;
++    uint32_t ids[3] = {7, 1, 0x3e8};
++    CHECK(dm_online_builtin_certs(&info, buf, sizeof buf, ids, 3) == 0, "the game gets its authorities");
++    online_cert_info *got = info;
++    CHECK(got[0].id == 7 && got[1].id == 1 && got[2].id == 0x3e8 && got[3].id == 0 && got[3].data == NULL, "each under the id it asked for, then an empty entry");
++    CHECK(got[0].status == 0 && got[2].size == n && got[2].data && !memcmp(got[2].data, der, n), "every entry is the room CA, enabled and trusted");
+     uint32_t id = 7;
+-    CHECK(dm_online_builtin_certs(&info, buf, sizeof buf, &id, 1) == 0 && ((online_cert_info *)info)->id == 7, "the game gets it under the id it asked for");
+-    CHECK(dm_online_builtin_certs(&info, buf, 16, &id, 1) == 1, "a buffer too small is refused");
++    CHECK(dm_online_builtin_certs(&info, buf, 16, &id, 1) == 1 && dm_online_builtin_certs(&info, buf, (unsigned)(2 * sizeof(online_cert_info) + n - 1), &id, 1) == 1, "a buffer too small is refused");
+     setenv("DM_ONLINE_AUD", "ed9e2f05d286f7b8", 1);
+     char jwt[8192];
+     uint64_t len = 0;
+diff --git a/docs/reference/services.md b/docs/reference/services.md
+index 50c1f3f..634ba53 100644
+--- a/docs/reference/services.md
++++ b/docs/reference/services.md
+@@ -1625,6 +1625,14 @@ Most service calls can be found before they crash, before the first boot or the
+ - **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_account_online`.
+ - **Found on:** [Pokémon Scarlet](../../dm/games/0100A3D008C5C000/README.md) (update v786432, sdk build ID `bb560bdf`).
+ 
++### A game's own TLS checks the room server against its built-in authorities
++
++- **Symptom:** in a room with a room server, the game connects to the room server and the handshake ends at once. The room server logs `TLS with 127.0.0.1:… failed: tls handshake eof`, the game shows error 2321-4992 and retries (Pokémon Scarlet, Internet mode, Union Circle). No `[net] online: TLS with …` line appears, and the trace shows no `ssl::Context` or `ssl::Connection` call, only `ssl::BuiltInManager::GetBuiltInCertificates`.
++- **Cause:** the game's NPLN client is gRPC C-core with its own TLS stack inside main, not `nn::ssl`. It takes the console's built-in authorities from `GetBuiltInCertificates` and verifies the server's chain itself. The host handed out a made-up authority that signed nothing, and the room server presented a self-signed certificate. Verification failed and the client closed the connection. NEX titles go through `nn::ssl`, whose room-server connections are trusted by name (`dm_online_trusts`), so they never needed it.
++- **Fix:** the built-in authority is the room CA, nxroomserver's `ca/room-ca.pem` (`hle_online.c`). From 0.2.3 the room server signs a certificate for each name a client asks for with it. `GetBuiltInCertificates` returns one entry per id asked for, each the room CA, enabled and trusted, followed by an empty entry. The host has none of the console's real authorities, so there is nothing to keep beside it. The CA's key is public: the room's links authenticate members.
++- **Check:** `make -C dm/host/tests GAME=<id> run-online` runs `t_online`. nxroomserver's NPLN tests verify the chain and the name against the same CA.
++- **Found on:** [Pokémon Scarlet](../../dm/games/0100A3D008C5C000/README.md) (update v786432, Union Circle over the Internet in a room).
++
+ ### Creating an ssl context needs no network
+ 
+ - **Symptom:** the game ends right after `nnMain`, with a crash in its own cleanup on an object it had not created yet (DRAGON QUEST BUILDERS 2: `CRASH sig=11 addr=0x60db0` at `main+0x2676c8`, x0 = 0, the callers `main+0x85210` and `main+0x7fabf8`). No red line.
