@@ -35,5 +35,8 @@ EOF
 
 if ! git diff --quiet origin/main -- patches .upstream-ref 2>/dev/null; then
   step "patch queue" python3 tools/engine.py check
+  if [ -f engine/dm/tools/env_switches.py ]; then
+    step "engine switches (sync engine/ first)" bash -c 'cd engine && python3 dm/tools/env_switches.py --check >/dev/null'
+  fi
 fi
 [ "$fail" = 0 ] && echo "precheck: ok" || { echo "precheck: FAILED"; exit 1; }

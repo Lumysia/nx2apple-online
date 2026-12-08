@@ -260,6 +260,7 @@ extension P2PFriends {
     /// The bridge's environment plus the player's name and picture as the game's user profile (RoomProfile).
     func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
         var environment = bridge.environment
+        if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
         #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
         let key = me?.key.p2p ?? name
         let animal: String = {
@@ -330,7 +331,16 @@ extension P2PFriends {
     }
 
     private func members(of opened: BurrowRoom) {
-        if let updated = withMembers(of: opened), updated != room { room = updated }
+        if let updated = withMembers(of: opened), updated != room {
+            room = updated
+            writeGameFriends()
+        }
+    }
+
+    @discardableResult
+    func writeGameFriends() -> URL? {
+        let inRoom = Set(room?.everyone.map(\.person) ?? [])
+        return GameFriends.write(list.friends, inRoom: inRoom, in: OnlineStores.appFolder())
     }
 
     private func withMembers(of opened: BurrowRoom) -> OnlineRoom? {
