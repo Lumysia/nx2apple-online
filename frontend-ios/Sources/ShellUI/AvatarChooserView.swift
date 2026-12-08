@@ -1,37 +1,31 @@
-import OnlineKit
 import ImageIO
+import OnlineKit
 import PhotosUI
 import SwiftUI
 
 struct AvatarChooserView: View {
-    @ObservedObject var p2p: P2PFriends
+    @ObservedObject private var profiles = OnlineProfiles.shared
     @Environment(\.dismiss) private var dismiss
     @State private var photo: PhotosPickerItem?
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
 
     var body: some View {
+        let id = profiles.current
         NavigationStack {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(AvatarAnimals.names, id: \.self) { animal in
-                        let chosen = p2p.avatar == .animal(animal)
-                        Button { Task { await p2p.setAvatar(animal: animal) }; dismiss() } label: {
-                            ZStack {
-                                Circle().fill(Color(profileHex: p2p.me?.color) ?? ShellPalette.muted.opacity(0.35))
-                                Text(AvatarAnimals.emoji(animal) ?? "").font(.system(size: 38))
-                            }
-                            .frame(width: 64, height: 64)
-                            .padding(3)
-                            .overlay(Circle().strokeBorder(chosen ? ShellPalette.cream : .clear, lineWidth: 3))
+                        let chosen = profiles.picture(id) == nil && profiles.animal(id) == animal
+                        Button { choose(animal) } label: {
+                            ProfilePicture(image: nil, animal: animal, color: profiles.color(id), size: 64)
+                                .padding(3)
+                                .overlay(Circle().strokeBorder(chosen ? ShellPalette.cream : .clear, lineWidth: 3))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(animal)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
-                        .shellTarget("onl.friends.avatar.\(animal)", radius: ShellFocusTarget.capsule) {
-                            Task { await p2p.setAvatar(animal: animal) }
-                            dismiss()
-                        }
+                        .shellTarget("onl.friends.avatar.\(animal)", radius: ShellFocusTarget.capsule) { choose(animal) }
                     }
                 }
                 .padding()
@@ -53,16 +47,21 @@ struct AvatarChooserView: View {
             }
             .onChange(of: photo) { _, item in
                 guard let item else { return }
+                photo = nil
                 Task {
-                    if let data = try? await item.loadTransferable(type: Data.self), let square = AvatarSquare.jpeg(data),
-                       await p2p.setPicture(square) {
-                        dismiss()
-                    }
+                    guard let data = try? await item.loadTransferable(type: Data.self), let square = AvatarSquare.jpeg(data, side: 512) else { return }
+                    ProfileSwitch.shared.setPicture(id, animal: profiles.animal(id), photo: square)
+                    dismiss()
                 }
             }
         }
         .onlineSheet("onl.friends.avatar.done")
         .presentationDetents([.medium, .large])
+    }
+
+    private func choose(_ animal: String) {
+        ProfileSwitch.shared.setPicture(profiles.current, animal: animal, photo: nil)
+        dismiss()
     }
 }
 

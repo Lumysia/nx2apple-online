@@ -48,6 +48,51 @@ import XCTest
 
     }
 
+    func testMessageMenuEditsDeletesAndClears() {
+        extraArguments = ["--samples", "--online-sample"]
+        launch("library")
+        app.buttons["friends.open"].tap()
+        let mio = app.buttons["friends.friend.pmio"]
+        XCTAssertTrue(mio.waitForExistence(timeout: 10))
+        mio.tap()
+        let mine = app.staticTexts["Yes, I will open a room at nine"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["chat.deleted"].exists)
+        XCTAssertTrue(app.staticTexts["chat.edited"].exists)
+        capture("conversation-edited-and-deleted")
+        mine.press(forDuration: 1)
+        let edit = app.buttons["Edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Delete for me"].exists)
+        XCTAssertTrue(app.buttons["Delete for everyone"].exists)
+        capture("message-menu")
+        edit.tap()
+        XCTAssertTrue(app.staticTexts["Editing"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["chat.field"].value as? String, "Yes, I will open a room at nine")
+        capture("editing")
+        app.buttons["chat.edit.cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Editing"].waitForNonExistence(timeout: 5))
+        mine.press(forDuration: 1)
+        app.buttons["Delete for everyone"].tap()
+        XCTAssertTrue(app.staticTexts["People who already got it may have kept a copy."].waitForExistence(timeout: 5))
+        capture("delete-for-everyone-confirmation")
+        dismissDialog()
+        app.staticTexts["See you in the lobby"].press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Delete for me"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Edit"].exists)
+        XCTAssertFalse(app.buttons["Delete for everyone"].exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap()
+        app.buttons["chat.more"].tap()
+        app.buttons["Clear conversation"].tap()
+        XCTAssertTrue(app.staticTexts["It is removed on all your devices. The other people keep their copy."].waitForExistence(timeout: 5))
+        capture("clear-conversation-confirmation")
+    }
+
+    private func dismissDialog() {
+        let cancel = app.buttons["Cancel"]
+        if cancel.waitForExistence(timeout: 2) { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap() }
+    }
+
     func testHardwareArrowNavigationDoesNotRequireEditingFocus() {
         extraArguments = ["--samples"]
         launch("library")

@@ -399,11 +399,7 @@ public struct LibraryView: View {
         values.filter { $0.frame.width > 1 }
     }
 
-    var activePlayerDisplayName: String {
-        let current = players.first(where: { $0.slot == activePlayerSlot }) ?? players.first
-        guard let current, !current.name.isEmpty else { return ShellStrings.text("Player 1") }
-        return current.name
-    }
+    var activePlayerDisplayName: String { profileSwitch.name(of: players.first(where: { $0.slot == activePlayerSlot }) ?? players.first) }
 
     var menuPresented: Bool {
         touchLayout != nil || settingsOpen || controllersOpen || shellSettingsOpen || activityLogOpen || playersOpen || cheatsGameID != nil || helpGameID != nil

@@ -676,11 +676,7 @@ struct ShellSettingsView: View {
         actions.onCancelSideloadCertificateImport?()
     }
 
-    private var activePlayerName: String {
-        let current = players.first(where: { $0.slot == activePlayerSlot }) ?? players.first
-        guard let current, !current.name.isEmpty else { return ShellStrings.text("Player 1") }
-        return current.name
-    }
+    private var activePlayerName: String { ProfileSwitch.shared.name(of: players.first(where: { $0.slot == activePlayerSlot }) ?? players.first) }
 
     private static func formatCertificateDate(_ date: Date) -> String {
         let locale: Locale
