@@ -70,6 +70,7 @@ public final class P2PFriends: ObservableObject {
     @Published public internal(set) var chatList: [ChatConversation] = []
     @Published public internal(set) var chats: [String: [ChatMessage]] = [:]
     @Published public internal(set) var chatError: String?
+    @Published public internal(set) var groups: [ChatGroup] = []
     /// Received files on their way (P2PChat.swift), by attachment id.
     @Published public internal(set) var chatTransfers: [String: ChatTransfer] = [:]
     var chatDownloads: [String: Task<Void, Never>] = [:]
@@ -82,7 +83,7 @@ public final class P2PFriends: ObservableObject {
     var linkPoller: Task<Void, Never>?
     var openedRoom: BurrowRoom?
     var ownPictureTried: Set<String> = []
-    var ringAsked = false
+    var ringsAsked: Set<String> = []
     var publicEvents: Task<Void, Never>?
     /// The public lobby on screen (P2PLobby.swift).
     @Published public internal(set) var lobby: [LobbyListing] = []
@@ -540,7 +541,7 @@ public final class P2PFriends: ObservableObject {
         phase = .ready
         invite = (try? burrow.invite()) ?? ""
         refresh()
-        Task { await loadConversations() }
+        Task { await loadGroups(); await loadConversations() }
         resumeDownloads()
         if let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
         if let link = awaitingPlayer {
@@ -618,6 +619,8 @@ public final class P2PFriends: ObservableObject {
             chatMessage(from: person, entry)
         case .delivered(let person, let ids):
             chatDelivered(to: person, ids: ids)
+        case .groupChanged:
+            groupChanged()
         default:
             break
         }
@@ -679,12 +682,17 @@ public final class P2PFriends: ObservableObject {
 
     /// This device names itself in the player's list when it still has the keeper's placeholder (or none): the name chosen
     /// while linking, else its default, numbered if another device has it.
-    /// A device linked before rings gives itself one no other device of the player wears.
+    /// Devices linked before rings get one (`AvatarAnimals.rings(filling:)`): the keeper fills in every device, any other its own.
     private func ringThisDevice() {
-        guard let mine = devices.first(where: \.this), mine.color == nil, !ringAsked, let burrow else { return }
-        ringAsked = true
-        let ring = AvatarAnimals.ring(avoiding: devices.filter { !$0.this }.map(\.color))
-        Task { _ = try? await burrow.setDeviceColor(device: mine.device, color: ring); self.refresh() }
+        guard let mine = devices.first(where: \.this), let burrow else { return }
+        let plan = AvatarAnimals.rings(filling: devices.map { ($0.device, $0.added, $0.color) })
+            .filter { (mine.keeper || $0.key == mine.device) && !ringsAsked.contains($0.key) }
+        guard !plan.isEmpty else { return }
+        ringsAsked.formUnion(plan.keys)
+        Task {
+            for (device, ring) in plan { _ = try? await burrow.setDeviceColor(device: device, color: ring) }
+            self.refresh()
+        }
     }
 
     /// Any of the player's devices can change any device's ring.

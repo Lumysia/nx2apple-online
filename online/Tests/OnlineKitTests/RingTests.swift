@@ -33,5 +33,13 @@ final class RingTests: XCTestCase {
     }
 
     private func close(_ a: (Int, Int, Int), _ b: (Int, Int, Int)) -> Bool { abs(a.0 - b.0) < 24 && abs(a.1 - b.1) < 24 && abs(a.2 - b.2) < 24 }
+
+    func testDevicesWithoutARingAllGetDifferentOnes() {
+        let devices: [(device: String, added: UInt64, color: String?)] = [("ipad", 30, nil), ("mac", 10, AvatarAnimals.rings[0]), ("iphone", 20, nil)]
+        let plan = AvatarAnimals.rings(filling: devices)
+        XCTAssertEqual(plan, ["iphone": AvatarAnimals.rings[1], "ipad": AvatarAnimals.rings[2]])
+        XCTAssertEqual(AvatarAnimals.rings(filling: devices.reversed()), plan, "every device works out the same plan")
+        XCTAssertEqual(AvatarAnimals.rings(filling: [("mac", 10, "#123456")]), [:])
+    }
 }
 #endif
