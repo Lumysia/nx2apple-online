@@ -82,15 +82,19 @@ import XCTest
     func testDeadzoneControlsAdjustOnlyWhileEnabledAndRemainVisible() throws {
         try withSettings(.controls) { stores, focus, pad, window in
             XCTAssertFalse(focus.frames["main", default: []].contains { $0.id == "sticks.left" })
-            aim("sticks.custom", focus); pad.perform(.a); settle()
+            func stick() -> CGRect? { focus.frames["main"]?.first { $0.id == "sticks.left" }?.frame }
+            aim("sticks.custom", focus); pad.perform(.a)
+            spinUntil { stick() != nil }
             XCTAssertTrue(stores.sticks.settings.custom)
-            aim("sticks.left", focus); pad.perform(.right); settle()
+            aim("sticks.left", focus); pad.perform(.right)
             XCTAssertEqual(stores.sticks.settings.left, StickDeadzoneSettings().left + 1)
-            let frame = try XCTUnwrap(focus.frames["main"]?.first { $0.id == "sticks.left" }?.frame)
+            spinUntil { stick().map { $0.minY >= 64 && $0.maxY <= window.contentView!.bounds.height } ?? false }
+            let frame = try XCTUnwrap(stick())
             XCTAssertGreaterThanOrEqual(frame.minY, 64)
             XCTAssertLessThanOrEqual(frame.maxY, window.contentView!.bounds.height)
-            aim("sticks.custom", focus); pad.perform(.a); settle()
-            XCTAssertFalse(focus.frames["main", default: []].contains { $0.id == "sticks.left" })
+            aim("sticks.custom", focus); pad.perform(.a)
+            spinUntil { stick() == nil }
+            XCTAssertNil(stick())
         }
     }
 
