@@ -1,0 +1,290 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 14:59:31 -0500
+Subject: [PATCH] host/bcat: a delivery sync in a room is done with nothing
+ delivered
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Pokémon Scarlet syncs its BCAT delivery cache before Internet play. The SDK's
+RequestSyncDeliveryCache refuses with ResultInternetRequestNotAccepted (2122-0008)
+when nifm accepted no internet request, and past that it would call a bcat service
+session the host never opens. hle_bcat.c takes the delivery cache over: in a room
+with a room server a sync is done at once and the cache mounts empty; offline the
+sync is refused as before.
+
+Upstream-Status: pending
+Reason: Room server NPLN: BCAT sync before Internet play
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/games/0100A3D008C5C000/README.md |   1 +
+ dm/host/hle_bcat.c                  | 116 ++++++++++++++++++++++++++++
+ dm/host/hle_lifecycle.c             |   2 +
+ dm/host/hle_offline.c               |   5 --
+ dm/host/tests/Makefile              |   4 +
+ dm/host/tests/t_bcat.c              |  44 +++++++++++
+ docs/reference/services.md          |   8 ++
+ 7 files changed, 175 insertions(+), 5 deletions(-)
+ create mode 100644 dm/host/hle_bcat.c
+ create mode 100644 dm/host/tests/t_bcat.c
+
+diff --git a/dm/games/0100A3D008C5C000/README.md b/dm/games/0100A3D008C5C000/README.md
+index a454c63..6623809 100644
+--- a/dm/games/0100A3D008C5C000/README.md
++++ b/dm/games/0100A3D008C5C000/README.md
+@@ -256,6 +256,7 @@ existing [per-depth-mode entry-point mechanism](../../../docs/reference/shaders.
+ 
+ ## Found on this game
+ 
++- [A delivery sync in a room](../../../docs/reference/services.md#a-delivery-sync-in-a-room): Internet play stopped at 2122-0008 after the login, resolved.
+ - [A game's own TLS checks the room server against its built-in authorities](../../../docs/reference/services.md#a-games-own-tls-checks-the-room-server-against-its-built-in-authorities): NPLN's handshake ended at once (2321-4992), resolved with the room CA.
+ - [The online licence check reads the handle's session word](../../../docs/reference/services.md#the-online-licence-check-reads-the-handles-session-word): Internet play crashed at `sdk+0xa354`, resolved.
+ - [The split shader tables differ from a game profile's](../../../docs/reference/packing.md#the-split-shader-tables-differ-from-a-game-profiles): the `main` duplicate-selection mismatch is resolved, 2026-11-17, with the registered shader identities preserved.
+diff --git a/dm/host/hle_bcat.c b/dm/host/hle_bcat.c
+new file mode 100644
+index 0000000..79e616b
+--- /dev/null
++++ b/dm/host/hle_bcat.c
+@@ -0,0 +1,116 @@
++// nn::bcat: data delivered from the server (news, events). The host has no delivery service.
++// Offline, Initialize is a no-op (the SDK aborts without the service), mounting the delivery cache fails, which games treat as "nothing delivered"
++// (Super Mario Odyssey, main+0x6c9258), and a sync is refused as the SDK refuses it when nifm accepted no internet request (ResultInternetRequestNotAccepted, 2122-0008).
++// In a room with a room server the console is online: a sync finishes at once with nothing delivered and the delivery cache mounts empty. Pokémon Scarlet syncs before
++// it goes online and showed 2122-0008 instead. The SDK's sync, progress, directory and file calls go through the bcat service session, which Initialize never opened,
++// so they are taken over here; a progress object's state is kept by its address, so its layout does not matter.
++#include "hle.h"
++#include "online.h"
++
++enum {
++    RES_BCAT_NOT_FOUND = 122 | 2 << 9,
++    RES_BCAT_NOT_MOUNTED = 122 | 5 << 9,
++    RES_BCAT_NOT_OPENED = 122 | 7 << 9,
++    RES_BCAT_REQUEST_NOT_ACCEPTED = 122 | 8 << 9,
++    BCAT_PROGRESS_DONE = 9,
++    BCAT_SYNCED = 64,
++};
++
++static pthread_mutex_t g_bcat_lock = PTHREAD_MUTEX_INITIALIZER;
++static int g_bcat_mounted;
++static const void *g_bcat_synced[BCAT_SYNCED];
++static unsigned g_bcat_next;
++
++static int bcat_synced(const void *progress) {
++    int found = 0;
++    pthread_mutex_lock(&g_bcat_lock);
++    for (int i = 0; i < BCAT_SYNCED && !found; i++) found = progress && g_bcat_synced[i] == progress;
++    pthread_mutex_unlock(&g_bcat_lock);
++    return found;
++}
++
++static Result bcat_sync(const void *progress) {
++    if (!dm_online_enabled()) return RES_BCAT_REQUEST_NOT_ACCEPTED;
++    if (!progress) return RES_OK;
++    if (bcat_synced(progress)) return RES_OK;
++    pthread_mutex_lock(&g_bcat_lock);
++    g_bcat_synced[g_bcat_next++ % BCAT_SYNCED] = progress;
++    pthread_mutex_unlock(&g_bcat_lock);
++    return RES_OK;
++}
++
++static int bcat_mounted(void) {
++    pthread_mutex_lock(&g_bcat_lock);
++    int mounted = g_bcat_mounted;
++    pthread_mutex_unlock(&g_bcat_lock);
++    return mounted;
++}
++
++HLE_FORCE("_ZN2nn4bcat10InitializeEv", "data delivery init (connects to the bcat service); the host has none, no-op", void, h_bcat_Init, void) {}
++HLE_FORCE("_ZN2nn4bcat25MountDeliveryCacheStorageEv", "mount delivery cache: empty in a room with a room server, fails offline", Result, h_bcat_Mount, void) {
++    if (!dm_online_enabled()) return RES_FAIL;
++    pthread_mutex_lock(&g_bcat_lock);
++    g_bcat_mounted = 1;
++    pthread_mutex_unlock(&g_bcat_lock);
++    return RES_OK;
++}
++HLE_FORCE("_ZN2nn4bcat27UnmountDeliveryCacheStorageEv", "unmount delivery cache", void, h_bcat_Unmount, void) {
++    pthread_mutex_lock(&g_bcat_lock);
++    g_bcat_mounted = 0;
++    pthread_mutex_unlock(&g_bcat_lock);
++}
++
++HLE_FORCE("_ZN2nn4bcat24RequestSyncDeliveryCacheEPNS0_21DeliveryCacheProgressE", "delivery sync: done with nothing delivered in a room, refused offline", Result,
++          h_bcat_Sync, void *progress) { return bcat_sync(progress); }
++HLE_FORCE("_ZN2nn4bcat24RequestSyncDeliveryCacheEPNS0_21DeliveryCacheProgressEPKc", "delivery sync of one directory: as the whole sync", Result,
++          h_bcat_SyncDir, void *progress, const char *dir) { (void)dir; return bcat_sync(progress); }
++HLE_FORCE("_ZN2nn4bcat24RequestSyncDeliveryCacheEPNS0_21DeliveryCacheProgressENS_13ApplicationIdEj", "delivery sync for an application: as the whole sync", Result,
++          h_bcat_SyncApp, void *progress, uint64_t app, uint32_t version) { (void)app; (void)version; return bcat_sync(progress); }
++HLE_FORCE("_ZN2nn4bcat24RequestSyncDeliveryCacheEPNS0_21DeliveryCacheProgressENS_13ApplicationIdEjPKc", "delivery sync of an application's directory: as the whole sync", Result,
++          h_bcat_SyncAppDir, void *progress, uint64_t app, uint32_t version, const char *dir) { (void)app; (void)version; (void)dir; return bcat_sync(progress); }
++HLE_FORCE("_ZN2nn4bcat21DeliveryCacheProgress6UpdateEv", "sync progress: nothing to fetch, the state is the host's", void, h_bcat_ProgressUpdate, void *self) { (void)self; }
++HLE_FORCE("_ZNK2nn4bcat21DeliveryCacheProgress9GetStatusEv", "sync progress: done after a sync the host accepted, none before", int, h_bcat_ProgressStatus, const void *self) {
++    return bcat_synced(self) ? BCAT_PROGRESS_DONE : 0;
++}
++HLE_FORCE("_ZNK2nn4bcat21DeliveryCacheProgress9GetResultEv", "sync progress result: success after an accepted sync, refused otherwise", Result, h_bcat_ProgressResult, const void *self) {
++    return bcat_synced(self) ? RES_OK : RES_BCAT_REQUEST_NOT_ACCEPTED;
++}
++
++HLE_FORCE("_ZN2nn4bcat31EnumerateDeliveryCacheDirectoryEPiPNS0_13DirectoryNameEi", "delivery cache directories: none", Result, h_bcat_Enumerate, int *count, void *names, int max) {
++    (void)names; (void)max;
++    if (count) *count = 0;
++    return bcat_mounted() ? RES_OK : RES_BCAT_NOT_MOUNTED;
++}
++HLE_FORCE("_ZN2nn4bcat22DeliveryCacheDirectory4OpenEPKc", "delivery cache directory: none exists", Result, h_bcat_DirOpen, void *self, const char *name) {
++    (void)self; (void)name; return bcat_mounted() ? RES_BCAT_NOT_FOUND : RES_BCAT_NOT_MOUNTED;
++}
++HLE_FORCE("_ZN2nn4bcat22DeliveryCacheDirectory4OpenERKNS0_13DirectoryNameE", "delivery cache directory: none exists", Result, h_bcat_DirOpenName, void *self, const void *name) {
++    (void)self; (void)name; return bcat_mounted() ? RES_BCAT_NOT_FOUND : RES_BCAT_NOT_MOUNTED;
++}
++HLE_FORCE("_ZN2nn4bcat22DeliveryCacheDirectory4ReadEPiPNS0_27DeliveryCacheDirectoryEntryEi", "delivery cache directory: never opened, no entries", Result, h_bcat_DirRead,
++          void *self, int *count, void *entries, int max) {
++    (void)self; (void)entries; (void)max;
++    if (count) *count = 0;
++    return RES_BCAT_NOT_OPENED;
++}
++HLE_FORCE("_ZN2nn4bcat22DeliveryCacheDirectory5CloseEv", "delivery cache directory: nothing to close", void, h_bcat_DirClose, void *self) { (void)self; }
++HLE_FORCE("_ZN2nn4bcat22DeliveryCacheDirectoryD1Ev", "delivery cache directory: holds no session", void, h_bcat_DirDtor, void *self) { (void)self; }
++HLE_FORCE("_ZN2nn4bcat17DeliveryCacheFile4OpenEPKc", "delivery cache file: none exists", Result, h_bcat_FileOpen, void *self, const char *path) {
++    (void)self; (void)path; return bcat_mounted() ? RES_BCAT_NOT_FOUND : RES_BCAT_NOT_MOUNTED;
++}
++HLE_FORCE("_ZN2nn4bcat17DeliveryCacheFile4ReadEPmlPvm", "delivery cache file: never opened", Result, h_bcat_FileRead, void *self, uint64_t *got, int64_t offset, void *buffer, uint64_t size) {
++    (void)self; (void)offset; (void)buffer; (void)size;
++    if (got) *got = 0;
++    return RES_BCAT_NOT_OPENED;
++}
++HLE_FORCE("_ZN2nn4bcat17DeliveryCacheFile7GetSizeEv", "delivery cache file: never opened, size 0", int64_t, h_bcat_FileSize, void *self) { (void)self; return 0; }
++HLE_FORCE("_ZN2nn4bcat17DeliveryCacheFile5CloseEv", "delivery cache file: nothing to close", void, h_bcat_FileClose, void *self) { (void)self; }
++HLE_FORCE("_ZN2nn4bcat17DeliveryCacheFileD1Ev", "delivery cache file: holds no session", void, h_bcat_FileDtor, void *self) { (void)self; }
++
++void dm_bcat_teardown(void) {
++    pthread_mutex_lock(&g_bcat_lock);
++    g_bcat_mounted = 0;
++    for (int i = 0; i < BCAT_SYNCED; i++) g_bcat_synced[i] = NULL;
++    g_bcat_next = 0;
++    pthread_mutex_unlock(&g_bcat_lock);
++}
+diff --git a/dm/host/hle_lifecycle.c b/dm/host/hle_lifecycle.c
+index 4371aa1..38e046f 100644
+--- a/dm/host/hle_lifecycle.c
++++ b/dm/host/hle_lifecycle.c
+@@ -120,6 +120,7 @@ __attribute__((weak)) void dm_hid_touch_teardown(void) {}
+ __attribute__((weak)) void dm_fpslock_teardown(void) {}
+ __attribute__((weak)) void dm_exl_teardown(void) {}
+ __attribute__((weak)) void dm_account_teardown(void) {}
++__attribute__((weak)) void dm_bcat_teardown(void) {}
+ __attribute__((weak)) void dm_stack_alloc_teardown(void) {}
+ __attribute__((weak)) void dm_thread_sig_teardown(void) {}
+ __attribute__((weak)) void dm_crash_teardown(void) {}
+@@ -159,6 +160,7 @@ void dm_host_teardown_for_shell(void) {
+     dm_msl_trailer_teardown();
+     dm_fs_teardown();
+     dm_account_teardown();
++    dm_bcat_teardown();
+     dm_stack_alloc_teardown();
+     dm_guest_memory_release(1);
+     dm_ue_malloc_teardown();
+diff --git a/dm/host/hle_offline.c b/dm/host/hle_offline.c
+index a46ed66..6c964e9 100644
+--- a/dm/host/hle_offline.c
++++ b/dm/host/hle_offline.c
+@@ -203,8 +203,3 @@ HLE_FORCE("nnsocketGetAddrInfo", "name resolution: offline EAI_FAIL; network mod
+ HLE_FORCE("nnsocketFreeAddrInfo", "pairs with GetAddrInfo", void, h_c_sk_FreeAi, void *ai) { if (dm_net_enabled()) dm_net_freeaddrinfo(ai); }
+ HLE_FORCE("nnsocketGAIStrError", "resolver error text", const char *, h_c_sk_GaiStr, int e) { return dm_net_enabled() ? dm_net_gai_strerror(e) : "network unavailable"; }
+ 
+-// ---------- bcat: news / data delivered from the server (Super Mario Odyssey). Initialize talks to the bcat service (an SDK abort without it); mounting the delivery cache fails,
+-// which the game treats as "nothing delivered" (main+0x6c9258: a failure skips the read unless the caller asked for an error dialog, which only logs here). Syncing needs the network, which nifm reports unavailable ----------
+-HLE_FORCE("_ZN2nn4bcat10InitializeEv", "data delivery init (connects to the bcat service); the host has none, no-op", void, h_bcat_Init, void) {}
+-HLE_FORCE("_ZN2nn4bcat25MountDeliveryCacheStorageEv", "mount delivery cache: no delivery data, fails", Result, h_bcat_Mount, void) { return RES_FAIL; }
+-HLE_FORCE("_ZN2nn4bcat27UnmountDeliveryCacheStorageEv", "unmount delivery cache", void, h_bcat_Unmount, void) {}
+diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
+index 2955992..2c5521f 100644
+--- a/dm/host/tests/Makefile
++++ b/dm/host/tests/Makefile
+@@ -84,6 +84,7 @@ run: $(B)/t_mii $(B)/t_net_eventfd $(B)/t_language $(B)/t_motion $(B)/t_heap_siz
+ 	$(B)/t_pad_apple
+ 	$(B)/t_account
+ 	$(B)/t_account_online
++	$(B)/t_bcat
+ 	TMPDIR="$(abspath $(B))" $(B)/t_album $(QUIET)
+ 	$(B)/t_home_quit
+ 	$(B)/t_home_quit_mac
+@@ -411,6 +412,9 @@ $(B)/t_account: t_account.c ../hle_account.c ../hle_account_users.c ../account_u
+ run: $(B)/t_account_online
+ $(B)/t_account_online: t_account_online.c ../hle_account.c ../hle_account_users.c ../account_users.h ../online.h ../front.h ../hle_bigstack.c ../hle.h ../dm.h $(GAME_H) | $(B)
+ 	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function $(GINC) -o $@ t_account_online.c ../hle_account_users.c ../hle_bigstack.c
++run: $(B)/t_bcat
++$(B)/t_bcat: t_bcat.c ../hle_bcat.c ../online.h ../hle.h ../dm.h $(GAME_H) | $(B)
++	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function $(GINC) -o $@ t_bcat.c
+ run: account-saves
+ .PHONY: account-saves
+ account-saves: $(B)/t_account_save
+diff --git a/dm/host/tests/t_bcat.c b/dm/host/tests/t_bcat.c
+new file mode 100644
+index 0000000..edc1d15
+--- /dev/null
++++ b/dm/host/tests/t_bcat.c
+@@ -0,0 +1,44 @@
++// Delivery cache: refused offline as the SDK refuses it, done and empty in a room with a room server.
++#define DM_ONLINE_IMPL
++#include "../hle_bcat.c"
++#include <assert.h>
++#include <stdio.h>
++
++static int online;
++int dm_online_enabled(void) { return online; }
++
++int main(void) {
++    uint8_t progress[0x260] = {0}, other[0x260] = {0}, dir[64] = {0}, file[64] = {0};
++    int count = -1;
++    uint64_t got = 7;
++    online = 0;
++    assert(h_bcat_Sync(progress) == RES_BCAT_REQUEST_NOT_ACCEPTED);
++    assert(h_bcat_SyncApp(progress, 0x0100A3D008C5C000ull, 0) == RES_BCAT_REQUEST_NOT_ACCEPTED);
++    assert(h_bcat_ProgressStatus(progress) == 0 && h_bcat_ProgressResult(progress) == RES_BCAT_REQUEST_NOT_ACCEPTED);
++    assert(h_bcat_Mount() == RES_FAIL);
++    assert(h_bcat_Enumerate(&count, NULL, 8) == RES_BCAT_NOT_MOUNTED && count == 0);
++    assert(h_bcat_DirOpen(dir, "event") == RES_BCAT_NOT_MOUNTED);
++    online = 1;
++    assert(h_bcat_Sync(progress) == RES_OK);
++    h_bcat_ProgressUpdate(progress);
++    assert(h_bcat_ProgressStatus(progress) == BCAT_PROGRESS_DONE && h_bcat_ProgressResult(progress) == RES_OK);
++    assert(h_bcat_ProgressStatus(other) == 0);
++    assert(h_bcat_SyncDir(other, "event") == RES_OK && h_bcat_ProgressStatus(other) == BCAT_PROGRESS_DONE);
++    assert(h_bcat_Mount() == RES_OK);
++    count = -1;
++    assert(h_bcat_Enumerate(&count, NULL, 8) == RES_OK && count == 0);
++    assert(h_bcat_DirOpen(dir, "event") == RES_BCAT_NOT_FOUND && h_bcat_DirOpenName(dir, "event") == RES_BCAT_NOT_FOUND);
++    count = -1;
++    assert(h_bcat_DirRead(dir, &count, NULL, 4) == RES_BCAT_NOT_OPENED && count == 0);
++    assert(h_bcat_FileOpen(file, "event/raid.bin") == RES_BCAT_NOT_FOUND);
++    assert(h_bcat_FileRead(file, &got, 0, NULL, 16) == RES_BCAT_NOT_OPENED && got == 0 && h_bcat_FileSize(file) == 0);
++    h_bcat_FileClose(file); h_bcat_FileDtor(file); h_bcat_DirClose(dir); h_bcat_DirDtor(dir);
++    h_bcat_Unmount();
++    assert(h_bcat_FileOpen(file, "event/raid.bin") == RES_BCAT_NOT_MOUNTED);
++    dm_bcat_teardown();
++    assert(h_bcat_ProgressStatus(progress) == 0);
++    for (int i = 0; i < BCAT_SYNCED + 4; i++) assert(h_bcat_Sync(progress + 1 + i) == RES_OK);
++    assert(h_bcat_ProgressStatus(progress + BCAT_SYNCED + 4) == BCAT_PROGRESS_DONE);
++    puts("t_bcat: refused offline, done and empty in a room");
++    return 0;
++}
+diff --git a/docs/reference/services.md b/docs/reference/services.md
+index 634ba53..54e68b9 100644
+--- a/docs/reference/services.md
++++ b/docs/reference/services.md
+@@ -1633,6 +1633,14 @@ Most service calls can be found before they crash, before the first boot or the
+ - **Check:** `make -C dm/host/tests GAME=<id> run-online` runs `t_online`. nxroomserver's NPLN tests verify the chain and the name against the same CA.
+ - **Found on:** [Pokémon Scarlet](../../dm/games/0100A3D008C5C000/README.md) (update v786432, Union Circle over the Internet in a room).
+ 
++### A delivery sync in a room
++
++- **Symptom:** in a room with a room server, switching to Internet play logs the player in on the room server (`auth.v1.Auth/IssueToken -> ok`, then `ugcstore` calls), then `err::ShowError Result=0x107a (module 122, description 8)`: error 2122-0008, and the game stays offline (Pokémon Scarlet).
++- **Cause:** the game syncs its BCAT delivery cache before it goes online. The SDK's `bcat::RequestSyncDeliveryCache` (`sdk+0xa3ab0`) first asks `nifm::IsAnyInternetRequestAccepted(nifm::GetClientId())`, not taken over, and returns `ResultInternetRequestNotAccepted` (`0x107a`) when that is false. Had it passed, the SDK would have called the bcat service session, which the host's `Initialize` never opens.
++- **Fix:** `hle_bcat.c` takes over the delivery cache. In a room with a room server a sync is done at once with nothing delivered (the progress reports done and success, kept by the object's address), the delivery cache mounts empty, enumerating finds no directory and opening one or a file finds nothing. Offline the sync is refused with `0x107a` as the SDK refuses it, and mounting fails as before.
++- **Check:** `make -C dm/host/tests GAME=<id> run` runs `t_bcat`.
++- **Found on:** [Pokémon Scarlet](../../dm/games/0100A3D008C5C000/README.md) (update v786432, Internet play in a room).
++
+ ### Creating an ssl context needs no network
+ 
+ - **Symptom:** the game ends right after `nnMain`, with a crash in its own cleanup on an object it had not created yet (DRAGON QUEST BUILDERS 2: `CRASH sig=11 addr=0x60db0` at `main+0x2676c8`, x0 = 0, the callers `main+0x85210` and `main+0x7fabf8`). No red line.
