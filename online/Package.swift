@@ -5,7 +5,7 @@ let package = Package(
     name: "OnlineKit",
     platforms: [.macOS(.v13), .iOS(.v17)],
     products: [.library(name: "OnlineKit", targets: ["OnlineKit"])],
-    dependencies: [.package(path: "../burrow/apple"), .package(path: "../roomserver/RoomServerKit")],
+    dependencies: [.package(path: "../burrow/apple"), .package(path: "../nxroomserver/RoomServerKit")],
     targets: [
         .target(name: "OnlineKit", dependencies: [.product(name: "BurrowKit", package: "apple"), .product(name: "RoomServerKit", package: "RoomServerKit")]),
         .testTarget(name: "OnlineKitTests", dependencies: ["OnlineKit"])

@@ -39,8 +39,8 @@ When `tools/engine.py check` names a fork patch that does not apply after the me
 
 ## Online play
 
-- Rooms, friends and the connections under them are [Burrow](https://github.com/Lumysia/burrow). `fork/burrow.sh` fetches it into `burrow/` at the tag and commit pinned in `fork.json` and builds it. Change Burrow there, release a tag, then move the pin. How the fork carries local-wireless play over it: [p2p.md](p2p.md). The app layer is `online/Sources/OnlineKit/P2PFriends.swift`.
-- In-game online play works only inside a room. The engine patches 9016 and 9017 send a game's Nintendo server names to the room's own room server (`DM_ROOM_SERVER`), which the host runs from [`roomserver/`](../roomserver/README.md), and the NAT check's two servers to `DM_ROOM_NAT` and `DM_ROOM_NAT_ALT`, which every device's bridge answers. The launcher and shell set these variables for the game. Outside a room a game that asks for online fails cleanly, with no online.
+- Rooms, friends and the connections under them are [Burrow](https://github.com/Lumysia/burrow). `fork/packages.sh` fetches it into `burrow/`, and the room server [nxroomserver](https://github.com/Lumysia/nxroomserver) into `nxroomserver/`, each at the tag and commit pinned in `fork.json`, and builds both. Change either in its own repository, release a tag, then move the pin. How the fork carries local-wireless play over it: [p2p.md](p2p.md). The app layer is `online/Sources/OnlineKit/P2PFriends.swift`.
+- In-game online play works only inside a room. The engine patches 9016 and 9017 send a game's Nintendo server names to the room's own room server (`DM_ROOM_SERVER`), which the host runs from [nxroomserver](https://github.com/Lumysia/nxroomserver), and the NAT check's two servers to `DM_ROOM_NAT` and `DM_ROOM_NAT_ALT`, which every device's bridge answers. The launcher and shell set these variables for the game. Outside a room a game that asks for online fails cleanly, with no online.
 - Patch 9000 starts from the online patch for nxnative by [MJC626](https://github.com/MJC626) (MIT). seedds/nxnative#3257 by @cyril94440 and NX Port Studio by @RobiiAragon were read for what each game needed.
 
 ### Relays
@@ -59,4 +59,4 @@ The fork changes NX2Apple's and nxnative's code only for its own features. A sma
 
 ## Windows
 
-`frontend-qt`, built by `build-qt.yml` into `NX2Apple-windows-x64.zip`, with the fork's name, update source and icon (`fork/icon/windows`). A PC runs no games: it builds the iPhone and iPad app, the fork's shell with rooms and friends, so a Windows player plays online from the iPhone. The workflow runs `fork/burrow.sh` on a Mac runner and the shell template keeps `Frameworks/BurrowFFI.framework`.
+`frontend-qt`, built by `build-qt.yml` into `NX2Apple-windows-x64.zip`, with the fork's name, update source and icon (`fork/icon/windows`). A PC runs no games: it builds the iPhone and iPad app, the fork's shell with rooms and friends, so a Windows player plays online from the iPhone. The workflow runs `fork/packages.sh` on a Mac runner and the shell template keeps `Frameworks/BurrowFFI.framework`.

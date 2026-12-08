@@ -254,9 +254,9 @@ P2P_CACHE = ('      - name: Burrow\'s cache\n'
              '            burrow/target\n'
              "          key: burrow-{profile}-${{{{ runner.os }}}}-${{{{ hashFiles('fork/fork.json') }}}}\n")
 P2P_STEP = (P2P_CACHE.format(profile='release', cond="        if: ${{ !startsWith(github.ref, 'refs/tags/') }}\n")
-            + '      - name: Burrow (fork/burrow.sh)\n        run: fork/burrow.sh\n')
+            + '      - name: Burrow and nxroomserver (fork/packages.sh)\n        run: fork/packages.sh\n')
 P2P_STEP_CI = (P2P_CACHE.format(profile='ci', cond='')
-               + '      - name: Burrow (fork/burrow.sh)\n        env:\n          BURROW_PROFILE: ci\n        run: fork/burrow.sh\n')
+               + '      - name: Burrow and nxroomserver (fork/packages.sh)\n        env:\n          BURROW_PROFILE: ci\n        run: fork/packages.sh\n')
 P2P_FRAMEWORK = ('          mkdir -p "{app}/Contents/Frameworks" && ditto {build}/release/BurrowFFI.framework "{app}/Contents/Frameworks/BurrowFFI.framework"'
                  ' && ditto {build}/release/RoomServerFFI.framework "{app}/Contents/Frameworks/RoomServerFFI.framework"'
                  ' && install_name_tool -add_rpath @executable_path/../Frameworks "{app}/Contents/MacOS/NSPortBuilder"\n')
@@ -281,7 +281,7 @@ ALSO_UPSTREAM = """  - type: dropdown
       required: true
 """
 AGENTS_FIRST = '\n\n- **Install the git hooks first.**'
-AGENTS_QUICK = "- **The fork's quick checks.** Before a change to `fork/l10n`, `fork/rewrite.py` or `patches/` goes into a PR, run `fork/precheck.sh` (Linux, seconds). A string nothing uses, a semicolon or a word left in English fails the macOS jobs much later otherwise. The friends and rooms library is Burrow (Lumysia/burrow), which `fork/burrow.sh` fetches into `burrow/` at the tag `fork/fork.json` pins and builds: change it there, then move the pin.\n" + "- **No comments in the fork's code** (`fork/`, `online/`, `frontend/Sources/NXOnline`, the iPhone shell's `Online*` files, `fork-sync.yml` and `fork-checks.yml`). Names and structure explain it. Keep one only when the code cannot be understood without it, or a file header must carry it (licence, tool directive, shebang). Never add a comment that restates a line, narrates a change or describes the setup. What a reader needs beyond the code goes in `fork/README.md` or `fork/p2p.md`. Upstream's files keep their own style.\n"
+AGENTS_QUICK = "- **The fork's quick checks.** Before a change to `fork/l10n`, `fork/rewrite.py` or `patches/` goes into a PR, run `fork/precheck.sh` (Linux, seconds). A string nothing uses, a semicolon or a word left in English fails the macOS jobs much later otherwise. The friends and rooms library is Burrow (Lumysia/burrow) and the in-room game server is nxroomserver (Lumysia/nxroomserver); `fork/packages.sh` fetches each into its own folder at the tag `fork/fork.json` pins and builds them: change them there, release, then move the pin.\n" + "- **No comments in the fork's code** (`fork/`, `online/`, `frontend/Sources/NXOnline`, the iPhone shell's `Online*` files, `fork-sync.yml` and `fork-checks.yml`). Names and structure explain it. Keep one only when the code cannot be understood without it, or a file header must carry it (licence, tool directive, shebang). Never add a comment that restates a line, narrates a change or describes the setup. What a reader needs beyond the code goes in `fork/README.md` or `fork/p2p.md`. Upstream's files keep their own style.\n"
 AGENTS_FORK = ('- **This repository is a fork.** It is {repo}, NX2Apple ({upstream}) with online play. Read [fork/README.md](fork/README.md) '
                'first. A change to a line of a file upstream owns is a rule in `fork/rewrite.py`, never a hand edit. The `Fork sync` workflow '
                'merges upstream every day and pushes `main` itself: "never push main" below is for people and agents, not for it.\n')
@@ -592,7 +592,7 @@ def rules(fork):
           "            executables.append(f'Payload/{APP_NAME}/Frameworks/RoomServerFFI.framework/RoomServerFFI')\n"),
         r('.github/workflows/build-qt.yml', "          command -v xcodegen || brew install xcodegen\n          python3 tools/engine.py -q sync\n",
           "          command -v xcodegen || brew install xcodegen\n          python3 tools/engine.py -q sync\n"
-          "          fork/burrow.sh\n"
+          "          fork/packages.sh\n"
           "          test -d burrow/apple/BurrowFFI.xcframework/ios-arm64\n"),
         r('.github/workflows/build-qt.yml', "          du -sh \"$RUNNER_TEMP/shell_template/DmShell.app\"\n",
           "          du -sh \"$RUNNER_TEMP/shell_template/DmShell.app\"\n"
@@ -655,7 +655,7 @@ def rules(fork):
         *[r(path, github, ours, every=True) for path in TESTS_NAMING_THE_REPOSITORY],
         r('AGENTS.md', AGENTS_FIRST, '\n\n' + AGENTS_FORK.format(repo=repo, upstream=upstream) + AGENTS_FIRST.lstrip('\n')),
         r('AGENTS.md', '- **Language and text.** Everything is in English', AGENTS_QUICK + '- **Language and text.** Everything is in English'),
-        r('.gitignore', '/engine/\n', '/engine/\n/burrow/\n'),
+        r('.gitignore', '/engine/\n', '/engine/\n/burrow/\n/nxroomserver/\n'),
         r('frontend/Package.swift', '    platforms: [.macOS(.v13)],\n', '    platforms: [.macOS(.v13)],\n    dependencies: [.package(path: "../online")],\n'),
         r('frontend/Package.swift', '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore"],',
           '        .target(name: "NXOnline", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "OnlineKit", package: "online")], path: "Sources/NXOnline"),\n'
@@ -812,22 +812,22 @@ def rules(fork):
           'cp .build/release/NX2Apple "$APP/Contents/MacOS/NSPortBuilder"\n' + P2P_FRAMEWORK.format(app='$APP', build='.build')),
         r('tools/try-local', 'cp frontend/.build/release/NX2Apple "$app/Contents/MacOS/NSPortBuilder"\n',
           'cp frontend/.build/release/NX2Apple "$app/Contents/MacOS/NSPortBuilder"\n' + P2P_FRAMEWORK.format(app='$app', build='frontend/.build').lstrip()),
-        r('tools/try-local', '\nfrontend/tools/build_launcher.sh\n', '\nfork/burrow.sh\nfrontend/tools/build_launcher.sh\n'),
+        r('tools/try-local', '\nfrontend/tools/build_launcher.sh\n', '\nfork/packages.sh\nfrontend/tools/build_launcher.sh\n'),
         r('.github/workflows/tests.yml', "      - name: Engine (tools/engine.py sync, issue #214; the launcher's tests read engine/)\n        run: python3 tools/engine.py sync\n",
           "      - name: Engine (tools/engine.py sync, issue #214; the launcher's tests read engine/)\n        run: python3 tools/engine.py sync\n" + P2P_STEP_CI),
         r('.github/workflows/tests.yml', '      - name: iOS shell package (frontend-ios, swift test)\n',
           P2P_CACHE.format(profile='ci', cond="        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}\n")
-          + "      - name: Burrow (fork/burrow.sh)\n        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}\n        working-directory: .\n"
-          "        env:\n          BURROW_PROFILE: ci\n        run: fork/burrow.sh\n"
+          + "      - name: Burrow and nxroomserver (fork/packages.sh)\n        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}\n        working-directory: .\n"
+          "        env:\n          BURROW_PROFILE: ci\n        run: fork/packages.sh\n"
           '      - name: iOS shell package (frontend-ios, swift test)\n'),
         r('.github/workflows/build-mac-app.yml', 'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/"',
           'rsync -a --exclude .build --exclude .swiftpm ../frontend-ios/ "$APP/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm ../online/ "$APP/Contents/Resources/online/"'
           ' && rsync -a --exclude .build --exclude .swiftpm ../burrow/apple/ "$APP/Contents/Resources/burrow/apple/"'
-          ' && rsync -a --exclude .build --exclude .swiftpm ../roomserver/RoomServerKit/ "$APP/Contents/Resources/roomserver/RoomServerKit/"'),
+          ' && rsync -a --exclude .build --exclude .swiftpm ../nxroomserver/RoomServerKit/ "$APP/Contents/Resources/nxroomserver/RoomServerKit/"'),
         r('tools/try-local', 'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/"',
           'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm online/ "$app/Contents/Resources/online/"'
           ' && rsync -a --exclude .build --exclude .swiftpm burrow/apple/ "$app/Contents/Resources/burrow/apple/"'
-          ' && rsync -a --exclude .build --exclude .swiftpm roomserver/RoomServerKit/ "$app/Contents/Resources/roomserver/RoomServerKit/"'),
+          ' && rsync -a --exclude .build --exclude .swiftpm nxroomserver/RoomServerKit/ "$app/Contents/Resources/nxroomserver/RoomServerKit/"'),
         r('frontend-ios/Package.swift', '    ],\n    targets: [\n', '    ],\n    dependencies: [.package(path: "../online")],\n    targets: [\n'),
         r('frontend-ios/Package.swift', '.target(name: "ShellUI", resources:', '.target(name: "ShellUI", dependencies: [.product(name: "OnlineKit", package: "online")], resources:'),
         r('frontend-ios/Package.swift', '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"],',

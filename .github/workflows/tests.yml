@@ -468,10 +468,10 @@ jobs:
             ~/.cargo/registry
             burrow/target
           key: burrow-ci-${{ runner.os }}-${{ hashFiles('fork/fork.json') }}
-      - name: Burrow (fork/burrow.sh)
+      - name: Burrow and nxroomserver (fork/packages.sh)
         env:
           BURROW_PROFILE: ci
-        run: fork/burrow.sh
+        run: fork/packages.sh
       # swift test builds the package in debug, so a pull request does not build it again. The release build (optimizer, whole-module
       # compile, the code outside #if DEBUG) runs on main and on tags. build-mac-app.yml builds the release app for a PR that changes the packaging.
       - name: Release build
@@ -577,12 +577,12 @@ jobs:
             ~/.cargo/registry
             burrow/target
           key: burrow-ci-${{ runner.os }}-${{ hashFiles('fork/fork.json') }}
-      - name: Burrow (fork/burrow.sh)
+      - name: Burrow and nxroomserver (fork/packages.sh)
         if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         working-directory: .
         env:
           BURROW_PROFILE: ci
-        run: fork/burrow.sh
+        run: fork/packages.sh
       - name: iOS shell package (frontend-ios, swift test)
         if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         working-directory: frontend-ios
