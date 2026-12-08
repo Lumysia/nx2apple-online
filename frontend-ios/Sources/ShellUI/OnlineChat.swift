@@ -277,7 +277,7 @@ struct OnlineChatView: View {
             .opacity(canSend ? 1 : 0.4)
             .accessibilityLabel(editing == nil ? ShellStrings.text("Send") : ShellStrings.text("Save"))
             .accessibilityIdentifier("chat.send")
-            .shellTarget("chat.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
+            .shellTarget("onl.chat.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
         }
         .padding(.leading, 14).padding(.trailing, 5).padding(.vertical, 5)
         .glassEffect(.regular.interactive(), in: .capsule)
