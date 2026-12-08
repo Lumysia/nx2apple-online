@@ -234,7 +234,7 @@ package struct FriendsPage: View {
                             Image(systemName: "bell.slash").font(.system(size: 10, weight: .semibold)).foregroundStyle(DS.Color.textTertiary).accessibilityHidden(true)
                         }
                     }
-                    Text(loc.presence(friend.presence)).font(DS.Font.footnote)
+                    Text(status(of: friend)).font(DS.Font.footnote)
                         .foregroundStyle(friend.presence.status == .playing ? DS.Color.statusSuccess : DS.Color.textSecondary).lineLimit(1)
                 }
                 Spacer(minLength: DS.Space.xxs)
@@ -252,6 +252,14 @@ package struct FriendsPage: View {
         .accessibilityValue(unread > 0 ? String(format: loc.t("friends.chat.unread"), String(unread)) : loc.presence(friend.presence))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .padTarget("friends.friend.\(friend.key.tag)", scope: "main", radius: DS.Radius.chip, activate: open)
+    }
+
+    private func status(of friend: OnlinePlayer) -> String {
+        guard friend.presence.status == .offline, let seen = friend.lastSeen else { return loc.presence(friend.presence) }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: loc.lang.locales.first ?? loc.lang.code)
+        formatter.unitsStyle = .full
+        return String(format: loc.t("friends.list.lastSeen"), formatter.localizedString(for: seen, relativeTo: Date()))
     }
 
     private func requestRow(_ player: OnlinePlayer) -> some View {

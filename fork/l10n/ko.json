@@ -517,5 +517,6 @@
   "friends.groups.playTogether": "함께 플레이",
   "friends.groups.inviteRoom": "내 방에 초대 (%@)",
   "friends.groups.openRoom": "%@ 방 열기",
-  "friends.groups.readOnly": "이 그룹은 읽을 수만 있고 글을 쓸 수 없습니다."
+  "friends.groups.readOnly": "이 그룹은 읽을 수만 있고 글을 쓸 수 없습니다.",
+  "friends.list.lastSeen": "마지막 접속: %@"
 }

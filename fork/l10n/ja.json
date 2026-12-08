@@ -517,5 +517,6 @@
   "friends.groups.playTogether": "一緒に遊ぶ",
   "friends.groups.inviteRoom": "自分のルームに招待（%@）",
   "friends.groups.openRoom": "%@ のルームを開く",
-  "friends.groups.readOnly": "このグループは閲覧のみで、書き込みはできません。"
+  "friends.groups.readOnly": "このグループは閲覧のみで、書き込みはできません。",
+  "friends.list.lastSeen": "最終オンライン：%@"
 }

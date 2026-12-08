@@ -517,5 +517,6 @@
   "friends.groups.playTogether": "一起玩",
   "friends.groups.inviteRoom": "邀请到我的房间（%@）",
   "friends.groups.openRoom": "为 %@ 开一个房间",
-  "friends.groups.readOnly": "你可以查看这个群，但不能在里面发言。"
+  "friends.groups.readOnly": "你可以查看这个群，但不能在里面发言。",
+  "friends.list.lastSeen": "上次在线：%@"
 }

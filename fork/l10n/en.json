@@ -517,5 +517,6 @@
   "friends.groups.playTogether": "Play together",
   "friends.groups.inviteRoom": "Invite to my room (%@)",
   "friends.groups.openRoom": "Open a room for %@",
-  "friends.groups.readOnly": "You can read this group but not write in it."
+  "friends.groups.readOnly": "You can read this group but not write in it.",
+  "friends.list.lastSeen": "Last online %@"
 }

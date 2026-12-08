@@ -1414,6 +1414,7 @@
   "friends.link.same": "同じです",
   "friends.link.waiting": "もう一方のデバイスを待っています…",
   "friends.link.words": "この単語は、もう一方の画面と同じですか？",
+  "friends.list.lastSeen": "最終オンライン：%@",
   "friends.list.others": "その他のチャット",
   "friends.list.search": "フレンドを検索",
   "friends.list.wantsYou": "フレンド申請",

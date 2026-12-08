@@ -517,5 +517,6 @@
   "friends.groups.playTogether": "Jogar juntos",
   "friends.groups.inviteRoom": "Convidar para minha sala (%@)",
   "friends.groups.openRoom": "Abrir uma sala para %@",
-  "friends.groups.readOnly": "Você pode ler este grupo, mas não escrever nele."
+  "friends.groups.readOnly": "Você pode ler este grupo, mas não escrever nele.",
+  "friends.list.lastSeen": "Visto por último %@"
 }
