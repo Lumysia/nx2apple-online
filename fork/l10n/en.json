@@ -545,5 +545,15 @@
   "ios.ui.online.friends.wantsYou": "Wants to be friends",
   "ios.ui.online.group.setRole": "Role: %@",
   "ios.ui.online.together.open": "Open a room for %@",
-  "ios.ui.online.together.inviteRoom": "Invite to my room (%@)"
+  "ios.ui.online.together.inviteRoom": "Invite to my room (%@)",
+  "friends.chat.more": "More",
+  "friends.chat.clear": "Clear conversation",
+  "friends.chat.clearAsk": "Clear this conversation? It is removed on all your devices.",
+  "friends.chat.deleteAsk": "Delete for everyone? People who already got it may have kept a copy.",
+  "friends.chat.deleteForEveryone": "Delete for everyone",
+  "friends.chat.deleteForMe": "Delete for me",
+  "friends.chat.edit": "Edit",
+  "friends.chat.edited": "edited",
+  "friends.chat.editing": "Editing a message",
+  "friends.chat.deleted": "Message deleted"
 }

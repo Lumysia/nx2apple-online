@@ -545,5 +545,15 @@
   "ios.ui.online.friends.wantsYou": "Möchte befreundet sein",
   "ios.ui.online.group.setRole": "Rolle: %@",
   "ios.ui.online.together.open": "Raum für %@ öffnen",
-  "ios.ui.online.together.inviteRoom": "In meinen Raum einladen (%@)"
+  "ios.ui.online.together.inviteRoom": "In meinen Raum einladen (%@)",
+  "friends.chat.more": "Mehr",
+  "friends.chat.clear": "Unterhaltung leeren",
+  "friends.chat.clearAsk": "Diese Unterhaltung leeren? Sie wird auf all deinen Geräten entfernt.",
+  "friends.chat.deleteAsk": "Für alle löschen? Wer sie schon bekommen hat, hat vielleicht eine Kopie behalten.",
+  "friends.chat.deleteForEveryone": "Für alle löschen",
+  "friends.chat.deleteForMe": "Für mich löschen",
+  "friends.chat.edit": "Bearbeiten",
+  "friends.chat.edited": "bearbeitet",
+  "friends.chat.editing": "Nachricht bearbeiten",
+  "friends.chat.deleted": "Nachricht gelöscht"
 }
