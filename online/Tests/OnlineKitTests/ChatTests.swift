@@ -20,6 +20,13 @@ final class ChatTests: XCTestCase {
         XCTAssertFalse(ChatMessage(entry(mine: false, edited: nil, retracted: false)).canChange, "only the author changes a message")
     }
 
+    func testReadByCountsWhoReadAMessage() {
+        let message = ChatMessage(id: "m", seq: 5, author: "me", mine: true, sent: Date(), text: "hi")
+        let chat = ChatConversation(person: "group-1", unread: 0, last: nil, muted: false, readBy: ["ana": 7, "bo": 4, "cy": 5])
+        XCTAssertEqual(chat.readers(of: message), ["ana", "cy"])
+        XCTAssertEqual(ChatConversation(person: "ana", unread: 0, last: nil, muted: false).readers(of: message), [])
+    }
+
     func testStampsReadInMillisecondsOrSeconds() {
         XCTAssertEqual(ChatMessage.timeScale(1_765_000_000_000), 1000)
         XCTAssertEqual(ChatMessage.timeScale(1_765_000_000), 1)
