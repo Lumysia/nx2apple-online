@@ -11,7 +11,6 @@ public final class OnlinePresenceFeed: ObservableObject {
     public static let shared = OnlinePresenceFeed()
     static let visibilityKey = "online.presence"
     static let earlierVisibilityKey = "nextendo.presence"
-    static let interval: TimeInterval = 60
 
     @Published public var visibility: Visibility {
         didSet {
@@ -23,13 +22,16 @@ public final class OnlinePresenceFeed: ObservableObject {
     private let p2p: P2PFriends
     private let defaults: UserDefaults
     private let startWait: TimeInterval
+    /// How often a running game is shared again.
+    private let interval: TimeInterval
     private var feed: Task<Void, Never>?
     private var current: String?
 
-    public init(p2p: P2PFriends = .shared, defaults: UserDefaults = .standard, startWait: TimeInterval = 120) {
+    public init(p2p: P2PFriends = .shared, defaults: UserDefaults = .standard, startWait: TimeInterval = 120, interval: TimeInterval = 60) {
         self.p2p = p2p
         self.defaults = defaults
         self.startWait = startWait
+        self.interval = interval
         if defaults.object(forKey: Self.visibilityKey) == nil, let earlier = defaults.string(forKey: Self.earlierVisibilityKey) {
             defaults.set(earlier, forKey: Self.visibilityKey)
         }
@@ -41,17 +43,18 @@ public final class OnlinePresenceFeed: ObservableObject {
         feed?.cancel()
         current = nil
         let key = titleID.trimmingCharacters(in: .whitespaces).uppercased()
-        let startWait = startWait
+        let startWait = startWait, interval = interval
         feed = Task {
             guard await Self.wait(seconds: startWait, until: running) else { return }
             current = key
             repeat {
                 await send(OnlinePresence(status: .playing, titleID: key), friends: presence(key))
-                try? await Task.sleep(nanoseconds: UInt64(Self.interval * 1_000_000_000))
+                try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
             } while !Task.isCancelled && running()
             guard !Task.isCancelled else { return }
             current = nil
-            await send(.offline)
+            // The game ended, the player did not leave: online again (offline only if they chose to appear so).
+            await send(visibility == .offline ? .offline : OnlinePresence(status: .online))
         }
     }
 

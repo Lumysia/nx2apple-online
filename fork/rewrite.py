@@ -552,6 +552,8 @@ def rules(fork):
         r('frontend-qt/nspb_qt/app_update.py', f"'https://api.github.com/repos/{upstream}/releases/latest'", f"'https://api.github.com/repos/{repo}/releases/latest'"),
         r('frontend-qt/nspb_qt/app_update.py', f"'{github}/releases/latest'", f"'{ours}/releases'"),
         r('frontend-qt/nspb_qt/model.py', f"REPO_URL = '{github}.git'", f"REPO_URL = '{ours}.git'"),
+        # Burrow finds the player's other devices on the Wi-Fi by mDNS (_irohv1._udp); iOS only lets an app browse listed services.
+        r('frontend-ios/Shell/project-shell.yml', '          - _http._tcp\n', '          - _http._tcp\n          - _irohv1._udp\n'),
         # A system sitecustomize (Debian and Ubuntu ship one) is already imported, so the probe must load the shim's own.
         r('frontend-qt/tests/test_win.py', 'f"import sys; sys.path.insert(0, {str(sd)!r}); import sitecustomize\\n"',
           'f"import sys; sys.path.insert(0, {str(sd)!r}); sys.modules.pop(\'sitecustomize\', None); import sitecustomize\\n"'),

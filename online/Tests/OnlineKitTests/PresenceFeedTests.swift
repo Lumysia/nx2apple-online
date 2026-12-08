@@ -21,6 +21,18 @@ final class PresenceFeedTests: XCTestCase {
         XCTAssertEqual(friends.lastShared, OnlinePresence(status: .playing, titleID: "0100000000010000"))
     }
 
+    func testAfterAGameThePlayerIsOnlineNotOffline() async throws {
+        let friends = p2p()
+        let feed = OnlinePresenceFeed(p2p: friends, defaults: defaults(), startWait: 0, interval: 0.2)
+        var running = true
+        feed.playing("0100000000010000") { running }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(friends.lastShared?.status, .playing)
+        running = false
+        try await Task.sleep(nanoseconds: 800_000_000)
+        XCTAssertEqual(friends.lastShared, OnlinePresence(status: .online), "quitting a game is not leaving")
+    }
+
     func testTheChoiceSavedBeforeTheRenameIsKept() {
         let saved = defaults()
         saved.set("offline", forKey: "nextendo.presence")

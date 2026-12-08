@@ -76,6 +76,9 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
     /// What the player may do to it: only their own messages change for everyone, and not once deleted.
     public var canChange: Bool { mine && !retracted }
 
+    /// A conversation reads in sent order: a message another device fills in later still goes where it was sent.
+    public static func inOrder(_ a: ChatMessage, _ b: ChatMessage) -> Bool { a.sent != b.sent ? a.sent < b.sent : a.seq < b.seq }
+
     /// Burrow stamps in milliseconds; a seconds stamp (older entries) reads as is.
     static func timeScale(_ stamp: UInt64) -> Double { stamp > 100_000_000_000 ? 1000 : 1 }
 }
@@ -143,7 +146,7 @@ extension P2PFriends {
         openChat = person
         guard let burrow else { return }
         if let entries = try? await burrow.messages(person: person, before: nil, limit: Self.chatPage) {
-            chats[person] = entries.map(ChatMessage.init).sorted { $0.seq < $1.seq }
+            chats[person] = entries.map(ChatMessage.init).sorted(by: ChatMessage.inOrder)
             chatHasEarlier[person] = entries.count == Int(Self.chatPage)
         }
         await markRead(person)
@@ -157,9 +160,9 @@ extension P2PFriends {
 
     /// The page before the oldest message shown.
     public func loadEarlier(with person: String) async {
-        guard let burrow, let first = chats[person]?.first else { return }
-        guard let entries = try? await burrow.messages(person: person, before: first.seq, limit: Self.chatPage) else { return }
-        chats[person] = entries.map(ChatMessage.init).sorted { $0.seq < $1.seq } + (chats[person] ?? [])
+        guard let burrow, let oldest = chats[person]?.map(\.seq).min() else { return }
+        guard let entries = try? await burrow.messages(person: person, before: oldest, limit: Self.chatPage) else { return }
+        chats[person] = (entries.map(ChatMessage.init) + (chats[person] ?? [])).sorted(by: ChatMessage.inOrder)
         chatHasEarlier[person] = entries.count == Int(Self.chatPage)
     }
 
@@ -422,7 +425,7 @@ extension P2PFriends {
         Task {
             if chats[person] != nil || openChat == person {
                 if let burrow, let entries = try? await burrow.messages(person: person, before: nil, limit: Self.chatPage) {
-                    chats[person] = entries.map(ChatMessage.init).sorted { $0.seq < $1.seq }
+                    chats[person] = entries.map(ChatMessage.init).sorted(by: ChatMessage.inOrder)
                     chatHasEarlier[person] = entries.count == Int(Self.chatPage)
                 }
             }
@@ -454,7 +457,7 @@ extension P2PFriends {
         var list = chats[person] ?? []
         guard !list.contains(where: { $0.id == message.id }) else { return }
         list.append(message)
-        chats[person] = list.sorted { $0.seq < $1.seq }
+        chats[person] = list.sorted(by: ChatMessage.inOrder)
     }
 
     private func markRead(_ person: String) async {
