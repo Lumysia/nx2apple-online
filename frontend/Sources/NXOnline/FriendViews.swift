@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import NXCore
 import NXLauncher
 import NXModel
@@ -79,6 +80,7 @@ struct PlayerRow<Trailing: View>: View {
     var code = false
     var open: Bool?
     var rename: (() -> Void)?
+    var copyDetail: (title: String, action: () -> Void)?
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
@@ -103,8 +105,13 @@ struct PlayerRow<Trailing: View>: View {
                     }
                 }
                 if !detail.isEmpty {
-                    Text(detail).font(DS.Font.callout).monospacedDigit().foregroundStyle(DS.Color.textSecondary).lineLimit(1)
-                        .fixedSize(horizontal: code, vertical: false).help(detail)
+                    if let copyDetail {
+                        Button(action: copyDetail.action) { detailText }
+                            .buttonStyle(.plain).launcherHover()
+                            .help(copyDetail.title).accessibilityHint(copyDetail.title)
+                    } else {
+                        detailText.help(detail)
+                    }
                 }
             }
             Spacer(minLength: DS.Space.s)
@@ -112,6 +119,22 @@ struct PlayerRow<Trailing: View>: View {
         }
         .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
         .frame(minHeight: 52)
+    }
+
+    private var detailText: some View {
+        Text(detail).font(DS.Font.callout).monospacedDigit().foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+            .fixedSize(horizontal: code, vertical: false)
+    }
+}
+
+enum OwnFriendCode {
+    static let copiedID = "friends.copyCode"
+
+    @MainActor static func copy(_ friends: OnlineFriends) {
+        guard let code = friends.me?.friendCode, !code.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(code, forType: .string)
+        CopyFeedback.shared.flash(copiedID)
     }
 }
 

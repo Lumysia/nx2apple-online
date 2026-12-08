@@ -67,7 +67,11 @@ package struct MyProfilePage: View {
                     .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
                 } else {
                     PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me.map { "\(loc.t("online.friends.code")) \($0.friendCode)" } ?? "",
-                              code: true, rename: { nameDraft = p2p.name; renaming = true }) {
+                              code: true, rename: { nameDraft = p2p.name; renaming = true },
+                              copyDetail: (loc.t("friends.add.copyCode"), { OwnFriendCode.copy(friends) })) {
+                        CopyButton(id: OwnFriendCode.copiedID, title: loc.t("friends.add.copyCode"), copiedTitle: loc.t("online.friends.copied")) { OwnFriendCode.copy(friends) }
+                            .disabled(friends.me?.friendCode.isEmpty ?? true)
+                            .padTarget("profile.copyCode", scope: "main") { OwnFriendCode.copy(friends) }
                         CopyButton(id: "profile.copy", title: loc.t("online.friends.copy"), copiedTitle: loc.t("online.friends.copied"), action: copyCode)
                             .disabled(friends.me == nil)
                             .padTarget("profile.copy", scope: "main", activate: copyCode)
