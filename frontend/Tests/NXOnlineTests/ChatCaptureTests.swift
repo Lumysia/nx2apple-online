@@ -27,8 +27,8 @@ import AppKit
         let now = Date()
         friends.p2p.chats["kart-chat"] = [
             ChatMessage(id: "1", seq: 1, author: "mio", mine: false, sent: now.addingTimeInterval(-900), text: "Kart night at 9?"),
-            ChatMessage(id: "2", seq: 2, author: "mio", mine: false, sent: now.addingTimeInterval(-880), text: "Bring your best tracks"),
-            ChatMessage(id: "3", seq: 3, author: "kaito", mine: false, sent: now.addingTimeInterval(-600), text: "I'm in"),
+            ChatMessage(id: "2", seq: 2, author: "mio", mine: false, sent: now.addingTimeInterval(-880), text: "", retracted: true),
+            ChatMessage(id: "3", seq: 3, author: "kaito", mine: false, sent: now.addingTimeInterval(-600), text: "I'm in, bringing two pads", edited: now.addingTimeInterval(-500)),
             ChatMessage(id: "4", seq: 4, author: "sakura", mine: true, sent: now.addingTimeInterval(-300), text: "Opening a room now"),
             ChatMessage(id: "5", seq: 5, author: "sakura", mine: true, sent: now.addingTimeInterval(-290), text: "nx2a-online://room/0400C3F00006E000/K7P4-QX2M-9TDA")
         ]
