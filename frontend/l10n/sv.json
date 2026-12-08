@@ -2245,6 +2245,8 @@
   "ios.ui.online.relays.restore": "Återställ standard",
   "ios.ui.online.relays.title": "Reläer",
   "ios.ui.online.relays.unreachable": "Inget svar (%@).",
+  "ios.ui.online.room.chat.empty": "Inga meddelanden än. Säg hej till rummet.",
+  "ios.ui.online.room.chat.title": "Rummets chatt",
   "ios.ui.online.rooms.close": "Stäng rummet",
   "ios.ui.online.rooms.copy": "Kopiera länk",
   "ios.ui.online.rooms.deviceHosting": "Din %@ har ett rum öppet för det här spelet.",

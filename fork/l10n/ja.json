@@ -629,5 +629,7 @@
   "ios.ui.online.relays.keepOne": "リレーは少なくとも 1 つ残してください。ないと、制限の厳しいネットワークのフレンドがつながれません。",
   "ios.ui.online.play.offline": "オフラインでプレイ",
   "online.playOffline": "オフラインでプレイ",
-  "rooms.createPlayer": "プレイヤーを作成"
+  "rooms.createPlayer": "プレイヤーを作成",
+  "ios.ui.online.room.chat.title": "ルームのチャット",
+  "ios.ui.online.room.chat.empty": "まだメッセージはありません。ルームにあいさつしてみましょう。"
 }

@@ -629,5 +629,7 @@
   "ios.ui.online.relays.keepOne": "请至少保留一个中继，否则网络受限的好友无法连到你。",
   "ios.ui.online.play.offline": "离线游玩",
   "online.playOffline": "离线游玩",
-  "rooms.createPlayer": "创建我的玩家"
+  "rooms.createPlayer": "创建我的玩家",
+  "ios.ui.online.room.chat.title": "房间聊天",
+  "ios.ui.online.room.chat.empty": "还没有消息。和房间里的人打个招呼吧。"
 }

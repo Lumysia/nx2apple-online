@@ -126,8 +126,7 @@ struct RoomControls: View {
                                 RoomLinkLabel(link: link)
                             }
                         }
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(mine ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                        .padding(.vertical, 2)
                         .opacity(member.connected ? 1 : 0.6)
                         .contentShape(Rectangle())
                     }
@@ -135,7 +134,7 @@ struct RoomControls: View {
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("room.member.\(member.slot)")
                 }
-                RoomChat(room: room, p2p: p2p)
+                RoomChatRow(room: room)
                 if room.hosting, !room.isPublic {
                     Text(verbatim: room.code).font(.body.monospaced())
                     HStack {
@@ -293,7 +292,7 @@ private struct RoomLinkLabel: View {
     }
 }
 
-struct RoomChat: View {
+struct RoomSayField: View {
     let room: OnlineRoom
     @ObservedObject var p2p: P2PFriends
     @State private var draft = ""
@@ -304,51 +303,25 @@ struct RoomChat: View {
     private var canSay: Bool { !saying && !tooLong && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if !room.lines.isEmpty {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 4) {
-                            ForEach(room.lines) { line in
-                                let mine = line.slot == room.me?.slot
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(mine ? ShellStrings.text("You") : (line.name.isEmpty ? "…" : line.name))
-                                        .fontWeight(.semibold)
-                                        .foregroundStyle(mine ? ShellPalette.cream : Color.secondary)
-                                        .lineLimit(1)
-                                    Text(verbatim: line.text)
-                                        .textSelection(.enabled)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                .font(.callout)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(line.id)
-                            }
-                        }
-                    }
-                    .frame(maxHeight: 160)
-                    .defaultScrollAnchor(.bottom)
-                    .onChange(of: room.lines.last?.id) { _, id in
-                        guard let id else { return }
-                        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id, anchor: .bottom) }
-                    }
-                }
-            }
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
                 TextField(ShellStrings.text("Say something to the room"), text: $draft)
                     .submitLabel(.send)
                     .onSubmit(say)
                     .accessibilityIdentifier("room.say")
                 Button(action: say) {
-                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 24))
+                    Image(systemName: "arrow.up.circle.fill").font(.system(size: 28))
                         .symbolRenderingMode(.palette).foregroundStyle(.black, ShellPalette.cream)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .disabled(!canSay)
                 .opacity(canSay ? 1 : 0.4)
                 .accessibilityLabel(ShellStrings.text("Send"))
                 .accessibilityIdentifier("room.say.send")
+                .shellTarget("onl.room.say", enabled: canSay, radius: ShellFocusTarget.capsule, action: say)
             }
+            .padding(.leading, 14).padding(.trailing, 5).padding(.vertical, 5)
+            .glassEffect(.regular.interactive(), in: .capsule)
             if tooLong || failed {
                 Text(tooLong ? ShellStrings.text("That is too long for one line.") : (p2p.chatError ?? ShellStrings.text("Not delivered yet")))
                     .font(.footnote).foregroundStyle(ShellPalette.attention)

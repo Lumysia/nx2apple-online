@@ -2245,6 +2245,8 @@
   "ios.ui.online.relays.restore": "Rétablir par défaut",
   "ios.ui.online.relays.title": "Relais",
   "ios.ui.online.relays.unreachable": "Pas de réponse (%@).",
+  "ios.ui.online.room.chat.empty": "Aucun message pour l'instant. Dites bonjour au salon.",
+  "ios.ui.online.room.chat.title": "Discussion du salon",
   "ios.ui.online.rooms.close": "Fermer le salon",
   "ios.ui.online.rooms.copy": "Copier le lien",
   "ios.ui.online.rooms.deviceHosting": "Ton %@ a ouvert un salon pour ce jeu.",

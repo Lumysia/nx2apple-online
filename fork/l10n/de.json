@@ -629,5 +629,7 @@
   "ios.ui.online.relays.keepOne": "Behalte mindestens ein Relay. Ohne eines erreichen dich Freunde in strengen Netzen nicht.",
   "ios.ui.online.play.offline": "Offline spielen",
   "online.playOffline": "Offline spielen",
-  "rooms.createPlayer": "Meinen Spieler erstellen"
+  "rooms.createPlayer": "Meinen Spieler erstellen",
+  "ios.ui.online.room.chat.title": "Raum-Chat",
+  "ios.ui.online.room.chat.empty": "Noch keine Nachrichten. Sag dem Raum Hallo."
 }

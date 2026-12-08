@@ -2245,6 +2245,8 @@
   "ios.ui.online.relays.restore": "恢复默认",
   "ios.ui.online.relays.title": "中继",
   "ios.ui.online.relays.unreachable": "没有响应（%@）。",
+  "ios.ui.online.room.chat.empty": "还没有消息。和房间里的人打个招呼吧。",
+  "ios.ui.online.room.chat.title": "房间聊天",
   "ios.ui.online.rooms.close": "关闭房间",
   "ios.ui.online.rooms.copy": "复制链接",
   "ios.ui.online.rooms.deviceHosting": "你的 %@ 正在主持这个游戏的房间。",

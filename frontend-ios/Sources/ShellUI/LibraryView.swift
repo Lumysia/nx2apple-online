@@ -202,7 +202,7 @@ public struct LibraryView: View {
                 #endif
             }
             .toolbar { libraryToolbarItems }
-            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
+            .sheet(isPresented: $friendsOpen) { OnlineFriendsView(route: FriendsOpener.shared.take()) }
             .sheet(isPresented: $profileOpen, onDismiss: runPendingMenuAction) { profileSheet }
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }
         }
