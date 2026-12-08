@@ -69,6 +69,19 @@ public enum AvatarAnimals {
         } ?? rings[0]
     }
 
+    /// Rings for the devices that have none (linked before rings), oldest first, each the least worn so far. Every device
+    /// works out the same plan from the same list, so the keeper can fill in all of them and any device its own.
+    public static func rings(filling devices: [(device: String, added: UInt64, color: String?)]) -> [String: String] {
+        var worn = devices.map(\.color)
+        var plan: [String: String] = [:]
+        for device in devices.filter({ $0.color == nil }).sorted(by: { ($0.added, $0.device) < ($1.added, $1.device) }) {
+            let next = ring(avoiding: worn)
+            plan[device.device] = next
+            worn.append(next)
+        }
+        return plan
+    }
+
     public static func madeUpName() -> String {
         "\(adjectives.randomElement()!) \(names.randomElement()!)"
     }

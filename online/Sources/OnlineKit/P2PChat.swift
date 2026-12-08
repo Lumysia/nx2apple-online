@@ -146,7 +146,7 @@ extension P2PFriends {
         guard !text.isEmpty, let burrow else { return false }
         var sent = false
         await chatWork {
-            let entry = try await burrow.send(person: person, text: text, attachments: [], replyTo: nil)
+            let entry = try await self.deliver(text, attachments: [], to: person)
             self.append(ChatMessage(entry), to: person)
             sent = true
         }
@@ -171,8 +171,7 @@ extension P2PFriends {
             for file in files {
                 attachments.append(try await burrow.attachFile(path: file.path, name: file.lastPathComponent, mime: "", progress: nil))
             }
-            let entry = try await burrow.send(person: person, text: caption.trimmingCharacters(in: .whitespacesAndNewlines),
-                                              attachments: attachments, replyTo: nil)
+            let entry = try await self.deliver(caption.trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments, to: person)
             self.append(ChatMessage(entry), to: person)
             sent = true
         }
@@ -187,6 +186,7 @@ extension P2PFriends {
 
     /// The attachment as a local file when it is here; otherwise its download starts (or goes on) and this returns nil:
     /// `chatTransfers` shows how far it is.
+    /// In a group, `person` is the message's author.
     public func file(for attachment: ChatAttachment, in person: String) async -> URL? {
         let url = localFile(for: attachment)
         if FileManager.default.fileExists(atPath: url.path) { return url }
@@ -194,8 +194,9 @@ extension P2PFriends {
         return nil
     }
 
-    /// Fetches a received attachment to disk as a stream, with progress. Interrupted (the sender went away, the app
-    /// closed), it is kept as paused and goes on by itself when the sender is back or the app opens again.
+    /// Fetches a received attachment to disk as a stream, with progress. `person` is who sent it: in a group, the message's
+    /// author. Interrupted (the sender went away, the app closed), it is kept as paused and goes on by itself when the
+    /// sender is back or the app opens again.
     public func download(_ attachment: ChatAttachment, from person: String) {
         guard let burrow, !attachment.key.isEmpty, chatDownloads[attachment.id] == nil else { return }
         let url = localFile(for: attachment)
@@ -281,7 +282,7 @@ extension P2PFriends {
     }
 
     /// Sending says what went wrong in `chatError` (shown in the chat), not in the Friends notice.
-    private func chatWork(_ body: @MainActor () async throws -> Void) async {
+    func chatWork(_ body: @MainActor () async throws -> Void) async {
         do {
             try await body()
             chatError = nil
@@ -311,6 +312,7 @@ extension P2PFriends {
         chats = [:]
         chatHasEarlier = [:]
         chatList = []
+        groups = []
         openChat = nil
         chatError = nil
         for task in chatDownloads.values { task.cancel() }
