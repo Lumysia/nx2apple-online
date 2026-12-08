@@ -37,7 +37,7 @@ struct FriendProfileView: View {
                     if !current.nickname.isEmpty {
                         Text(ShellStrings.text("Goes by \(current.ownName)")).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(current.statusText).font(.subheadline).foregroundStyle(current.presence.status.color)
+                    Text(current.statusText).font(.subheadline).foregroundStyle(current.presence.status.textColor)
                     if !current.friendCode.isEmpty {
                         Text(verbatim: "\(ShellStrings.text("Friend code")) \(current.friendCode)")
                             .font(.footnote).monospacedDigit().foregroundStyle(.secondary).textSelection(.enabled)

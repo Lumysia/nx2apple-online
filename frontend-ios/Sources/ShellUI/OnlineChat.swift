@@ -125,7 +125,7 @@ struct OnlineChatView: View {
                     if let group {
                         Text(ShellStrings.text("\(String(group.members)) members")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     } else if let player {
-                        Text(player.statusText).font(.caption2).foregroundStyle(player.presence.status.color).lineLimit(1)
+                        Text(player.statusText).font(.caption2).foregroundStyle(player.presence.status.textColor).lineLimit(1)
                     }
                 }
             }

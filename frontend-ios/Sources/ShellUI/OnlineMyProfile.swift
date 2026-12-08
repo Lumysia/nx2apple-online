@@ -67,7 +67,7 @@ struct OnlineMyProfileView: View {
         Section {
             VStack(spacing: 10) {
                 Button { choosingAvatar = true } label: {
-                    FriendPicture(player: friends.me, friends: friends, size: 104, status: presence.visibility.status)
+                    MyPicture(size: 104, status: myStatus)
                         .overlay(alignment: .bottomLeading) {
                             Image(systemName: "pencil.circle.fill").font(.system(size: 28)).symbolRenderingMode(.palette)
                                 .foregroundStyle(.black, ShellPalette.cream)
@@ -77,7 +77,7 @@ struct OnlineMyProfileView: View {
                 .accessibilityLabel(ShellStrings.text("Change avatar"))
                 .accessibilityIdentifier("profile.avatar")
                 .shellTarget("onl.profile.avatar", radius: ShellFocusTarget.capsule) { choosingAvatar = true }
-                .sheet(isPresented: $choosingAvatar) { AvatarChooserView(p2p: p2p) }
+                .sheet(isPresented: $choosingAvatar) { AvatarChooserView() }
                 if renaming {
                     nameField
                 } else {
@@ -112,6 +112,10 @@ struct OnlineMyProfileView: View {
             .padding(.vertical, 8)
             .listRowBackground(Color.clear)
         }
+    }
+
+    private var myStatus: OnlinePresence.Status {
+        presence.visibility == .offline ? .offline : friends.me?.presence.status == .playing ? .playing : .online
     }
 
     private var nameField: some View {
