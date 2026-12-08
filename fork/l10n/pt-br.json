@@ -36,7 +36,7 @@
   "ios.ui.online.rooms.paste": "Cole um link ou código de sala",
   "ios.ui.online.friends.accept": "Aceitar",
   "ios.ui.online.friends.add": "Adicionar amigo",
-  "ios.ui.online.friends.addNote": "Cole o link de convite que seu amigo enviou.",
+  "ios.ui.online.friends.addNote": "Digite o código de amigo que recebeu ou cole o link de convite.",
   "ios.ui.online.friends.name": "Seu nome",
   "ios.ui.online.friends.nameSave": "Salvar",
   "ios.ui.online.friends.block": "Bloquear",
@@ -585,5 +585,10 @@
   "friends.add.looking": "Procurando o jogador com este código…",
   "friends.add.foundNote": "É quem você quer adicionar? Só envie o pedido se conhecer a pessoa.",
   "friends.add.sent": "Pedido enviado para %@.",
-  "friends.add.copyCode": "Copiar código"
+  "friends.add.copyCode": "Copiar código",
+  "ios.ui.online.friends.find": "Buscar",
+  "ios.ui.online.friends.looking": "Procurando o jogador com este código…",
+  "ios.ui.online.friends.foundNote": "É quem você quer adicionar? Só envie o pedido se conhecer a pessoa.",
+  "ios.ui.online.friends.copyCode": "Copiar código",
+  "ios.ui.online.friends.requestSent": "Pedido enviado para %@."
 }

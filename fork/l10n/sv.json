@@ -36,7 +36,7 @@
   "ios.ui.online.rooms.paste": "Klistra in en rumslänk eller kod",
   "ios.ui.online.friends.accept": "Godkänn",
   "ios.ui.online.friends.add": "Lägg till vän",
-  "ios.ui.online.friends.addNote": "Klistra in inbjudningslänken du fått av en vän.",
+  "ios.ui.online.friends.addNote": "Skriv vänkoden du fick eller klistra in inbjudningslänken.",
   "ios.ui.online.friends.name": "Ditt namn",
   "ios.ui.online.friends.nameSave": "Spara",
   "ios.ui.online.friends.block": "Blockera",
@@ -585,5 +585,10 @@
   "friends.add.looking": "Letar efter spelaren med den här koden …",
   "friends.add.foundNote": "Är det här den du vill lägga till? Skicka bara förfrågan om du känner personen.",
   "friends.add.sent": "Förfrågan skickad till %@.",
-  "friends.add.copyCode": "Kopiera kod"
+  "friends.add.copyCode": "Kopiera kod",
+  "ios.ui.online.friends.find": "Sök",
+  "ios.ui.online.friends.looking": "Letar efter spelaren med den här koden …",
+  "ios.ui.online.friends.foundNote": "Är det här den du vill lägga till? Skicka bara förfrågan om du känner personen.",
+  "ios.ui.online.friends.copyCode": "Kopiera kod",
+  "ios.ui.online.friends.requestSent": "Förfrågan skickad till %@."
 }
