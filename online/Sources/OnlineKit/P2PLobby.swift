@@ -25,14 +25,15 @@ public struct LobbyListing: Equatable, Sendable, Identifiable {
     public var players: Int { places - free }
 }
 
-/// What a host puts in its listing (Burrow carries up to 1 KiB): who hosts, the game, a short note.
+/// What a host puts in its listing: who hosts, the game, a short note. Burrow carries up to 1 KiB, but only a payload of
+/// about 750 bytes or less is also listed on the DHT, the way rooms are found where Nostr relays are blocked (mainland China).
 struct LobbyPayload: Codable, Equatable {
     var v = 1
     var host: String
     var game: String
     var note: String
 
-    static let limit = 1024
+    static let limit = 700
     static let noteLimit = 120
 
     /// The payload's bytes, the note shortened (never the name) until it fits.

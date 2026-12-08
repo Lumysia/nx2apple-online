@@ -532,7 +532,7 @@ public final class P2PFriends: ObservableObject {
         await open()
     }
 
-    private func work(_ body: @escaping @MainActor () async throws -> Void) async {
+    func work(_ body: @escaping @MainActor () async throws -> Void) async {
         busy = true
         defer { busy = false }
         do {

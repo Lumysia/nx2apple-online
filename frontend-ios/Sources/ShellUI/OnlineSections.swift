@@ -236,6 +236,9 @@ extension OnlineNotice {
         switch self {
         case .notAnInvite: return ShellStrings.text("This is not an invite link. Ask your friend for theirs.")
         case .ownInvite: return ShellStrings.text("This is your own friend code.")
+        case .codeNotFound: return ShellStrings.text("No player has this friend code. Check it and try again.")
+        case .notACode: return ShellStrings.text("This is not a friend code. A friend code has 16 letters and digits.")
+        case .alreadyFriends: return ShellStrings.text("You are already friends.")
         case .unreachable: return ShellStrings.text("Other players cannot be reached right now. Check the connection.")
         case .noRoom: return ShellStrings.text("No room with this link is open right now. Ask the host for a new one.")
         case .roomClosed: return ShellStrings.text("The host closed the room.")
