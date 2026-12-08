@@ -78,6 +78,7 @@ struct RoomChatRow: View {
         }
         .buttonStyle(.borderless)
         .accessibilityIdentifier("room.chat")
+        .shellTarget("onl.room.chat", action: open)
     }
 
     private func open() {
