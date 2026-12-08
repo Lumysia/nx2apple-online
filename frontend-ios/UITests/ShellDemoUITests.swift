@@ -123,7 +123,7 @@ import XCTest
         XCTAssertFalse(app.alerts["Demo action"].exists)
         XCTAssertEqual(app.staticTexts["hero.title"].label, "Animal Crossing™: New Horizons")
         capture("recent-selection-only")
-        app.buttons["state.action"].tap()
+        app.buttons["state.playOffline"].tap()
         XCTAssertTrue(app.alerts["Demo action"].waitForExistence(timeout: 5))
     }
 
