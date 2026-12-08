@@ -4,6 +4,7 @@ import XCTest
 @MainActor final class ProfileLookTests: XCTestCase {
     private func profiles() -> OnlineProfiles {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("look-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent("burrow/v1"), withIntermediateDirectories: true)
         let defaults = TestDefaults.make("look")
         return OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
     }
@@ -43,6 +44,28 @@ import XCTest
         let later = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
         later.add("mia", mode: .local, animal: "Lynx")
         XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).animal("mia"), "Lynx", "a Lynx chosen now stays")
+    }
+
+    func testANewInstallPlaysOfflineUntilAPlayerIsMade() async {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("look-\(UUID().uuidString)")
+        let defaults = TestDefaults.make("fresh")
+        let fresh = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
+        XCTAssertFalse(fresh.isOnline(OnlineProfiles.defaultID))
+        XCTAssertNil(defaults.object(forKey: "profiles.online"))
+        await fresh.goOnline(OnlineProfiles.defaultID)
+        XCTAssertTrue(fresh.isOnline(OnlineProfiles.defaultID))
+        XCTAssertFalse(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).isOnline(OnlineProfiles.defaultID),
+                       "going online without making a player is not kept")
+    }
+
+    func testAnEarlierInstallKeepsItsPlayer() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("look-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("burrow/v1"), withIntermediateDirectories: true)
+        XCTAssertTrue(OnlineProfiles(defaults: TestDefaults.make("earlier"), root: root, p2p: .sampleSetup()).isOnline(OnlineProfiles.defaultID))
+        let known = TestDefaults.make("known")
+        known.set(try JSONEncoder().encode(["default": OnlineProfiles.Profile(mode: .online, person: "k3x9person")]), forKey: "profiles.online")
+        let other = FileManager.default.temporaryDirectory.appendingPathComponent("look-\(UUID().uuidString)")
+        XCTAssertTrue(OnlineProfiles(defaults: known, root: other, p2p: .sampleSetup()).isOnline(OnlineProfiles.defaultID))
     }
 
     func testALocalProfileKeepsItsOwnLook() {

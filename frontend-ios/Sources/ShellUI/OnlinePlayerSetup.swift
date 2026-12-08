@@ -62,7 +62,9 @@ struct ForgetIdentitySection: View {
 
 struct PlayerSetupSection: View {
     @ObservedObject var p2p: P2PFriends
+    @ObservedObject private var profiles = OnlineProfiles.shared
     @State private var name = ""
+    @State private var choosingAvatar = false
     @State private var having = false
     @State private var deviceName = P2PFriends.defaultDeviceName
     @State private var phrase = ""
@@ -107,6 +109,15 @@ struct PlayerSetupSection: View {
 
     @ViewBuilder
     private var start: some View {
+        Button { choosingAvatar = true } label: {
+            HStack(spacing: 12) {
+                profiles.face(profiles.current, size: 44)
+                Text(ShellStrings.text("Change avatar"))
+            }
+        }
+        .accessibilityIdentifier("friends.setup.avatar")
+        .shellTarget("onl.friends.setup.avatar") { choosingAvatar = true }
+        .sheet(isPresented: $choosingAvatar) { AvatarChooserView() }
         TextField(ShellStrings.text("Name (optional)"), text: $name)
             .submitLabel(.done)
             .onSubmit(create)
