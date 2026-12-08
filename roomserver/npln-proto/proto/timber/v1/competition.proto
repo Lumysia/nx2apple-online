@@ -1,0 +1,213 @@
+
+syntax = "proto3";
+
+package nn.npln.timber.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/wrappers.proto";
+
+import "proto/common/value.proto";
+import "proto/timber/v1/resources.proto";
+
+
+message GetCompetitionRequest {
+	string name = 1;
+	CompetitionView view = 2;
+}
+
+message CreateCompetitionRequest {
+	string parent = 1;
+	Competition competition = 2;
+	string competition_id = 3;
+}
+
+message UpdateCompetitionRequest {
+	Competition competition = 1;
+	google.protobuf.FieldMask update_mask = 2;
+}
+
+message DeleteCompetitionRequest {
+	string name = 1;
+	bool force = 2;
+}
+
+message SearchCompetitionsRequest {
+	string tenant = 1;
+	int32 page_size = 2;
+	string page_token = 3;
+	int32 view = 4;
+	repeated CompetitionType competition_types = 6;
+	string query_type = 7;
+	nn.npln.common.MapValue query_params = 8;
+}
+
+message SearchCompetitionsResponse {
+	repeated Competition competitions = 1;
+	string next_page_token = 2;
+}
+
+message HostCompetitionRequest {
+	string tenant = 1;
+	Competition competition = 2;
+	CompetitionParticipant competition_participant = 3;
+}
+
+message HostCompetitionResponse {
+	Competition competition = 1;
+	CompetitionParticipant participant = 2;
+}
+
+message FinalizeCompetitionRequest {
+	string name = 1;
+	bool force = 2;
+}
+
+message GetCompetitionAliasRequest {
+	string name = 1;
+}
+
+message GetCompetitionInvitationRequest {
+	string name = 1;
+}
+
+message CreateCompetitionInvitationRequest {
+	string parent = 1;
+	CompetitionInvitation competition_invitation = 2;
+	string competition_invitation_id = 3;
+}
+
+message ListCompetitionInvitationsRequest {
+	string parent = 1;
+	int32 page_size = 2;
+	string page_token = 3;
+}
+
+message ListCompetitionInvitationsResponse {
+	repeated CompetitionInvitation competition_invitations = 1;
+	string next_page_token = 2;
+}
+
+message DeleteCompetitionInvitationRequest {
+	string name = 1;
+}
+
+message BatchCreateCompetitionInvitationsRequest {
+	string parent = 1;
+	repeated CreateCompetitionInvitationRequest requests = 2;
+}
+
+message BatchCreateCompetitionInvitationsResponse {
+	repeated CompetitionInvitation competition_invitations = 1;
+}
+
+message GetCompetitionParticipantRequest {
+	string name = 1;
+}
+
+message CreateCompetitionParticipantRequest {
+	string parent = 1;
+	CompetitionParticipant competition_participant = 2;
+}
+
+message ActivateCompetitionParticipantRequest {
+	string name = 1;
+	google.protobuf.BytesValue participant_binary = 2;
+}
+
+message DeactivateCompetitionParticipantRequest {
+	string name = 1;
+	google.protobuf.BytesValue participant_binary = 2;
+}
+
+message CancelCompetitionParticipantRequest {
+	string name = 1;
+	google.protobuf.BytesValue participant_binary = 2;
+}
+
+message GetCompetitionNotificationRequest {
+	string name = 1;
+}
+
+message UpdateCompetitionNotificationRequest {
+	CompetitionNotification competition_notification = 1;
+	google.protobuf.FieldMask update_mask = 2;
+}
+
+message ReceiveCompetitionNotificationRequest {
+	string name = 1;
+}
+
+message ReceiveCompetitionNotificationResponse {
+	// [UNKNOWN]
+}
+
+message InvalidateCompetitionNotificationRequest {
+	string name = 1;
+	string e_tag = 2;
+}
+
+message GetCompetitionUserRequest {
+	string name = 1;
+	google.protobuf.FieldMask read_mask = 2;
+}
+
+message CreateCompetitionUserRequest {
+	string parent = 1;
+	CompetitionUser competition_user = 2;
+}
+
+message UpdateCompetitionUserRequest {
+	CompetitionUser competition_user = 1;
+	google.protobuf.FieldMask update_mask = 2;
+}
+
+message GetCompetitionUserBattleRecordRequest {
+	string name = 1;
+}
+
+message CreateCompetitionUserBattleRecordRequest {
+	string parent = 1;
+	CompetitionUserBattleRecord competition_user_battle_record = 2;
+}
+
+message UpdateCompetitionUserBattleRecordRequest {
+	CompetitionUserBattleRecord competition_user_battle_record = 1;
+	google.protobuf.FieldMask update_mask = 2;
+}
+
+message FinishCompetitionUserBattleRecordRequest {
+	string name = 1;
+}
+
+service CompetitionService {
+	rpc GetCompetition(GetCompetitionRequest) returns (Competition);
+	rpc CreateCompetition(CreateCompetitionRequest) returns (Competition);
+	rpc UpdateCompetition(UpdateCompetitionRequest) returns (Competition);
+	rpc DeleteCompetition(DeleteCompetitionRequest) returns (google.protobuf.Empty);
+	rpc SearchCompetitions(SearchCompetitionsRequest) returns (SearchCompetitionsResponse);
+	rpc HostCompetition(HostCompetitionRequest) returns (HostCompetitionResponse);
+	rpc FinalizeCompetition(FinalizeCompetitionRequest) returns (Competition);
+	rpc GetCompetitionAlias(GetCompetitionAliasRequest) returns (CompetitionAlias);
+	rpc GetCompetitionInvitation(GetCompetitionInvitationRequest) returns (CompetitionInvitation);
+	rpc CreateCompetitionInvitation(CreateCompetitionInvitationRequest) returns (CompetitionInvitation);
+	rpc ListCompetitionInvitations(ListCompetitionInvitationsRequest) returns (ListCompetitionInvitationsResponse);
+	rpc DeleteCompetitionInvitation(DeleteCompetitionInvitationRequest) returns (google.protobuf.Empty);
+	rpc BatchCreateCompetitionInvitations(BatchCreateCompetitionInvitationsRequest) returns (BatchCreateCompetitionInvitationsResponse);
+	rpc GetCompetitionParticipant(GetCompetitionParticipantRequest) returns (CompetitionParticipant);
+	rpc CreateCompetitionParticipant(CreateCompetitionParticipantRequest) returns (CompetitionParticipant);
+	rpc ActivateCompetitionParticipant(ActivateCompetitionParticipantRequest) returns (CompetitionParticipant);
+	rpc DeactivateCompetitionParticipant(DeactivateCompetitionParticipantRequest) returns (CompetitionParticipant);
+	rpc CancelCompetitionParticipant(CancelCompetitionParticipantRequest) returns (CompetitionParticipant);
+	rpc GetCompetitionNotification(GetCompetitionNotificationRequest) returns (CompetitionNotification);
+	rpc UpdateCompetitionNotification(UpdateCompetitionNotificationRequest) returns (CompetitionNotification);
+	rpc ReceiveCompetitionNotification(ReceiveCompetitionNotificationRequest) returns (stream ReceiveCompetitionNotificationResponse);
+	rpc InvalidateCompetitionNotification(InvalidateCompetitionNotificationRequest) returns (CompetitionNotification);
+	rpc GetCompetitionUser(GetCompetitionUserRequest) returns (CompetitionUser);
+	rpc CreateCompetitionUser(CreateCompetitionUserRequest) returns (CompetitionUser);
+	rpc UpdateCompetitionUser(UpdateCompetitionUserRequest) returns (CompetitionUser);
+	rpc GetCompetitionUserBattleRecord(GetCompetitionUserBattleRecordRequest) returns (CompetitionUserBattleRecord);
+	rpc CreateCompetitionUserBattleRecord(CreateCompetitionUserBattleRecordRequest) returns (CompetitionUserBattleRecord);
+	rpc UpdateCompetitionUserBattleRecord(UpdateCompetitionUserBattleRecordRequest) returns (CompetitionUserBattleRecord);
+	rpc FinishCompetitionUserBattleRecord(FinishCompetitionUserBattleRecordRequest) returns (CompetitionUserBattleRecord);
+}
