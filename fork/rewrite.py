@@ -410,6 +410,7 @@ def flaky_wait_rules():
     saves = 'frontend/Tests/NX2AppleTests/SaveUnificationTests.swift'
     sticky = 'frontend/Tests/NX2AppleTests/LauncherUIPolishTests.swift'
     sticks = 'frontend/Tests/NX2AppleTests/SettingsNavigationTests.swift'
+    watcher = 'frontend/Tests/NXCoreTests/LibraryFolderWatcherTests.swift'
     pull = 'pad.frames["imgGuide", default: []].contains { $0.id == "imgGuide.pull" }'
     return [
         r(stores, '        let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults)\n',
@@ -464,6 +465,21 @@ def flaky_wait_rules():
           '            aim("sticks.custom", focus); pad.perform(.a)\n'
           '            spinUntil { stick() == nil }\n'
           '            XCTAssertNil(stick())\n'),
+        r(watcher,
+          '        watcher.update(paths: [root.path])\n'
+          '        RunLoop.current.run(until: Date().addingTimeInterval(0.3))\n',
+          '        watcher.update(paths: [root.path])\n'
+          '        try Data([0]).write(to: root.appendingPathComponent("ready.txt"))\n'
+          '        var seen = 0, quietSince = Date()\n'
+          '        let settleDeadline = Date().addingTimeInterval(10)\n'
+          '        while Date() < settleDeadline {\n'
+          '            RunLoop.current.run(until: Date().addingTimeInterval(0.05))\n'
+          '            lock.lock()\n'
+          '            let count = callbackCount\n'
+          '            lock.unlock()\n'
+          '            if count != seen { seen = count; quietSince = Date() }\n'
+          '            else if seen > 0, Date().timeIntervalSince(quietSince) >= 1 { break }\n'
+          '        }\n'),
     ]
 
 def profile_rules():

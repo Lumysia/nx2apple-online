@@ -56,7 +56,17 @@ final class LibraryFolderWatcherTests: XCTestCase {
         defer { watcher.stop() }
 
         watcher.update(paths: [root.path])
-        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        try Data([0]).write(to: root.appendingPathComponent("ready.txt"))
+        var seen = 0, quietSince = Date()
+        let settleDeadline = Date().addingTimeInterval(10)
+        while Date() < settleDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            lock.lock()
+            let count = callbackCount
+            lock.unlock()
+            if count != seen { seen = count; quietSince = Date() }
+            else if seen > 0, Date().timeIntervalSince(quietSince) >= 1 { break }
+        }
 
         // Writing inside `<tid>_build/extract/` must not trigger a rescan.
         let ignoredExp = expectation(description: "ignored build write")
