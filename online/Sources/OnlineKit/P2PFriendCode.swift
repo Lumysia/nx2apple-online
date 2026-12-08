@@ -7,6 +7,8 @@ public struct FoundPlayer: Equatable, Sendable {
     public var name: String
     /// The animal they chose (the "nx2a.animal" field, as the picker names it); nil when they show a picture or set none.
     public var animal: String?
+    /// The background behind their avatar: the one they chose, else the one derived from them.
+    public var color: String
     var invite: String
 }
 
@@ -24,7 +26,9 @@ extension P2PFriends {
             if match.person == me?.key.p2p { notice = .ownInvite; return nil }
             if list.friends.contains(where: { $0.key.p2p == match.person }) { notice = .alreadyFriends; return nil }
             notice = nil
-            return FoundPlayer(person: match.person, name: match.name, animal: match.fields[OnlineAvatar.animalField], invite: match.invite)
+            return FoundPlayer(person: match.person, name: match.name, animal: match.fields[OnlineAvatar.animalField],
+                               color: AvatarAnimals.background(match.fields[Self.colorField]) ?? AvatarAnimals.color(forKey: match.person),
+                               invite: match.invite)
         } catch {
             notice = Self.isNetwork(error) ? .unreachable : .codeNotFound
             return nil
