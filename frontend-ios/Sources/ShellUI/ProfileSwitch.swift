@@ -4,7 +4,7 @@ import OnlineKit
 
 @MainActor
 public final class ProfileSwitch: ObservableObject {
-    enum Page: Equatable { case pick, manage, new, edit(String) }
+    enum Page: Equatable { case pick, new, edit(String) }
 
     public static let shared = ProfileSwitch()
 
@@ -50,11 +50,12 @@ public final class ProfileSwitch: ObservableObject {
     var title: String {
         switch page {
         case .pick: ShellStrings.text("Who's playing?")
-        case .manage: ShellStrings.text("Manage profiles")
         case .new: ShellStrings.text("New profile")
         case .edit: ShellStrings.text("Edit profile")
         }
     }
+
+    func name(of profile: ShellPlayerProfile?) -> String { profiles.name(of: profile) }
 
     func reset() {
         page = .pick
@@ -71,9 +72,8 @@ public final class ProfileSwitch: ObservableObject {
     func back() -> Bool {
         switch page {
         case .pick: return false
-        case .manage: go(.pick)
         case .new: go(newFrom)
-        case .edit: go(.manage)
+        case .edit: go(.pick)
         }
         return true
     }
@@ -81,7 +81,6 @@ public final class ProfileSwitch: ObservableObject {
     func focus(for page: Page) -> String {
         switch page {
         case .pick: "ply.card." + profiles.current
-        case .manage: "ply.row." + profiles.current
         case .new, .edit: "ply.name"
         }
     }

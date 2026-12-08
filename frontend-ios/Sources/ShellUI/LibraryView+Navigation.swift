@@ -295,6 +295,7 @@ extension LibraryView {
             onRemove: { guardedActions.onRemovePlayer($0) },
             onClose: closePlayers,
             onOpenFriends: { handOffMenu { friendsOpen = true } },
+            onOpenProfile: { handOffMenu { profileOpen = true } },
             onModalPresentedChange: { childModalPresented = $0 }
         )
     }

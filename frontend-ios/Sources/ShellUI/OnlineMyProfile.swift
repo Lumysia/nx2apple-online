@@ -5,7 +5,8 @@ struct OnlineMyProfileView: View {
     let players: [ShellPlayerProfile]
     let activeSlot: Int
     var onSelect: (Int) -> Void
-    var onManage: () -> Void
+    var onEdit: () -> Void
+    var onAdd: () -> Void
     @ObservedObject var friends: OnlineFriends
     @ObservedObject var presence: OnlinePresenceFeed
     @ObservedObject private var p2p: P2PFriends
@@ -15,12 +16,13 @@ struct OnlineMyProfileView: View {
     @State private var renaming = false
     @State private var choosingAvatar = false
 
-    init(players: [ShellPlayerProfile], activeSlot: Int, onSelect: @escaping (Int) -> Void, onManage: @escaping () -> Void,
-         friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
+    init(players: [ShellPlayerProfile], activeSlot: Int, onSelect: @escaping (Int) -> Void, onEdit: @escaping () -> Void,
+         onAdd: @escaping () -> Void, friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
         self.players = players
         self.activeSlot = activeSlot
         self.onSelect = onSelect
-        self.onManage = onManage
+        self.onEdit = onEdit
+        self.onAdd = onAdd
         self.friends = friends
         self.presence = presence
         p2p = friends.p2p
@@ -65,7 +67,7 @@ struct OnlineMyProfileView: View {
         Section {
             VStack(spacing: 10) {
                 Button { choosingAvatar = true } label: {
-                    FriendPicture(player: friends.me, friends: friends, size: 104, status: presence.visibility.status)
+                    MyPicture(size: 104, status: myStatus)
                         .overlay(alignment: .bottomLeading) {
                             Image(systemName: "pencil.circle.fill").font(.system(size: 28)).symbolRenderingMode(.palette)
                                 .foregroundStyle(.black, ShellPalette.cream)
@@ -75,7 +77,7 @@ struct OnlineMyProfileView: View {
                 .accessibilityLabel(ShellStrings.text("Change avatar"))
                 .accessibilityIdentifier("profile.avatar")
                 .shellTarget("onl.profile.avatar", radius: ShellFocusTarget.capsule) { choosingAvatar = true }
-                .sheet(isPresented: $choosingAvatar) { AvatarChooserView(p2p: p2p) }
+                .sheet(isPresented: $choosingAvatar) { AvatarChooserView() }
                 if renaming {
                     nameField
                 } else {
@@ -110,6 +112,10 @@ struct OnlineMyProfileView: View {
             .padding(.vertical, 8)
             .listRowBackground(Color.clear)
         }
+    }
+
+    private var myStatus: OnlinePresence.Status {
+        presence.visibility == .offline ? .offline : friends.me?.presence.status == .playing ? .playing : .online
     }
 
     private var nameField: some View {
@@ -198,11 +204,17 @@ struct OnlineMyProfileView: View {
                 .accessibilityIdentifier("profile.switch.\(profile.slot)")
                 .shellTarget("onl.profile.switch.\(profile.slot)") { select(profile) }
             }
-            Button(action: onManage) {
-                Label(ShellStrings.text("Manage profiles"), systemImage: "slider.horizontal.3").labelStyle(SettingsRowLabelStyle())
+            Button(action: onEdit) {
+                Label(ShellStrings.text("Edit profile"), systemImage: "pencil").labelStyle(SettingsRowLabelStyle())
             }
-            .accessibilityIdentifier("profile.manage")
-            .shellTarget("onl.profile.manage", action: onManage)
+            .accessibilityIdentifier("profile.edit")
+            .shellTarget("onl.profile.edit", action: onEdit)
+            Button(action: onAdd) {
+                Label(ShellStrings.text("Add profile"), systemImage: "person.badge.plus").labelStyle(SettingsRowLabelStyle())
+            }
+            .disabled(players.count >= ShellPlayerValidation.maxUsers)
+            .accessibilityIdentifier("profile.add")
+            .shellTarget("onl.profile.add", enabled: players.count < ShellPlayerValidation.maxUsers, action: onAdd)
         } header: {
             Text(ShellStrings.text("Profiles"))
         }
@@ -212,8 +224,5 @@ struct OnlineMyProfileView: View {
         if profile.id != activeID { onSelect(profile.slot) }
     }
 
-    private func name(_ profile: ShellPlayerProfile?) -> String {
-        guard let profile, !profile.name.isEmpty else { return ShellStrings.text("Player 1") }
-        return profile.name
-    }
+    private func name(_ profile: ShellPlayerProfile?) -> String { profiles.name(of: profile) }
 }

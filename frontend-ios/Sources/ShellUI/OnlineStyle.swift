@@ -27,6 +27,10 @@ extension View {
             .onlineFocus(focus, back: back)
     }
 
+    func onlineRow(selected: Bool = false) -> some View {
+        listRowBackground(selected ? ShellPalette.cream.opacity(0.22) : Color(red: 0.11, green: 0.11, blue: 0.118))
+    }
+
     func onlineTitle(_ title: String) -> some View {
         navigationTitle(title)
             #if os(iOS)

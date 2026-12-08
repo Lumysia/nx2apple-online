@@ -52,7 +52,7 @@ struct FriendRow: View {
     private var room: String? { player.presence.room.flatMap { friends.p2p.room?.link == $0 ? nil : $0 } }
 
     var body: some View {
-        FriendLine(player: player, detail: player.statusText, detailColor: player.presence.status.color, emphasized: unread > 0,
+        FriendLine(player: player, detail: player.statusText, detailColor: player.presence.status.textColor, emphasized: unread > 0,
                    starred: player.favorite, detailLines: 2, friends: friends) {
             if let room {
                 Button(ShellStrings.text("Join")) { join(room) }
@@ -155,20 +155,31 @@ struct FriendPicture: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .statusDot((status ?? player?.presence.status).flatMap { $0 == .offline ? nil : $0.color },
-                   diameter: size * 0.3, avatar: size)
+        .statusDot((status ?? player?.presence.status)?.dotColor, diameter: size * 0.3, avatar: size)
         .accessibilityHidden(true)
     }
 }
 
+struct MyPicture: View {
+    let size: CGFloat
+    var status: OnlinePresence.Status?
+    @ObservedObject private var profiles = OnlineProfiles.shared
+
+    var body: some View {
+        profiles.face(profiles.current, size: size).statusDot(status?.dotColor, diameter: size * 0.3, avatar: size)
+    }
+}
+
 extension OnlinePresence.Status {
-    var color: Color {
+    var dotColor: Color? {
         switch self {
-        case .offline: .secondary
-        case .online: ShellPalette.cream
+        case .offline: nil
+        case .online: .blue
         case .playing: ShellPalette.ready
         }
     }
+
+    var textColor: Color { self == .playing ? ShellPalette.ready : .secondary }
 }
 
 extension OnlinePresence {

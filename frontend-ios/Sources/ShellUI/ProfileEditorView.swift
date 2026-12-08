@@ -7,7 +7,6 @@ struct ProfileEditorView: View {
     let editing: ShellPlayerProfile?
     var onCreate: (String) -> Bool
     var onRename: (Int, String) -> Bool
-    var onRemove: (Int) -> Void
     var onClose: () -> Void
     var onOpenFriends: () -> Void
     var onModalPresentedChange: ((Bool) -> Void)?
@@ -24,16 +23,18 @@ struct ProfileEditorView: View {
     @State private var loaded = false
     @State private var choosingPhoto = false
     @State private var photoItem: PhotosPickerItem?
-    @State private var removing = false
     @FocusState private var nameFocused: Bool
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private func shown(_ profile: ShellPlayerProfile) -> String { profile.name.isEmpty ? ShellStrings.text("Player 1") : profile.name }
+    private func shown(_ profile: ShellPlayerProfile) -> String { profiles.name(of: profile) }
+    private func launcherName(_ profile: ShellPlayerProfile) -> String { profile.name.isEmpty ? ShellStrings.text("Player 1") : profile.name }
     private var nameValid: Bool { ShellPlayerValidation.isValidNickname(trimmed) }
     private var nameTaken: Bool {
-        players.contains { $0.slot != editing?.slot && shown($0).caseInsensitiveCompare(trimmed) == .orderedSame }
+        players.contains {
+            $0.slot != editing?.slot && (shown($0).caseInsensitiveCompare(trimmed) == .orderedSame || launcherName($0).caseInsensitiveCompare(trimmed) == .orderedSame)
+        }
     }
     private var valid: Bool { nameValid && !nameTaken }
     private var problem: String? {
@@ -134,19 +135,6 @@ struct ProfileEditorView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 }
-
-                if let editing, !editing.isDefault {
-                    Section {
-                        Button(role: .destructive) { removing = true } label: {
-                            Label(ShellStrings.text("Remove profile"), systemImage: "trash")
-                                .labelStyle(SettingsRowLabelStyle())
-                                .foregroundStyle(.red)
-                        }
-                        .accessibilityIdentifier("profiles.remove")
-                        .shellTarget("ply.remove") { removing = true }
-                        .id("ply.remove")
-                    }
-                }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -166,17 +154,7 @@ struct ProfileEditorView: View {
                 pictureChanged = true
             }
         }
-        .confirmationDialog(removeQuestion, isPresented: $removing, titleVisibility: .visible) {
-            if let editing {
-                Button(ShellStrings.text("Remove"), role: .destructive) { remove(editing) }
-                    .accessibilityIdentifier("profiles.remove.confirm")
-            }
-            Button(ShellStrings.text("Cancel"), role: .cancel) {}
-        } message: {
-            Text(wasOnline ? ShellStrings.text("Their saves stay on this device, and their online player stays on their other devices.")
-                           : ShellStrings.text("Their saves stay on this device and are not deleted."))
-        }
-        .onChange(of: choosingPhoto || removing) { _, presented in onModalPresentedChange?(presented) }
+        .onChange(of: choosingPhoto) { _, presented in onModalPresentedChange?(presented) }
         .onDisappear { onModalPresentedChange?(false) }
         .onAppear(perform: load)
     }
@@ -188,11 +166,6 @@ struct ProfileEditorView: View {
         }
         return online ? ShellStrings.text("Add friends, play together in rooms and keep saves in step on your other devices.")
                       : ShellStrings.text("This profile plays on this device only. You can take it online later.")
-    }
-
-    private var removeQuestion: String {
-        let name = editing.map(shown) ?? ""
-        return ShellStrings.text("Remove \(name)?")
     }
 
     private func load() {
@@ -227,12 +200,8 @@ struct ProfileEditorView: View {
             model.reset()
             onOpenFriends()
         } else {
-            model.go(.manage)
+            model.reset()
+            onClose()
         }
-    }
-
-    private func remove(_ profile: ShellPlayerProfile) {
-        model.go(.manage)
-        onRemove(profile.slot)
     }
 }

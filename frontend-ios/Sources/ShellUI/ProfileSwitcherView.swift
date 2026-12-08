@@ -10,12 +10,14 @@ struct ProfileSwitcherView: View {
     var onRemove: (Int) -> Void
     var onClose: () -> Void
     var onOpenFriends: () -> Void
+    var onOpenProfile: () -> Void
     var onModalPresentedChange: ((Bool) -> Void)? = nil
 
     @ObservedObject private var model = ProfileSwitch.shared
     @ObservedObject private var profiles = OnlineProfiles.shared
     @Environment(\.shellFocus) private var focus
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var removing: ShellPlayerProfile?
 
     private var isFull: Bool { players.count >= ShellPlayerValidation.maxUsers }
     private var activeID: String { (players.first { $0.slot == activeSlot } ?? players.first)?.id ?? ShellPlayerProfile.defaultID }
@@ -25,18 +27,28 @@ struct ProfileSwitcherView: View {
             switch model.page {
             case .pick:
                 pick
-            case .manage:
-                manage
             case .new:
                 editor(nil)
             case .edit(let id):
                 if let profile = players.first(where: { $0.id == id }) {
                     editor(profile).id(id)
                 } else {
-                    manage
+                    pick
                 }
             }
         }
+        .confirmationDialog(removeQuestion, isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+            if let profile = removing {
+                Button(ShellStrings.text("Remove"), role: .destructive) { remove(profile) }
+                    .accessibilityIdentifier("profiles.remove.confirm")
+            }
+            Button(ShellStrings.text("Cancel"), role: .cancel) {}
+        } message: {
+            Text(removing.map { profiles.isOnline($0.id) } == true
+                 ? ShellStrings.text("Their saves stay on this device, and their online player stays on their other devices.")
+                 : ShellStrings.text("Their saves stay on this device and are not deleted."))
+        }
+        .onChange(of: removing != nil) { _, presented in onModalPresentedChange?(presented) }
         .tint(ShellPalette.cream)
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("players.page")
@@ -44,16 +56,29 @@ struct ProfileSwitcherView: View {
     }
 
     private func editor(_ profile: ShellPlayerProfile?) -> some View {
-        ProfileEditorView(players: players, editing: profile, onCreate: onCreate, onRename: onRename, onRemove: onRemove,
+        ProfileEditorView(players: players, editing: profile, onCreate: onCreate, onRename: onRename,
                           onClose: onClose, onOpenFriends: onOpenFriends, onModalPresentedChange: onModalPresentedChange)
     }
 
-    private func name(_ profile: ShellPlayerProfile) -> String {
-        profile.name.isEmpty ? ShellStrings.text("Player 1") : profile.name
+    private func name(_ profile: ShellPlayerProfile) -> String { profiles.name(of: profile) }
+
+    private func canRemove(_ profile: ShellPlayerProfile) -> Bool { !profile.isDefault && players.count > 1 }
+
+    private var removeQuestion: String {
+        ShellStrings.text("Remove \(removing.map(name) ?? "")?")
+    }
+
+    private func remove(_ profile: ShellPlayerProfile) {
+        removing = nil
+        onRemove(profile.slot)
     }
 
     private func select(_ profile: ShellPlayerProfile) {
-        if profile.slot != activeSlot { onSelect(profile.slot) }
+        if profile.id == activeID {
+            onOpenProfile()
+            return
+        }
+        onSelect(profile.slot)
         onClose()
     }
 
@@ -65,17 +90,7 @@ struct ProfileSwitcherView: View {
                     addCard.id("ply.add")
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 12)
-                Button { model.go(.manage) } label: {
-                    Label(ShellStrings.text("Manage"), systemImage: "slider.horizontal.3")
-                        .padding(.horizontal, 8)
-                }
-                .buttonStyle(.glass)
-                .controlSize(.large)
-                .accessibilityIdentifier("profiles.manage")
-                .shellTarget("ply.manage", radius: ShellFocusTarget.capsule) { model.go(.manage) }
-                .padding(.vertical, 24)
-                .id("ply.manage")
+                .padding(.vertical, 12)
             }
             .scrollContentBackground(.hidden)
             .background(ShellPalette.background)
@@ -107,6 +122,14 @@ struct ProfileSwitcherView: View {
         }
         .buttonStyle(.plain)
         .glassEffect(current ? .regular.tint(ShellPalette.cream.opacity(0.14)).interactive() : .regular.interactive(), in: .rect(cornerRadius: 24))
+        .contextMenu {
+            if canRemove(profile) {
+                Button(role: .destructive) { removing = profile } label: {
+                    Label(ShellStrings.text("Remove profile"), systemImage: "trash")
+                }
+                .accessibilityIdentifier("profiles.remove.\(profile.slot)")
+            }
+        }
         .accessibilityLabel(title)
         .accessibilityValue(detail(profile))
         .accessibilityAddTraits(current ? .isSelected : [])
@@ -139,51 +162,6 @@ struct ProfileSwitcherView: View {
         var parts = [profiles.isOnline(profile.id) ? ShellStrings.text("Plays online") : ShellStrings.text("Plays offline")]
         if profile.id == activeID { parts.append(ShellStrings.text("Playing now")) }
         return parts.joined(separator: " · ")
-    }
-
-    private var manage: some View {
-        ScrollViewReader { proxy in
-            Form {
-                Section {
-                    ForEach(players) { profile in
-                        Button { model.go(.edit(profile.id)) } label: {
-                            HStack(spacing: 12) {
-                                profiles.face(profile.id, size: 40)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(name(profile)).foregroundStyle(.primary).lineLimit(1)
-                                    Text(detail(profile)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("profiles.edit.\(profile.slot)")
-                        .shellTarget("ply.row." + profile.id, radius: 12) { model.go(.edit(profile.id)) }
-                        .id("ply.row." + profile.id)
-                    }
-                } footer: {
-                    Text(ShellStrings.text("Each player keeps separate saves and cloud sync. Games with an in-game user picker see all players together."))
-                }
-                Section {
-                    Button { if !isFull { model.go(.new) } } label: {
-                        Label(ShellStrings.text("Add profile"), systemImage: "person.badge.plus")
-                            .labelStyle(SettingsRowLabelStyle())
-                    }
-                    .disabled(isFull)
-                    .accessibilityIdentifier("profiles.manage.add")
-                    .shellTarget("ply.add", enabled: !isFull) { if !isFull { model.go(.new) } }
-                    .id("ply.add")
-                } footer: {
-                    if isFull { Text(ShellStrings.text("8 profiles at most")) }
-                }
-            }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(ShellPalette.background)
-            .onChange(of: focus.id) { _, id in scroll(proxy, to: id) }
-        }
     }
 
     private func scroll(_ proxy: ScrollViewProxy, to id: String?) {
