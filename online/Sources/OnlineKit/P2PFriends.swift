@@ -176,6 +176,9 @@ public final class P2PFriends: ObservableObject {
             NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { P2PFriends.shared.leaveRoomForQuit() }
             }
+            NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { P2PFriends.shared.catchUp() }
+            }
         }
         #endif
         #if canImport(UIKit) && !os(macOS)
@@ -186,7 +189,10 @@ public final class P2PFriends: ObservableObject {
                 MainActor.assumeIsolated { P2PFriends.shared.holdRoomInBackground() }
             }
             NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { P2PFriends.shared.releaseBackgroundTime() }
+                MainActor.assumeIsolated {
+                    P2PFriends.shared.releaseBackgroundTime()
+                    P2PFriends.shared.catchUp()
+                }
             }
         }
         #endif
@@ -380,6 +386,16 @@ public final class P2PFriends: ObservableObject {
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         try? bytes.write(to: url, options: .atomic)
         objectWillChange.send()
+    }
+
+    /// Back in front: Burrow redials friends and the player's devices and fetches what came meanwhile, so the lists are
+    /// current at a glance.
+    func catchUp() {
+        guard let burrow else { return }
+        Task {
+            await burrow.catchUp()
+            refresh()
+        }
     }
 
     public func reload() async {
