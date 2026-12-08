@@ -59,7 +59,7 @@ extension LauncherView {
         let descriptor = heroPrimaryDescriptor(for: game)
         guard libraryInputAvailable, descriptor.enabled else { return }
         library.selectedID = game.id
-        primaryAction(game)
+        play(game)
     }
 
     private func cardContextItems(_ game: LibraryGame, ready: Bool) -> [ManageItem] {
@@ -69,6 +69,11 @@ extension LauncherView {
                 activateLibraryCard(game)
             }
         ]
+        if game.primary == .play && game.isReady {
+            items.append(ManageItem(id: "ctx.offline", symbol: "play", title: loc.t("online.playOffline"), enabled: descriptor.enabled) {
+                primaryAction(game)
+            })
+        }
         let canRebuild = !m.running && (!game.inputs["base", default: []].isEmpty || game.inputs[GameLibrary.folderInput] != nil || canRebuildGameFromSeedOrImg(game))
         items.append(ManageItem(
             id: "ctx.rebuild",

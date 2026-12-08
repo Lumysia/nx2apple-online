@@ -212,7 +212,7 @@
   "rooms.lost.offline": "Spela offline",
   "rooms.lost.cancel": "Avbryt",
   "rooms.padGone": "Handkontrollen kopplades från. Spelet fortsätter för de andra i rummet.",
-  "rooms.needsPlayer": "Skapa först din spelare på fliken Vänner, öppna sedan ett rum här.",
+  "rooms.needsPlayer": "För att spela tillsammans behöver du din spelare. Skapa den under Vänner, eller spela offline.",
   "ios.ui.online.setup.title": "Din spelare",
   "ios.ui.online.setup.namePlaceholder": "Namn (valfritt)",
   "ios.ui.online.setup.create": "Skapa min spelare",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "Inget svar (%@).",
   "ios.ui.online.relays.addAnyway": "Lägg till ändå",
   "ios.ui.online.relays.keepOne": "Behåll minst ett relä. Utan det når vänner på strikta nätverk dig inte.",
-  "ios.ui.online.play.offline": "Spela offline"
+  "ios.ui.online.play.offline": "Spela offline",
+  "online.playOffline": "Spela offline",
+  "rooms.createPlayer": "Skapa min spelare"
 }

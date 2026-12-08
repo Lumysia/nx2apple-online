@@ -860,23 +860,67 @@ def rules(fork):
           '            _ = self?.handleDeepLink(url)\n'
           '        }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', '                    heroPrimary(game)\n                    heroEngineMenu(game)\n',
-          '                    heroPrimary(game)\n                    heroEngineMenu(game)\n                    heroPlayTogether(game)\n'),
+          '                    heroPlay(game)\n                    heroEngineMenu(game)\n                    heroSecondPlay(game)\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'HStack(spacing: 12) { heroPrimary(game); heroEngineMenu(game); heroManage(game) }',
-          'HStack(spacing: 12) { heroPrimary(game); heroEngineMenu(game); heroPlayTogether(game); heroManage(game) }'),
+          'HStack(spacing: 12) { heroPlay(game); heroEngineMenu(game); heroSecondPlay(game); heroManage(game) }'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', '    private func heroManage(_ game: LibraryGame) -> some View {\n',
+          '    @ViewBuilder private func heroPlay(_ game: LibraryGame) -> some View {\n'
+          '        if game.primary == .play && game.isReady && !isLaunchingMacGame(game) {\n'
+          '            let enabled = !launching && artworkEditor == nil\n'
+          '            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, idleTitle: loc.t("library.play"),\n'
+          '                         play: { primaryAction(game) }) { title, open in\n'
+          '                Button(action: open) { LauncherHeroActionLabel(title: title, symbol: "play.fill") }\n'
+          '                    .buttonStyle(LauncherActionButtonStyle()).fixedSize(horizontal: false, vertical: true).launcherHover(enabled: enabled)\n'
+          '                    .disabled(!enabled)\n'
+          '                    .keyboardShortcut(keyboardCard == nil && libraryInputAvailable && enabled ? KeyboardShortcut(.return, modifiers: []) : nil)\n'
+          '                    .padTarget("hero.play", scope: "main", focusColor: LauncherPalette.onCream, enabled: enabled) {\n'
+          '                        if !profileHelpOpen && enabled { open() }\n'
+          '                    }\n'
+          '            }\n'
+          '            .id(game.id)\n'
+          '            .onAppear { playLinksHere() }\n'
+          '        } else {\n'
+          '            heroPrimary(game)\n'
+          '        }\n'
+          '    }\n\n'
+          '    @ViewBuilder private func heroSecondPlay(_ game: LibraryGame) -> some View {\n'
+          '        if game.primary == .play && game.isReady {\n'
+          '            heroSecondary(loc.t("online.playOffline"), symbol: "play", id: "hero.offline", enabled: !launching, help: loc.t("online.playOffline")) {\n'
+          '                primaryAction(game)\n'
+          '            }\n'
+          '        } else {\n'
+          '            heroPlayTogether(game)\n'
+          '        }\n'
+          '    }\n\n'
           '    @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {\n'
           '        if game.isReady && game.primary != .openOnDevice {\n'
           '            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {\n'
           '                heroSecondary($0, symbol: "person.2.fill", id: "hero.together", enabled: true, help: loc.t("online.rooms.title"), action: $1)\n'
           '            }\n'
-          '            .onAppear {\n'
-          '                OnlineLinkHandler.play { titleID in\n'
-          '                    if let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.isReady }) { primaryAction(game) }\n'
-          '                }\n'
-          '            }\n'
+          '            .onAppear { playLinksHere() }\n'
+          '        }\n'
+          '    }\n\n'
+          '    private func playLinksHere() {\n'
+          '        OnlineLinkHandler.play { titleID in\n'
+          '            if let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.isReady }) { primaryAction(game) }\n'
           '        }\n'
           '    }\n\n'
           '    private func heroManage(_ game: LibraryGame) -> some View {\n'),
+        r('frontend/Sources/NX2Apple/LauncherView+LibraryCards.swift', '        library.selectedID = game.id\n        primaryAction(game)\n    }\n',
+          '        library.selectedID = game.id\n        play(game)\n    }\n'),
+        r('frontend/Sources/NX2Apple/LauncherView+LibraryCards.swift', '                activateLibraryCard(game)\n            }\n        ]\n',
+          '                activateLibraryCard(game)\n            }\n        ]\n'
+          '        if game.primary == .play && game.isReady {\n'
+          '            items.append(ManageItem(id: "ctx.offline", symbol: "play", title: loc.t("online.playOffline"), enabled: descriptor.enabled) {\n'
+          '                primaryAction(game)\n'
+          '            })\n'
+          '        }\n'),
+        r('frontend/Sources/NX2Apple/LauncherView.swift', 'onPlayGame: completedBuildGame.flatMap { game in game.isReady ? { primaryAction(game) } : nil }',
+          'onPlayGame: completedBuildGame.flatMap { game in game.isReady ? { play(game) } : nil }'),
+        r('frontend/Sources/NX2Apple/LauncherView.swift', 'game.isReady, !launching { primaryAction(game) }\n                          }, queuePlayEnabled:',
+          'game.isReady, !launching { play(game) }\n                          }, queuePlayEnabled:'),
+        r('frontend/Sources/NX2Apple/LauncherView.swift', 'onPlay: completedBuildGame.flatMap { game in game.isReady ? { if !launching { primaryAction(game) } } : nil },',
+          'onPlay: completedBuildGame.flatMap { game in game.isReady ? { if !launching { play(game) } } : nil },'),
         r('frontend/Sources/NX2Apple/NX2AppleApp.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/Sources/NX2Apple/NX2AppleApp.swift', '    func applicationDidFinishLaunching(_ notification: Notification) {\n',
           '    func application(_ application: NSApplication, open urls: [URL]) {\n'

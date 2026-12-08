@@ -212,7 +212,7 @@
   "rooms.lost.offline": "Jouer hors ligne",
   "rooms.lost.cancel": "Annuler",
   "rooms.padGone": "Manette déconnectée. Le jeu continue pour les autres dans le salon.",
-  "rooms.needsPlayer": "Crée d'abord ton joueur dans l'onglet Amis, puis ouvre un salon ici.",
+  "rooms.needsPlayer": "Pour jouer ensemble, il faut votre joueur. Créez-le dans Amis, ou jouez hors ligne.",
   "ios.ui.online.setup.title": "Ton joueur",
   "ios.ui.online.setup.namePlaceholder": "Nom (facultatif)",
   "ios.ui.online.setup.create": "Créer mon joueur",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "Pas de réponse (%@).",
   "ios.ui.online.relays.addAnyway": "Ajouter quand même",
   "ios.ui.online.relays.keepOne": "Gardez au moins un relais. Sans relais, les amis sur des réseaux stricts ne peuvent pas vous joindre.",
-  "ios.ui.online.play.offline": "Jouer hors ligne"
+  "ios.ui.online.play.offline": "Jouer hors ligne",
+  "online.playOffline": "Jouer hors ligne",
+  "rooms.createPlayer": "Créer mon joueur"
 }

@@ -212,7 +212,7 @@
   "rooms.lost.offline": "Gioca offline",
   "rooms.lost.cancel": "Annulla",
   "rooms.padGone": "Controller scollegato. Il gioco continua per gli altri nella stanza.",
-  "rooms.needsPlayer": "Prima crea il tuo giocatore nella scheda Amici, poi apri una stanza qui.",
+  "rooms.needsPlayer": "Per giocare insieme serve il tuo giocatore. Crealo in Amici, oppure gioca offline.",
   "ios.ui.online.setup.title": "Il tuo giocatore",
   "ios.ui.online.setup.namePlaceholder": "Nome (facoltativo)",
   "ios.ui.online.setup.create": "Crea il mio giocatore",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "Nessuna risposta (%@).",
   "ios.ui.online.relays.addAnyway": "Aggiungi comunque",
   "ios.ui.online.relays.keepOne": "Tieni almeno un relay. Senza, gli amici su reti restrittive non ti raggiungono.",
-  "ios.ui.online.play.offline": "Gioca offline"
+  "ios.ui.online.play.offline": "Gioca offline",
+  "online.playOffline": "Gioca offline",
+  "rooms.createPlayer": "Crea il mio giocatore"
 }

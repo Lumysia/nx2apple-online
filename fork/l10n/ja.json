@@ -212,7 +212,7 @@
   "rooms.lost.offline": "オフラインで遊ぶ",
   "rooms.lost.cancel": "キャンセル",
   "rooms.padGone": "コントローラーが切断されました。ルームのほかの人のためにゲームは動き続けます。",
-  "rooms.needsPlayer": "先に「フレンド」タブでプレイヤーを作ってから、ここでルームを開いてください。",
+  "rooms.needsPlayer": "一緒に遊ぶにはプレイヤーが必要です。フレンドで作成するか、オフラインで遊んでください。",
   "ios.ui.online.setup.title": "あなたのプレイヤー",
   "ios.ui.online.setup.namePlaceholder": "名前（任意）",
   "ios.ui.online.setup.create": "プレイヤーを作る",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "応答がありませんでした（%@）。",
   "ios.ui.online.relays.addAnyway": "それでも追加",
   "ios.ui.online.relays.keepOne": "リレーは少なくとも 1 つ残してください。ないと、制限の厳しいネットワークのフレンドがつながれません。",
-  "ios.ui.online.play.offline": "オフラインでプレイ"
+  "ios.ui.online.play.offline": "オフラインでプレイ",
+  "online.playOffline": "オフラインでプレイ",
+  "rooms.createPlayer": "プレイヤーを作成"
 }
