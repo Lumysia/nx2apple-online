@@ -58,7 +58,7 @@
   },
   "nxroomserver": {
     "repo": "Lumysia/nxroomserver",
-    "tag": "v0.2.4",
-    "commit": "ba43d1314e313ad402169c8f05045bc1f84ee26d"
+    "tag": "v0.2.5",
+    "commit": "3077b32adc316b2e1c72061d36d626a6d1e6fa79"
   }
 }
