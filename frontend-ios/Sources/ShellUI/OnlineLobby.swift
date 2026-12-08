@@ -15,22 +15,13 @@ struct LobbySection: View {
     let name: String
     let version: String?
     let play: () -> Void
-    @State private var opening = false
-    @State private var places = 4
-    @State private var note = ""
     @State private var busy = false
     @State private var failed = false
-
-    static let noteLimit = 120
 
     var body: some View {
         Section {
             if let version {
-                if opening {
-                    form(version)
-                } else {
-                    listings
-                }
+                listings
                 if failed, let notice = p2p.notice {
                     Text(notice.text).font(.footnote).foregroundStyle(ShellPalette.attention)
                 }
@@ -63,9 +54,6 @@ struct LobbySection: View {
         } else {
             ForEach(p2p.lobby) { listing in row(listing) }
         }
-        Button { opening = true } label: { Label(ShellStrings.text("Open a public room"), systemImage: "globe") }
-            .disabled(busy)
-            .accessibilityIdentifier("lobby.open")
     }
 
     private func row(_ listing: LobbyListing) -> some View {
@@ -86,48 +74,6 @@ struct LobbySection: View {
         }
     }
 
-    @ViewBuilder private func form(_ version: String) -> some View {
-        Stepper(value: $places, in: P2PFriends.lobbyPlaces) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(ShellStrings.text("Places: \(String(places))")).monospacedDigit()
-                Text(ShellStrings.text("Your own place counts. From 2 up to 64.")).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityIdentifier("lobby.places")
-        TextField(ShellStrings.text("A note for players (optional)"), text: $note, axis: .vertical)
-            .lineLimit(1...3)
-            .onChange(of: note) { _, value in if value.count > Self.noteLimit { note = String(value.prefix(Self.noteLimit)) } }
-            .accessibilityIdentifier("lobby.note")
-        Text(ShellStrings.text("Anyone playing this game and version \(version) can find and join this room."))
-            .font(.footnote).foregroundStyle(.secondary)
-        HStack {
-            Button(ShellStrings.text("Cancel")) { opening = false }
-                .buttonStyle(.bordered)
-            Spacer()
-            Button { host(version) } label: {
-                if busy { ProgressView() } else { Label(ShellStrings.text("Open and play"), systemImage: "globe") }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(busy)
-            .accessibilityIdentifier("lobby.host")
-        }
-    }
-
-    private func host(_ version: String) {
-        guard !busy else { return }
-        busy = true
-        failed = false
-        Task {
-            if await p2p.hostPublicRoom(titleID: titleID, version: version, game: name, places: places, note: note) {
-                opening = false
-                play()
-            } else {
-                failed = true
-            }
-            busy = false
-        }
-    }
-
     private func join(_ listing: LobbyListing) {
         guard !busy, !listing.full else { return }
         busy = true
@@ -137,4 +83,114 @@ struct LobbySection: View {
             busy = false
         }
     }
+}
+
+struct OpenRoomForm: View {
+    let titleID: String
+    let name: String
+    let version: String?
+    let cancel: () -> Void
+    let opened: (OnlineRoom) -> Void
+    @ObservedObject var p2p: P2PFriends = .shared
+    @State private var isPublic = false
+    @State private var places = RoomPlaces.usual
+    @State private var note = ""
+    @State private var busy = false
+    @State private var failed = false
+
+    static let noteLimit = 120
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker(ShellStrings.text("Open a room"), selection: $isPublic) {
+                Text(ShellStrings.text("Private")).tag(false)
+                Text(ShellStrings.text("Public")).tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden()
+            .accessibilityIdentifier("room.kind")
+            if isPublic {
+                if let version {
+                    LobbyPlaces(places: $places)
+                    Text(ShellStrings.text("Anyone playing this game and version \(version) can find and join this room."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    TextField(ShellStrings.text("A note for players (optional)"), text: $note, axis: .vertical)
+                        .lineLimit(1...3)
+                        .onChange(of: note) { _, value in if value.count > Self.noteLimit { note = String(value.prefix(Self.noteLimit)) } }
+                        .accessibilityIdentifier("lobby.note")
+                } else {
+                    Text(ShellStrings.text("Public rooms are off for this game because its version is unknown. Rooms with a link still work."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if failed, let notice = p2p.notice {
+                Text(notice.text).font(.footnote).foregroundStyle(ShellPalette.attention)
+            }
+            HStack {
+                Button(ShellStrings.text("Cancel"), action: cancel)
+                    .buttonStyle(.bordered)
+                Spacer()
+                Button(action: open) {
+                    if busy { ProgressView() } else { Label(ShellStrings.text("Open and play"), systemImage: isPublic ? "globe" : "person.2.fill") }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!canOpen)
+                .accessibilityIdentifier("room.host")
+            }
+        }
+    }
+
+    private var canOpen: Bool { !busy && (!isPublic || version != nil) }
+
+    private func open() {
+        guard canOpen else { return }
+        busy = true
+        failed = false
+        Task {
+            let done = if isPublic, let version {
+                await p2p.hostPublicRoom(titleID: titleID, version: version, game: name, places: places, note: note)
+            } else {
+                await p2p.hostRoom(titleID: titleID, game: name)
+            }
+            if done, let room = p2p.room {
+                opened(room)
+            } else {
+                failed = true
+            }
+            busy = false
+        }
+    }
+}
+
+struct LobbyPlaces: View {
+    @Binding var places: Int
+    @State private var text = ""
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Text(ShellStrings.text("Places"))
+                Spacer(minLength: 8)
+                TextField(ShellStrings.text("Places"), text: $text)
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    #endif
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .frame(width: 56)
+                    .focused($typing)
+                    .onSubmit(settle)
+                    .accessibilityIdentifier("lobby.places.field")
+                Stepper(ShellStrings.text("Places"), value: $places, in: RoomPlaces.range).labelsHidden()
+                    .accessibilityIdentifier("lobby.places")
+            }
+            Text(ShellStrings.text("Your own place counts. From 2 up to 32.")).font(.footnote).foregroundStyle(.secondary)
+        }
+        .onAppear(perform: settle)
+        .onChange(of: text) { _, value in places = RoomPlaces.typed(value, current: places) }
+        .onChange(of: places) { _, value in if RoomPlaces.typed(text, current: value) != value { text = String(value) } }
+        .onChange(of: typing) { _, typing in if !typing { settle() } }
+    }
+
+    private func settle() { text = String(places) }
 }

@@ -48,6 +48,7 @@ package struct PlayTogetherPanel: View {
     @EnvironmentObject private var loc: Localizer
     @State private var link = ""
     @State private var busy = false
+    @State private var opening = false
     let titleID: String
     let name: String
     let version: String?
@@ -107,12 +108,14 @@ package struct PlayTogetherPanel: View {
                         .padTarget("rooms.offer.\(offer.link)", scope: "main") { join(offer.link) }
                 }
             }
-            Text(String(format: loc.t("online.rooms.hostNote"), name)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button(action: host) { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill", loading: busy) }
-                .buttonStyle(LauncherActionButtonStyle())
-                .disabled(busy)
-                .padTarget("rooms.open", scope: "main", activate: host)
+            if opening {
+                OpenRoomForm(p2p: p2p, titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
+            } else {
+                Button { opening = true } label: { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill") }
+                    .buttonStyle(LauncherActionButtonStyle())
+                    .disabled(busy)
+                    .padTarget("rooms.open", scope: "main") { opening = true }
+            }
             Divider().padding(.vertical, DS.Space.xs)
             Text(loc.t("online.rooms.joinNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -231,15 +234,10 @@ package struct PlayTogetherPanel: View {
         .help(link.relay ?? text)
     }
 
-    private func host() {
-        busy = true
-        Task {
-            if await p2p.hostRoom(titleID: titleID, game: name), let room = p2p.room {
-                copy(room)
-                play()
-            }
-            busy = false
-        }
+    private func opened(_ room: OnlineRoom) {
+        opening = false
+        if !room.isPublic { copy(room) }
+        play()
     }
 
     private func join() { join(link) }

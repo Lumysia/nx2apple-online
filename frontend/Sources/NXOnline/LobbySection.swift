@@ -19,13 +19,7 @@ struct LobbySection: View {
     let version: String?
     let play: () -> Void
     @EnvironmentObject private var loc: Localizer
-    @State private var opening = false
-    @State private var places = 4
-    @State private var note = ""
     @State private var busy = false
-    @State private var failed = false
-
-    static let noteLimit = 120
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
@@ -33,14 +27,7 @@ struct LobbySection: View {
             if let version {
                 Text(String(format: loc.t("online.lobby.note"), version)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if opening {
-                    form(version)
-                } else {
-                    listings
-                }
-                if failed, case .friends(let reason) = p2p.notice {
-                    DSRowMessageView(.warning(reason))
-                }
+                listings
             } else {
                 Text(loc.t("online.lobby.noVersion")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -74,9 +61,6 @@ struct LobbySection: View {
             .fixedSize(horizontal: false, vertical: p2p.lobby.count <= 3)
             .background(DS.Color.surface, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         }
-        Button { opening = true } label: { Label(loc.t("online.lobby.open"), systemImage: "globe") }
-            .disabled(busy)
-            .padTarget("lobby.open", scope: "main") { opening = true }
     }
 
     private func row(_ listing: LobbyListing) -> some View {
@@ -100,57 +84,9 @@ struct LobbySection: View {
         .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
     }
 
-    private func form(_ version: String) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            HStack(spacing: DS.Space.s) {
-                Text(String(format: loc.t("online.lobby.places"), String(places))).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary)
-                    .monospacedDigit()
-                Spacer(minLength: DS.Space.s)
-                Stepper(loc.t("online.lobby.placesLabel"), value: $places, in: P2PFriends.lobbyPlaces).labelsHidden()
-                    .padTarget("lobby.places", scope: "main", adjust: step)
-            }
-            Text(loc.t("online.lobby.placesNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-            OnlineField(placeholder: loc.t("online.lobby.notePlaceholder"), text: $note, label: loc.t("online.lobby.noteLabel"),
-                        onSubmit: { host(version) })
-                .onChange(of: note) { value in if value.count > Self.noteLimit { note = String(value.prefix(Self.noteLimit)) } }
-            HStack(spacing: DS.Space.s) {
-                Button(loc.t("online.lobby.cancel")) { opening = false }
-                    .padTarget("lobby.cancel", scope: "main") { opening = false }
-                Spacer(minLength: DS.Space.s)
-                Button { host(version) } label: {
-                    LauncherHeroActionLabel(title: loc.t("online.lobby.openAndPlay"), symbol: "globe", loading: busy)
-                }
-                .buttonStyle(LauncherActionButtonStyle())
-                .disabled(busy)
-                .padTarget("lobby.host", scope: "main") { host(version) }
-            }
-        }
-    }
-
-    private func step(_ by: Int) {
-        places = min(max(places + by, P2PFriends.lobbyPlaces.lowerBound), P2PFriends.lobbyPlaces.upperBound)
-    }
-
-    private func host(_ version: String) {
-        guard !busy else { return }
-        busy = true
-        failed = false
-        Task {
-            if await p2p.hostPublicRoom(titleID: titleID, version: version, game: name, places: places, note: note) {
-                opening = false
-                play()
-            } else {
-                failed = true
-            }
-            busy = false
-        }
-    }
-
     private func join(_ listing: LobbyListing) {
         guard !busy, !listing.full else { return }
         busy = true
-        failed = false
         Task {
             if await p2p.joinPublicRoom(listing, titleID: titleID) { play() }
             busy = false

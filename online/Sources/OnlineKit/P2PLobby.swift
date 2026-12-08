@@ -54,8 +54,6 @@ struct LobbyPayload: Codable, Equatable {
 /// Public lobbies: rooms anyone playing the same game (same version, same local play bridge) can find and join, on top of
 /// Burrow's public listings. A lobby is watched while it is on screen.
 extension P2PFriends {
-    public static let lobbyPlaces = 2...64
-
     /// The lobby's topic: players only meet others who run the same game version over the same bridge.
     nonisolated static func lobbyTopic(titleID: String, version: String) -> Data {
         Data("nx2a-online:\(titleID.uppercased()):\(version):vlan\(VlanBridge.protocolVersion)".utf8)
@@ -99,7 +97,7 @@ extension P2PFriends {
         if phase == .needsSetup { notice = .needsPlayer; return false }
         guard let burrow else { notice = .unreachable; return false }
         let titleID = titleID.uppercased()
-        let places = UInt16(min(max(places, Self.lobbyPlaces.lowerBound), Self.lobbyPlaces.upperBound))
+        let places = UInt16(RoomPlaces.clamped(places))
         let payload = LobbyPayload(host: name, game: game, note: note.trimmingCharacters(in: .whitespacesAndNewlines)).encoded()
         do {
             let opened = try await burrow.publicHost(topic: Self.lobbyTopic(titleID: titleID, version: version), places: places,
