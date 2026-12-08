@@ -8,7 +8,7 @@ import OnlineKit
 
 @MainActor
 package final class ProfileSync: ObservableObject {
-    package enum Page: Equatable { case pick, manage, edit(String), new, confirmRemove(String) }
+    package enum Page: Equatable { case pick, edit(String), new, confirmRemove(String) }
 
     package static let shared = ProfileSync()
 
@@ -73,13 +73,16 @@ package final class ProfileSync: ObservableObject {
         switcherOpen = true
     }
 
+    package func openEditor() {
+        page = .edit(profiles.current)
+        switcherOpen = true
+    }
+
     package func back() {
         guard switcherOpen else { return }
         switch page {
-        case .pick: switcherOpen = false
-        case .manage, .new: page = .pick
-        case .edit: page = .manage
-        case .confirmRemove(let id): page = .edit(id)
+        case .pick, .edit: switcherOpen = false
+        case .new, .confirmRemove: page = .pick
         }
     }
 
@@ -130,7 +133,7 @@ package final class ProfileSync: ObservableObject {
     }
 
     package func remove(_ id: String) {
-        page = .manage
+        page = .pick
         players?.remove(id)
     }
 }

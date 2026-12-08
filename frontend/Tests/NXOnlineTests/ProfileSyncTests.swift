@@ -76,13 +76,13 @@ import OnlineKit
         sync.openSwitcher()
         sync.page = .confirmRemove("mia")
         sync.back()
-        XCTAssertEqual(sync.page, .edit("mia"))
-        sync.back()
-        XCTAssertEqual(sync.page, .manage)
-        sync.back()
         XCTAssertEqual(sync.page, .pick)
         sync.back()
         XCTAssertFalse(sync.switcherOpen)
+        sync.openEditor()
+        XCTAssertEqual(sync.page, .edit(sync.profiles.current))
+        sync.back()
+        XCTAssertFalse(sync.switcherOpen, "the editor opens from My profile and goes back there")
     }
 
     // One name and one picture per profile: the top-bar button (players' name, profile picture) and Friends (the online
