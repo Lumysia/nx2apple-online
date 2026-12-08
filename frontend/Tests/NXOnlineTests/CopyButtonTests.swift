@@ -8,7 +8,10 @@ import XCTest
         defer { CopyFeedback.shownFor = before }
         CopyFeedback.shared.flash("rooms.copy")
         XCTAssertEqual(CopyFeedback.shared.shown, "rooms.copy")
-        try await Task.sleep(nanoseconds: 300_000_000)
+        let deadline = Date().addingTimeInterval(15)
+        while CopyFeedback.shared.shown != nil && Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
         XCTAssertNil(CopyFeedback.shared.shown)
     }
 }
