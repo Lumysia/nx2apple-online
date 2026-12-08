@@ -66,7 +66,7 @@ struct ProfileToolbarLabel: View {
 
     var body: some View {
         profiles.face(id, size: 30)
-            .statusDot(connected ? ShellPalette.ready : nil, diameter: 10, avatar: 30)
+            .statusDot(connected ? OnlinePresence.Status.online.dotColor : nil, diameter: 10, avatar: 30)
             .frame(minWidth: 30, minHeight: 30)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(ShellStrings.text("Playing as \(profiles.shownName(id, launcher: name))"))
