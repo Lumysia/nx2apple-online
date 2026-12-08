@@ -4,6 +4,10 @@ public enum OnlineNotice: Equatable, Sendable {
     case ownInvite
     /// No player has the friend code that was looked up.
     case codeNotFound
+    /// What was typed cannot be a friend code (16 letters and digits).
+    case notACode
+    /// The friend code belongs to someone who already is a friend.
+    case alreadyFriends
     case noRoom
     case roomClosed
     case needsPlayer
