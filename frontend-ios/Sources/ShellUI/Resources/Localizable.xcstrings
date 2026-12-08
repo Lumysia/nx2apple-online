@@ -3969,6 +3969,70 @@
         }
       }
     },
+    "A game is playing online in this room": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Spiel spielt in diesem Raum online"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A game is playing online in this room"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un juego está jugando en línea en esta sala"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un jeu joue en ligne dans ce salon"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un gioco sta giocando online in questa stanza"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このルームでゲームがオンラインプレイ中です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 방에서 게임이 온라인으로 플레이 중입니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um jogo está jogando online nesta sala"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett spel spelar online i det här rummet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房间里有游戏正在联网游玩"
+          }
+        }
+      }
+    },
     "A little room for adventure": {
       "localizations": {
         "de": {
@@ -25213,6 +25277,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "意大利语"
+          }
+        }
+      }
+    },
+    "Its online play ends now and the game shows a connection error. Finish the online match in the game first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sein Onlinespiel endet jetzt und das Spiel zeigt einen Verbindungsfehler. Beende zuerst das Onlinematch im Spiel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its online play ends now and the game shows a connection error. Finish the online match in the game first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su partida en línea termina ahora y el juego muestra un error de conexión. Termina primero la partida en línea en el juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sa partie en ligne s'arrête maintenant et le jeu affiche une erreur de connexion. Termine d'abord la partie en ligne dans le jeu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il gioco online finisce adesso e il gioco mostra un errore di connessione. Prima termina la partita online nel gioco."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインプレイは今終了し、ゲームに通信エラーが表示されます。先にゲーム内でオンライン対戦を終えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 플레이가 지금 끝나고 게임에 연결 오류가 표시됩니다. 먼저 게임에서 온라인 대전을 끝내세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A partida online termina agora e o jogo mostra um erro de conexão. Termine primeiro a partida online no jogo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onlinespelet slutar nu och spelet visar ett anslutningsfel. Avsluta onlinematchen i spelet först."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在离开会结束游戏的联网游玩，游戏会显示连接错误。请先在游戏里结束联网对战。"
           }
         }
       }
