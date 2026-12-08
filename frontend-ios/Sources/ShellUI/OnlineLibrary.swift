@@ -19,12 +19,15 @@ extension LibraryView {
             players: players,
             activeSlot: activePlayerSlot,
             onSelect: { guardedActions.onSelectPlayer($0) },
-            onManage: {
-                pendingMenuAction = {
-                    openPlayers()
-                    profileSwitch.go(.manage)
-                }
-                profileOpen = false
-            })
+            onEdit: { openSwitcher(.edit(players.first { $0.slot == activePlayerSlot }?.id ?? ShellPlayerProfile.defaultID)) },
+            onAdd: { openSwitcher(.new) })
+    }
+
+    private func openSwitcher(_ page: ProfileSwitch.Page) {
+        pendingMenuAction = {
+            openPlayers()
+            profileSwitch.go(page)
+        }
+        profileOpen = false
     }
 }

@@ -375,11 +375,24 @@ def ios_profile_rules():
           '            onRemove: { guardedActions.onRemovePlayer($0) },\n'
           '            onClose: closePlayers,\n'
           '            onOpenFriends: { handOffMenu { friendsOpen = true } },\n'
+          '            onOpenProfile: { handOffMenu { profileOpen = true } },\n'
           '            onModalPresentedChange: { childModalPresented = $0 }\n'),
         r(navigation, '            playersScreen\n                .navigationTitle(ShellStrings.text("Players"))\n',
           '            playersScreen\n                .navigationTitle(profileSwitch.title)\n'),
         r(navigation, '        if playersOpen && !playersPushedAsSecondary { return ShellStrings.text("Players") }\n',
           '        if playersOpen && !playersPushedAsSecondary { return profileSwitch.title }\n'),
+        r(lib, '    var activePlayerDisplayName: String {\n'
+          '        let current = players.first(where: { $0.slot == activePlayerSlot }) ?? players.first\n'
+          '        guard let current, !current.name.isEmpty else { return ShellStrings.text("Player 1") }\n'
+          '        return current.name\n'
+          '    }\n',
+          '    var activePlayerDisplayName: String { profileSwitch.name(of: players.first(where: { $0.slot == activePlayerSlot }) ?? players.first) }\n'),
+        r(settings, '    private var activePlayerName: String {\n'
+          '        let current = players.first(where: { $0.slot == activePlayerSlot }) ?? players.first\n'
+          '        guard let current, !current.name.isEmpty else { return ShellStrings.text("Player 1") }\n'
+          '        return current.name\n'
+          '    }\n',
+          '    private var activePlayerName: String { ProfileSwitch.shared.name(of: players.first(where: { $0.slot == activePlayerSlot }) ?? players.first) }\n'),
         r(settings, '                                Label(ShellStrings.text("Players"), systemImage: "person.2")\n',
           '                                Label(ShellStrings.text("Profiles"), systemImage: "person.crop.circle")\n'),
         r(settings, '                        .shellTarget("shs.players", action: onOpenPlayers)\n                    } footer: {\n',

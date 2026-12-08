@@ -48,6 +48,11 @@ extension OnlineProfiles {
     func face(_ id: String, size: CGFloat) -> ProfilePicture {
         ProfilePicture(image: ProfilePictures.image(picture(id)), animal: animal(id), color: color(id), size: size)
     }
+
+    func name(of profile: ShellPlayerProfile?) -> String {
+        let shown = shownName(profile?.id ?? Self.defaultID, launcher: profile?.name ?? "")
+        return shown.isEmpty ? ShellStrings.text("Player 1") : shown
+    }
 }
 
 struct ProfileToolbarLabel: View {
@@ -64,7 +69,7 @@ struct ProfileToolbarLabel: View {
             .statusDot(connected ? ShellPalette.ready : nil, diameter: 10, avatar: 30)
             .frame(minWidth: 30, minHeight: 30)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(ShellStrings.text("Playing as \(name)"))
+            .accessibilityLabel(ShellStrings.text("Playing as \(profiles.shownName(id, launcher: name))"))
             .accessibilityValue(connected ? ShellStrings.text("Online") : online ? ShellStrings.text("Connecting") : ShellStrings.text("Plays offline"))
     }
 }

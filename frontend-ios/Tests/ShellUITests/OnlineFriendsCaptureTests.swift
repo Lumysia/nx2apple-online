@@ -7,10 +7,15 @@ import XCTest
 
 @MainActor final class OnlineFriendsCaptureTests: XCTestCase {
     func testTheFriendsScreensDrawOnThisDevice() throws {
-        let players = [ShellPlayerProfile(id: ShellPlayerProfile.defaultID, slot: 1, name: "Sakura"),
-                       ShellPlayerProfile(id: "kai", slot: 2, name: "Kai")]
+        let players = [ShellPlayerProfile(id: ShellPlayerProfile.defaultID, slot: 1, name: ""),
+                       ShellPlayerProfile(id: "kai", slot: 2, name: "Kai"),
+                       ShellPlayerProfile(id: "mio", slot: 3, name: "Mio")]
         let sample = OnlineFriends.sample()
         let newcomer = OnlineFriends(p2p: .sampleSetup())
+        let profiles = OnlineProfiles.shared
+        profiles.noteCurrentPerson("sakura")
+        for id in [profiles.current, ShellPlayerProfile.defaultID] { profiles.setAnimal(id, "Otter") }
+        profiles.adoptOnline(name: "Sakura", picture: nil, animal: nil)
         let scenes: [(String, AnyView, CGSize)] = [
             ("friends", AnyView(OnlineFriendsView(friends: sample)), Self.screen),
             ("conversation", AnyView(OnlineFriendsView(friends: sample, route: .conversation("mio"))), Self.screen),
@@ -31,9 +36,12 @@ import XCTest
             ("together", AnyView(PlayTogetherInviteSheet(conversation: P2PFriends.sampleGroup.conversation, friends: sample)
                 .environment(\.onlineGames, [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World"),
                                              OnlineGame(titleID: "01006A800016E000", name: "Super Smash Bros. Ultimate")])), Self.screen),
-            ("my-profile", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onManage: {}, friends: sample,
+            ("switcher", AnyView(ProfileSwitcherView(players: players, activeSlot: 1, onSelect: { _ in }, onCreate: { _ in true },
+                                                     onRename: { _, _ in true }, onRemove: { _ in }, onClose: {}, onOpenFriends: {},
+                                                     onOpenProfile: {})), Self.screen),
+            ("my-profile", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: {}, onAdd: {}, friends: sample,
                                                        presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.sheet),
-            ("my-profile-tall", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onManage: {}, friends: sample,
+            ("my-profile-tall", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: {}, onAdd: {}, friends: sample,
                                                             presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.tall),
         ]
         for (scene, view, size) in scenes {

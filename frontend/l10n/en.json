@@ -2175,8 +2175,6 @@
   "ios.ui.online.profiles.goLocalNote": "This device leaves the profile's online player. The player keeps its friends and other devices, and saves stop syncing here.",
   "ios.ui.online.profiles.goOnline": "Go online",
   "ios.ui.online.profiles.goOnlineNote": "After saving, Friends lets you make this profile's player or link one you already have.",
-  "ios.ui.online.profiles.manage": "Manage",
-  "ios.ui.online.profiles.manageTitle": "Manage profiles",
   "ios.ui.online.profiles.nameTaken": "Another profile already has this name.",
   "ios.ui.online.profiles.newTitle": "New profile",
   "ios.ui.online.profiles.offline.note": "Go online to add friends, play in rooms and sync saves with your other devices.",

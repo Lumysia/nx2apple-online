@@ -2175,8 +2175,6 @@
   "ios.ui.online.profiles.goLocalNote": "このデバイスはプロフィールのオンラインプレイヤーから外れます。プレイヤーのフレンドとほかのデバイスはそのままで、ここではセーブデータの同期が止まります。",
   "ios.ui.online.profiles.goOnline": "オンラインにする",
   "ios.ui.online.profiles.goOnlineNote": "保存したら、フレンドでこのプロフィールのプレイヤーを作るか、持っているプレイヤーをリンクできます。",
-  "ios.ui.online.profiles.manage": "管理",
-  "ios.ui.online.profiles.manageTitle": "プロフィールを管理",
   "ios.ui.online.profiles.nameTaken": "ほかのプロフィールがすでにこの名前を使っています。",
   "ios.ui.online.profiles.newTitle": "新しいプロフィール",
   "ios.ui.online.profiles.offline.note": "オンラインにすると、フレンドの追加やルームでのプレイ、ほかのデバイスとのセーブデータ同期ができます。",
