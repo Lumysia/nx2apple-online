@@ -111,15 +111,15 @@ extension LauncherView {
         return LauncherGlassGroup(spacing: 12) {   // the hero's glass buttons blend as one group
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
-                    heroPrimary(game)
+                    heroPlay(game)
                     heroEngineMenu(game)
-                    heroPlayTogether(game)
+                    heroSecondPlay(game)
                     if showsRefresh { heroSingleRefreshButton(game, compact: compact) }
                     heroDeviceActions(game)
                     heroManage(game)
                 }.fixedSize(horizontal: true, vertical: false)
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) { heroPrimary(game); heroEngineMenu(game); heroPlayTogether(game); heroManage(game) }
+                    HStack(spacing: 12) { heroPlay(game); heroEngineMenu(game); heroSecondPlay(game); heroManage(game) }
                     if showsRefresh { heroSingleRefreshButton(game, compact: compact) }
                     heroDeviceActions(game)
                 }
@@ -128,16 +128,48 @@ extension LauncherView {
         .launcherGlassLayer()   // the hero's actions float over its artwork: glass (#1458)
     }
 
+    @ViewBuilder private func heroPlay(_ game: LibraryGame) -> some View {
+        if game.primary == .play && game.isReady && !isLaunchingMacGame(game) {
+            let enabled = !launching && artworkEditor == nil
+            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, idleTitle: loc.t("library.play"),
+                         play: { primaryAction(game) }) { title, open in
+                Button(action: open) { LauncherHeroActionLabel(title: title, symbol: "play.fill") }
+                    .buttonStyle(LauncherActionButtonStyle()).fixedSize(horizontal: false, vertical: true).launcherHover(enabled: enabled)
+                    .disabled(!enabled)
+                    .keyboardShortcut(keyboardCard == nil && libraryInputAvailable && enabled ? KeyboardShortcut(.return, modifiers: []) : nil)
+                    .padTarget("hero.play", scope: "main", focusColor: LauncherPalette.onCream, enabled: enabled) {
+                        if !profileHelpOpen && enabled { open() }
+                    }
+            }
+            .id(game.id)
+            .onAppear { playLinksHere() }
+        } else {
+            heroPrimary(game)
+        }
+    }
+
+    @ViewBuilder private func heroSecondPlay(_ game: LibraryGame) -> some View {
+        if game.primary == .play && game.isReady {
+            heroSecondary(loc.t("online.playOffline"), symbol: "play", id: "hero.offline", enabled: !launching, help: loc.t("online.playOffline")) {
+                primaryAction(game)
+            }
+        } else {
+            heroPlayTogether(game)
+        }
+    }
+
     @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {
         if game.isReady && game.primary != .openOnDevice {
             PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {
                 heroSecondary($0, symbol: "person.2.fill", id: "hero.together", enabled: true, help: loc.t("online.rooms.title"), action: $1)
             }
-            .onAppear {
-                OnlineLinkHandler.play { titleID in
-                    if let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.isReady }) { primaryAction(game) }
-                }
-            }
+            .onAppear { playLinksHere() }
+        }
+    }
+
+    private func playLinksHere() {
+        OnlineLinkHandler.play { titleID in
+            if let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.isReady }) { primaryAction(game) }
         }
     }
 

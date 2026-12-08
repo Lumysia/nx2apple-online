@@ -212,7 +212,7 @@
   "rooms.lost.offline": "离线游玩",
   "rooms.lost.cancel": "取消",
   "rooms.padGone": "手柄已断开。为了房间里的其他人，游戏会继续运行。",
-  "rooms.needsPlayer": "先在“好友”标签页创建你的玩家，再回来这里开房间。",
+  "rooms.needsPlayer": "一起玩需要先有你的玩家。可以在“好友”里创建，或者先离线游玩。",
   "ios.ui.online.setup.title": "你的玩家",
   "ios.ui.online.setup.namePlaceholder": "名字（可不填）",
   "ios.ui.online.setup.create": "创建我的玩家",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "没有响应（%@）。",
   "ios.ui.online.relays.addAnyway": "仍然添加",
   "ios.ui.online.relays.keepOne": "请至少保留一个中继，否则网络受限的好友无法连到你。",
-  "ios.ui.online.play.offline": "离线游玩"
+  "ios.ui.online.play.offline": "离线游玩",
+  "online.playOffline": "离线游玩",
+  "rooms.createPlayer": "创建我的玩家"
 }

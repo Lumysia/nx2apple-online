@@ -212,7 +212,7 @@
   "rooms.lost.offline": "Offline spielen",
   "rooms.lost.cancel": "Abbrechen",
   "rooms.padGone": "Controller getrennt. Das Spiel läuft für die anderen im Raum weiter.",
-  "rooms.needsPlayer": "Erstelle zuerst im Tab „Freunde“ deinen Spieler, dann kannst du hier einen Raum öffnen.",
+  "rooms.needsPlayer": "Zum gemeinsamen Spielen brauchst du deinen Spieler. Erstelle ihn unter Freunde oder spiele offline.",
   "ios.ui.online.setup.title": "Dein Spieler",
   "ios.ui.online.setup.namePlaceholder": "Name (freiwillig)",
   "ios.ui.online.setup.create": "Meinen Spieler erstellen",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "Keine Antwort (%@).",
   "ios.ui.online.relays.addAnyway": "Trotzdem hinzufügen",
   "ios.ui.online.relays.keepOne": "Behalte mindestens ein Relay. Ohne eines erreichen dich Freunde in strengen Netzen nicht.",
-  "ios.ui.online.play.offline": "Offline spielen"
+  "ios.ui.online.play.offline": "Offline spielen",
+  "online.playOffline": "Offline spielen",
+  "rooms.createPlayer": "Meinen Spieler erstellen"
 }

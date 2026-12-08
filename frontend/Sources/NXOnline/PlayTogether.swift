@@ -13,21 +13,23 @@ package struct PlayTogether<Label: View>: View {
     private let titleID: String
     private let name: String
     private let version: String?
+    private let idleTitle: String?
     private let play: () -> Void
     private let label: (String, @escaping () -> Void) -> Label
 
-    package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void,
-                 @ViewBuilder label: @escaping (String, @escaping () -> Void) -> Label) {
+    package init(titleID: String, name: String, version: String? = nil, idleTitle: String? = nil, p2p: P2PFriends = .shared,
+                 play: @escaping () -> Void, @ViewBuilder label: @escaping (String, @escaping () -> Void) -> Label) {
         self.titleID = titleID
         self.name = name
         self.version = version
+        self.idleTitle = idleTitle
         self.p2p = p2p
         self.play = play
         self.label = label
     }
 
     private var title: String {
-        guard let room = p2p.room, room.titleID == titleID.uppercased() else { return loc.t("online.rooms.title") }
+        guard let room = p2p.room, room.titleID == titleID.uppercased() else { return idleTitle ?? loc.t("online.rooms.title") }
         return String(format: loc.t("online.rooms.inRoom"), String(room.everyone.count))
     }
 
@@ -44,6 +46,11 @@ package struct PlayTogether<Label: View>: View {
             }
             .popover(isPresented: $open, arrowEdge: .bottom) {
                 PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: play)
+            }
+            .onReceive(PlayRequests.shared.$titleID) { asked in
+                guard asked == titleID.uppercased() else { return }
+                PlayRequests.shared.answered()
+                open = true
             }
     }
 }
@@ -76,13 +83,19 @@ package struct PlayTogetherPanel: View {
             } else if p2p.offline {
                 Text(loc.t("profiles.offline.rooms")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(loc.t("profiles.goOnline"), action: goOnline)
-                    .padTarget("rooms.goOnline", scope: "main", activate: goOnline)
+                HStack(spacing: DS.Space.s) {
+                    Button(loc.t("profiles.goOnline"), action: goOnline)
+                        .padTarget("rooms.goOnline", scope: "main", activate: goOnline)
+                    playOffline
+                }
             } else if p2p.phase == .needsSetup {
                 Text(loc.t("rooms.needsPlayer")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(loc.t("friends.openTab")) { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
-                    .padTarget("rooms.friends", scope: "main") { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
+                HStack(spacing: DS.Space.s) {
+                    Button(loc.t("rooms.createPlayer")) { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
+                        .padTarget("rooms.friends", scope: "main") { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
+                    playOffline
+                }
             } else {
                 start
             }
@@ -99,6 +112,11 @@ package struct PlayTogetherPanel: View {
         }
         .task { await p2p.open() }
         .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private var playOffline: some View {
+        Button(loc.t("online.playOffline"), action: play)
+            .padTarget("rooms.playOffline", scope: "main", activate: play)
     }
 
     private func leave() {

@@ -280,8 +280,8 @@ struct LauncherView: View {
                           library: library, diagnostics: stores.diagnostics, onCancelBuild: { buildEditorOpen = false }, onViewGame: {
                               if let game = completedBuildGame { showInLibrary(game.id) } else { page = .library }
                               buildEditorOpen = false
-                          }, onPlayGame: completedBuildGame.flatMap { game in game.isReady ? { primaryAction(game) } : nil }, onPlayQueuedGame: { titleID in
-                              if let game = library.games.first(where: { $0.titleID == titleID }), game.isReady, !launching { primaryAction(game) }
+                          }, onPlayGame: completedBuildGame.flatMap { game in game.isReady ? { play(game) } : nil }, onPlayQueuedGame: { titleID in
+                              if let game = library.games.first(where: { $0.titleID == titleID }), game.isReady, !launching { play(game) }
                           }, queuePlayEnabled: !launching, editingBuildResult: $editingBuildResult, onOpenSettings: { settingsCategory = .tools; page = .settings },
                           onChooseLibraryFolder: chooseLibraryFolder, onOpenControls: { controlsOpen = true }, onOpenControllers: { controllerSheet = true }, onRunSetup: onRunSetup, controlChanges: controls.changeCount,
                           padMerge: Binding(get: { controls.padMerge }, set: { setPadMerge($0) }), keyboardMode: Binding(get: { controls.keyboardPlayerMode }, set: { controls.keyboardPlayerMode = $0; if injectedDriver { consoleDriver.setKeyboardPlayerMode($0) } }), buildFiles: stores.buildFiles, buildingID: m.running ? activeBuildID : nil, onBuildFileDetails: { freeSpaceFor = $0 }, seedCompression: stores.seedCompression, settingsCategory: $settingsCategory)
@@ -292,7 +292,7 @@ struct LauncherView: View {
                 BuildActivityFooter(build: m, library: library, queue: stores.queue, repo: repo.path, artworkStore: artworkStore, fetchMetadata: performStartupChecks || artworkStore !== ArtworkStore.shared, onOpen: {
                     page = .builds; buildEditorOpen = true
                     if padFocus.visible { padFocus.focused = "set.build.action" }
-                }, onPlay: completedBuildGame.flatMap { game in game.isReady ? { if !launching { primaryAction(game) } } : nil },
+                }, onPlay: completedBuildGame.flatMap { game in game.isReady ? { if !launching { play(game) } } : nil },
                     playEnabled: !launching, completedAt: completionDismissal.startedAt, onDismiss: {
                         completedFooterDismissed = true
                         if padFocus.visible && padFocus.scope == "main" {

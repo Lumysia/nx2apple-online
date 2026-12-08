@@ -212,7 +212,7 @@
   "rooms.lost.offline": "오프라인으로 플레이",
   "rooms.lost.cancel": "취소",
   "rooms.padGone": "컨트롤러 연결이 끊겼습니다. 방에 있는 다른 사람들을 위해 게임은 계속 진행됩니다.",
-  "rooms.needsPlayer": "먼저 친구 탭에서 플레이어를 만든 다음, 여기서 방을 여세요.",
+  "rooms.needsPlayer": "함께 플레이하려면 플레이어가 필요해요. 친구 탭에서 만들거나 오프라인으로 플레이하세요.",
   "ios.ui.online.setup.title": "내 플레이어",
   "ios.ui.online.setup.namePlaceholder": "이름(선택)",
   "ios.ui.online.setup.create": "플레이어 만들기",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "응답이 없었어요(%@).",
   "ios.ui.online.relays.addAnyway": "그래도 추가",
   "ios.ui.online.relays.keepOne": "릴레이를 하나 이상 남겨 두세요. 없으면 제한이 심한 네트워크의 친구가 연결할 수 없어요.",
-  "ios.ui.online.play.offline": "오프라인으로 플레이"
+  "ios.ui.online.play.offline": "오프라인으로 플레이",
+  "online.playOffline": "오프라인으로 플레이",
+  "rooms.createPlayer": "내 플레이어 만들기"
 }

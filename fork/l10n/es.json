@@ -212,7 +212,7 @@
   "rooms.lost.offline": "Jugar sin conexión",
   "rooms.lost.cancel": "Cancelar",
   "rooms.padGone": "Mando desconectado. El juego sigue en marcha para los demás en la sala.",
-  "rooms.needsPlayer": "Primero crea tu jugador en la pestaña Amigos y después abre una sala aquí.",
+  "rooms.needsPlayer": "Para jugar juntos necesitas tu jugador. Créalo en Amigos o juega sin conexión.",
   "ios.ui.online.setup.title": "Tu jugador",
   "ios.ui.online.setup.namePlaceholder": "Nombre (opcional)",
   "ios.ui.online.setup.create": "Crear mi jugador",
@@ -627,5 +627,7 @@
   "ios.ui.online.relays.unreachable": "No respondió (%@).",
   "ios.ui.online.relays.addAnyway": "Añadir igualmente",
   "ios.ui.online.relays.keepOne": "Deja al menos un relé. Sin ninguno, los amigos en redes estrictas no pueden llegar a ti.",
-  "ios.ui.online.play.offline": "Jugar sin conexión"
+  "ios.ui.online.play.offline": "Jugar sin conexión",
+  "online.playOffline": "Jugar sin conexión",
+  "rooms.createPlayer": "Crear mi jugador"
 }
