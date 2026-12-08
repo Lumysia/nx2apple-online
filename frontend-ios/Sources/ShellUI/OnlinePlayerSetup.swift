@@ -47,7 +47,7 @@ struct ForgetIdentitySection: View {
                     .accessibilityIdentifier("friends.forget")
                     .shellTarget("onl.friends.forget") { forgetting = true }
             } footer: {
-                Text(ShellStrings.text("Connections that cannot go direct use n0's free public relay. Another one can be set in online-server.json."))
+                Text(ShellStrings.text("Connections that cannot go direct use public relays. You can change them in Settings, under Relays."))
             }
             .confirmationDialog(ShellStrings.text("Forget this identity? Your key, your friends and your name are deleted from this device, and you start again as someone new."),
                                 isPresented: $forgetting, titleVisibility: .visible) {

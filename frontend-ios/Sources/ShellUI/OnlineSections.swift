@@ -6,6 +6,7 @@ struct FriendsSettingsSection: View {
     @ObservedObject private var p2p = P2PFriends.shared
     @State private var showsFriends = false
     @State private var checkingNetwork = false
+    @State private var editingRelays = false
 
     var body: some View {
         Section {
@@ -22,6 +23,12 @@ struct FriendsSettingsSection: View {
             .accessibilityIdentifier("shellSettings.online.network")
             .shellTarget("shs.online.network") { checkingNetwork = true }
             .sheet(isPresented: $checkingNetwork) { NetworkCheckView() }
+            Button { editingRelays = true } label: {
+                Label(ShellStrings.text("Relays"), systemImage: "point.3.connected.trianglepath.dotted").labelStyle(SettingsRowLabelStyle())
+            }
+            .accessibilityIdentifier("shellSettings.online.relays")
+            .shellTarget("shs.online.relays") { editingRelays = true }
+            .sheet(isPresented: $editingRelays) { OnlineRelaysView() }
         } header: {
             Text(ShellStrings.text("Online play"))
         }
