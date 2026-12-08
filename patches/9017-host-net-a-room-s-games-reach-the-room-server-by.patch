@@ -1,0 +1,345 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 23:37:39 -0500
+Subject: [PATCH] host/net: a room's games reach the room server by name and
+ over TLS
+
+Name resolution and nn::ssl answered only with DM_NETWORK=online, so in a room
+(DM_NETWORK=vlan) GetAddrInfo of a Nintendo server failed with EAI_FAIL before the
+room server route was looked at, and TLS would have failed after it. Both now run when
+the game may reach servers: online mode, or a room with a room server, where only
+Nintendo's names resolve (to the room's addresses) and other names still fail.
+
+The NAT check's two servers get addresses no player has (DM_ROOM_NAT,
+DM_ROOM_NAT_ALT, replacing DM_ROOM_SERVER_ALT). The virtual LAN drops datagrams from
+the device's own address, so on the room's host the replies of a NAT check sent to
+the room server's address were lost.
+
+Upstream-Status: fork-only
+Reason: NX2Apple Online's room server
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_net.c         |  14 ++--
+ dm/host/hle_net_resolve.c |   7 +-
+ dm/host/hle_online.c      |   9 ++-
+ dm/host/hle_ssl.c         | 157 +++++++++++++++++++-------------------
+ dm/host/hle_ssl_apple.m   |   2 +-
+ dm/host/online.h          |   4 +
+ dm/host/tests/t_online.c  |   5 +-
+ 7 files changed, 103 insertions(+), 95 deletions(-)
+
+diff --git a/dm/host/hle_net.c b/dm/host/hle_net.c
+index ef80e23..b528ea4 100644
+--- a/dm/host/hle_net.c
++++ b/dm/host/hle_net.c
+@@ -82,7 +82,7 @@ static Result ssl_finalize(void) {
+     uint64_t refs = atomic_load(&g_ssl_refs);
+     while (refs && !atomic_compare_exchange_weak(&g_ssl_refs, &refs, refs - 1)) {}
+     if (!refs) return SSL_NOT_INITIALIZED;
+-    if (refs == 1 && dm_net_online_enabled()) (void)dm_ssl_finalize();
++    if (refs == 1 && dm_net_servers()) (void)dm_ssl_finalize();
+     return RES_OK;
+ }
+ HLE_FORCE("nnsslInitialize", "offline ssl initialization reference", Result, h_ssl_Initialize, void) { return ssl_init(); }
+@@ -515,13 +515,13 @@ HLE_FORCE("_ZN2nn6socket12FreeAddrInfoEPNS0_8AddrInfoE", "pairs with GetAddrInfo
+ HLE_FORCE("_ZN2nn6socket16GetHostEntByNameEPKcPKNS0_14ResolverOptionEm", "name resolution: offline NULL; network mode literals / DNS in online mode", void *, h_sk_GetHostEnt, const char *n, const void *o, unsigned long c) { (void)o; (void)c; return sk_gethost(n, 0); }
+ // The SDK's cancellable host lookup (Splatoon 2 5.5.2, SDK 3.4.1): active only under DM_NETWORK=online; offline and LAN keep ENETDOWN without creating a resolver queue
+ HLE_FORCE("_ZN2nn6socket13GetHostByNameEPKc", "name resolution: offline NULL; network mode literals / DNS in online mode", void *, h_sk_GetHostByName, const char *n) { return sk_gethost(n, 0); }
+-HLE_FORCE("_ZN2nn6socket13GetHostByNameEPKci", "cancellable name resolution: offline NULL; online system DNS", void *, h_sk_GetHostCancel, const char *n, uint32_t id) { return dm_net_online_enabled() ? sk_gethost(n, id) : (dm_sk_set_errno(sk_net_down()), (void *)0); }
++HLE_FORCE("_ZN2nn6socket13GetHostByNameEPKci", "cancellable name resolution: offline NULL; online system DNS", void *, h_sk_GetHostCancel, const char *n, uint32_t id) { return dm_net_servers() ? sk_gethost(n, id) : (dm_sk_set_errno(sk_net_down()), (void *)0); }
+ HLE_FORCE("_ZN2nn6socket19RequestCancelHandleEv", "offline/LAN: 0 with ENETDOWN; online: a nonzero resolver cancel ID", uint32_t, h_sk_RequestCancel, void) {
+-    if (!dm_net_online_enabled()) { dm_sk_set_errno(sk_net_down()); return 0; }
++    if (!dm_net_servers()) { dm_sk_set_errno(sk_net_down()); return 0; }
+     return dm_net_request_cancel_handle();
+ }
+ HLE_FORCE("_ZN2nn6socket6CancelEi", "offline/LAN: -1 with ENETDOWN; online: cancels lookups using the ID", int, h_sk_Cancel, uint32_t id) {
+-    return dm_net_online_enabled() ? dm_net_cancel(id) : sk_fail();
++    return dm_net_servers() ? dm_net_cancel(id) : sk_fail();
+ }
+ HLE_FORCE("_ZN2nn6socket12GetLastErrorEv", "the game's errno in network mode; the host's copy offline", int, h_sk_GetLastError, void) { return dm_sk_errno(); }
+ // C interface
+@@ -599,13 +599,13 @@ HLE_FORCE("nnsocketSendMsg", "network mode: gather send through one host buffer,
+ HLE_FORCE("nnsocketRead", "local UDP/EventFd (offline BSD service)", long, h_nsk_Read, int s, void *b, unsigned long n) { return dm_sk_read(s, b, n); }
+ HLE_FORCE("nnsocketWrite", "local UDP/EventFd (offline BSD service)", long, h_nsk_Write, int s, const void *b, unsigned long n) { return dm_sk_write(s, b, n); }
+ HLE_FORCE("nnsocketGetHostByNameWithOptions", "name resolution: offline NULL; network mode literals / DNS in online mode", void *, h_nsk_GetHost, const char *n, const void *o, unsigned long c) { (void)o; (void)c; return sk_gethost(n, 0); }
+-HLE_FORCE("nnsocketGetHostByNameCancel", "cancellable name resolution: offline NULL; online system DNS", void *, h_nsk_GetHostCancel, const char *n, uint32_t id) { return dm_net_online_enabled() ? sk_gethost(n, id) : (dm_sk_set_errno(sk_net_down()), (void *)0); }
++HLE_FORCE("nnsocketGetHostByNameCancel", "cancellable name resolution: offline NULL; online system DNS", void *, h_nsk_GetHostCancel, const char *n, uint32_t id) { return dm_net_servers() ? sk_gethost(n, id) : (dm_sk_set_errno(sk_net_down()), (void *)0); }
+ HLE_FORCE("nnsocketRequestCancelHandle", "offline/LAN: 0 with ENETDOWN; online: a nonzero resolver cancel ID", uint32_t, h_nsk_RequestCancel, void) {
+-    if (!dm_net_online_enabled()) { dm_sk_set_errno(sk_net_down()); return 0; }
++    if (!dm_net_servers()) { dm_sk_set_errno(sk_net_down()); return 0; }
+     return dm_net_request_cancel_handle();
+ }
+ HLE_FORCE("nnsocketCancel", "offline/LAN: -1 with ENETDOWN; online: cancels lookups using the ID", int, h_nsk_Cancel, uint32_t id) {
+-    return dm_net_online_enabled() ? dm_net_cancel(id) : sk_fail();
++    return dm_net_servers() ? dm_net_cancel(id) : sk_fail();
+ }
+ HLE_FORCE("nnsocketGetLastErrno", "the game's errno in network mode, as GetLastErrno reads it; the host's copy offline", int, h_nsk_GetErrno, void) { return dm_sk_errno(); }
+ HLE_FORCE("nnsocketSetLastErrno", "the host's copy, and the game's errno in network mode", void, h_nsk_SetErrno, int e) { dm_sk_set_errno(e); }
+diff --git a/dm/host/hle_net_resolve.c b/dm/host/hle_net_resolve.c
+index eae9a20..ad4d88e 100644
+--- a/dm/host/hle_net_resolve.c
++++ b/dm/host/hle_net_resolve.c
+@@ -139,13 +139,13 @@ static int res_lookup(const char *name, uint32_t id, uint32_t *addresses, size_t
+ }
+ 
+ uint32_t dm_net_request_cancel_handle(void) {
+-    if (!dm_net_online_enabled()) { dm_sk_set_errno(dm_net_enabled() ? NX_ENETDOWN : NX_ENETDOWN_OFFLINE); return 0; }
++    if (!dm_net_servers()) { dm_sk_set_errno(dm_net_enabled() ? NX_ENETDOWN : NX_ENETDOWN_OFFLINE); return 0; }
+     uint64_t id = atomic_load(&g_res_next_id);
+     while (id <= UINT32_MAX) if (atomic_compare_exchange_weak(&g_res_next_id, &id, id + 1)) return (uint32_t)id;
+     dm_sk_set_errno(NX_EAGAIN); return 0;   // 2^32 - 1 handles in one process
+ }
+ int dm_net_cancel(uint32_t id) {
+-    if (!dm_net_online_enabled()) { dm_sk_set_errno(dm_net_enabled() ? NX_ENETDOWN : NX_ENETDOWN_OFFLINE); return -1; }
++    if (!dm_net_servers()) { dm_sk_set_errno(dm_net_enabled() ? NX_ENETDOWN : NX_ENETDOWN_OFFLINE); return -1; }
+     if (!id) { dm_sk_set_errno(NX_EINVAL); return 0; }   // the SDK's Cancel(0): EINVAL, returns 0
+     dispatch_queue_t queue = res_queue();
+     if (!queue) { dm_sk_set_errno(NX_ENOMEM); return -1; }
+@@ -220,10 +220,11 @@ int dm_net_getaddrinfo(const char *host, const char *service, const void *hints,
+         struct in_addr literal;
+         if (inet_pton(AF_INET, host, &literal) == 1) addresses[0] = literal.s_addr;
+         else if (in.flags & NX_AI_NUMERICHOST) return NX_EAI_NONAME;
+-        else if (!dm_net_online_enabled()) return NX_EAI_FAIL;
++        else if (!dm_net_servers()) return NX_EAI_FAIL;
+         else {
+             int error = res_lookup(host, 0, addresses, &count);
+             if (error == RES_NO_ADDRESS) return NX_EAI_NONAME;
++            if (error == NX_ENETDOWN) return NX_EAI_FAIL;
+             if (error == NX_ETIMEDOUT || error == NX_EAGAIN) return NX_EAI_AGAIN;
+             if (error == NX_ENOMEM) return NX_EAI_MEMORY;
+             if (error) { dm_sk_set_errno(error); return NX_EAI_SYSTEM; }
+diff --git a/dm/host/hle_online.c b/dm/host/hle_online.c
+index 5d34ea4..a71031f 100644
+--- a/dm/host/hle_online.c
++++ b/dm/host/hle_online.c
+@@ -88,10 +88,11 @@ const char *dm_online_route(const char *name, char *buf, size_t cap) {
+         snprintf(buf, cap, "%s", low);
+         return buf;
+     }
+-    // The NAT check's second server answers from another address (DM_ROOM_SERVER_ALT), so the game can tell an open NAT
+-    int nat2 = (!strncmp(low, "nncs2-", 6) || !strncmp(low, "nncs2.", 6)) && under(low, n, "n.n.srv.nintendo.net");
+-    const char *alt = getenv("DM_ROOM_SERVER_ALT");
+-    snprintf(buf, cap, "%s", nat2 && alt && *alt ? alt : getenv("DM_ROOM_SERVER"));
++    // The NAT check's two servers have addresses no player has (DM_ROOM_NAT, DM_ROOM_NAT_ALT): every device's bridge answers them,
++    // the second from another address so the game can tell an open NAT, and the room's own address would drop replies on the host
++    int nat = under(low, n, "n.n.srv.nintendo.net") && !strncmp(low, "nncs", 4) && (low[4] == '1' || low[4] == '2') && (low[5] == '-' || low[5] == '.');
++    const char *server = nat ? getenv(low[4] == '1' ? "DM_ROOM_NAT" : "DM_ROOM_NAT_ALT") : NULL;
++    snprintf(buf, cap, "%s", server && *server ? server : getenv("DM_ROOM_SERVER"));
+     static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+     static char seen[32][96];
+     static int nseen;
+diff --git a/dm/host/hle_ssl.c b/dm/host/hle_ssl.c
+index a7ef11b..8d34c9f 100644
+--- a/dm/host/hle_ssl.c
++++ b/dm/host/hle_ssl.c
+@@ -6,85 +6,86 @@
+ // the same object pointer and arguments as the C++ member it stands for. Initialize / Finalize (reference-counted, calling dm_ssl_finalize on the last release in online mode)
+ // and what the backend does not implement (internal and client PKI, CRLs, the built-in certificate store) stay in hle_net.c and hle_offline.c.
+ #include "hle.h"
++#include "online.h"
+ #include "net_socket.h"
+ #include "ssl_backend.h"
+ 
+-HLE_FORCE("_ZN2nn3ssl7ContextD1Ev", "nn::ssl: online mode drops the backend's context at this address; offline/LAN nothing to end (cut)", void, h_ssl_CtxD1, void *self) { if (dm_net_online_enabled()) (void)dm_ssl_context_destroy(self); }
+-HLE_FORCE("_ZN2nn3ssl7ContextD2Ev", "nn::ssl: as Context's D1 (cut)", void, h_ssl_CtxD2, void *self) { if (dm_net_online_enabled()) (void)dm_ssl_context_destroy(self); }
+-HLE_FORCE("_ZN2nn3ssl10ConnectionD1Ev", "nn::ssl: online mode drops the backend's connection at this address; offline/LAN nothing to end (cut)", void, h_ssl_CnD1, void *self) { if (dm_net_online_enabled()) (void)dm_ssl_connection_destroy(self); }
+-HLE_FORCE("_ZN2nn3ssl10ConnectionD2Ev", "nn::ssl: as Connection's D1 (cut)", void, h_ssl_CnD2, void *self) { if (dm_net_online_enabled()) (void)dm_ssl_connection_destroy(self); }
+-HLE_FORCE("_ZN2nn3ssl7Context6CreateENS1_10SslVersionE", "nn::ssl: TLS in online mode; offline/LAN succeeds (cut)", Result, h_ssl_CtxCreate, void *self, unsigned version) { if (!dm_net_online_enabled()) { (void)self; (void)version; return RES_OK; } return dm_ssl_context_create(self, version); }
+-HLE_FORCE("_ZN2nn3ssl14ContextPrivate6CreateENS1_10SslVersionE", "nn::ssl: TLS in online mode; offline/LAN succeeds (cut)", Result, h_ssl_CtxPrivCreate, void *self, unsigned version) { if (!dm_net_online_enabled()) { (void)self; (void)version; return RES_OK; } return dm_ssl_context_create(self, version); }
+-HLE_FORCE("_ZN2nn3ssl7Context7DestroyEv", "nn::ssl: TLS in online mode; offline/LAN succeeds (cut)", Result, h_ssl_CtxDestroy, void *self) { if (!dm_net_online_enabled()) { (void)self; return RES_OK; } return dm_ssl_context_destroy(self); }
+-HLE_FORCE("_ZN2nn3ssl7Context12GetContextIdEPm", "nn::ssl: TLS in online mode; offline/LAN ID 0 (cut)", Result, h_ssl_CtxId, void *self, uint64_t *out) { if (!dm_net_online_enabled()) { (void)self; return (out ? *out = 0 : 0, RES_OK); } return dm_ssl_context_id(self, out); }
+-HLE_FORCE("_ZN2nn3ssl7Context15ImportServerPkiEPmPKcjNS0_17CertificateFormatE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_ImpSrv, void *self, uint64_t *id, const char *bytes, unsigned size, int format) { if (!dm_net_online_enabled()) { (void)self; (void)bytes; (void)size; (void)format; return (id ? *id = 0 : 0, RES_FAIL); } return dm_ssl_import_server(self, id, bytes, size, format); }
+-HLE_FORCE("_ZN2nn3ssl7Context9RemovePkiEm", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CtxRemovePki, void *self, uint64_t id) { if (!dm_net_online_enabled()) { (void)self; (void)id; return RES_FAIL; } return dm_ssl_remove_pki(self, id); }
+-HLE_FORCE("_ZN2nn3ssl10Connection6CreateEPNS0_7ContextE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCreate, void *self, void *ctx) { if (!dm_net_online_enabled()) { (void)self; (void)ctx; return RES_FAIL; } return dm_ssl_connection_create(self, ctx); }
+-HLE_FORCE("_ZN2nn3ssl10Connection7DestroyEv", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnDestroy, void *self) { if (!dm_net_online_enabled()) { (void)self; return RES_FAIL; } return dm_ssl_connection_destroy(self); }
+-HLE_FORCE("_ZN2nn3ssl10Connection19SetSocketDescriptorEi", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnSock, void *self, int fd) { if (!dm_net_online_enabled()) { (void)self; (void)fd; return RES_FAIL; } return dm_ssl_set_socket(self, fd); }
+-HLE_FORCE("_ZN2nn3ssl10Connection19GetSocketDescriptorEPi", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetSock, void *self, int *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_socket(self, out); }
+-HLE_FORCE("_ZN2nn3ssl10Connection11SetHostNameEPKcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHost, void *self, const char *host, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)host; (void)size; return RES_FAIL; } return dm_ssl_set_hostname(self, host, size); }
+-HLE_FORCE("_ZN2nn3ssl10Connection11GetHostNameEPcPjj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetHost, void *self, char *host, unsigned *size, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)host; (void)size; (void)capacity; return RES_FAIL; } return dm_ssl_get_hostname(self, host, size, capacity); }
+-HLE_FORCE("_ZN2nn3ssl10Connection9SetIoModeENS1_6IoModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnIoMode, void *self, unsigned mode) { if (!dm_net_online_enabled()) { (void)self; (void)mode; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_IO_MODE, mode); }
+-HLE_FORCE("_ZN2nn3ssl10Connection9GetIoModeEPNS1_6IoModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetIoMode, void *self, unsigned *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_IO_MODE, out); }
+-HLE_FORCE("_ZN2nn3ssl10Connection15SetVerifyOptionENS1_12VerifyOptionE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnVerify, void *self, unsigned value) { if (!dm_net_online_enabled()) { (void)self; (void)value; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_VERIFY_OPTIONS, value); }
+-HLE_FORCE("_ZN2nn3ssl10Connection15GetVerifyOptionEPNS1_12VerifyOptionE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetVerify, void *self, unsigned *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_VERIFY_OPTIONS, out); }
+-HLE_FORCE("_ZN2nn3ssl10Connection19SetSessionCacheModeENS1_16SessionCacheModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCache, void *self, unsigned mode) { if (!dm_net_online_enabled()) { (void)self; (void)mode; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_SESSION_CACHE, mode); }
+-HLE_FORCE("_ZN2nn3ssl10Connection19GetSessionCacheModeEPNS1_16SessionCacheModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetCache, void *self, unsigned *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_SESSION_CACHE, out); }
+-HLE_FORCE("_ZN2nn3ssl17ConnectionPrivate12SetIoTimeoutEj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnTimeout, void *self, unsigned ms) { if (!dm_net_online_enabled()) { (void)self; (void)ms; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_IO_TIMEOUT, ms); }
+-HLE_FORCE("_ZN2nn3ssl17ConnectionPrivate12GetIoTimeoutEPj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetTimeout, void *self, unsigned *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_IO_TIMEOUT, out); }
+-HLE_FORCE("_ZN2nn3ssl10Connection9SetOptionENS1_10OptionTypeEb", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnOption, void *self, int option, unsigned value) { if (!dm_net_online_enabled()) { (void)self; (void)option; (void)value; return RES_FAIL; } return dm_ssl_set_option(self, option, value); }
+-HLE_FORCE("_ZN2nn3ssl10Connection9GetOptionEPbNS1_10OptionTypeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetOption, void *self, void *out, int option) { if (!dm_net_online_enabled()) { (void)self; (void)out; (void)option; return RES_FAIL; } return dm_ssl_get_option(self, out, option); }
+-HLE_FORCE("_ZN2nn3ssl10Connection11DoHandshakeEv", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHandshake, void *self) { if (!dm_net_online_enabled()) { (void)self; return RES_FAIL; } return dm_ssl_handshake(self); }
+-HLE_FORCE("_ZN2nn3ssl10Connection11DoHandshakeEPjS2_", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHandshakeCerts, void *self, unsigned *size, unsigned *count) { if (!dm_net_online_enabled()) { (void)self; (void)size; (void)count; return RES_FAIL; } return dm_ssl_handshake_certs(self, size, count, NULL, 0, true); }
+-HLE_FORCE("_ZN2nn3ssl10Connection11DoHandshakeEPjS2_Pcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHandshakeBuf, void *self, unsigned *size, unsigned *count, char *buffer, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)size; (void)count; (void)buffer; (void)capacity; return RES_FAIL; } return dm_ssl_handshake_certs(self, size, count, buffer, capacity, false); }
+-HLE_FORCE("_ZN2nn3ssl10Connection19SetServerCertBufferEPcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCertBuf, void *self, char *buffer, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)capacity; return RES_FAIL; } return dm_ssl_set_cert_buffer(self, buffer, capacity); }
+-HLE_FORCE("_ZN2nn3ssl10Connection29GetNeededServerCertBufferSizeEPj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCertSize, void *self, unsigned *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_needed_cert_size(self, out); }
+-HLE_FORCE("_ZN2nn3ssl10Connection19GetServerCertDetailEPNS1_16ServerCertDetailEPKcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCertDetail, void *self, void *out, const char *buffer, unsigned index) { if (!dm_net_online_enabled()) { (void)self; (void)out; (void)buffer; (void)index; return RES_FAIL; } return ((void)self, dm_ssl_cert_detail(out, buffer, index)); }
+-HLE_FORCE("_ZN2nn3ssl10Connection4ReadEPcPij", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnReadN, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return dm_ssl_read(self, buffer, out, size, false); }
+-HLE_FORCE("_ZN2nn3ssl10Connection4ReadEPcj", "nn::ssl: TLS in online mode; offline/LAN -1 (cut)", int, h_ssl_CnRead, void *self, char *buffer, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)size; return -1; } int n = 0; return dm_ssl_read(self, buffer, &n, size, false) ? -1 : n; }
+-HLE_FORCE("_ZN2nn3ssl10Connection5WriteEPKcPij", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnWriteN, void *self, const char *buffer, int *out, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return dm_ssl_write(self, buffer, out, size); }
+-HLE_FORCE("_ZN2nn3ssl10Connection5WriteEPKcj", "nn::ssl: TLS in online mode; offline/LAN -1 (cut)", int, h_ssl_CnWrite, void *self, const char *buffer, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)size; return -1; } int n = 0; return dm_ssl_write(self, buffer, &n, size) ? -1 : n; }
+-HLE_FORCE("_ZN2nn3ssl10Connection4PeekEPcPij", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnPeek, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)size; return (out ? *out = 0 : 0, RES_FAIL); } return dm_ssl_read(self, buffer, out, size, true); }
+-HLE_FORCE("_ZN2nn3ssl10Connection7PendingEPi", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnPendingN, void *self, int *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_pending(self, out); }
+-HLE_FORCE("_ZN2nn3ssl10Connection7PendingEv", "nn::ssl: TLS in online mode; offline/LAN -1 (cut)", int, h_ssl_CnPending, void *self) { if (!dm_net_online_enabled()) { (void)self; return -1; } int n = 0; return dm_ssl_pending(self, &n) ? -1 : n; }
+-HLE_FORCE("_ZN2nn3ssl10Connection4PollEPNS1_9PollEventES3_j", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnPoll, void *self, unsigned *out, const unsigned *events, unsigned ms) { if (!dm_net_online_enabled()) { (void)self; (void)out; (void)events; (void)ms; return RES_FAIL; } return dm_ssl_poll(self, out, events, ms); }
+-HLE_FORCE("_ZN2nn3ssl10Connection12GetLastErrorEPNS_6ResultE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnLastErr, void *self, uint32_t *r) { if (!dm_net_online_enabled()) { (void)self; return (r ? *r = RES_FAIL : 0, RES_FAIL); } return dm_ssl_last_error(self, r, false); }
+-HLE_FORCE("_ZN2nn3ssl10Connection18GetVerifyCertErrorEPNS_6ResultE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnVerifyErr, void *self, uint32_t *r) { if (!dm_net_online_enabled()) { (void)self; return (r ? *r = RES_FAIL : 0, RES_FAIL); } return dm_ssl_last_error(self, r, true); }
+-HLE_FORCE("_ZN2nn3ssl10Connection15GetConnectionIdEPm", "nn::ssl: TLS in online mode; offline/LAN ID 0 (cut)", Result, h_ssl_CnId, void *self, uint64_t *out) { if (!dm_net_online_enabled()) { (void)self; return (out ? *out = 0 : 0, RES_OK); } return dm_ssl_connection_id(self, out, false); }
+-HLE_FORCE("_ZN2nn3ssl10Connection12GetContextIdEPm", "nn::ssl: TLS in online mode; offline/LAN ID 0 (cut)", Result, h_ssl_CnCtxId, void *self, uint64_t *out) { if (!dm_net_online_enabled()) { (void)self; return (out ? *out = 0 : 0, RES_OK); } return dm_ssl_connection_id(self, out, true); }
+-HLE_FORCE("_ZN2nn3ssl10Connection13GetCipherInfoEPNS1_10CipherInfoE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCipher, void *self, void *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_cipher_info(self, out); }
+-HLE_FORCE("_ZN2nn3ssl10Connection16SetNextAlpnProtoEPKhj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnAlpn, void *self, const uint8_t *protocols, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)protocols; (void)size; return RES_FAIL; } return dm_ssl_set_alpn(self, protocols, size); }
+-HLE_FORCE("_ZN2nn3ssl10Connection16GetNextAlpnProtoEPNS1_14AlpnProtoStateEPhPjj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetAlpn, void *self, unsigned *state, uint8_t *buffer, unsigned *size, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)state; (void)buffer; (void)size; (void)capacity; return RES_FAIL; } return dm_ssl_get_alpn(self, state, buffer, size, capacity); }
++HLE_FORCE("_ZN2nn3ssl7ContextD1Ev", "nn::ssl: online mode drops the backend's context at this address; offline/LAN nothing to end (cut)", void, h_ssl_CtxD1, void *self) { if (dm_net_servers()) (void)dm_ssl_context_destroy(self); }
++HLE_FORCE("_ZN2nn3ssl7ContextD2Ev", "nn::ssl: as Context's D1 (cut)", void, h_ssl_CtxD2, void *self) { if (dm_net_servers()) (void)dm_ssl_context_destroy(self); }
++HLE_FORCE("_ZN2nn3ssl10ConnectionD1Ev", "nn::ssl: online mode drops the backend's connection at this address; offline/LAN nothing to end (cut)", void, h_ssl_CnD1, void *self) { if (dm_net_servers()) (void)dm_ssl_connection_destroy(self); }
++HLE_FORCE("_ZN2nn3ssl10ConnectionD2Ev", "nn::ssl: as Connection's D1 (cut)", void, h_ssl_CnD2, void *self) { if (dm_net_servers()) (void)dm_ssl_connection_destroy(self); }
++HLE_FORCE("_ZN2nn3ssl7Context6CreateENS1_10SslVersionE", "nn::ssl: TLS in online mode; offline/LAN succeeds (cut)", Result, h_ssl_CtxCreate, void *self, unsigned version) { if (!dm_net_servers()) { (void)self; (void)version; return RES_OK; } return dm_ssl_context_create(self, version); }
++HLE_FORCE("_ZN2nn3ssl14ContextPrivate6CreateENS1_10SslVersionE", "nn::ssl: TLS in online mode; offline/LAN succeeds (cut)", Result, h_ssl_CtxPrivCreate, void *self, unsigned version) { if (!dm_net_servers()) { (void)self; (void)version; return RES_OK; } return dm_ssl_context_create(self, version); }
++HLE_FORCE("_ZN2nn3ssl7Context7DestroyEv", "nn::ssl: TLS in online mode; offline/LAN succeeds (cut)", Result, h_ssl_CtxDestroy, void *self) { if (!dm_net_servers()) { (void)self; return RES_OK; } return dm_ssl_context_destroy(self); }
++HLE_FORCE("_ZN2nn3ssl7Context12GetContextIdEPm", "nn::ssl: TLS in online mode; offline/LAN ID 0 (cut)", Result, h_ssl_CtxId, void *self, uint64_t *out) { if (!dm_net_servers()) { (void)self; return (out ? *out = 0 : 0, RES_OK); } return dm_ssl_context_id(self, out); }
++HLE_FORCE("_ZN2nn3ssl7Context15ImportServerPkiEPmPKcjNS0_17CertificateFormatE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_ImpSrv, void *self, uint64_t *id, const char *bytes, unsigned size, int format) { if (!dm_net_servers()) { (void)self; (void)bytes; (void)size; (void)format; return (id ? *id = 0 : 0, RES_FAIL); } return dm_ssl_import_server(self, id, bytes, size, format); }
++HLE_FORCE("_ZN2nn3ssl7Context9RemovePkiEm", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CtxRemovePki, void *self, uint64_t id) { if (!dm_net_servers()) { (void)self; (void)id; return RES_FAIL; } return dm_ssl_remove_pki(self, id); }
++HLE_FORCE("_ZN2nn3ssl10Connection6CreateEPNS0_7ContextE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCreate, void *self, void *ctx) { if (!dm_net_servers()) { (void)self; (void)ctx; return RES_FAIL; } return dm_ssl_connection_create(self, ctx); }
++HLE_FORCE("_ZN2nn3ssl10Connection7DestroyEv", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnDestroy, void *self) { if (!dm_net_servers()) { (void)self; return RES_FAIL; } return dm_ssl_connection_destroy(self); }
++HLE_FORCE("_ZN2nn3ssl10Connection19SetSocketDescriptorEi", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnSock, void *self, int fd) { if (!dm_net_servers()) { (void)self; (void)fd; return RES_FAIL; } return dm_ssl_set_socket(self, fd); }
++HLE_FORCE("_ZN2nn3ssl10Connection19GetSocketDescriptorEPi", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetSock, void *self, int *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_socket(self, out); }
++HLE_FORCE("_ZN2nn3ssl10Connection11SetHostNameEPKcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHost, void *self, const char *host, unsigned size) { if (!dm_net_servers()) { (void)self; (void)host; (void)size; return RES_FAIL; } return dm_ssl_set_hostname(self, host, size); }
++HLE_FORCE("_ZN2nn3ssl10Connection11GetHostNameEPcPjj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetHost, void *self, char *host, unsigned *size, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)host; (void)size; (void)capacity; return RES_FAIL; } return dm_ssl_get_hostname(self, host, size, capacity); }
++HLE_FORCE("_ZN2nn3ssl10Connection9SetIoModeENS1_6IoModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnIoMode, void *self, unsigned mode) { if (!dm_net_servers()) { (void)self; (void)mode; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_IO_MODE, mode); }
++HLE_FORCE("_ZN2nn3ssl10Connection9GetIoModeEPNS1_6IoModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetIoMode, void *self, unsigned *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_IO_MODE, out); }
++HLE_FORCE("_ZN2nn3ssl10Connection15SetVerifyOptionENS1_12VerifyOptionE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnVerify, void *self, unsigned value) { if (!dm_net_servers()) { (void)self; (void)value; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_VERIFY_OPTIONS, value); }
++HLE_FORCE("_ZN2nn3ssl10Connection15GetVerifyOptionEPNS1_12VerifyOptionE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetVerify, void *self, unsigned *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_VERIFY_OPTIONS, out); }
++HLE_FORCE("_ZN2nn3ssl10Connection19SetSessionCacheModeENS1_16SessionCacheModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCache, void *self, unsigned mode) { if (!dm_net_servers()) { (void)self; (void)mode; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_SESSION_CACHE, mode); }
++HLE_FORCE("_ZN2nn3ssl10Connection19GetSessionCacheModeEPNS1_16SessionCacheModeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetCache, void *self, unsigned *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_SESSION_CACHE, out); }
++HLE_FORCE("_ZN2nn3ssl17ConnectionPrivate12SetIoTimeoutEj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnTimeout, void *self, unsigned ms) { if (!dm_net_servers()) { (void)self; (void)ms; return RES_FAIL; } return dm_ssl_set_value(self, DM_SSL_IO_TIMEOUT, ms); }
++HLE_FORCE("_ZN2nn3ssl17ConnectionPrivate12GetIoTimeoutEPj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetTimeout, void *self, unsigned *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_get_value(self, DM_SSL_IO_TIMEOUT, out); }
++HLE_FORCE("_ZN2nn3ssl10Connection9SetOptionENS1_10OptionTypeEb", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnOption, void *self, int option, unsigned value) { if (!dm_net_servers()) { (void)self; (void)option; (void)value; return RES_FAIL; } return dm_ssl_set_option(self, option, value); }
++HLE_FORCE("_ZN2nn3ssl10Connection9GetOptionEPbNS1_10OptionTypeE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetOption, void *self, void *out, int option) { if (!dm_net_servers()) { (void)self; (void)out; (void)option; return RES_FAIL; } return dm_ssl_get_option(self, out, option); }
++HLE_FORCE("_ZN2nn3ssl10Connection11DoHandshakeEv", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHandshake, void *self) { if (!dm_net_servers()) { (void)self; return RES_FAIL; } return dm_ssl_handshake(self); }
++HLE_FORCE("_ZN2nn3ssl10Connection11DoHandshakeEPjS2_", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHandshakeCerts, void *self, unsigned *size, unsigned *count) { if (!dm_net_servers()) { (void)self; (void)size; (void)count; return RES_FAIL; } return dm_ssl_handshake_certs(self, size, count, NULL, 0, true); }
++HLE_FORCE("_ZN2nn3ssl10Connection11DoHandshakeEPjS2_Pcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnHandshakeBuf, void *self, unsigned *size, unsigned *count, char *buffer, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)size; (void)count; (void)buffer; (void)capacity; return RES_FAIL; } return dm_ssl_handshake_certs(self, size, count, buffer, capacity, false); }
++HLE_FORCE("_ZN2nn3ssl10Connection19SetServerCertBufferEPcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCertBuf, void *self, char *buffer, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)capacity; return RES_FAIL; } return dm_ssl_set_cert_buffer(self, buffer, capacity); }
++HLE_FORCE("_ZN2nn3ssl10Connection29GetNeededServerCertBufferSizeEPj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCertSize, void *self, unsigned *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_needed_cert_size(self, out); }
++HLE_FORCE("_ZN2nn3ssl10Connection19GetServerCertDetailEPNS1_16ServerCertDetailEPKcj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCertDetail, void *self, void *out, const char *buffer, unsigned index) { if (!dm_net_servers()) { (void)self; (void)out; (void)buffer; (void)index; return RES_FAIL; } return ((void)self, dm_ssl_cert_detail(out, buffer, index)); }
++HLE_FORCE("_ZN2nn3ssl10Connection4ReadEPcPij", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnReadN, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return dm_ssl_read(self, buffer, out, size, false); }
++HLE_FORCE("_ZN2nn3ssl10Connection4ReadEPcj", "nn::ssl: TLS in online mode; offline/LAN -1 (cut)", int, h_ssl_CnRead, void *self, char *buffer, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)size; return -1; } int n = 0; return dm_ssl_read(self, buffer, &n, size, false) ? -1 : n; }
++HLE_FORCE("_ZN2nn3ssl10Connection5WriteEPKcPij", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnWriteN, void *self, const char *buffer, int *out, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return dm_ssl_write(self, buffer, out, size); }
++HLE_FORCE("_ZN2nn3ssl10Connection5WriteEPKcj", "nn::ssl: TLS in online mode; offline/LAN -1 (cut)", int, h_ssl_CnWrite, void *self, const char *buffer, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)size; return -1; } int n = 0; return dm_ssl_write(self, buffer, &n, size) ? -1 : n; }
++HLE_FORCE("_ZN2nn3ssl10Connection4PeekEPcPij", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnPeek, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)size; return (out ? *out = 0 : 0, RES_FAIL); } return dm_ssl_read(self, buffer, out, size, true); }
++HLE_FORCE("_ZN2nn3ssl10Connection7PendingEPi", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnPendingN, void *self, int *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_pending(self, out); }
++HLE_FORCE("_ZN2nn3ssl10Connection7PendingEv", "nn::ssl: TLS in online mode; offline/LAN -1 (cut)", int, h_ssl_CnPending, void *self) { if (!dm_net_servers()) { (void)self; return -1; } int n = 0; return dm_ssl_pending(self, &n) ? -1 : n; }
++HLE_FORCE("_ZN2nn3ssl10Connection4PollEPNS1_9PollEventES3_j", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnPoll, void *self, unsigned *out, const unsigned *events, unsigned ms) { if (!dm_net_servers()) { (void)self; (void)out; (void)events; (void)ms; return RES_FAIL; } return dm_ssl_poll(self, out, events, ms); }
++HLE_FORCE("_ZN2nn3ssl10Connection12GetLastErrorEPNS_6ResultE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnLastErr, void *self, uint32_t *r) { if (!dm_net_servers()) { (void)self; return (r ? *r = RES_FAIL : 0, RES_FAIL); } return dm_ssl_last_error(self, r, false); }
++HLE_FORCE("_ZN2nn3ssl10Connection18GetVerifyCertErrorEPNS_6ResultE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnVerifyErr, void *self, uint32_t *r) { if (!dm_net_servers()) { (void)self; return (r ? *r = RES_FAIL : 0, RES_FAIL); } return dm_ssl_last_error(self, r, true); }
++HLE_FORCE("_ZN2nn3ssl10Connection15GetConnectionIdEPm", "nn::ssl: TLS in online mode; offline/LAN ID 0 (cut)", Result, h_ssl_CnId, void *self, uint64_t *out) { if (!dm_net_servers()) { (void)self; return (out ? *out = 0 : 0, RES_OK); } return dm_ssl_connection_id(self, out, false); }
++HLE_FORCE("_ZN2nn3ssl10Connection12GetContextIdEPm", "nn::ssl: TLS in online mode; offline/LAN ID 0 (cut)", Result, h_ssl_CnCtxId, void *self, uint64_t *out) { if (!dm_net_servers()) { (void)self; return (out ? *out = 0 : 0, RES_OK); } return dm_ssl_connection_id(self, out, true); }
++HLE_FORCE("_ZN2nn3ssl10Connection13GetCipherInfoEPNS1_10CipherInfoE", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnCipher, void *self, void *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return dm_ssl_cipher_info(self, out); }
++HLE_FORCE("_ZN2nn3ssl10Connection16SetNextAlpnProtoEPKhj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnAlpn, void *self, const uint8_t *protocols, unsigned size) { if (!dm_net_servers()) { (void)self; (void)protocols; (void)size; return RES_FAIL; } return dm_ssl_set_alpn(self, protocols, size); }
++HLE_FORCE("_ZN2nn3ssl10Connection16GetNextAlpnProtoEPNS1_14AlpnProtoStateEPhPjj", "nn::ssl: TLS in online mode; offline/LAN fails (cut)", Result, h_ssl_CnGetAlpn, void *self, unsigned *state, uint8_t *buffer, unsigned *size, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)state; (void)buffer; (void)size; (void)capacity; return RES_FAIL; } return dm_ssl_get_alpn(self, state, buffer, size, capacity); }
+ // C interface
+-HLE_FORCE("nnsslContextCreate", "nn::ssl C interface, as the C++ member; offline/LAN succeeds (cut)", Result, h_nssl_CtxCreate, void *self, unsigned version) { if (!dm_net_online_enabled()) { (void)self; (void)version; return RES_OK; } return h_ssl_CtxCreate(self, version); }
+-HLE_FORCE("nnsslContextDestroy", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CtxDestroy, void *self) { if (!dm_net_online_enabled()) { (void)self; return RES_FAIL; } return h_ssl_CtxDestroy(self); }
+-HLE_FORCE("nnsslContextGetContextId", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CtxId, void *self, uint64_t *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CtxId(self, out); }
+-HLE_FORCE("nnsslConnectionCreate", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCreate, void *self, void *ctx) { if (!dm_net_online_enabled()) { (void)self; (void)ctx; return RES_FAIL; } return h_ssl_CnCreate(self, ctx); }
+-HLE_FORCE("nnsslConnectionDestroy", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnDestroy, void *self) { if (!dm_net_online_enabled()) { (void)self; return RES_FAIL; } return h_ssl_CnDestroy(self); }
+-HLE_FORCE("nnsslConnectionSetSocketDescriptor", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnSock, void *self, int fd) { if (!dm_net_online_enabled()) { (void)self; (void)fd; return RES_FAIL; } return h_ssl_CnSock(self, fd); }
+-HLE_FORCE("nnsslConnectionGetSocketDescriptor", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetSock, void *self, int *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnGetSock(self, out); }
+-HLE_FORCE("nnsslConnectionSetHostName", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHost, void *self, const char *host, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)host; (void)size; return RES_FAIL; } return h_ssl_CnHost(self, host, size); }
+-HLE_FORCE("nnsslConnectionGetHostName", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetHost, void *self, char *host, unsigned *size, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)host; (void)size; (void)capacity; return RES_FAIL; } return h_ssl_CnGetHost(self, host, size, capacity); }
+-HLE_FORCE("nnsslConnectionSetIoMode", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnIoMode, void *self, unsigned mode) { if (!dm_net_online_enabled()) { (void)self; (void)mode; return RES_FAIL; } return h_ssl_CnIoMode(self, mode); }
+-HLE_FORCE("nnsslConnectionGetIoMode", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetIoMode, void *self, unsigned *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnGetIoMode(self, out); }
+-HLE_FORCE("nnsslConnectionSetVerifyOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnVerify, void *self, unsigned value) { if (!dm_net_online_enabled()) { (void)self; (void)value; return RES_FAIL; } return h_ssl_CnVerify(self, value); }
+-HLE_FORCE("nnsslConnectionGetVerifyOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetVerify, void *self, unsigned *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnGetVerify(self, out); }
+-HLE_FORCE("nnsslConnectionSetSessionCacheMode", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCache, void *self, unsigned mode) { if (!dm_net_online_enabled()) { (void)self; (void)mode; return RES_FAIL; } return h_ssl_CnCache(self, mode); }
+-HLE_FORCE("nnsslConnectionSetOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnOption, void *self, int option, unsigned value) { if (!dm_net_online_enabled()) { (void)self; (void)option; (void)value; return RES_FAIL; } return h_ssl_CnOption(self, option, value); }
+-HLE_FORCE("nnsslConnectionGetOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetOption, void *self, void *out, int option) { if (!dm_net_online_enabled()) { (void)self; (void)out; (void)option; return RES_FAIL; } return h_ssl_CnGetOption(self, out, option); }
+-HLE_FORCE("nnsslConnectionDoHandshake", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHandshake, void *self) { if (!dm_net_online_enabled()) { (void)self; return RES_FAIL; } return h_ssl_CnHandshake(self); }
+-HLE_FORCE("nnsslConnectionDoHandshakeWithCertBuffer", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHandshakeCerts, void *self, unsigned *size, unsigned *count) { if (!dm_net_online_enabled()) { (void)self; (void)size; (void)count; return RES_FAIL; } return h_ssl_CnHandshakeCerts(self, size, count); }
+-HLE_FORCE("nnsslConnectionDoHandshakeWithBuffer", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHandshakeBuf, void *self, unsigned *size, unsigned *count, char *buffer, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)size; (void)count; (void)buffer; (void)capacity; return RES_FAIL; } return h_ssl_CnHandshakeBuf(self, size, count, buffer, capacity); }
+-HLE_FORCE("nnsslConnectionSetServerCertBuffer", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCertBuf, void *self, char *buffer, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)capacity; return RES_FAIL; } return h_ssl_CnCertBuf(self, buffer, capacity); }
+-HLE_FORCE("nnsslConnectionGetServerCertDetail", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCertDetail, void *self, void *out, const char *buffer, unsigned index) { if (!dm_net_online_enabled()) { (void)self; (void)out; (void)buffer; (void)index; return RES_FAIL; } return h_ssl_CnCertDetail(self, out, buffer, index); }
+-HLE_FORCE("nnsslConnectionRead", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnReadN, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return h_ssl_CnReadN(self, buffer, out, size); }
+-HLE_FORCE("nnsslConnectionWrite", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnWriteN, void *self, const char *buffer, int *out, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return h_ssl_CnWriteN(self, buffer, out, size); }
+-HLE_FORCE("nnsslConnectionPeek", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnPeek, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return h_ssl_CnPeek(self, buffer, out, size); }
+-HLE_FORCE("nnsslConnectionPending", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnPendingN, void *self, int *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnPendingN(self, out); }
+-HLE_FORCE("nnsslConnectionPoll", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnPoll, void *self, unsigned *out, const unsigned *events, unsigned ms) { if (!dm_net_online_enabled()) { (void)self; (void)out; (void)events; (void)ms; return RES_FAIL; } return h_ssl_CnPoll(self, out, events, ms); }
+-HLE_FORCE("nnsslConnectionGetVerifyCertError", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnVerifyErr, void *self, uint32_t *r) { if (!dm_net_online_enabled()) { (void)self; (void)r; return RES_FAIL; } return h_ssl_CnVerifyErr(self, r); }
+-HLE_FORCE("nnsslConnectionGetConnectionId", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnId, void *self, uint64_t *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnId(self, out); }
+-HLE_FORCE("nnsslConnectionGetContextId", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCtxId, void *self, uint64_t *out) { if (!dm_net_online_enabled()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnCtxId(self, out); }
+-HLE_FORCE("nnsslConnectionSetNextAlpnProto", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnAlpn, void *self, const uint8_t *protocols, unsigned size) { if (!dm_net_online_enabled()) { (void)self; (void)protocols; (void)size; return RES_FAIL; } return h_ssl_CnAlpn(self, protocols, size); }
+-HLE_FORCE("nnsslConnectionGetNextAlpnProto", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetAlpn, void *self, unsigned *state, uint8_t *buffer, unsigned *size, unsigned capacity) { if (!dm_net_online_enabled()) { (void)self; (void)state; (void)buffer; (void)size; (void)capacity; return RES_FAIL; } return h_ssl_CnGetAlpn(self, state, buffer, size, capacity); }
++HLE_FORCE("nnsslContextCreate", "nn::ssl C interface, as the C++ member; offline/LAN succeeds (cut)", Result, h_nssl_CtxCreate, void *self, unsigned version) { if (!dm_net_servers()) { (void)self; (void)version; return RES_OK; } return h_ssl_CtxCreate(self, version); }
++HLE_FORCE("nnsslContextDestroy", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CtxDestroy, void *self) { if (!dm_net_servers()) { (void)self; return RES_FAIL; } return h_ssl_CtxDestroy(self); }
++HLE_FORCE("nnsslContextGetContextId", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CtxId, void *self, uint64_t *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CtxId(self, out); }
++HLE_FORCE("nnsslConnectionCreate", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCreate, void *self, void *ctx) { if (!dm_net_servers()) { (void)self; (void)ctx; return RES_FAIL; } return h_ssl_CnCreate(self, ctx); }
++HLE_FORCE("nnsslConnectionDestroy", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnDestroy, void *self) { if (!dm_net_servers()) { (void)self; return RES_FAIL; } return h_ssl_CnDestroy(self); }
++HLE_FORCE("nnsslConnectionSetSocketDescriptor", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnSock, void *self, int fd) { if (!dm_net_servers()) { (void)self; (void)fd; return RES_FAIL; } return h_ssl_CnSock(self, fd); }
++HLE_FORCE("nnsslConnectionGetSocketDescriptor", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetSock, void *self, int *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnGetSock(self, out); }
++HLE_FORCE("nnsslConnectionSetHostName", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHost, void *self, const char *host, unsigned size) { if (!dm_net_servers()) { (void)self; (void)host; (void)size; return RES_FAIL; } return h_ssl_CnHost(self, host, size); }
++HLE_FORCE("nnsslConnectionGetHostName", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetHost, void *self, char *host, unsigned *size, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)host; (void)size; (void)capacity; return RES_FAIL; } return h_ssl_CnGetHost(self, host, size, capacity); }
++HLE_FORCE("nnsslConnectionSetIoMode", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnIoMode, void *self, unsigned mode) { if (!dm_net_servers()) { (void)self; (void)mode; return RES_FAIL; } return h_ssl_CnIoMode(self, mode); }
++HLE_FORCE("nnsslConnectionGetIoMode", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetIoMode, void *self, unsigned *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnGetIoMode(self, out); }
++HLE_FORCE("nnsslConnectionSetVerifyOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnVerify, void *self, unsigned value) { if (!dm_net_servers()) { (void)self; (void)value; return RES_FAIL; } return h_ssl_CnVerify(self, value); }
++HLE_FORCE("nnsslConnectionGetVerifyOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetVerify, void *self, unsigned *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnGetVerify(self, out); }
++HLE_FORCE("nnsslConnectionSetSessionCacheMode", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCache, void *self, unsigned mode) { if (!dm_net_servers()) { (void)self; (void)mode; return RES_FAIL; } return h_ssl_CnCache(self, mode); }
++HLE_FORCE("nnsslConnectionSetOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnOption, void *self, int option, unsigned value) { if (!dm_net_servers()) { (void)self; (void)option; (void)value; return RES_FAIL; } return h_ssl_CnOption(self, option, value); }
++HLE_FORCE("nnsslConnectionGetOption", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetOption, void *self, void *out, int option) { if (!dm_net_servers()) { (void)self; (void)out; (void)option; return RES_FAIL; } return h_ssl_CnGetOption(self, out, option); }
++HLE_FORCE("nnsslConnectionDoHandshake", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHandshake, void *self) { if (!dm_net_servers()) { (void)self; return RES_FAIL; } return h_ssl_CnHandshake(self); }
++HLE_FORCE("nnsslConnectionDoHandshakeWithCertBuffer", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHandshakeCerts, void *self, unsigned *size, unsigned *count) { if (!dm_net_servers()) { (void)self; (void)size; (void)count; return RES_FAIL; } return h_ssl_CnHandshakeCerts(self, size, count); }
++HLE_FORCE("nnsslConnectionDoHandshakeWithBuffer", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnHandshakeBuf, void *self, unsigned *size, unsigned *count, char *buffer, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)size; (void)count; (void)buffer; (void)capacity; return RES_FAIL; } return h_ssl_CnHandshakeBuf(self, size, count, buffer, capacity); }
++HLE_FORCE("nnsslConnectionSetServerCertBuffer", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCertBuf, void *self, char *buffer, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)capacity; return RES_FAIL; } return h_ssl_CnCertBuf(self, buffer, capacity); }
++HLE_FORCE("nnsslConnectionGetServerCertDetail", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCertDetail, void *self, void *out, const char *buffer, unsigned index) { if (!dm_net_servers()) { (void)self; (void)out; (void)buffer; (void)index; return RES_FAIL; } return h_ssl_CnCertDetail(self, out, buffer, index); }
++HLE_FORCE("nnsslConnectionRead", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnReadN, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return h_ssl_CnReadN(self, buffer, out, size); }
++HLE_FORCE("nnsslConnectionWrite", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnWriteN, void *self, const char *buffer, int *out, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return h_ssl_CnWriteN(self, buffer, out, size); }
++HLE_FORCE("nnsslConnectionPeek", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnPeek, void *self, char *buffer, int *out, unsigned size) { if (!dm_net_servers()) { (void)self; (void)buffer; (void)out; (void)size; return RES_FAIL; } return h_ssl_CnPeek(self, buffer, out, size); }
++HLE_FORCE("nnsslConnectionPending", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnPendingN, void *self, int *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnPendingN(self, out); }
++HLE_FORCE("nnsslConnectionPoll", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnPoll, void *self, unsigned *out, const unsigned *events, unsigned ms) { if (!dm_net_servers()) { (void)self; (void)out; (void)events; (void)ms; return RES_FAIL; } return h_ssl_CnPoll(self, out, events, ms); }
++HLE_FORCE("nnsslConnectionGetVerifyCertError", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnVerifyErr, void *self, uint32_t *r) { if (!dm_net_servers()) { (void)self; (void)r; return RES_FAIL; } return h_ssl_CnVerifyErr(self, r); }
++HLE_FORCE("nnsslConnectionGetConnectionId", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnId, void *self, uint64_t *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnId(self, out); }
++HLE_FORCE("nnsslConnectionGetContextId", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnCtxId, void *self, uint64_t *out) { if (!dm_net_servers()) { (void)self; (void)out; return RES_FAIL; } return h_ssl_CnCtxId(self, out); }
++HLE_FORCE("nnsslConnectionSetNextAlpnProto", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnAlpn, void *self, const uint8_t *protocols, unsigned size) { if (!dm_net_servers()) { (void)self; (void)protocols; (void)size; return RES_FAIL; } return h_ssl_CnAlpn(self, protocols, size); }
++HLE_FORCE("nnsslConnectionGetNextAlpnProto", "nn::ssl C interface, as the C++ member; offline/LAN fails (cut)", Result, h_nssl_CnGetAlpn, void *self, unsigned *state, uint8_t *buffer, unsigned *size, unsigned capacity) { if (!dm_net_servers()) { (void)self; (void)state; (void)buffer; (void)size; (void)capacity; return RES_FAIL; } return h_ssl_CnGetAlpn(self, state, buffer, size, capacity); }
+diff --git a/dm/host/hle_ssl_apple.m b/dm/host/hle_ssl_apple.m
+index 0ee9ba7..51987aa 100644
+--- a/dm/host/hle_ssl_apple.m
++++ b/dm/host/hle_ssl_apple.m
+@@ -109,7 +109,7 @@ static pthread_once_t once = PTHREAD_ONCE_INIT;
+ static uint64_t nextIdentifier;
+ static void initialize_registry(void) { contexts = [NSMutableDictionary new]; connections = [NSMutableDictionary new]; }
+ static NSValue *key(void *object) { return [NSValue valueWithPointer:object]; }
+-static BOOL enabled(void) { return dm_net_online_enabled(); }
++static BOOL enabled(void) { return dm_net_servers(); }
+ static uint64_t clock_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000; }
+ 
+ static DmTlsContext *get_context(void *object) {
+diff --git a/dm/host/online.h b/dm/host/online.h
+index 257e370..39d0a0b 100644
+--- a/dm/host/online.h
++++ b/dm/host/online.h
+@@ -16,3 +16,7 @@ DM_ONLINE_FN(size_t, dm_online_ca_der, (const uint8_t **der), { if (der) *der =
+ DM_ONLINE_FN(uint32_t, dm_online_builtin_size, (uint32_t *out), { if (out) *out = 0; return 1; })
+ DM_ONLINE_FN(uint32_t, dm_online_builtin_certs, (void **out, uint8_t *buf, unsigned cap, const void *ids, unsigned count), { (void)out; (void)buf; (void)cap; (void)ids; (void)count; return 1; })
+ DM_ONLINE_FN(uint32_t, dm_online_id_token, (uint64_t id, uint64_t device, uint64_t *n, char *buf, uint64_t cap), { (void)id; (void)device; (void)buf; (void)cap; if (n) *n = 0; return 1; })
++
++#include "net_socket.h"
++// Servers the game may reach (TLS, name resolution): every one in online mode, Nintendo's names in a room with a room server
++static inline int dm_net_servers(void) { return dm_net_online_enabled() || dm_online_enabled(); }
+diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
+index b88451e..f27fbdb 100644
+--- a/dm/host/tests/t_online.c
++++ b/dm/host/tests/t_online.c
+@@ -34,12 +34,13 @@ static int claims_have(const char *jwt, const char *want) {
+ 
+ int main(void) {
+     setenv("DM_ROOM_SERVER", "10.13.0.1", 1);
+-    setenv("DM_ROOM_SERVER_ALT", "10.13.255.254", 1);
++    setenv("DM_ROOM_NAT", "10.13.255.253", 1);
++    setenv("DM_ROOM_NAT_ALT", "10.13.255.254", 1);
+     CHECK(dm_online_enabled(), "a room with a room server turns online on");
+     CHECK(!strcmp(route("g1234abcd-lp1.s.n.srv.nintendo.net"), "10.13.0.1"), "a game server goes to the room server");
+     CHECK(!strcmp(route("e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com"), "10.13.0.1"), "the account server goes to the room server");
+     CHECK(!strcmp(route("Accounts.Nintendo.co.jp."), "10.13.0.1"), "case and a trailing dot do not matter");
+-    CHECK(!strcmp(route("nncs1-lp1.n.n.srv.nintendo.net"), "10.13.0.1"), "the NAT check's first server is the room server");
++    CHECK(!strcmp(route("nncs1-lp1.n.n.srv.nintendo.net"), "10.13.255.253"), "the NAT check's first server has an address no player has");
+     CHECK(!strcmp(route("nncs2-lp1.n.n.srv.nintendo.net"), "10.13.255.254"), "its second server answers from the other address");
+     CHECK(!strcmp(route("nncs2.p01.lp1.n.n.srv.nintendo.net"), "10.13.255.254"), "the Switch 2 form of it too");
+     CHECK(!strcmp(route("g%.s.n.srv.nintendo.net"), "10.13.0.1"), "a name with the environment placeholder is Nintendo's too");
