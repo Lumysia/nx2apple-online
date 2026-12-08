@@ -2195,6 +2195,7 @@
   "ios.ui.online.phrase.done": "我已经存好了",
   "ios.ui.online.phrase.note": "所有设备都丢了的时候，这 24 个单词能把你的玩家找回来。把它们抄在安全的地方，只会显示这一次。",
   "ios.ui.online.phrase.title": "保存你的恢复密钥",
+  "ios.ui.online.play.offline": "离线游玩",
   "ios.ui.online.profile.goesBy": "本名 %@",
   "ios.ui.online.profile.invite": "邀请到我的房间",
   "ios.ui.online.profile.inviteText": "来和我一起玩：%@",

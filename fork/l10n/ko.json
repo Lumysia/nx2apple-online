@@ -625,5 +625,6 @@
   "ios.ui.online.relays.already": "이미 목록에 있어요.",
   "ios.ui.online.relays.unreachable": "응답이 없었어요(%@).",
   "ios.ui.online.relays.addAnyway": "그래도 추가",
-  "ios.ui.online.relays.keepOne": "릴레이를 하나 이상 남겨 두세요. 없으면 제한이 심한 네트워크의 친구가 연결할 수 없어요."
+  "ios.ui.online.relays.keepOne": "릴레이를 하나 이상 남겨 두세요. 없으면 제한이 심한 네트워크의 친구가 연결할 수 없어요.",
+  "ios.ui.online.play.offline": "오프라인으로 플레이"
 }

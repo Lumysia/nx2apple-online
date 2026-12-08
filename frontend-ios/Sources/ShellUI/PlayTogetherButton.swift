@@ -36,17 +36,7 @@ struct PlayTogetherButton: View {
         .accessibilityLabel(label + ", " + name)
         .accessibilityIdentifier("room.together")
         .shellTarget(focusPrefix + "together", radius: ShellFocusTarget.capsule) { open = true }
-        .sheet(isPresented: $open) {
-            NavigationStack {
-                Form {
-                    Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: { open = false; play() }) } footer: { RoomFooter(titleID: titleID) }
-                    if inRoom == nil { LobbySection(p2p: p2p, titleID: titleID, name: name, version: LobbyVersion.usable(version), play: { open = false; play() }) }
-                }
-                    .navigationTitle(ShellStrings.text("Play together"))
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button(ShellStrings.text("Done")) { open = false } } }
-            }
-            .presentationDetents([.medium, .large])
-        }
+        .sheet(isPresented: $open) { PlaySheet(titleID: titleID, name: name, version: version, play: play) }
         .task { await p2p.open() }
     }
 

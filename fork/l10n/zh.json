@@ -625,5 +625,6 @@
   "ios.ui.online.relays.already": "已经在列表里了。",
   "ios.ui.online.relays.unreachable": "没有响应（%@）。",
   "ios.ui.online.relays.addAnyway": "仍然添加",
-  "ios.ui.online.relays.keepOne": "请至少保留一个中继，否则网络受限的好友无法连到你。"
+  "ios.ui.online.relays.keepOne": "请至少保留一个中继，否则网络受限的好友无法连到你。",
+  "ios.ui.online.play.offline": "离线游玩"
 }

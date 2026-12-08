@@ -2194,6 +2194,7 @@
   "ios.ui.online.phrase.done": "保存しました",
   "ios.ui.online.phrase.note": "この 24 語があれば、すべてのデバイスをなくしてもプレイヤーを復元できます。安全な場所に書き留めてください。表示されるのは今だけです。",
   "ios.ui.online.phrase.title": "復元キーを保存",
+  "ios.ui.online.play.offline": "オフラインでプレイ",
   "ios.ui.online.profile.goesBy": "本人の名前: %@",
   "ios.ui.online.profile.invite": "自分のルームに招待",
   "ios.ui.online.profile.inviteText": "一緒に遊ぼう: %@",

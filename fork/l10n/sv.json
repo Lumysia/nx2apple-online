@@ -625,5 +625,6 @@
   "ios.ui.online.relays.already": "Den finns redan i listan.",
   "ios.ui.online.relays.unreachable": "Inget svar (%@).",
   "ios.ui.online.relays.addAnyway": "Lägg till ändå",
-  "ios.ui.online.relays.keepOne": "Behåll minst ett relä. Utan det når vänner på strikta nätverk dig inte."
+  "ios.ui.online.relays.keepOne": "Behåll minst ett relä. Utan det når vänner på strikta nätverk dig inte.",
+  "ios.ui.online.play.offline": "Spela offline"
 }
