@@ -31,6 +31,10 @@ import OnlineKit
             }
             let card = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPointer(friends: friends) }, loc: loc, size: Self.cardSize), lang.code)
             XCTAssertGreaterThan(card.count, 5_000, "the online card draws in \(lang.code)")
+            let checked = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPointer(friends: friends, report: Self.networkReport) },
+                                                 loc: loc, size: CGSize(width: 760, height: 620)), lang.code)
+            XCTAssertGreaterThan(checked.count, 5_000, "the network check draws in \(lang.code)")
+            if let folder { try checked.write(to: folder.appendingPathComponent("online-network-check-\(lang.code).png")) }
             let newcomer = OnlineFriends(p2p: .sampleSetup())
             let setup = try XCTUnwrap(Self.png(FriendsPage(friends: newcomer, navigation: OnlineNavigation()), loc: loc, size: ChatCaptureTests.windowSizes[0]), lang.code)
             XCTAssertGreaterThan(setup.count, 10_000, "the Friends tab before a player draws in \(lang.code)")
@@ -117,6 +121,23 @@ import OnlineKit
         override var canBecomeMain: Bool { false }
         override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
+
+    static let networkReport = """
+        Home relays
+          relay.example.net: reached, 38 ms
+        Relays
+          relay.example.net: reached, 38 ms
+          eu.relay.example.net: not reached (timed out)
+        Boards
+          board.example.net: reached, 52 ms
+        Addresses
+          192.168.1.24:41641
+          203.0.113.7:41641
+        Devices
+          you, MacBook (3fa2c91b): connected direct, 4 ms
+          Kaito, iPhone (91be04d2): connected via relay.example.net, 61 ms
+          Mia (c0d417aa): not connected
+        """
 
     static func png<V: View>(_ view: V, loc: Localizer, size: CGSize) -> Data? {
         let root = view.environmentObject(PadFocus()).environmentObject(loc).launcherDropdownHost()
