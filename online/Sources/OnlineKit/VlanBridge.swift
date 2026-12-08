@@ -266,8 +266,18 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     private func outgoing(_ socket: VlanSocket, from peer: UInt16) async {
-        guard let target = await announcement(for: peer) else { socket.close(); return }
-        if target.to == address, let server = server(for: target.port) {
+        guard let target = await announcement(for: peer) else {
+            say("room server: a game connection was never announced, dropped")
+            socket.close()
+            return
+        }
+        if target.to == address {
+            guard let server = server(for: target.port) else {
+                say("room server: nothing on this device's port \(target.port), connection dropped")
+                socket.close()
+                return
+            }
+            say("room server: a game on this device connects")
             await Self.splice(socket, server)
             return
         }
@@ -288,6 +298,7 @@ final class VlanBridge: @unchecked Sendable {
         }
         guard let frame = VlanFrame.read(head) else { return }
         if let server = server(for: frame.toPort) {
+            say("room server: a game from slot \(incoming.from) connects")
             if head.count > 4, !server.write(Data(head[4...])) { server.close(); return }
             await Self.pump(server, incoming.stream)
             return
@@ -323,6 +334,7 @@ final class VlanBridge: @unchecked Sendable {
         guard fd >= 0 else { return nil }
         var server = Self.loopback(serverPort)
         guard Self.withSockaddr(&server, { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }) == 0 else {
+            say("room server: not reachable on port \(serverPort) (errno \(errno))")
             Darwin.close(fd)
             return nil
         }
@@ -408,11 +420,10 @@ final class VlanSocket: @unchecked Sendable {
                 source?.cancel()
             }
         }
-        source.setCancelHandler { [weak self] in
+        source.setCancelHandler { [self] in
             stream.finish()
-            guard let self else { return }
-            self.cancelled = true
-            if self.closing { Darwin.close(fd) }
+            cancelled = true
+            if closing { Darwin.close(fd) }
         }
         stream.onTermination = { [weak source] _ in source?.cancel() }
         self.source = source

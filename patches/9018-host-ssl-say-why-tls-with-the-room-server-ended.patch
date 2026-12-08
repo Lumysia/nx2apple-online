@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 01:08:30 -0500
+Subject: [PATCH] host/ssl: say why TLS with the room server ended
+
+A game's TLS to the room server is new ground and fails without a trace: curl
+reports only that its connect failed. For names that go to the room server, the
+log now says when the handshake is up, failed (with the status), timed out or
+was dropped unfinished, with the bytes sent and received, so a server that never
+answered shows as 0 bytes received.
+
+Upstream-Status: fork-only
+Reason: NX2Apple Online's room server
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_ssl_apple.m | 20 ++++++++++++++++++--
+ 1 file changed, 18 insertions(+), 2 deletions(-)
+
+diff --git a/dm/host/hle_ssl_apple.m b/dm/host/hle_ssl_apple.m
+index 51987aa..37944bd 100644
+--- a/dm/host/hle_ssl_apple.m
++++ b/dm/host/hle_ssl_apple.m
+@@ -55,6 +55,7 @@
+     SSLContextRef tls;
+     bool closeSent;
+     short wanted;
++    _Atomic uint64_t handshakeRead, handshakeWritten;
+ }
+ @property(nonatomic) uint64_t identifier;
+ @property(nonatomic) DmTlsContext *context;
+@@ -159,7 +160,11 @@ static OSStatus transport_io(SSLConnectionRef reference, void *bytes, size_t *si
+         if (atomic_load(&c->closed)) return errSSLClosedAbort;
+         int fd = atomic_load(&c->descriptor);
+         ssize_t n = reading ? recv(fd, (char *)bytes + done, requested - done, 0) : send(fd, (char *)bytes + done, requested - done, 0);
+-        if (n > 0) { done += (size_t)n; *size = done; continue; }
++        if (n > 0) {
++            done += (size_t)n; *size = done;
++            if (!c.established) atomic_fetch_add(reading ? &c->handshakeRead : &c->handshakeWritten, (uint64_t)n);
++            continue;
++        }
+         if (!n && reading) return errSSLClosedAbort;   // Only a TLS close_notify is orderly EOF; bare TCP EOF may truncate an authenticated record.
+         if (n < 0 && errno == EINTR) continue;
+         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) { c->wanted = reading ? POLLIN : POLLOUT; return errSSLWouldBlock; }
+@@ -170,7 +175,16 @@ static OSStatus transport_io(SSLConnectionRef reference, void *bytes, size_t *si
+ static OSStatus transport_read(SSLConnectionRef c, void *p, size_t *n) { return transport_io(c, p, n, true); }
+ static OSStatus transport_write(SSLConnectionRef c, const void *p, size_t *n) { return transport_io(c, (void *)p, n, false); }
+ 
++// TLS to the room server is new ground for a game: say why a handshake ended, with the bytes each way (none read: the server never answered)
++static void say_room_handshake(DmTlsConnection *c, const char *how, OSStatus status) {
++    const char *host = c.hostname.UTF8String;
++    if (!host || !dm_online_trusts(host)) return;
++    LOG("[net] online: TLS with %s %s (status %d, %llu bytes sent, %llu received)", host, how, (int)status,
++        (unsigned long long)atomic_load(&c->handshakeWritten), (unsigned long long)atomic_load(&c->handshakeRead));
++}
++
+ static void teardown_connection(DmTlsConnection *c) {
++    if (c.handshaking && !c.established) say_room_handshake(c, "ended before its handshake finished", 0);
+     // If no operation is currently holding c->lock, send close_notify before closing the guest socket so the peer sees an orderly TLS shutdown.
+     // Otherwise mark closed immediately and close the guest socket (unless DoNotCloseSocket) so a blocked Read wakes at once.
+     if (pthread_mutex_trylock(&c->lock) == 0) {
+@@ -573,11 +587,13 @@ static uint32_t handshake_locked(DmTlsConnection *c) {
+             }
+             c.verified = YES;
+             c.established = YES;
++            say_room_handshake(c, "is up", 0);
+             return error(c, 0);
+         }
++        if (status != errSSLWouldBlock) say_room_handshake(c, "failed", status);
+         if (status != errSSLWouldBlock || c.ioMode == 2) return status_result(c, status);
+         result = wait_socket(c, c->wanted, deadline);
+-        if (result) return result;
++        if (result) { say_room_handshake(c, "timed out", errSSLWouldBlock); return result; }
+     }
+ }
+ 
