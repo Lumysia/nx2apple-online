@@ -433,11 +433,16 @@ extension P2PFriends {
         }
     }
 
+    /// A friend's or, since Burrow 0.26, a group's devices hold these of the player's messages (conversation id as `person`).
     func chatDelivered(to person: String, ids: [Data]) {
         let delivered = Set(ids.map(ChatMessage.hex))
-        guard var list = chats[person] else { return }
-        for i in list.indices where delivered.contains(list[i].id) { list[i].delivered = true }
-        chats[person] = list
+        if var list = chats[person] {
+            for i in list.indices where delivered.contains(list[i].id) { list[i].delivered = true }
+            chats[person] = list
+        }
+        if let i = chatList.firstIndex(where: { $0.person == person }), let last = chatList[i].last, delivered.contains(last.id) {
+            chatList[i].last?.delivered = true
+        }
     }
 
     func clearChats() {
