@@ -371,6 +371,8 @@ def ios_profile_rules():
         r(actions, '    func closePlayers() {\n        guard !fromSystemEcho else { return }\n',
           '    func closePlayers() {\n        guard !fromSystemEcho else { return }\n        if profileSwitch.back() { return }\n'),
         r(navigation, '        ShellPlayersView(\n', '        ProfileSwitcherView(\n'),
+        r(navigation, '                                      onOpenPlayers: { openPlayers() },\n',
+          '                                      onOpenPlayers: { profileOpen = true },\n'),
         r(navigation, '            onRemove: { guardedActions.onRemovePlayer($0) },\n            onModalPresentedChange: { childModalPresented = $0 }\n',
           '            onRemove: { guardedActions.onRemovePlayer($0) },\n'
           '            onClose: closePlayers,\n'

@@ -19,8 +19,9 @@ extension LibraryView {
             players: players,
             activeSlot: activePlayerSlot,
             onSelect: { guardedActions.onSelectPlayer($0) },
-            onEdit: { openSwitcher(.edit(players.first { $0.slot == activePlayerSlot }?.id ?? ShellPlayerProfile.defaultID)) },
-            onAdd: { openSwitcher(.new) })
+            onEdit: { openSwitcher(.edit($0)) },
+            onAdd: { openSwitcher(.new) },
+            onRemove: { guardedActions.onRemovePlayer($0) })
     }
 
     private func openSwitcher(_ page: ProfileSwitch.Page) {

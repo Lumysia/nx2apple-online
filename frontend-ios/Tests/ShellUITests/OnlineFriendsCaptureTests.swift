@@ -42,9 +42,9 @@ import XCTest
             ("switcher", AnyView(ProfileSwitcherView(players: players, activeSlot: 1, onSelect: { _ in }, onCreate: { _ in true },
                                                      onRename: { _, _ in true }, onRemove: { _ in }, onClose: {}, onOpenFriends: {},
                                                      onOpenProfile: {})), Self.screen),
-            ("my-profile", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: {}, onAdd: {}, friends: sample,
+            ("my-profile", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: { _ in }, onAdd: {}, friends: sample,
                                                        presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.sheet),
-            ("my-profile-tall", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: {}, onAdd: {}, friends: sample,
+            ("my-profile-tall", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: { _ in }, onAdd: {}, friends: sample,
                                                             presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.tall),
         ]
         for (scene, view, size) in scenes {
