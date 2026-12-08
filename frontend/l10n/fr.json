@@ -2176,8 +2176,6 @@
   "ios.ui.online.profiles.goLocalNote": "Cet appareil quitte le joueur en ligne du profil. Le joueur garde ses amis et ses autres appareils, et les sauvegardes ne sont plus synchronisées ici.",
   "ios.ui.online.profiles.goOnline": "Passer en ligne",
   "ios.ui.online.profiles.goOnlineNote": "Après l'enregistrement, Amis te permet de créer le joueur de ce profil ou de lier un joueur existant.",
-  "ios.ui.online.profiles.manage": "Gérer",
-  "ios.ui.online.profiles.manageTitle": "Gérer les profils",
   "ios.ui.online.profiles.nameTaken": "Un autre profil porte déjà ce nom.",
   "ios.ui.online.profiles.newTitle": "Nouveau profil",
   "ios.ui.online.profiles.offline.note": "Passe en ligne pour ajouter des amis, jouer dans des salons et synchroniser tes sauvegardes avec tes autres appareils.",

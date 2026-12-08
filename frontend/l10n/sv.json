@@ -2176,8 +2176,6 @@
   "ios.ui.online.profiles.goLocalNote": "Den här enheten lämnar profilens onlinespelare. Spelaren behåller sina vänner och andra enheter, och sparfilerna slutar synkas här.",
   "ios.ui.online.profiles.goOnline": "Gå online",
   "ios.ui.online.profiles.goOnlineNote": "När du har sparat kan du under Vänner skapa en spelare för profilen eller länka en du redan har.",
-  "ios.ui.online.profiles.manage": "Hantera",
-  "ios.ui.online.profiles.manageTitle": "Hantera profiler",
   "ios.ui.online.profiles.nameTaken": "En annan profil har redan det här namnet.",
   "ios.ui.online.profiles.newTitle": "Ny profil",
   "ios.ui.online.profiles.offline.note": "Gå online för att lägga till vänner, spela i rum och synka sparfiler med dina andra enheter.",

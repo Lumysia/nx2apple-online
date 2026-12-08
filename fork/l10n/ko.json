@@ -296,8 +296,6 @@
   "ios.ui.online.profiles.badge.local": "오프라인으로 플레이",
   "ios.ui.online.profiles.add": "프로필 추가",
   "ios.ui.online.profiles.full": "최대 8개까지",
-  "ios.ui.online.profiles.manage": "관리",
-  "ios.ui.online.profiles.manageTitle": "프로필 관리",
   "ios.ui.online.profiles.newTitle": "새 프로필",
   "ios.ui.online.profiles.editTitle": "프로필 편집",
   "ios.ui.online.profiles.nameTaken": "다른 프로필이 이미 이 이름을 쓰고 있어요.",

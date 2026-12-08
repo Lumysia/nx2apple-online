@@ -296,8 +296,6 @@
   "ios.ui.online.profiles.badge.local": "Joue hors ligne",
   "ios.ui.online.profiles.add": "Ajouter un profil",
   "ios.ui.online.profiles.full": "8 profils au maximum",
-  "ios.ui.online.profiles.manage": "Gérer",
-  "ios.ui.online.profiles.manageTitle": "Gérer les profils",
   "ios.ui.online.profiles.newTitle": "Nouveau profil",
   "ios.ui.online.profiles.editTitle": "Modifier le profil",
   "ios.ui.online.profiles.nameTaken": "Un autre profil porte déjà ce nom.",

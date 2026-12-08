@@ -296,8 +296,6 @@
   "ios.ui.online.profiles.badge.local": "Spelar offline",
   "ios.ui.online.profiles.add": "Lägg till profil",
   "ios.ui.online.profiles.full": "Högst 8 profiler",
-  "ios.ui.online.profiles.manage": "Hantera",
-  "ios.ui.online.profiles.manageTitle": "Hantera profiler",
   "ios.ui.online.profiles.newTitle": "Ny profil",
   "ios.ui.online.profiles.editTitle": "Redigera profil",
   "ios.ui.online.profiles.nameTaken": "En annan profil har redan det här namnet.",

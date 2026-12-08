@@ -296,8 +296,6 @@
   "ios.ui.online.profiles.badge.local": "オフラインで遊ぶ",
   "ios.ui.online.profiles.add": "プロフィールを追加",
   "ios.ui.online.profiles.full": "最大 8 人まで",
-  "ios.ui.online.profiles.manage": "管理",
-  "ios.ui.online.profiles.manageTitle": "プロフィールを管理",
   "ios.ui.online.profiles.newTitle": "新しいプロフィール",
   "ios.ui.online.profiles.editTitle": "プロフィールを編集",
   "ios.ui.online.profiles.nameTaken": "ほかのプロフィールがすでにこの名前を使っています。",

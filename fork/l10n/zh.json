@@ -296,8 +296,6 @@
   "ios.ui.online.profiles.badge.local": "离线游玩",
   "ios.ui.online.profiles.add": "添加档案",
   "ios.ui.online.profiles.full": "最多 8 个档案",
-  "ios.ui.online.profiles.manage": "管理",
-  "ios.ui.online.profiles.manageTitle": "管理档案",
   "ios.ui.online.profiles.newTitle": "新档案",
   "ios.ui.online.profiles.editTitle": "编辑档案",
   "ios.ui.online.profiles.nameTaken": "已有档案使用这个名字。",

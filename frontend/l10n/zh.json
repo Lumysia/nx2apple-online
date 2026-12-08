@@ -2176,8 +2176,6 @@
   "ios.ui.online.profiles.goLocalNote": "这台设备会退出该档案的在线玩家。玩家的好友和其他设备不受影响，这里的存档将不再同步。",
   "ios.ui.online.profiles.goOnline": "切换为在线",
   "ios.ui.online.profiles.goOnlineNote": "保存后，可以在“好友”中为这个档案创建玩家，或关联你已有的玩家。",
-  "ios.ui.online.profiles.manage": "管理",
-  "ios.ui.online.profiles.manageTitle": "管理档案",
   "ios.ui.online.profiles.nameTaken": "已有档案使用这个名字。",
   "ios.ui.online.profiles.newTitle": "新档案",
   "ios.ui.online.profiles.offline.note": "切换为在线后，就能添加好友、在房间里玩，并与其他设备同步存档。",

@@ -2176,8 +2176,6 @@
   "ios.ui.online.profiles.goLocalNote": "Este aparelho sai do jogador online do perfil. O jogador mantém os amigos e os outros aparelhos, e os saves deixam de sincronizar aqui.",
   "ios.ui.online.profiles.goOnline": "Ficar online",
   "ios.ui.online.profiles.goOnlineNote": "Depois de salvar, em Amigos você cria o jogador deste perfil ou vincula um que já tem.",
-  "ios.ui.online.profiles.manage": "Gerenciar",
-  "ios.ui.online.profiles.manageTitle": "Gerenciar perfis",
   "ios.ui.online.profiles.nameTaken": "Outro perfil já tem esse nome.",
   "ios.ui.online.profiles.newTitle": "Novo perfil",
   "ios.ui.online.profiles.offline.note": "Fique online para adicionar amigos, jogar em salas e sincronizar saves com seus outros aparelhos.",
