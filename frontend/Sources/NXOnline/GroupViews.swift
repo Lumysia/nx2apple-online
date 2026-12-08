@@ -139,12 +139,15 @@ struct GroupPage: View {
     @State private var adding = false
     @State private var chosen: Set<String> = []
     @State private var leaving = false
+    private let shown: [ChatGroupMember]?
 
-    init(friends: OnlineFriends, group: ChatGroup, navigation: OnlineNavigation) {
+    init(friends: OnlineFriends, group: ChatGroup, navigation: OnlineNavigation, showing members: [ChatGroupMember]? = nil) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
         _navigation = ObservedObject(wrappedValue: navigation)
         self.group = group
+        shown = members
+        _members = State(initialValue: members ?? [])
     }
 
     private var me: String? { p2p.me?.key.p2p }
@@ -171,7 +174,10 @@ struct GroupPage: View {
 
     private func back() { navigation.groupPage = nil }
 
-    private func reload() async { members = await p2p.members(of: group) }
+    private func reload() async {
+        guard shown == nil else { return }
+        members = await p2p.members(of: group)
+    }
 
     private var header: some View {
         HStack(alignment: .center, spacing: DS.Space.l) {
