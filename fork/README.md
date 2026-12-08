@@ -29,6 +29,8 @@ python3 -m unittest discover -s fork/tests
 
 Pushes use the GitHub App `nx2apple-online-sync` (variable `NX2A_SYNC_APP_ID`, secret `NX2A_SYNC_APP_KEY`, Contents and Workflows read/write), since the workflow token cannot push workflow changes or start workflows. A failure opens or comments on the issue "Fork sync needs a look" and posts to the ntfy topic in `NTFY_URL`. The next green run closes it. Fix it in a PR. The fork follows NX2Apple's nxnative pin and never moves it.
 
+When `tools/engine.py check` names a fork patch that does not apply after the merge, upstream amended a patch of its own that this one sits on. Nothing is pushed on a red run, so reproduce the merge in a throwaway worktree (`python3 fork/sync.py merge` after `git fetch upstream main`, then `python3 tools/engine.py check`). A fresh `engine/` lacks the blobs that `git am -3` merges three ways with and fails with "sha1 information is lacking", so run `python3 tools/engine.py sync` on `main` first, then apply the merged series in a worktree of `engine/` at the pin and resolve there. Regenerate the patch so that it applies to `main` as it is and to the merge, or the pull request fails its own checks, and confirm both with `check` in a fresh checkout.
+
 ## Versions and releases
 
 - Version: NX2Apple's `appVersion` plus `revision` from `fork.json` (1.5.4.1 is the fork's build of 1.5.4), reset to 1 on a new NX2Apple version. A release between NX2Apple's: raise `revision` in a PR, then run the sync with `release` set to `rc` or `final`.
