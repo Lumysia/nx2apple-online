@@ -1,6 +1,7 @@
 import SwiftUI
 import NXCore
 import NXLauncher
+import NXModel
 import OnlineKit
 
 package struct RelaysCards: View {
