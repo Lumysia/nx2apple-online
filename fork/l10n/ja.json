@@ -592,6 +592,7 @@
   "ios.ui.online.friends.copyCode": "コードをコピー",
   "ios.ui.online.friends.requestSent": "%@ に申請を送りました。",
   "friends.avatar.background": "背景",
+  "ios.ui.online.friends.avatar.background": "背景",
   "online.relays.title": "リレー",
   "online.relays.note": "直接つながれない接続はリレーを経由します。今いる場所で使えるリレーを追加したり、使えないものを外したりできます。変更はすぐに、このデバイスだけに反映されます。",
   "online.relays.none": "リレーなし。直接接続だけが使えます。",

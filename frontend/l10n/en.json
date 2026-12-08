@@ -2082,6 +2082,7 @@
   "ios.ui.online.friends.accept": "Accept",
   "ios.ui.online.friends.add": "Add a friend",
   "ios.ui.online.friends.addNote": "Type the friend code a friend gave you, or paste their invite link.",
+  "ios.ui.online.friends.avatar.background": "Background",
   "ios.ui.online.friends.avatar.change": "Change avatar",
   "ios.ui.online.friends.avatar.photo": "Choose a photo…",
   "ios.ui.online.friends.block": "Block",

@@ -592,6 +592,7 @@
   "ios.ui.online.friends.copyCode": "Code kopieren",
   "ios.ui.online.friends.requestSent": "Anfrage an %@ gesendet.",
   "friends.avatar.background": "Hintergrund",
+  "ios.ui.online.friends.avatar.background": "Hintergrund",
   "online.relays.title": "Relays",
   "online.relays.note": "Verbindungen, die nicht direkt zustande kommen, laufen über ein Relay. Füge eines hinzu, das bei dir funktioniert, oder entferne eines, das nicht geht. Änderungen gelten sofort und nur auf diesem Gerät.",
   "online.relays.none": "Keine Relays. Nur direkte Verbindungen funktionieren.",
