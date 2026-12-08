@@ -547,5 +547,16 @@
   "ios.ui.online.network.title": "ネットワークチェック",
   "ios.ui.online.network.running": "ネットワークを確認しています。数秒かかります。",
   "ios.ui.online.network.again": "もう一度確認",
-  "ios.ui.online.network.none": "まだ確認できるものがありません。このプロフィールはオンラインではないか、プレイヤーの準備ができていません。"
+  "ios.ui.online.network.none": "まだ確認できるものがありません。このプロフィールはオンラインではないか、プレイヤーの準備ができていません。",
+  "ios.ui.online.chat.edit": "編集",
+  "ios.ui.online.chat.editing": "編集中",
+  "ios.ui.online.chat.deleteForMe": "自分用に削除",
+  "ios.ui.online.chat.deleteForAll": "全員分を削除",
+  "ios.ui.online.chat.deleteAsk": "全員分を削除しますか？",
+  "ios.ui.online.chat.deleteNote": "すでに受け取った人がコピーを保存している可能性があります。",
+  "ios.ui.online.chat.deleted": "メッセージは削除されました",
+  "ios.ui.online.chat.edited": "編集済み",
+  "ios.ui.online.chat.clear": "会話を消去",
+  "ios.ui.online.chat.clearAsk": "この会話を消去しますか？",
+  "ios.ui.online.chat.clearNote": "すべてのデバイスから削除されます。ほかの人の側には残ります。"
 }

@@ -26,6 +26,9 @@ import XCTest
             })), Self.screen),
             ("network-none", AnyView(NetworkCheckView(check: { nil })), Self.screen),
             ("settings-online", AnyView(Form { FriendsSettingsSection() }.onlineForm()), Self.screen),
+            ("conversation-editing", AnyView(NavigationStack {
+                OnlineChatView(conversation: "mio", friends: sample, editing: sample.p2p.messages(with: "mio").first { $0.edited != nil })
+            }.onlineSheet("onl.chat.send")), Self.screen),
             ("group", AnyView(OnlineFriendsView(friends: sample, route: .conversation(P2PFriends.sampleGroup.conversation))), Self.screen),
             ("add-friend", AnyView(OnlineFriendsView(friends: sample, route: .addFriend)), Self.screen),
             ("setup", AnyView(OnlineFriendsView(friends: newcomer)), Self.screen),
@@ -59,6 +62,18 @@ import XCTest
     func testTheNetworkCheckShowsWhatCameBack() {
         XCTAssertEqual(NetworkCheckView.Outcome(nil), .unavailable)
         XCTAssertEqual(NetworkCheckView.Outcome(Self.networkReport), .report(Self.networkReport))
+    }
+
+    func testTheSampleConversationHasAnEditedAndADeletedMessage() throws {
+        let messages = OnlineFriends.sample().p2p.messages(with: "mio")
+        let edited = try XCTUnwrap(messages.first { $0.edited != nil })
+        XCTAssertTrue(edited.canChange)
+        let deleted = try XCTUnwrap(messages.first(where: \.retracted))
+        XCTAssertFalse(deleted.canChange)
+        XCTAssertTrue(deleted.text.isEmpty)
+        XCTAssertTrue(deleted.attachments.isEmpty)
+        XCTAssertFalse(messages.filter(\.mine).isEmpty)
+        XCTAssertTrue(messages.filter { !$0.mine && !$0.retracted }.allSatisfy { !$0.canChange })
     }
 
     func testPlayTogetherDrawsOnAPhone() throws {
