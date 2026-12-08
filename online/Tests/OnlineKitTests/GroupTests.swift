@@ -25,6 +25,16 @@ final class GroupTests: XCTestCase {
         XCTAssertEqual(directory.groups.map(\.name), ["Kart", "Animal"], "a group the player left is gone")
     }
 
+    @MainActor func testAGroupMessageTurnsDeliveredWhenMembersHoldIt() {
+        let friends = P2PFriends(showing: OnlinePlayer(key: .p2p("me"), username: "me"))
+        let mine = ChatMessage(id: "0102", seq: 1, author: "me", mine: true, sent: Date(), text: "hi", delivered: false)
+        friends.chats["group-abc"] = [mine]
+        friends.chatList = [ChatConversation(person: "group-abc", unread: 0, last: mine, muted: false)]
+        friends.chatDelivered(to: "group-abc", ids: [Data([1, 2])])
+        XCTAssertEqual(friends.chats["group-abc"]?.first?.delivered, true)
+        XCTAssertEqual(friends.chatList.first?.last?.delivered, true, "the list's preview too")
+    }
+
     func testWhatARoleMayDo() {
         let group = ChatGroup(id: "g", conversation: "c", name: "g", role: .inviter, members: 2)
         XCTAssertTrue(group.canAdd)
