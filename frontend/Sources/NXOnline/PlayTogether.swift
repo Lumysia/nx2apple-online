@@ -62,6 +62,9 @@ package struct PlayTogetherPanel: View {
     @State private var busy = false
     @State private var opening = false
     @State private var endingOnline = false
+    @State private var height: CGFloat = 420
+
+    static let maxHeight: CGFloat = 600
     let titleID: String
     let name: String
     let version: String?
@@ -76,6 +79,25 @@ package struct PlayTogetherPanel: View {
     }
 
     package var body: some View {
+        ScrollView {
+            steps.padding(DS.Space.l)
+                .background(GeometryReader { Color.clear.preference(key: PanelHeight.self, value: $0.size.height) })
+        }
+        .frame(width: 360, height: min(height, Self.maxHeight))
+        .onPreferenceChange(PanelHeight.self) { measured in
+            guard abs(measured - height) > 0.5 else { return }
+            withAnimation(.easeOut(duration: DS.Motion.standard)) { height = measured }
+        }
+        .confirmationDialog(loc.t("online.rooms.endOnline"), isPresented: $endingOnline) {
+            Button(p2p.room?.hosting == true ? loc.t("online.rooms.close") : loc.t("online.rooms.leave"), role: .destructive) { p2p.leaveRoom() }
+        } message: {
+            Text(loc.t("online.rooms.endOnlineNote"))
+        }
+        .task { await p2p.open() }
+        .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private var steps: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
             Text(loc.t("online.rooms.title")).font(DS.Font.headline)
             if let room = p2p.room, room.titleID == titleID.uppercased() {
@@ -103,15 +125,8 @@ package struct PlayTogetherPanel: View {
                 DSRowMessageView(.warning(loc.online(notice)))
             }
         }
-        .padding(DS.Space.l)
-        .frame(width: 360)
-        .confirmationDialog(loc.t("online.rooms.endOnline"), isPresented: $endingOnline) {
-            Button(p2p.room?.hosting == true ? loc.t("online.rooms.close") : loc.t("online.rooms.leave"), role: .destructive) { p2p.leaveRoom() }
-        } message: {
-            Text(loc.t("online.rooms.endOnlineNote"))
-        }
-        .task { await p2p.open() }
-        .buttonStyle(LauncherSecondaryButtonStyle())
+        .animation(.easeInOut(duration: DS.Motion.standard), value: opening)
+        .animation(.easeInOut(duration: DS.Motion.standard), value: p2p.room?.code)
     }
 
     private var playOffline: some View {
@@ -143,6 +158,7 @@ package struct PlayTogetherPanel: View {
             }
             if opening {
                 OpenRoomForm(p2p: p2p, titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
+                    .transition(.opacity)
             } else {
                 Button { opening = true } label: { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill") }
                     .buttonStyle(LauncherActionButtonStyle())
@@ -300,4 +316,9 @@ package enum OnlineLinkHandler {
     @MainActor package static func refresh(_ start: @escaping (String) -> Void) {
         OnlineLinks.refresh = start
     }
+}
+
+private struct PanelHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
