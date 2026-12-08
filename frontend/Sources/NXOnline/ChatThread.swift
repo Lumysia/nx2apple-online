@@ -10,7 +10,11 @@ struct ChatThread: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
     private let person: String
+    private let games: [OnlineGame]
     @EnvironmentObject private var loc: Localizer
+    @Environment(\.launcherDropdownHost) private var dropdowns
+    @EnvironmentObject private var pad: PadFocus
+    @State private var playMenu = UUID()
     @State private var draft = ""
     @State private var sending = false
     @State private var picking = false
@@ -21,14 +25,17 @@ struct ChatThread: View {
 
     static let filesPerMessage = 16
 
-    init(friends: OnlineFriends, person: String) {
+    init(friends: OnlineFriends, person: String, games: [OnlineGame] = []) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
         self.person = person
+        self.games = games
     }
 
-    private var player: OnlinePlayer? { friends.player(person: person) }
-    private var name: String { player?.displayName ?? loc.t("friends.chat.someone") }
+    private var group: ChatGroup? { p2p.group(person) }
+    private var player: OnlinePlayer? { group == nil ? friends.player(person: person) : nil }
+    private var name: String { group?.name ?? player?.displayName ?? loc.t("friends.chat.someone") }
+    private var writable: Bool { group?.canWrite ?? true }
     private var messages: [ChatMessage] { p2p.messages(with: person) }
     private var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var locale: Locale { Locale(identifier: loc.lang.locales.first ?? loc.lang.code) }
@@ -43,7 +50,12 @@ struct ChatThread: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, DS.Space.l).padding(.top, DS.Space.s)
             }
-            composer
+            if writable {
+                composer
+            } else {
+                Text(loc.t("friends.groups.readOnly")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    .frame(maxWidth: .infinity).padding(DS.Space.l)
+            }
         }
         .overlay { if dropping { dropHint } }
         .onDrop(of: [UTType.fileURL], isTargeted: $dropping, perform: drop)
@@ -52,7 +64,75 @@ struct ChatThread: View {
         .onDisappear { p2p.closeChat(with: person) }
     }
 
-    private var header: some View {
+    @ViewBuilder private var header: some View {
+        if let group { groupHeader(group) } else { personHeader }
+    }
+
+    private func groupHeader(_ group: ChatGroup) -> some View {
+        HStack(spacing: DS.Space.s) {
+            Button(action: openGroup) {
+                HStack(spacing: DS.Space.s) {
+                    GroupAvatar(group: group, size: 36)
+                    VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                        Text(group.name).font(DS.Font.headline).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                        Text(String(format: loc.t("friends.groups.count"), String(group.members))).font(DS.Font.callout)
+                            .foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).launcherHover()
+            .help(loc.t("friends.groups.details")).accessibilityLabel(String(format: loc.t("friends.groups.detailsFor"), group.name))
+            .padTarget("chat.group", scope: "main", activate: openGroup)
+            Spacer(minLength: DS.Space.s)
+            if group.canWrite && !playOptions.isEmpty {
+                Button(action: openPlayMenu) { Label(loc.t("friends.groups.playTogether"), systemImage: "person.2.fill") }
+                    .buttonStyle(LauncherSecondaryButtonStyle())
+                    .anchorPreference(key: LauncherDropdownAnchorKey.self, value: .bounds) { [playMenu: $0] }
+                    .padTarget("chat.play", scope: "main", activate: openPlayMenu)
+            }
+        }
+        .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
+    }
+
+    private func openGroup() { OnlineNavigation.shared.groupPage = person }
+
+    private var myRoom: OnlineRoom? {
+        guard let room = p2p.room, room.hosting, !room.isPublic, !room.link.isEmpty else { return nil }
+        return room
+    }
+
+    private var playOptions: [(value: String, label: String)] {
+        var options: [(value: String, label: String)] = []
+        if let room = myRoom {
+            let game = games.first { $0.titleID.uppercased() == room.titleID.uppercased() }?.name ?? room.titleID
+            options.append((value: "invite", label: String(format: loc.t("friends.groups.inviteRoom"), game)))
+        } else if p2p.room == nil {
+            options += games.map { (value: "host:" + $0.titleID, label: String(format: loc.t("friends.groups.openRoom"), $0.name)) }
+        }
+        return options
+    }
+
+    private func openPlayMenu() {
+        dropdowns?.request = LauncherDropdownRequest(id: playMenu, options: playOptions, selection: "", label: loc.t("friends.groups.playTogether")) { value in
+            dropdowns?.close(); pad.scope = "main"
+            play(value)
+        }
+    }
+
+    private func play(_ value: String) {
+        let conversation = person
+        Task {
+            if value.hasPrefix("host:") {
+                let titleID = String(value.dropFirst(5))
+                let game = games.first { $0.titleID == titleID }?.name ?? ""
+                guard await p2p.hostRoom(titleID: titleID, game: game) else { return }
+            }
+            if let room = p2p.room, !room.link.isEmpty { _ = await p2p.send(room.link, to: conversation) }
+        }
+    }
+
+    private var personHeader: some View {
         HStack(spacing: DS.Space.s) {
             Button(action: openProfile) {
                 HStack(spacing: DS.Space.s) {
@@ -113,7 +193,9 @@ struct ChatThread: View {
                             Text(day(message.sent)).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
                                 .frame(maxWidth: .infinity).padding(.vertical, DS.Space.xs)
                         }
-                        ChatBubble(message: message, person: person, sender: name, p2p: p2p, locale: locale).id(message.id)
+                        ChatBubble(message: message, person: group == nil ? person : message.author, sender: author(of: message),
+                                   showsSender: group != nil && !message.mine && (index == 0 || messages[index - 1].author != message.author),
+                                   p2p: p2p, locale: locale).id(message.id)
                     }
                 }
                 .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
@@ -121,6 +203,12 @@ struct ChatThread: View {
             .onAppear { scrollToEnd(proxy, animated: false) }
             .onChange(of: messages.last?.id) { _ in scrollToEnd(proxy, animated: true) }
         }
+    }
+
+    private func author(of message: ChatMessage) -> String {
+        guard group != nil else { return name }
+        if message.mine { return loc.t("friends.groups.you") }
+        return friends.player(person: message.author)?.displayName ?? loc.t("friends.chat.someone")
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy, animated: Bool) {
@@ -272,6 +360,7 @@ struct ChatBubble: View {
     let message: ChatMessage
     let person: String
     let sender: String
+    var showsSender = false
     let p2p: P2PFriends
     let locale: Locale
     @EnvironmentObject private var loc: Localizer
@@ -280,6 +369,10 @@ struct ChatBubble: View {
         HStack(spacing: 0) {
             if message.mine { Spacer(minLength: 72) }
             VStack(alignment: message.mine ? .trailing : .leading, spacing: DS.Space.xxs) {
+                if showsSender {
+                    Text(sender).font(DS.Font.footnote.weight(.semibold)).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                        .padding(.horizontal, DS.Space.xxs).padding(.top, DS.Space.xs)
+                }
                 ForEach(message.attachments) { attachment in
                     ChatAttachmentView(attachment: attachment, person: person, sender: message.mine ? nil : sender, p2p: p2p)
                 }

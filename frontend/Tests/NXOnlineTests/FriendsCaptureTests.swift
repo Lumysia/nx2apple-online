@@ -19,20 +19,24 @@ import OnlineKit
         for lang in Lang.all {
             let loc = Localizer(lang)
             let friends = OnlineFriends.sample()
-            let sheet = try XCTUnwrap(Self.png(FriendsPage(friends: friends, presence: OnlinePresenceFeed(p2p: friends.p2p))
+            let sheet = try XCTUnwrap(Self.png(MyProfilePage(friends: friends, presence: OnlinePresenceFeed(p2p: friends.p2p))
                                                    .background(DS.Color.background).launcherAppearance(),
                                                loc: loc, size: Self.pageSize), lang.code)
-            XCTAssertGreaterThan(sheet.count, 10_000, "the Friends tab draws in \(lang.code)")
+            XCTAssertGreaterThan(sheet.count, 10_000, "My profile draws in \(lang.code)")
+            for size in ChatCaptureTests.windowSizes {
+                let window = try XCTUnwrap(Self.png(MyProfilePage(friends: friends, presence: OnlinePresenceFeed(p2p: friends.p2p))
+                                                        .background(DS.Color.background).launcherAppearance(),
+                                                    loc: loc, size: size), lang.code)
+                if let folder { try window.write(to: folder.appendingPathComponent("profile-\(Int(size.width))-\(lang.code).png")) }
+            }
             let card = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPointer(friends: friends) }, loc: loc, size: Self.cardSize), lang.code)
             XCTAssertGreaterThan(card.count, 5_000, "the online card draws in \(lang.code)")
             let newcomer = OnlineFriends(p2p: .sampleSetup())
-            let setup = try XCTUnwrap(Self.png(FriendsPage(friends: newcomer, presence: OnlinePresenceFeed(p2p: newcomer.p2p))
-                                                   .background(DS.Color.background).launcherAppearance(),
-                                               loc: loc, size: Self.pageSize), lang.code)
+            let setup = try XCTUnwrap(Self.png(FriendsPage(friends: newcomer, navigation: OnlineNavigation()), loc: loc, size: ChatCaptureTests.windowSizes[0]), lang.code)
             XCTAssertGreaterThan(setup.count, 10_000, "the Friends tab before a player draws in \(lang.code)")
             if let folder {
-                try setup.write(to: folder.appendingPathComponent("friends-tab-setup-\(lang.code).png"))
-                try sheet.write(to: folder.appendingPathComponent("friends-tab-\(lang.code).png"))
+                try setup.write(to: folder.appendingPathComponent("friends-setup-\(lang.code).png"))
+                try sheet.write(to: folder.appendingPathComponent("profile-full-\(lang.code).png"))
                 try card.write(to: folder.appendingPathComponent("online-pointer-\(lang.code).png"))
             }
             for (state, hosting) in [("start", nil), ("hosting", true), ("joined", false)] as [(String, Bool?)] {

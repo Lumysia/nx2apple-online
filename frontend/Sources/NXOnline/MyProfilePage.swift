@@ -1,0 +1,171 @@
+import SwiftUI
+import AppKit
+import NXCore
+import NXLauncher
+import NXModel
+import OnlineKit
+
+package struct MyProfilePage: View {
+    @ObservedObject private var friends: OnlineFriends
+    @ObservedObject private var presence: OnlinePresenceFeed
+    @ObservedObject private var p2p: P2PFriends
+    @EnvironmentObject private var loc: Localizer
+    @State private var nameDraft = ""
+    @State private var renaming = false
+    @State private var choosingAvatar = false
+
+    package init(friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
+        self.friends = friends
+        self.presence = presence
+        p2p = friends.p2p
+    }
+
+    package var body: some View {
+        LauncherPageScroll(memoryKey: "profile") {
+            CardPageHeading(loc.t("profile.title"), note: loc.t("profile.note"))
+            ProfilesCard()
+            if p2p.offline {
+                OfflineProfileCard()
+            } else if p2p.ready {
+                if let phrase = p2p.recoveryPhrase { RecoveryPhraseCard(p2p: p2p, phrase: phrase) }
+                profile
+                if !friends.blocked.isEmpty { blocked }
+                ThisDeviceCard(p2p: p2p)
+            } else {
+                PlayerSetupCard(p2p: p2p)
+            }
+        }
+        .task { await p2p.open() }
+    }
+
+    private var profile: some View {
+        CardGroup(loc.t("profile.player"), footnote: loc.t("profile.playerNote")) {
+            HStack(spacing: DS.Space.s) {
+                Button { choosingAvatar.toggle() } label: {
+                    FriendAvatar(url: friends.me.flatMap(friends.avatarURL), name: friends.me?.displayName ?? "", color: friends.me?.color,
+                                 emoji: friends.me?.avatarEmoji, status: presence.visibility.status, size: 48)
+                        .overlay(alignment: .bottomLeading) {
+                            Image(systemName: "pencil.circle.fill").font(.system(size: 15)).symbolRenderingMode(.palette)
+                                .foregroundStyle(DS.Color.textPrimary, DS.Color.surface)
+                        }
+                }
+                .buttonStyle(.plain).launcherHover()
+                .help(loc.t("friends.avatar.change")).accessibilityLabel(loc.t("friends.avatar.change"))
+                .padTarget("friends.avatar", scope: "main") { choosingAvatar.toggle() }
+                .popover(isPresented: $choosingAvatar, arrowEdge: .bottom) {
+                    AvatarChooser(p2p: friends.p2p) { choosingAvatar = false }.environmentObject(loc)
+                }
+                .padding(.leading, DS.Space.m)
+                if renaming {
+                    HStack(spacing: DS.Space.s) {
+                        OnlineField(placeholder: p2p.name, text: $nameDraft, label: loc.t("online.friends.name"), onSubmit: saveName)
+                            .onExitCommand { renaming = false }
+                        Button(loc.t("online.friends.nameSave"), action: saveName)
+                            .padTarget("friends.name", scope: "main", activate: saveName)
+                            .launcherRowControls()
+                    }
+                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+                } else {
+                    PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me.map { "\(loc.t("online.friends.code")) \($0.friendCode)" } ?? "",
+                              code: true, rename: { nameDraft = p2p.name; renaming = true }) {
+                        CopyButton(id: "profile.copy", title: loc.t("online.friends.copy"), copiedTitle: loc.t("online.friends.copied"), action: copyCode)
+                            .disabled(friends.me == nil)
+                            .padTarget("profile.copy", scope: "main", activate: copyCode)
+                    }
+                }
+            }
+            CardDivider()
+            CardRow(loc.t("online.friends.status"), detail: visibilityNote) {
+                LauncherSegmented(options: [(OnlinePresenceFeed.Visibility.playing.rawValue, loc.t("online.friends.status.playing")),
+                                            (OnlinePresenceFeed.Visibility.online.rawValue, loc.t("online.friends.status.online")),
+                                            (OnlinePresenceFeed.Visibility.offline.rawValue, loc.t("online.friends.status.offline"))],
+                                  selection: presence.visibility.rawValue) { value in
+                    presence.visibility = OnlinePresenceFeed.Visibility(rawValue: value) ?? .playing
+                }
+                .frame(width: 360)
+                .padTarget("friends.status", scope: "main") { cycleVisibility() }
+            }
+        }
+        .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private func saveName() {
+        let draft = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        renaming = false
+        guard !draft.isEmpty, draft != p2p.name else { return }
+        Task { await p2p.setName(draft) }
+    }
+
+    private var visibilityNote: String {
+        switch presence.visibility {
+        case .playing: return loc.t("online.friends.statusNote.playing")
+        case .online: return loc.t("online.friends.statusNote.online")
+        case .offline: return loc.t("online.friends.statusNote.offline")
+        }
+    }
+
+    private func cycleVisibility() {
+        let all = OnlinePresenceFeed.Visibility.allCases
+        presence.visibility = all[((all.firstIndex(of: presence.visibility) ?? 0) + 1) % all.count]
+    }
+
+    private func copyCode() {
+        guard !friends.invite.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(friends.invite, forType: .string)
+        CopyFeedback.shared.flash("profile.copy")
+    }
+
+    private var blocked: some View {
+        CardGroup(loc.t("online.friends.blocked")) {
+            rows(friends.blocked) { player in
+                Button(loc.t("online.friends.unblock")) { act(.unblock, player) }
+                    .padTarget("friends.unblock.\(player.key.tag)", scope: "main") { act(.unblock, player) }
+            }
+        }
+        .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private func rows<Trailing: View>(_ players: [OnlinePlayer], detail: ((OnlinePlayer) -> String)? = nil,
+                                      @ViewBuilder trailing: @escaping (OnlinePlayer) -> Trailing) -> some View {
+        ForEach(Array(players.enumerated()), id: \.element.key) { index, player in
+            if index > 0 { CardDivider() }
+            row(player, detail: detail?(player) ?? player.friendCode, code: detail == nil) { trailing(player) }
+        }
+    }
+
+    private func row<Trailing: View>(_ player: OnlinePlayer, detail: String, code: Bool = false, open: Bool? = nil,
+                                     @ViewBuilder trailing: @escaping () -> Trailing) -> some View {
+        HStack(spacing: 0) {
+            FriendAvatar(player, friends: friends, status: player.presence.status)
+                .padding(.leading, DS.Space.m)
+            PlayerRow(name: player.displayName, detail: detail, code: code, open: open, trailing: trailing)
+        }
+    }
+
+    private func act(_ action: FriendAction, _ player: OnlinePlayer) {
+        Task { await friends.perform(action, on: player) }
+    }
+}
+
+struct ProfilesCard: View {
+    @ObservedObject private var sync = ProfileSync.shared
+    @ObservedObject private var profiles = OnlineProfiles.shared
+    @EnvironmentObject private var loc: Localizer
+
+    var body: some View {
+        if let players = sync.players {
+            let name = players.displayName(players.active)
+            CardGroup(loc.t("profiles.title")) {
+                HStack(spacing: DS.Space.s) {
+                    profiles.picture(of: players.activeID, size: 40).padding(.leading, DS.Space.m)
+                    PlayerRow(name: name, detail: loc.t(profiles.currentIsOnline ? "profile.onlineProfile" : "profiles.local")) {
+                        Button(loc.t("profile.switch")) { sync.openSwitcher() }
+                            .padTarget("profile.switch", scope: "main") { sync.openSwitcher() }
+                    }
+                }
+            }
+            .buttonStyle(LauncherSecondaryButtonStyle())
+        }
+    }
+}

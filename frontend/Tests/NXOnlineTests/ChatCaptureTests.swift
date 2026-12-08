@@ -5,30 +5,39 @@ import AppKit
 @testable import NXLauncher
 @testable import NXModel
 @testable import NXOnline
-import OnlineKit
+@testable import OnlineKit
 
 @MainActor final class ChatCaptureTests: XCTestCase {
-    func testChatsAndTheFriendPageDrawInEveryLanguage() throws {
+    static let windowSizes = [CGSize(width: 1000, height: 640), CGSize(width: 1440, height: 900)]
+
+    func testFriendsAndTheFriendPageDrawInEveryLanguage() throws {
         NSApplication.shared.setActivationPolicy(.accessory)
         let folder = ProcessInfo.processInfo.environment["NX_ONLINE_CAPTURE_DIR"].map(URL.init(fileURLWithPath:))
+        if let folder { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
         let friends = OnlineFriends.sample()
         let friend = try XCTUnwrap(friends.list.friends.first { $0.key.p2p != nil })
         let person = try XCTUnwrap(friend.key.p2p)
         XCTAssertNotNil(friends.player(person: person))
-        let navigation = OnlineNavigation()
-        navigation.chat = person
+        let chatting = OnlineNavigation()
+        chatting.chat = person
+        let adding = OnlineNavigation()
+        adding.adding = true
+        friends.p2p.groups = [ChatGroup(id: "kart", conversation: "kart-chat", name: "Kart night", role: .admin, members: 4)]
+        let grouping = OnlineNavigation()
+        grouping.chat = "kart-chat"
         for lang in Lang.all {
             let loc = Localizer(lang)
-            let chats = try XCTUnwrap(FriendsCaptureTests.png(ChatsPage(friends: friends, navigation: navigation), loc: loc,
-                                                              size: CGSize(width: 1000, height: 640)), lang.code)
-            XCTAssertGreaterThan(chats.count, 5_000, "Chats draws in \(lang.code)")
+            for size in Self.windowSizes {
+                for (state, navigation) in [("chat", chatting), ("add", adding), ("group", grouping)] {
+                    let png = try XCTUnwrap(FriendsCaptureTests.png(FriendsPage(friends: friends, navigation: navigation, games: [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World")]), loc: loc, size: size), lang.code)
+                    XCTAssertGreaterThan(png.count, 5_000, "Friends (\(state)) draws in \(lang.code)")
+                    if let folder { try png.write(to: folder.appendingPathComponent("friends-\(state)-\(Int(size.width))-\(lang.code).png")) }
+                }
+            }
             let page = FriendProfilePage(friends: friends, target: OnlineNavigation.Profile(key: friend.key, fallback: nil))
             let profile = try XCTUnwrap(FriendsCaptureTests.png(FriendsCaptureTests.CardPage { page }, loc: loc, size: CGSize(width: 1000, height: 900)), lang.code)
             XCTAssertGreaterThan(profile.count, 5_000, "the friend page draws in \(lang.code)")
-            if let folder {
-                try chats.write(to: folder.appendingPathComponent("chats-\(lang.code).png"))
-                try profile.write(to: folder.appendingPathComponent("friend-\(lang.code).png"))
-            }
+            if let folder { try profile.write(to: folder.appendingPathComponent("friend-\(lang.code).png")) }
         }
     }
 

@@ -5,7 +5,17 @@ import NXModel
 import OnlineKit
 
 extension Notification.Name {
-    package static let openChatsTab = Notification.Name("io.github.lumysia.nx2apple-online.openChatsTab")
+    package static let openProfilePage = Notification.Name("io.github.lumysia.nx2apple-online.openProfilePage")
+}
+
+package struct OnlineGame: Equatable, Hashable {
+    package var titleID: String
+    package var name: String
+
+    package init(titleID: String, name: String) {
+        self.titleID = titleID
+        self.name = name
+    }
 }
 
 @MainActor
@@ -19,13 +29,20 @@ package final class OnlineNavigation: ObservableObject {
 
     @Published var chat: String?
     @Published var profile: Profile?
+    @Published var adding = false
+    @Published var groupPage: String?
+    @Published var creatingGroup = false
 
     func openChat(with person: String) {
+        profile = nil
+        groupPage = nil
+        adding = false
         chat = person
-        NotificationCenter.default.post(name: .openChatsTab, object: nil)
+        NotificationCenter.default.post(name: .openFriendsTab, object: nil)
     }
 
     func openProfile(_ player: OnlinePlayer) {
+        groupPage = nil
         profile = Profile(key: player.key, fallback: player)
         NotificationCenter.default.post(name: .openFriendsTab, object: nil)
     }
@@ -33,20 +50,26 @@ package final class OnlineNavigation: ObservableObject {
     func closeProfile() {
         profile = nil
     }
+
+    package static func openMyProfile() {
+        NotificationCenter.default.post(name: .openProfilePage, object: nil)
+    }
 }
 
 package struct OnlinePage: View {
-    private let chats: Bool
+    private let mine: Bool
+    private let games: [OnlineGame]
 
-    package init(chats: Bool) {
-        self.chats = chats
+    package init(profile: Bool, games: [OnlineGame]) {
+        mine = profile
+        self.games = games
     }
 
     package var body: some View {
-        if chats {
-            ChatsPage()
+        if mine {
+            MyProfilePage()
         } else {
-            FriendsPage()
+            FriendsPage(games: games)
         }
     }
 }

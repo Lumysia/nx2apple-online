@@ -129,10 +129,7 @@ import XCTest
             func scrolls(_ view: NSView) -> [NSScrollView] {
                 (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls)
             }
-            guard let scroll = scrolls(host).max(by: { $0.bounds.height < $1.bounds.height }) else {
-                XCTAssertEqual(page, .chats, "Only Chats, with no conversation yet, has nothing that scrolls")
-                continue
-            }
+            let scroll = try XCTUnwrap(scrolls(host).max { $0.bounds.height < $1.bounds.height })
             let top = host.convert(scroll.bounds, from: scroll).minY
             let header = try XCTUnwrap(pad.frames["main"]?.first { $0.id == "tab.library" }?.frame)
             if page == .library {
