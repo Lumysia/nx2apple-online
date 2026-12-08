@@ -4,7 +4,11 @@ import BurrowKit
 
 @MainActor
 public final class OnlineFriends: ObservableObject {
+    #if DEBUG
+    public static let shared = ProcessInfo.processInfo.arguments.contains("--online-sample") ? sample() : OnlineFriends()
+    #else
     public static let shared = OnlineFriends()
+    #endif
 
     @Published public private(set) var me: OnlinePlayer?
     @Published public private(set) var invite = ""

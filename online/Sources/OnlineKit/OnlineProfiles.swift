@@ -15,6 +15,7 @@ public final class OnlineProfiles: ObservableObject {
         public var mode: Mode
         /// The online player's person id, once known (the save sync names files after it).
         public var person: String? = nil
+        public var name: String? = nil
         /// The profile's animal when it has no picture.
         public var animal: String? = nil
         /// Edited while another profile played: the online player takes it when the profile next plays.
@@ -93,6 +94,11 @@ public final class OnlineProfiles: ObservableObject {
 
     /// What a profile's look derives from: its online player's person once known, the same key friends, rooms and the game's
     /// picture use (so the colour behind the animal is one colour everywhere), else the profile id.
+    public func shownName(_ id: String, launcher: String) -> String {
+        guard isOnline(id), let profile = profiles[id] else { return launcher }
+        return profile.pendingName ?? profile.name ?? launcher
+    }
+
     public func lookKey(_ id: String) -> String { (isOnline(id) ? profiles[id]?.person : nil) ?? id }
     public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.animal(forKey: lookKey(id)) }
     public func color(_ id: String) -> String { AvatarAnimals.color(forKey: lookKey(id)) }
@@ -183,11 +189,14 @@ public final class OnlineProfiles: ObservableObject {
     public func renamed(_ id: String, to name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isOnline(id), !name.isEmpty else { return }
+        var profile = profiles[id] ?? Profile(mode: .online)
         if id == current, p2p.ready {
+            profile.name = name
+            profiles[id] = profile
+            save()
             guard p2p.name != name else { return }
             Task { await p2p.setName(name) }
         } else {
-            var profile = profiles[id] ?? Profile(mode: .online)
             profile.pendingName = name
             profiles[id] = profile
             save()
@@ -208,9 +217,16 @@ public final class OnlineProfiles: ObservableObject {
     public func adoptOnline(name: String, picture: Data?, animal: String?) {
         let id = current
         guard isOnline(id), !name.isEmpty else { return }
+        if profiles[id]?.name != name {
+            var named = profiles[id] ?? Profile(mode: .online)
+            named.name = name
+            profiles[id] = named
+            save()
+        }
         var profile = profiles[id] ?? Profile(mode: .online)
         if let pending = profile.pendingName {
             profile.pendingName = nil
+            profile.name = pending
             profiles[id] = profile
             save()
             if pending != name { Task { await p2p.setName(pending) } }

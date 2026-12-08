@@ -280,7 +280,11 @@ struct GroupInfoView: View {
         let itsMe = member.person == mine
         let player = itsMe ? friends.me : friends.player(person: member.person)
         return HStack(spacing: 12) {
-            FriendPicture(player: player, friends: friends, size: 40)
+            if itsMe {
+                MyPicture(size: 40, status: player?.presence.status)
+            } else {
+                FriendPicture(player: player, friends: friends, size: 40)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(itsMe ? ShellStrings.text("You") : player?.displayName ?? ShellStrings.text("Someone")).lineLimit(1)
                 Text(Self.roleName(member.role)).font(.footnote).foregroundStyle(.secondary)
