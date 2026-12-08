@@ -223,7 +223,7 @@ package struct PlayTogetherPanel: View {
                     let known = p2p.list.friends.first { $0.key.p2p == member.person } ?? (p2p.me?.key.p2p == member.person ? p2p.me : nil)
                     Button { OnlineNavigation.shared.openProfile(p2p.player(for: member)) } label: {
                         HStack(spacing: DS.Space.s) {
-                            FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: AvatarAnimals.color(forKey: member.person),
+                            FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: known?.color ?? AvatarAnimals.color(forKey: member.person),
                                          emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.person)),
                                          status: member.connected ? .online : .offline, size: 28)
                             Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
