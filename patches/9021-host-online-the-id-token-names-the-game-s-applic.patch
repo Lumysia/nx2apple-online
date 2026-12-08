@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 08:46:03 -0500
+Subject: [PATCH] host/online: the id token names the game's application id
+
+NPLN access tokens carry the app id, and two versions of one game (Pokemon
+Scarlet and Violet) share a room, so the room server needs each player's own
+application id; real BaaS id tokens carry it as nintendo.ai.
+
+Upstream-Status: pending
+Reason: Room server NPLN: per-game app id in the minted id token
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/host/hle_online.c     | 9 ++++++---
+ dm/host/tests/t_online.c | 3 +++
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/dm/host/hle_online.c b/dm/host/hle_online.c
+index a5d9d2a..3e7b8cf 100644
+--- a/dm/host/hle_online.c
++++ b/dm/host/hle_online.c
+@@ -198,7 +198,8 @@ static void display_version(char out[17]) {
+ 
+ // The network service account's id token, made here: its subject is the account id (the player, the same on all their
+ // devices), `di` this device (so one player on two devices is two players to the room server), its version the game's
+-// display version.
++// display version, and `nintendo.ai` the game's application id (NPLN tokens name the app, and two versions of one game
++// share a room).
+ uint32_t dm_online_id_token(uint64_t id, uint64_t device, uint64_t *n, char *buf, uint64_t cap) {
+     const char *token = "nx2.none", *aud = env_or("DM_ONLINE_AUD", "0000000000000000");
+     char version[17];
+@@ -210,8 +211,10 @@ uint32_t dm_online_id_token(uint64_t id, uint64_t device, uint64_t *n, char *buf
+     uint64_t now = (uint64_t)time(NULL);
+     int cn = snprintf(claims, sizeof claims,
+                       "{\"iss\":\"https://e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com\",\"aud\":\"%s\",\"typ\":\"id_token\",\"sub\":\"%016llx\","
+-                      "\"di\":\"%016llx\",\"sn\":\"XAW10000000000\",\"hm\":true,\"tv\":\"%s\",\"iat\":%llu,\"exp\":%llu,\"nnex\":\"%s\"}",
+-                      aud, (unsigned long long)id, (unsigned long long)device, version, (unsigned long long)now, (unsigned long long)now + 3600, token);
++                      "\"di\":\"%016llx\",\"sn\":\"XAW10000000000\",\"hm\":true,\"tv\":\"%s\",\"iat\":%llu,\"exp\":%llu,\"nnex\":\"%s\","
++                      "\"nintendo\":{\"ai\":\"%016llx\",\"av\":\"%s\"}}",
++                      aud, (unsigned long long)id, (unsigned long long)device, version, (unsigned long long)now, (unsigned long long)now + 3600, token,
++                      (unsigned long long)dm_profile()->program_id, version);
+     if (cn <= 0 || cn >= (int)sizeof claims) return 1;
+     static const char header[] = "{\"alg\":\"RS256\",\"typ\":\"JWT\"}";
+     uint8_t sig[64];
+diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
+index 189b639..834c2ef 100644
+--- a/dm/host/tests/t_online.c
++++ b/dm/host/tests/t_online.c
+@@ -96,6 +96,9 @@ int main(void) {
+     CHECK(claims_have(jwt, "\"di\":\"d15c0000000000ab\""), "it names this device in di");
+     CHECK(claims_have(jwt, "\"sub\":\"4e580000000004d2\""), "its subject is the account id");
+     CHECK(claims_have(jwt, "\"aud\":\"ed9e2f05d286f7b8\""), "it names the game's audience");
++    char app[64];
++    snprintf(app, sizeof app, "\"nintendo\":{\"ai\":\"%016llx\"", (unsigned long long)dm_profile()->program_id);
++    CHECK(claims_have(jwt, app), "it names the game's application id");
+     CHECK(dm_online_id_token(1, 2, &len, jwt, 10) == 1, "a buffer too small for the token is refused");
+     printf("online: %d checks, %d failed\n", checks, fails);
+     return fails != 0;
