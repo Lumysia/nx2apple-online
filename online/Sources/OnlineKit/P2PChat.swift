@@ -96,12 +96,20 @@ public struct ChatConversation: Equatable, Sendable, Identifiable {
     public var unread: Int
     public var last: ChatMessage?
     public var muted: Bool
+    /// How far each other person in the conversation has read (a message's seq), when they share it.
+    public var readBy: [String: UInt64]
 
-    public init(person: String, unread: Int, last: ChatMessage?, muted: Bool) {
+    public init(person: String, unread: Int, last: ChatMessage?, muted: Bool, readBy: [String: UInt64] = [:]) {
         self.person = person
         self.unread = unread
         self.last = last
         self.muted = muted
+        self.readBy = readBy
+    }
+
+    /// Who has read `message` (the player's own): the friend in a chat, members in a group.
+    public func readers(of message: ChatMessage) -> [String] {
+        readBy.filter { $0.value >= message.seq }.map(\.key).sorted()
     }
 }
 
@@ -123,7 +131,10 @@ extension P2PFriends {
     public func loadConversations() async {
         guard let burrow else { return }
         guard let list = try? await burrow.conversations() else { return }
-        chatList = list.map { ChatConversation(person: $0.person, unread: Int($0.unread), last: $0.last.map(ChatMessage.init), muted: $0.muted) }
+        chatList = list.map {
+            ChatConversation(person: $0.person, unread: Int($0.unread), last: $0.last.map(ChatMessage.init), muted: $0.muted,
+                             readBy: Dictionary($0.readBy.map { ($0.person, $0.upTo) }, uniquingKeysWith: max))
+        }
             .sorted { ($0.last?.sent ?? .distantPast) > ($1.last?.sent ?? .distantPast) }
     }
 
@@ -311,6 +322,28 @@ extension P2PFriends {
             if openChat == person { await markRead(person) }
             await loadConversations()
         }
+    }
+
+    /// Who has read one of the player's own messages in `conversation`.
+    public func readers(of message: ChatMessage, in conversation: String) -> [String] {
+        chatList.first { $0.person == conversation }?.readers(of: message) ?? []
+    }
+
+    /// Whether this device tells friends how far the player read, and shows how far they did (both or neither).
+    public func readReceipts() async -> Bool { await burrow?.readReceipts() ?? true }
+
+    public func setReadReceipts(_ on: Bool) async {
+        guard let burrow else { return }
+        await chatWork { try await burrow.setReadReceipts(on: on) }
+        await loadConversations()
+    }
+
+    /// Someone read further: another of the player's devices (the unread counts move) or a friend or member (ticks).
+    func chatRead(in person: String, reader: String, upTo: UInt64) {
+        if let i = chatList.firstIndex(where: { $0.person == person }), reader != me?.key.p2p {
+            chatList[i].readBy[reader] = max(chatList[i].readBy[reader] ?? 0, upTo)
+        }
+        Task { await loadConversations() }
     }
 
     /// Changes the text of one of the player's own messages for everyone in the conversation.

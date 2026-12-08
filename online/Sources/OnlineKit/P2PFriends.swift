@@ -628,6 +628,8 @@ public final class P2PFriends: ObservableObject {
             chatEdited(in: person, entry)
         case .retracted(let person, let id):
             chatRetracted(in: person, id: id)
+        case .read(let person, let reader, let upTo):
+            chatRead(in: person, reader: reader, upTo: upTo)
         default:
             break
         }
