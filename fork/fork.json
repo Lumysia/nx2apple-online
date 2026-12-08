@@ -27,7 +27,8 @@
     "9014-ios-end-the-app-cleanly-when-ios-revokes-gpu-acc.patch",
     "9015-host-mac-in-a-room-a-controller-disconnect-shows.patch",
     "9016-host-net-in-game-online-goes-to-the-room-s-own-s.patch",
-    "9017-host-net-a-room-s-games-reach-the-room-server-by.patch"
+    "9017-host-net-a-room-s-games-reach-the-room-server-by.patch",
+    "9018-host-ssl-say-why-tls-with-the-room-server-ended.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
