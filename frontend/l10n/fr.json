@@ -3369,6 +3369,7 @@
   "online.rooms.hostBadge": "Hôte",
   "online.rooms.hostNote": "Ouvre un salon pour %@ et le jeu se lance. Le lien est copié : envoie-le à tes amis.",
   "online.rooms.hostingNote": "Ton salon est ouvert. Tes amis le rejoignent avec le lien, ou depuis ta ligne dans leur liste d'amis.",
+  "online.rooms.inRoom": "Dans un salon · %@",
   "online.rooms.join": "Rejoindre un salon",
   "online.rooms.joinButton": "Rejoindre et jouer",
   "online.rooms.joinNote": "Ou colle le lien du salon qu'un ami t'a envoyé.",

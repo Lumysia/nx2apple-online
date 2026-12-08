@@ -3369,6 +3369,7 @@
   "online.rooms.hostBadge": "Anfitrión",
   "online.rooms.hostNote": "Abre una sala de %@ y el juego empieza. El enlace está copiado: envíalo a tus amigos.",
   "online.rooms.hostingNote": "Tu sala está abierta. Tus amigos se unen con el enlace o desde tu fila en su lista de amigos.",
+  "online.rooms.inRoom": "En sala · %@",
   "online.rooms.join": "Unirse a una sala",
   "online.rooms.joinButton": "Unirse y jugar",
   "online.rooms.joinNote": "O pega el enlace de la sala que te envió un amigo.",

@@ -3369,6 +3369,7 @@
   "online.rooms.hostBadge": "방장",
   "online.rooms.hostNote": "%@ 방을 만들면 게임이 바로 시작돼요. 링크가 복사됐으니 친구에게 보내세요.",
   "online.rooms.hostingNote": "방이 열렸어요. 친구는 링크로, 또는 친구 목록의 내 줄에서 바로 참가할 수 있어요.",
+  "online.rooms.inRoom": "방 참여 중 · %@",
   "online.rooms.join": "방 참가",
   "online.rooms.joinButton": "참가하고 플레이",
   "online.rooms.joinNote": "또는 친구가 보낸 방 링크를 붙여 넣으세요.",

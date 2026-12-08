@@ -76,6 +76,7 @@
   "online.error.unreachable": "Other players cannot be reached right now. Check the connection.",
   "online.error.noRoom": "No room with this link is open right now. Ask the host for a new one.",
   "online.rooms.title": "Play together",
+  "online.rooms.inRoom": "In room · %@",
   "online.friends.identity": "This device",
   "online.friends.forget": "Forget this identity",
   "online.friends.forgetAsk": "Forget this identity? Your key, your friends and your name are deleted from this device, and you start again as someone new.",

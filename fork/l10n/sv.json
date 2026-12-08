@@ -76,6 +76,7 @@
   "online.error.unreachable": "Andra spelare går inte att nå just nu. Kontrollera anslutningen.",
   "online.error.noRoom": "Inget rum med den här länken är öppet just nu. Be värden om en ny.",
   "online.rooms.title": "Spela tillsammans",
+  "online.rooms.inRoom": "I rum · %@",
   "online.friends.identity": "Den här enheten",
   "online.friends.forget": "Glöm den här identiteten",
   "online.friends.forgetAsk": "Glömma den här identiteten? Din nyckel, dina vänner och ditt namn raderas från enheten, och du börjar om som någon ny.",

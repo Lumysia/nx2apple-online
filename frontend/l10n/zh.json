@@ -3369,6 +3369,7 @@
   "online.rooms.hostBadge": "房主",
   "online.rooms.hostNote": "为「%@」开一个房间，游戏随即启动。链接已复制，发给好友就行。",
   "online.rooms.hostingNote": "房间已开启。好友用链接加入，或在好友列表里你的那一行直接加入。",
+  "online.rooms.inRoom": "房间中 · %@",
   "online.rooms.join": "加入房间",
   "online.rooms.joinButton": "加入并开始",
   "online.rooms.joinNote": "或者粘贴好友发来的房间链接。",
