@@ -18,6 +18,8 @@ public final class OnlineProfiles: ObservableObject {
         public var name: String? = nil
         /// The profile's animal when it has no picture.
         public var animal: String? = nil
+        /// The background chosen for the avatar, nil for the one derived from the player.
+        public var color: String? = nil
         /// Edited while another profile played: the online player takes it when the profile next plays.
         public var pendingName: String? = nil
         public var pendingPicture: Bool? = nil
@@ -113,7 +115,16 @@ public final class OnlineProfiles: ObservableObject {
 
     public func lookKey(_ id: String) -> String { (isOnline(id) ? profiles[id]?.person : nil) ?? id }
     public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.animal(forKey: lookKey(id)) }
-    public func color(_ id: String) -> String { AvatarAnimals.color(forKey: lookKey(id)) }
+    public func color(_ id: String) -> String { profiles[id]?.color ?? AvatarAnimals.color(forKey: lookKey(id)) }
+
+    public func chosenColor(_ id: String) -> String? { profiles[id]?.color }
+
+    public func setColor(_ id: String, _ color: String?) {
+        var profile = profiles[id] ?? Profile(mode: mode(id))
+        profile.color = AvatarAnimals.background(color)
+        profiles[id] = profile
+        save()
+    }
 
     // MARK: Changing
 
@@ -226,7 +237,7 @@ public final class OnlineProfiles: ObservableObject {
 
     /// The current online profile's player as Burrow has it (each refresh): its name and picture are the profile's, the
     /// same record friends see. Edits made while the profile was not playing go out first instead.
-    public func adoptOnline(name: String, picture: Data?, animal: String?) {
+    public func adoptOnline(name: String, picture: Data?, animal: String?, color: String? = nil) {
         let id = current
         guard isOnline(id), !name.isEmpty else { return }
         if profiles[id]?.name != name {
@@ -261,6 +272,7 @@ public final class OnlineProfiles: ObservableObject {
                 return
             }
         }
+        if profiles[id]?.color != AvatarAnimals.background(color) { setColor(id, color) }
         if let picture {
             if self.picture(id).flatMap({ try? Data(contentsOf: $0) }) != picture { setPicture(id, jpeg: picture) }
         } else if let animal {

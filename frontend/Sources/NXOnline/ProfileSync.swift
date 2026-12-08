@@ -114,10 +114,17 @@ package final class ProfileSync: ObservableObject {
         Task { await shareCurrentPicture() }
     }
 
+    package func setColor(_ id: String, _ color: String) {
+        profiles.setColor(id, color)
+        guard id == profiles.current, P2PFriends.shared.ready else { profiles.pictureChangedLater(id); return }
+        Task { await P2PFriends.shared.setAvatarColor(color) }
+    }
+
     package func shareCurrentPicture() async {
         let id = profiles.current
         let p2p = P2PFriends.shared
         guard profiles.isOnline(id), p2p.ready else { return }
+        if let color = profiles.chosenColor(id) { await p2p.setAvatarColor(color) }
         if let url = profiles.picture(id), let image = NSImage(contentsOf: url), let small = AvatarPicture.square(image) {
             _ = await p2p.setPicture(small)
         } else {

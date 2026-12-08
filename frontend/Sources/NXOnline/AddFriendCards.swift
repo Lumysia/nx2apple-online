@@ -68,7 +68,7 @@ struct AddFriendCards: View {
             Text(loc.t("friends.add.foundNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: DS.Space.s) {
-                FriendAvatar(url: nil, name: player.name, color: AvatarAnimals.color(forKey: player.person),
+                FriendAvatar(url: nil, name: player.name, color: player.color,
                              emoji: player.animal.flatMap(AvatarAnimals.emoji), size: 40)
                 Text(player.name).font(DS.Font.bodyStrong).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                 Spacer(minLength: DS.Space.s)

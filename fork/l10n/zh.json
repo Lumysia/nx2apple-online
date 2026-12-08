@@ -591,6 +591,7 @@
   "ios.ui.online.friends.foundNote": "是你要添加的人吗？只给认识的人发送请求。",
   "ios.ui.online.friends.copyCode": "复制好友码",
   "ios.ui.online.friends.requestSent": "已向 %@ 发送请求。",
+  "friends.avatar.background": "背景色",
   "online.relays.title": "中继",
   "online.relays.note": "无法直连的连接会经过中继。可以添加在你所在网络能用的中继，或移除用不了的。修改立即生效，只作用于这台设备。",
   "online.relays.none": "没有中继，只能直连。",

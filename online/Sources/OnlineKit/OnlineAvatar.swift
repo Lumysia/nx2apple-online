@@ -55,6 +55,18 @@ public enum AvatarAnimals {
 
     public static func animal(forKey id: String) -> String { all[Int(seed(id) % UInt64(all.count))].name }
 
+    /// The background colours a player can choose for their avatar, in the same soft tones as the derived ones.
+    public static let backgrounds: [String] = (0..<12).map { step in
+        let (r, g, b) = rgb(hue: Double(step) / 12, saturation: 0.42, brightness: 0.86)
+        return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    } + ["#9AA3AD", "#5C6670"]
+
+    /// A colour as the profile field carries it ("#RRGGBB"), or nil for anything else.
+    public static func background(_ text: String?) -> String? {
+        guard let text, text.count == 7, text.hasPrefix("#"), UInt32(text.dropFirst(), radix: 16) != nil else { return nil }
+        return text.uppercased()
+    }
+
     public static func color(forKey id: String) -> String {
         let hue = Double((seed(id) >> 16) % 360) / 360
         let (r, g, b) = rgb(hue: hue, saturation: 0.42, brightness: 0.86)

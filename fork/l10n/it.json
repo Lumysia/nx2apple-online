@@ -591,6 +591,7 @@
   "ios.ui.online.friends.foundNote": "È la persona che vuoi aggiungere? Invia la richiesta solo se la conosci.",
   "ios.ui.online.friends.copyCode": "Copia codice",
   "ios.ui.online.friends.requestSent": "Richiesta inviata a %@.",
+  "friends.avatar.background": "Sfondo",
   "online.relays.title": "Relay",
   "online.relays.note": "Le connessioni che non riescono a essere dirette passano da un relay. Aggiungine uno che funziona dove sei o togli quello che non va. Le modifiche valgono subito e solo su questo dispositivo.",
   "online.relays.none": "Nessun relay. Funzionano solo le connessioni dirette.",

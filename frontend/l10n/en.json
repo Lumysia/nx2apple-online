@@ -1312,6 +1312,7 @@
   "friends.add.sent": "Request sent to %@.",
   "friends.add.yours": "Your friend code",
   "friends.add.yoursNote": "Give a friend this code, or send the invite link. Their request then shows up in your Friends list.",
+  "friends.avatar.background": "Background",
   "friends.avatar.change": "Change avatar",
   "friends.avatar.photo": "Choose a photo…",
   "friends.chat.attach": "Attach",
