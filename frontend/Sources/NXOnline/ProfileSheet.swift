@@ -27,15 +27,13 @@ struct ProfileSheet: View {
             switch sync.page {
             case .pick:
                 pick
-            case .manage:
-                manage
             case .new:
                 ProfileEditor(sync: sync, players: players, editing: nil)
             case .edit(let id):
                 if let profile = players.profiles.first(where: { $0.id == id }) {
                     ProfileEditor(sync: sync, players: players, editing: profile).id(id)
                 } else {
-                    manage
+                    pick
                 }
             case .confirmRemove(let id):
                 confirmRemove(id)
@@ -65,13 +63,6 @@ struct ProfileSheet: View {
                 Toggle(loc.t("profiles.askAtLaunch"), isOn: $profiles.askAtLaunch).labelsHidden().toggleStyle(LauncherSwitchStyle())
                     .padTarget("profiles.ask", scope: scope) { profiles.askAtLaunch.toggle() }
             }
-        } leading: {
-            Button(loc.t("profiles.manage")) { sync.page = .manage }
-                .buttonStyle(DSSecondaryButtonStyle())
-                .padTarget("profiles.manage", scope: scope) { sync.page = .manage }
-            Button(loc.t("profile.title"), action: openMine)
-                .buttonStyle(DSSecondaryButtonStyle())
-                .padTarget("profiles.mine", scope: scope, activate: openMine)
         } buttons: {
             DSSheetPrimaryButton(loc.t("profiles.done")) { sync.back() }
                 .padTarget("profiles.cancel", scope: scope, focusColor: DS.Color.accentOn) { sync.back() }
@@ -87,7 +78,8 @@ struct ProfileSheet: View {
     private func card(_ profile: PlayerProfile) -> some View {
         let current = profile.id == profiles.current
         let name = players.displayName(profile)
-        return Button { sync.select(profile.id) } label: {
+        let open = { if current { openMine() } else { sync.select(profile.id) } }
+        return Button(action: open) {
             VStack(spacing: DS.Space.xs) {
                 profiles.picture(of: profile.id, size: 76)
                     .padding(3)
@@ -111,7 +103,13 @@ struct ProfileSheet: View {
         .accessibilityLabel(name)
         .accessibilityValue(detail(profile))
         .accessibilityAddTraits(current ? .isSelected : [])
-        .padTarget("profiles.card." + profile.id, scope: scope, radius: DS.Radius.card) { sync.select(profile.id) }
+        .help(current ? loc.t("profile.title") : "")
+        .contextMenu {
+            if !profile.isDefault {
+                Button(loc.t("profiles.removeButton"), role: .destructive) { sync.page = .confirmRemove(profile.id) }
+            }
+        }
+        .padTarget("profiles.card." + profile.id, scope: scope, radius: DS.Radius.card, activate: open)
     }
 
     private func badge(_ id: String) -> some View {
@@ -148,38 +146,6 @@ struct ProfileSheet: View {
         var parts = [loc.t(profiles.isOnline(profile.id) ? "profiles.badge.online" : "profiles.badge.local")]
         if profile.id == profiles.current { parts.append(loc.t("profiles.playing")) }
         return parts.joined(separator: " · ")
-    }
-
-    // MARK: Manage
-
-    private var manage: some View {
-        DSSheet(width: 640, title: loc.t("profiles.manageTitle")) {
-            VStack(spacing: 0) {
-                ForEach(Array(players.profiles.enumerated()), id: \.element.id) { index, profile in
-                    if index > 0 { CardDivider() }
-                    let name = players.displayName(profile)
-                    HStack(spacing: DS.Space.s) {
-                        profiles.picture(of: profile.id, size: 36)
-                        VStack(alignment: .leading, spacing: DS.Space.xxs) {
-                            Text(name).font(DS.Font.bodyStrong).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
-                            Text(detail(profile)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
-                        }
-                        Spacer(minLength: DS.Space.s)
-                        Button(loc.t("profiles.edit")) { sync.page = .edit(profile.id) }
-                            .buttonStyle(LauncherSecondaryButtonStyle())
-                            .accessibilityLabel(String(format: loc.t("profiles.editFor"), name))
-                            .padTarget("profiles.edit." + profile.id, scope: scope) { sync.page = .edit(profile.id) }
-                    }
-                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
-                }
-            }
-            .background(DS.Color.surface, in: RoundedRectangle(cornerRadius: DS.Radius.card))
-        } buttons: {
-            Button(loc.t("profiles.back")) { sync.back() }
-                .buttonStyle(DSSecondaryButtonStyle())
-                .padTarget("profiles.cancel", scope: scope) { sync.back() }
-        }
-        .onAppear { pad.focused = players.profiles.first.map { "profiles.edit." + $0.id } }
     }
 
     // MARK: Remove
@@ -293,11 +259,7 @@ struct ProfileEditor: View {
                 if let onlineMessage { DSRowMessageView(onlineMessage) }
             }
         } leading: {
-            if let editing, !editing.isDefault {
-                Button(loc.t("profiles.removeButton")) { sync.page = .confirmRemove(editing.id) }
-                    .buttonStyle(DSSecondaryButtonStyle())
-                    .padTarget("profiles.remove", scope: scope) { sync.page = .confirmRemove(editing.id) }
-            }
+            EmptyView()
         } buttons: {
             Button(loc.t("profiles.cancel")) { sync.back() }
                 .buttonStyle(DSSecondaryButtonStyle())
@@ -355,7 +317,7 @@ struct ProfileEditor: View {
             sync.switcherOpen = false
             NotificationCenter.default.post(name: .openFriendsTab, object: nil)
         } else {
-            sync.page = .manage
+            sync.back()
         }
     }
 }
