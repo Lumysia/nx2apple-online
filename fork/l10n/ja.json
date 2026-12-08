@@ -551,5 +551,11 @@
   "friends.chat.edit": "編集",
   "friends.chat.edited": "編集済み",
   "friends.chat.editing": "メッセージを編集中",
-  "friends.chat.deleted": "メッセージは削除されました"
+  "friends.chat.deleted": "メッセージは削除されました",
+  "online.networkCheck.title": "ネットワークチェック",
+  "online.networkCheck.detail": "リレーとフレンドの各デバイスへの接続をテストします。数秒かかります。",
+  "online.networkCheck.run": "チェックする",
+  "online.networkCheck.running": "チェック中…",
+  "online.networkCheck.copy": "コピー",
+  "online.networkCheck.notReady": "オンラインプレイがまだオンになっていないため、チェックするものがありません。"
 }

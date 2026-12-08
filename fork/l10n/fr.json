@@ -551,5 +551,11 @@
   "friends.chat.edit": "Modifier",
   "friends.chat.edited": "modifié",
   "friends.chat.editing": "Modification d'un message",
-  "friends.chat.deleted": "Message supprimé"
+  "friends.chat.deleted": "Message supprimé",
+  "online.networkCheck.title": "Test du réseau",
+  "online.networkCheck.detail": "Teste la connexion aux relais et à chaque appareil de vos amis. Prend quelques secondes.",
+  "online.networkCheck.run": "Lancer le test",
+  "online.networkCheck.running": "Test en cours…",
+  "online.networkCheck.copy": "Copier",
+  "online.networkCheck.notReady": "Le jeu en ligne n'est pas encore actif, il n'y a donc rien à tester."
 }

@@ -551,5 +551,11 @@
   "friends.chat.edit": "编辑",
   "friends.chat.edited": "已编辑",
   "friends.chat.editing": "正在编辑消息",
-  "friends.chat.deleted": "消息已删除"
+  "friends.chat.deleted": "消息已删除",
+  "online.networkCheck.title": "网络检测",
+  "online.networkCheck.detail": "测试与中继以及每位好友设备之间的连接，需要几秒钟。",
+  "online.networkCheck.run": "开始检测",
+  "online.networkCheck.running": "正在检测…",
+  "online.networkCheck.copy": "复制",
+  "online.networkCheck.notReady": "在线游戏还没有开启，暂时没有可检测的内容。"
 }
