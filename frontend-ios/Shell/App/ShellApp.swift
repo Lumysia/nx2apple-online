@@ -79,6 +79,8 @@ struct EngineGameLauncher: GameLauncher {
             throw Failure.engine(localizeEngineLaunchError(String(cString: failure)))
         }
         dm_shell_present_game()
+        InGameOnline.shared.setGameFocus = { dm_shell_set_overlay(Int32($0.rawValue)) }
+        InGameOnline.shared.gameDidStart()
     }
 }
 
@@ -106,6 +108,7 @@ private func withCStrings<R>(_ strings: [String], _ body: (UnsafePointer<UnsafeP
     }
 
     @MainActor @objc static func gameDidEnd() {
+        InGameOnline.shared.gameDidEnd()
         activeModel?.endActiveSession()
     }
 
