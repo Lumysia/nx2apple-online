@@ -2458,6 +2458,9 @@ public struct ShellHostConfig: Sendable {
     /// Starts reading GameController: the connected controllers become `controllers`, their buttons `input`.
     public func startControllers() {
         adapter.onInput = { [weak self] action, device in
+            #if os(iOS)
+            if InGameOnline.shared.take(action) { return }
+            #endif
             guard let self, !self.launchingGame else { return }
             self.input.append(action, device: device)
         }

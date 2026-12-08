@@ -76,10 +76,12 @@ static uint64_t g_dc_gen;
 static id g_dc_conn_obs;
 static id g_dc_disc_obs;
 static UIView *g_dc_overlay;
+static int g_online_overlay;
 
 static void shell_sync_focus(void) {
     if (!g_boot_ok || !g_focus) return;
     int want = (g_dc_paused || g_app_bg) ? 2 : (g_app_resigned ? 1 : 0);
+    if (g_online_overlay > want) want = g_online_overlay;
     if (g_engine_level < want) {
         if (g_engine_level == 0 && want >= 1) { g_focus(0); g_engine_level = 1; }
         if (g_engine_level == 1 && want >= 2) { g_focus(1); g_engine_level = 2; }
@@ -648,6 +650,11 @@ static void shell_arm_picture_stretch(UIWindow *window) {
         shell_apply_picture_stretch(w);
     }];
     shell_apply_picture_stretch(window);
+}
+
+void dm_shell_set_overlay(int level) {
+    g_online_overlay = level < 0 ? 0 : level > 2 ? 2 : level;
+    shell_sync_focus();
 }
 
 void dm_shell_present_game(void) {

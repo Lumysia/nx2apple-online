@@ -13,6 +13,7 @@ const char *dm_shell_start_game(const char *const *keys, const char *const *valu
 void dm_shell_purge_memory(int limit_mb);
 // After a successful start: the window shows front_ios.m's game view, which starts the game.
 void dm_shell_present_game(void);
+void dm_shell_set_overlay(int level);
 // Title ID of the currently running game, or NULL when back in the library.
 const char *dm_shell_active_game_id(void);
 // Requests the running game framework to quit gracefully back to the library.
