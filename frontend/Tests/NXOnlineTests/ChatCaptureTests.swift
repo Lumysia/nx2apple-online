@@ -5,7 +5,7 @@ import AppKit
 @testable import NXLauncher
 @testable import NXModel
 @testable import NXOnline
-import OnlineKit
+@testable import OnlineKit
 
 @MainActor final class ChatCaptureTests: XCTestCase {
     static let windowSizes = [CGSize(width: 1000, height: 640), CGSize(width: 1440, height: 900)]
@@ -22,11 +22,14 @@ import OnlineKit
         chatting.chat = person
         let adding = OnlineNavigation()
         adding.adding = true
+        friends.p2p.groups = [ChatGroup(id: "kart", conversation: "kart-chat", name: "Kart night", role: .admin, members: 4)]
+        let grouping = OnlineNavigation()
+        grouping.chat = "kart-chat"
         for lang in Lang.all {
             let loc = Localizer(lang)
             for size in Self.windowSizes {
-                for (state, navigation) in [("chat", chatting), ("add", adding)] {
-                    let png = try XCTUnwrap(FriendsCaptureTests.png(FriendsPage(friends: friends, navigation: navigation), loc: loc, size: size), lang.code)
+                for (state, navigation) in [("chat", chatting), ("add", adding), ("group", grouping)] {
+                    let png = try XCTUnwrap(FriendsCaptureTests.png(FriendsPage(friends: friends, navigation: navigation, games: [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World")]), loc: loc, size: size), lang.code)
                     XCTAssertGreaterThan(png.count, 5_000, "Friends (\(state)) draws in \(lang.code)")
                     if let folder { try png.write(to: folder.appendingPathComponent("friends-\(state)-\(Int(size.width))-\(lang.code).png")) }
                 }

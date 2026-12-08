@@ -270,7 +270,7 @@ struct LauncherView: View {
                     if !m.running && !completedActivityVisible { activityBar }
                 }
             } else if page == .friends || page == .profile {
-                OnlinePage(profile: page == .profile)
+                OnlinePage(profile: page == .profile, games: library.games.map { OnlineGame(titleID: $0.titleID, name: $0.displayName(loc.lang)) })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 let allowsArtworkFetch = performStartupChecks || artworkStore !== ArtworkStore.shared

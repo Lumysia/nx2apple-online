@@ -16,14 +16,17 @@ package struct FriendsPage: View {
     @ObservedObject private var p2p: P2PFriends
     @ObservedObject private var navigation: OnlineNavigation
     @EnvironmentObject private var loc: Localizer
+    @EnvironmentObject private var pad: PadFocus
     @State private var search = ""
+    private let games: [OnlineGame]
 
     static let listWidth: CGFloat = 300
 
-    package init(friends: OnlineFriends = .shared, navigation: OnlineNavigation = .shared) {
+    package init(friends: OnlineFriends = .shared, navigation: OnlineNavigation = .shared, games: [OnlineGame] = []) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
         _navigation = ObservedObject(wrappedValue: navigation)
+        self.games = games
     }
 
     package var body: some View {
@@ -46,8 +49,12 @@ package struct FriendsPage: View {
         .padding(.horizontal, DS.Space.xl).padding(.top, DS.Space.xl).padding(.bottom, DS.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(DS.Color.background)
+        .sheet(isPresented: $navigation.creatingGroup) {
+            NewGroupSheet(friends: friends, navigation: navigation).environmentObject(loc).environmentObject(pad)
+        }
         .task {
             await p2p.open()
+            await p2p.loadGroups()
             while !Task.isCancelled {
                 await friends.reload()
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
@@ -57,6 +64,7 @@ package struct FriendsPage: View {
 
     private func openAdding() {
         navigation.profile = nil
+        navigation.groupPage = nil
         navigation.adding = true
     }
 
@@ -69,10 +77,12 @@ package struct FriendsPage: View {
             LauncherPageScroll(memoryKey: "friends.setup") { PlayerSetupCard(p2p: p2p) }
         } else if let target = navigation.profile {
             LauncherPageScroll(memoryKey: "friends.profile") { FriendProfilePage(friends: friends, target: target).id(target.key) }
+        } else if let conversation = navigation.groupPage, let group = p2p.group(conversation) {
+            LauncherPageScroll(memoryKey: "friends.group") { GroupPage(friends: friends, group: group, navigation: navigation).id(group.id) }
         } else if navigation.adding || (navigation.chat == nil && friends.list.friends.isEmpty) {
             LauncherPageScroll(memoryKey: "friends.add") { AddFriendCards(friends: friends) }
         } else if let person = navigation.chat {
-            ChatThread(friends: friends, person: person).id(person)
+            ChatThread(friends: friends, person: person, games: games).id(person)
         } else {
             placeholder
         }
@@ -95,15 +105,19 @@ package struct FriendsPage: View {
         return words.isEmpty || player.displayName.localizedCaseInsensitiveContains(words) || player.ownName.localizedCaseInsensitiveContains(words)
     }
 
-    private var sorted: [OnlinePlayer] { friends.list.sortedFriends.filter(matches) }
-    private var online: [OnlinePlayer] { sorted.filter { $0.presence.status != .offline } }
-    private var offline: [OnlinePlayer] { sorted.filter { $0.presence.status == .offline } }
-    private var waiting: [OnlinePlayer] { (friends.list.requests + friends.list.sent).filter(matches) }
+    private var directory: FriendsDirectory { p2p.directory }
+    private var online: [OnlinePlayer] { directory.online.filter(matches) }
+    private var offline: [OnlinePlayer] { directory.offline.filter(matches) }
+    private var waiting: [OnlinePlayer] { (directory.requests + friends.list.sent).filter(matches) }
+    private var groups: [ChatGroup] {
+        let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return directory.groups.filter { words.isEmpty || $0.name.localizedCaseInsensitiveContains(words) }
+    }
 
     private var strangers: [String] {
         let known = Set((friends.list.friends + friends.list.requests + friends.list.sent).compactMap(\.key.p2p))
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        return p2p.chatList.map(\.person).filter { !known.contains($0) }
+        return p2p.chatList.map(\.person).filter { !known.contains($0) && p2p.group($0) == nil }
             .filter { words.isEmpty || name(of: $0).localizedCaseInsensitiveContains(words) }
     }
 
@@ -135,14 +149,25 @@ package struct FriendsPage: View {
                             section(loc.t("online.friends.offline"), count: offline.count)
                             ForEach(offline, id: \.key) { friendRow($0) }
                         }
+                        section(loc.t("friends.groups.title"), count: groups.count) {
+                            Button(action: newGroup) { Image(systemName: "plus") }
+                                .buttonStyle(LauncherIconButtonStyle(size: 24))
+                                .help(loc.t("friends.groups.new")).accessibilityLabel(loc.t("friends.groups.new"))
+                                .padTarget("friends.group.new", scope: "main", activate: newGroup)
+                        }
+                        ForEach(groups) { groupRow($0) }
+                        if groups.isEmpty && search.isEmpty {
+                            Text(loc.t("friends.groups.none")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
+                                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xxs)
+                        }
                         if !strangers.isEmpty {
                             section(loc.t("friends.list.others"), count: strangers.count)
                             ForEach(strangers, id: \.self) { strangerRow($0) }
                         }
-                        if friends.list.friends.isEmpty && waiting.isEmpty {
+                        if friends.list.friends.isEmpty && waiting.isEmpty && search.isEmpty {
                             Text(loc.t("online.friends.none")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true).padding(DS.Space.m)
-                        } else if sorted.isEmpty && waiting.isEmpty && strangers.isEmpty {
+                        } else if !search.isEmpty && online.isEmpty && offline.isEmpty && waiting.isEmpty && groups.isEmpty && strangers.isEmpty {
                             Text(loc.t("friends.chat.noMatch")).font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary).padding(DS.Space.m)
                         }
                     }
@@ -169,9 +194,15 @@ package struct FriendsPage: View {
     }
 
     private func section(_ title: String, count: Int) -> some View {
+        section(title, count: count) { EmptyView() }
+    }
+
+    private func section<Trailing: View>(_ title: String, count: Int, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: DS.Space.xxs) {
             Text(title).font(DS.Font.footnote.weight(.semibold)).foregroundStyle(DS.Color.textSecondary)
             if count > 0 { Text(String(count)).font(DS.Font.footnote).monospacedDigit().foregroundStyle(DS.Color.textTertiary) }
+            Spacer(minLength: DS.Space.xxs)
+            trailing()
         }
         .padding(.horizontal, DS.Space.m).padding(.top, DS.Space.m).padding(.bottom, DS.Space.xxs)
         .accessibilityAddTraits(.isHeader)
@@ -188,7 +219,7 @@ package struct FriendsPage: View {
     private func friendRow(_ friend: OnlinePlayer) -> some View {
         let person = friend.key.p2p ?? ""
         let unread = p2p.unread(from: person)
-        let selected = navigation.chat == person && navigation.profile == nil && !navigation.adding
+        let selected = navigation.chat == person && navigation.profile == nil && navigation.groupPage == nil && !navigation.adding
         let open = { open(person) }
         return Button(action: open) {
             rowShell(selected: selected) {
@@ -248,7 +279,7 @@ package struct FriendsPage: View {
 
     private func strangerRow(_ person: String) -> some View {
         let unread = p2p.unread(from: person)
-        let selected = navigation.chat == person && navigation.profile == nil && !navigation.adding
+        let selected = navigation.chat == person && navigation.profile == nil && navigation.groupPage == nil && !navigation.adding
         let open = { open(person) }
         return Button(action: open) {
             rowShell(selected: selected) {
@@ -263,9 +294,38 @@ package struct FriendsPage: View {
         .padTarget("friends.chat.\(person)", scope: "main", radius: DS.Radius.chip, activate: open)
     }
 
+    private func groupRow(_ group: ChatGroup) -> some View {
+        let unread = p2p.unread(from: group.conversation)
+        let selected = navigation.chat == group.conversation && navigation.profile == nil && navigation.groupPage == nil && !navigation.adding
+        let open = { open(group.conversation) }
+        return Button(action: open) {
+            rowShell(selected: selected) {
+                GroupAvatar(group: group, size: 36)
+                VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                    Text(group.name).font(unread > 0 ? DS.Font.bodyStrong : DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                    Text(String(format: loc.t("friends.groups.count"), String(group.members))).font(DS.Font.footnote)
+                        .foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                }
+                Spacer(minLength: DS.Space.xxs)
+                CountBadge(count: unread)
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu { Button(loc.t("friends.groups.details")) { navigation.groupPage = group.conversation } }
+        .accessibilityLabel(group.name)
+        .accessibilityValue(unread > 0 ? String(format: loc.t("friends.chat.unread"), String(unread)) : "")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .padTarget("friends.group.\(group.id)", scope: "main", radius: DS.Radius.chip, activate: open)
+    }
+
+    private func newGroup() {
+        navigation.creatingGroup = true
+    }
+
     private func open(_ person: String) {
         navigation.adding = false
         navigation.profile = nil
+        navigation.groupPage = nil
         navigation.chat = person
     }
 

@@ -687,7 +687,7 @@ def rules(fork):
           '                    if !m.running && !completedActivityVisible { activityBar }\n                }\n            } else {\n',
           '                    if !m.running && !completedActivityVisible { activityBar }\n                }\n'
           '            } else if page == .friends || page == .profile {\n'
-          '                OnlinePage(profile: page == .profile)\n'
+          '                OnlinePage(profile: page == .profile, games: library.games.map { OnlineGame(titleID: $0.titleID, name: $0.displayName(loc.lang)) })\n'
           '                    .frame(maxWidth: .infinity, maxHeight: .infinity)\n'
           '            } else {\n'),
         # the iPhone shell: Friends beside the profile button in the library's top bar, a sheet as Settings' Controllers is
