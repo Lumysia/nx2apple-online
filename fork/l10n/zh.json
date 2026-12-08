@@ -76,6 +76,7 @@
   "online.error.unreachable": "暂时连不上其他玩家，请检查网络。",
   "online.error.noRoom": "现在没有这个链接对应的房间。请房主重新发一个。",
   "online.rooms.title": "一起玩",
+  "online.rooms.inRoom": "房间中 · %@",
   "online.friends.identity": "这台设备",
   "online.friends.forget": "忘记这个身份",
   "online.friends.forgetAsk": "要忘记这个身份吗？你的密钥、好友和名字都会从这台设备上删除，之后你会以一个新身份重新开始。",

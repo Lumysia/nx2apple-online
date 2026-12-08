@@ -76,6 +76,7 @@
   "online.error.unreachable": "Les autres joueurs sont injoignables pour le moment. Vérifie la connexion.",
   "online.error.noRoom": "Aucun salon n'est ouvert avec ce lien pour l'instant. Demande un nouveau lien à l'hôte.",
   "online.rooms.title": "Jouer ensemble",
+  "online.rooms.inRoom": "Dans un salon · %@",
   "online.friends.identity": "Cet appareil",
   "online.friends.forget": "Oublier cette identité",
   "online.friends.forgetAsk": "Oublier cette identité ? Votre clé, vos amis et votre nom sont supprimés de cet appareil, et vous repartez sous une nouvelle identité.",

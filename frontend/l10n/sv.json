@@ -3369,6 +3369,7 @@
   "online.rooms.hostBadge": "Värd",
   "online.rooms.hostNote": "Öppna ett rum för %@ så startar spelet. Länken är kopierad: skicka den till dina vänner.",
   "online.rooms.hostingNote": "Ditt rum är öppet. Vänner går med via länken eller från din rad i deras vänlista.",
+  "online.rooms.inRoom": "I rum · %@",
   "online.rooms.join": "Gå med i ett rum",
   "online.rooms.joinButton": "Gå med och spela",
   "online.rooms.joinNote": "Eller klistra in rumslänken en vän skickade.",

@@ -76,6 +76,7 @@
   "online.error.unreachable": "Andere Spieler sind gerade nicht erreichbar. Prüf die Verbindung.",
   "online.error.noRoom": "Gerade ist kein Raum mit diesem Link offen. Bitte den Gastgeber um einen neuen.",
   "online.rooms.title": "Zusammen spielen",
+  "online.rooms.inRoom": "Im Raum · %@",
   "online.friends.identity": "Dieses Gerät",
   "online.friends.forget": "Diese Identität vergessen",
   "online.friends.forgetAsk": "Diese Identität vergessen? Dein Schlüssel, deine Freunde und dein Name werden von diesem Gerät gelöscht, und du fängst als jemand Neues an.",

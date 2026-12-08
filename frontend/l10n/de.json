@@ -3370,6 +3370,7 @@
   "online.rooms.hostBadge": "Gastgeber",
   "online.rooms.hostNote": "Öffne einen Raum für %@, und das Spiel startet. Der Link ist kopiert: Schick ihn deinen Freunden.",
   "online.rooms.hostingNote": "Dein Raum ist offen. Freunde treten mit dem Link bei oder über deine Zeile in ihrer Freundesliste.",
+  "online.rooms.inRoom": "Im Raum · %@",
   "online.rooms.join": "Raum beitreten",
   "online.rooms.joinButton": "Beitreten und spielen",
   "online.rooms.joinNote": "Oder füge den Raum-Link ein, den dir ein Freund geschickt hat.",

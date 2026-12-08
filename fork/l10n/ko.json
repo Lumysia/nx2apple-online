@@ -76,6 +76,7 @@
   "online.error.unreachable": "지금은 다른 플레이어와 연결할 수 없습니다. 연결을 확인하세요.",
   "online.error.noRoom": "지금 이 링크로 열린 방이 없어요. 방장에게 새 링크를 받아 주세요.",
   "online.rooms.title": "함께 하기",
+  "online.rooms.inRoom": "방 참여 중 · %@",
   "online.friends.identity": "이 기기",
   "online.friends.forget": "이 신원 지우기",
   "online.friends.forgetAsk": "이 신원을 지울까요? 키와 친구, 이름이 이 기기에서 삭제되고 새로운 신원으로 다시 시작합니다.",

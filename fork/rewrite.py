@@ -811,7 +811,7 @@ def rules(fork):
           '    @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {\n'
           '        if game.isReady && game.primary != .openOnDevice {\n'
           '            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {\n'
-          '                heroUtilityButton("person.2.fill", label: loc.t("online.rooms.title"), id: "hero.together", action: $0)\n'
+          '                heroSecondary($0, symbol: "person.2.fill", id: "hero.together", enabled: true, help: loc.t("online.rooms.title"), action: $1)\n'
           '            }\n'
           '            .onAppear {\n'
           '                OnlineLinkHandler.play { titleID in\n'

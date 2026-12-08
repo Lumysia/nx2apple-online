@@ -14,10 +14,10 @@ package struct PlayTogether<Label: View>: View {
     private let name: String
     private let version: String?
     private let play: () -> Void
-    private let label: (@escaping () -> Void) -> Label
+    private let label: (String, @escaping () -> Void) -> Label
 
     package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void,
-                 @ViewBuilder label: @escaping (@escaping () -> Void) -> Label) {
+                 @ViewBuilder label: @escaping (String, @escaping () -> Void) -> Label) {
         self.titleID = titleID
         self.name = name
         self.version = version
@@ -26,8 +26,13 @@ package struct PlayTogether<Label: View>: View {
         self.label = label
     }
 
+    private var title: String {
+        guard let room = p2p.room, room.titleID == titleID.uppercased() else { return loc.t("online.rooms.title") }
+        return String(format: loc.t("online.rooms.inRoom"), String(room.everyone.count))
+    }
+
     package var body: some View {
-        label { open = true }
+        label(title) { open = true }
             .overlay(alignment: .topTrailing) {
                 if !open, let room = p2p.room, room.titleID == titleID.uppercased(), seen.unread(room) {
                     Circle().fill(DS.Color.accent).frame(width: 9, height: 9)

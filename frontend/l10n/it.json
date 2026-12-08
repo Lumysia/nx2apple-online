@@ -3369,6 +3369,7 @@
   "online.rooms.hostBadge": "Ospitante",
   "online.rooms.hostNote": "Apri una stanza per %@ e il gioco si avvia. Il link è copiato: mandalo ai tuoi amici.",
   "online.rooms.hostingNote": "La tua stanza è aperta. Gli amici entrano con il link o dalla tua riga nella loro lista amici.",
+  "online.rooms.inRoom": "Nella stanza · %@",
   "online.rooms.join": "Entra in una stanza",
   "online.rooms.joinButton": "Entra e gioca",
   "online.rooms.joinNote": "Oppure incolla il link della stanza che ti ha mandato un amico.",

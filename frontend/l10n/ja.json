@@ -3368,6 +3368,7 @@
   "online.rooms.hostBadge": "ホスト",
   "online.rooms.hostNote": "「%@」のルームを作るとゲームが始まります。リンクはコピー済みなので、フレンドに送ってください。",
   "online.rooms.hostingNote": "ルームを開いています。フレンドはリンクか、フレンドリストのあなたの行から参加できます。",
+  "online.rooms.inRoom": "ルーム参加中 · %@",
   "online.rooms.join": "ルームに参加",
   "online.rooms.joinButton": "参加して遊ぶ",
   "online.rooms.joinNote": "またはフレンドから届いたルームのリンクを貼り付けてください。",

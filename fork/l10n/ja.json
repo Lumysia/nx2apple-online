@@ -76,6 +76,7 @@
   "online.error.unreachable": "今はほかのプレイヤーにつながりません。接続を確認してください。",
   "online.error.noRoom": "このリンクのルームはいま開いていません。ホストに新しいリンクをもらってください。",
   "online.rooms.title": "いっしょに遊ぶ",
+  "online.rooms.inRoom": "ルーム参加中 · %@",
   "online.friends.identity": "このデバイス",
   "online.friends.forget": "この ID を消去",
   "online.friends.forgetAsk": "この ID を消去しますか？鍵・フレンド・名前がこのデバイスから削除され、新しい ID でやり直しになります。",

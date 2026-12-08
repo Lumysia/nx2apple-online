@@ -76,6 +76,7 @@
   "online.error.unreachable": "Ahora mismo no se puede contactar con otros jugadores. Revisa la conexión.",
   "online.error.noRoom": "Ahora no hay ninguna sala abierta con este enlace. Pide uno nuevo al anfitrión.",
   "online.rooms.title": "Jugar juntos",
+  "online.rooms.inRoom": "En sala · %@",
   "online.friends.identity": "Este dispositivo",
   "online.friends.forget": "Olvidar esta identidad",
   "online.friends.forgetAsk": "¿Olvidar esta identidad? Tu clave, tus amigos y tu nombre se borran de este dispositivo, y empiezas de nuevo como alguien nuevo.",
