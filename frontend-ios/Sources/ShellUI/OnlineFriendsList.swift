@@ -1,0 +1,139 @@
+import OnlineKit
+import SwiftUI
+
+struct FriendsListView: View {
+    @ObservedObject var friends: OnlineFriends
+    @ObservedObject private var p2p: P2PFriends
+    @Binding var selection: FriendsRoute?
+    let close: () -> Void
+    @State private var makingGroup = false
+
+    init(friends: OnlineFriends, selection: Binding<FriendsRoute?>, close: @escaping () -> Void) {
+        self.friends = friends
+        p2p = friends.p2p
+        _selection = selection
+        self.close = close
+    }
+
+    var body: some View {
+        let directory = p2p.directory
+        List(selection: $selection) {
+            addFriendSection(empty: directory.online.isEmpty && directory.offline.isEmpty)
+            if !directory.requests.isEmpty { requestsSection(directory.requests) }
+            if !directory.online.isEmpty { friendsSection(ShellStrings.text("Online"), directory.online) }
+            if !directory.offline.isEmpty { friendsSection(ShellStrings.text("Offline"), directory.offline) }
+            if !friends.strangers().isEmpty { othersSection }
+            groupsSection(directory.groups)
+            if !friends.blocked.isEmpty { blockedSection }
+        }
+        .onlineList()
+        .onlineTitle(ShellStrings.text("Friends"))
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(ShellStrings.text("Done"), action: close)
+                    .accessibilityIdentifier("friends.done")
+                    .shellTarget("friends.done", radius: ShellFocusTarget.capsule, action: close)
+            }
+        }
+        .refreshable { await friends.reload() }
+        .task {
+            await friends.reload()
+            await p2p.loadConversations()
+            await p2p.loadGroups()
+        }
+        .sheet(isPresented: $makingGroup) {
+            NewGroupSheet(friends: friends) { selection = .conversation($0.conversation) }
+        }
+    }
+
+    private func addFriendSection(empty: Bool) -> some View {
+        Section {
+            NavigationLink(value: FriendsRoute.addFriend) {
+                SettingsLinkRow(title: ShellStrings.text("Add a friend"), symbol: "person.badge.plus")
+            }
+            .accessibilityIdentifier("friends.add")
+            .shellTarget("friends.add") { selection = .addFriend }
+        } footer: {
+            if empty { Text(ShellStrings.text("No friends yet. Add one with their invite link.")) }
+        }
+    }
+
+    private func requestsSection(_ requests: [OnlinePlayer]) -> some View {
+        Section(ShellStrings.text("Friend requests")) {
+            ForEach(requests) { player in
+                FriendLine(player: player, detail: ShellStrings.text("Wants to be friends"), friends: friends) {
+                    ViewThatFits(in: .horizontal) {
+                        RequestButtons(player: player, friends: friends, iconOnly: false)
+                        RequestButtons(player: player, friends: friends, iconOnly: true)
+                    }
+                }
+            }
+        }
+    }
+
+    private func friendsSection(_ title: String, _ players: [OnlinePlayer]) -> some View {
+        Section {
+            ForEach(players) { player in
+                if let person = player.key.p2p {
+                    NavigationLink(value: FriendsRoute.conversation(person)) {
+                        FriendRow(player: player, friends: friends, unread: p2p.unread(from: person))
+                    }
+                    .contextMenu {
+                        Button { selection = .profile(person) } label: { Label(ShellStrings.text("Profile"), systemImage: "person.crop.circle") }
+                    }
+                    .accessibilityIdentifier("friends.friend.\(player.key.tag)")
+                    .shellTarget("friends.friend.\(player.key.tag)") { selection = .conversation(person) }
+                }
+            }
+        } header: {
+            CountedHeader(title: title, count: players.count)
+        }
+    }
+
+    private var othersSection: some View {
+        Section(ShellStrings.text("Other chats")) {
+            ForEach(friends.strangers()) { chat in
+                let player = friends.player(person: chat.person)
+                NavigationLink(value: FriendsRoute.conversation(chat.person)) {
+                    HStack(spacing: 12) {
+                        FriendPicture(player: player, friends: friends, size: 44)
+                        Text(player?.displayName ?? ShellStrings.text("Someone")).font(.body.weight(chat.unread > 0 ? .semibold : .regular)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        CountBadge(count: chat.unread)
+                    }
+                }
+                .accessibilityIdentifier("friends.other.\(chat.person)")
+                .shellTarget("friends.other.\(chat.person)") { selection = .conversation(chat.person) }
+            }
+        }
+    }
+
+    private func groupsSection(_ groups: [ChatGroup]) -> some View {
+        Section {
+            ForEach(groups) { group in
+                NavigationLink(value: FriendsRoute.conversation(group.conversation)) {
+                    GroupRow(group: group, unread: p2p.unread(from: group.conversation))
+                }
+                .accessibilityIdentifier("friends.group.\(group.id)")
+                .shellTarget("friends.group.\(group.id)") { selection = .conversation(group.conversation) }
+            }
+            Button { makingGroup = true } label: {
+                Label(ShellStrings.text("New group"), systemImage: "plus").labelStyle(SettingsRowLabelStyle())
+            }
+            .accessibilityIdentifier("friends.group.new")
+            .shellTarget("friends.group.new") { makingGroup = true }
+        } header: {
+            CountedHeader(title: ShellStrings.text("Groups"), count: groups.count)
+        }
+    }
+
+    private var blockedSection: some View {
+        Section {
+            NavigationLink(value: FriendsRoute.blocked) {
+                SettingsLinkRow(title: ShellStrings.text("Blocked players"), symbol: "nosign", value: String(friends.blocked.count))
+            }
+            .accessibilityIdentifier("friends.blocked")
+            .shellTarget("friends.blocked") { selection = .blocked }
+        }
+    }
+}

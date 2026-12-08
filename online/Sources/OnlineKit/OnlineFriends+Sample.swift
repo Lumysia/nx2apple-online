@@ -1,26 +1,101 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 
 extension OnlineFriends {
     public static func sample() -> OnlineFriends {
         let kart = OnlinePresence(status: .playing, titleID: "0400C3F00006E000", game: "Mario Kart World", detail: "Knockout Tour",
                                   room: "nx2a-online://room/0400C3F00006E000/K7P4-QX2M-9TDA")
         func own(_ id: String, _ name: String, _ code: String, _ animal: String? = nil, presence: OnlinePresence = .offline,
-                 favorite: Bool = false) -> OnlinePlayer {
-            OnlinePlayer(key: .p2p(id), username: name, friendCode: code, color: AvatarAnimals.color(forKey: id), presence: presence,
-                         favorite: favorite, avatar: animal.map(OnlineAvatar.animal))
+                 favorite: Bool = false, seen hoursAgo: Double? = nil) -> OnlinePlayer {
+            var player = OnlinePlayer(key: .p2p(id), username: name, friendCode: code, color: AvatarAnimals.color(forKey: id), presence: presence,
+                                      favorite: favorite, avatar: animal.map(OnlineAvatar.animal))
+            player.lastSeen = hoursAgo.map { Date().addingTimeInterval(-$0 * 3600) }
+            return player
         }
-        return OnlineFriends(
-            showing: own("sakura", "Sakura", "4821-0937-5512", "Otter", presence: OnlinePresence(status: .online)),
-            invite: "nx2a-online://friend/sakura",
-            list: FriendList(
-                friends: [
-                    own("mio", "Mio", "1180-2231-9043", "Fox", presence: kart, favorite: true),
-                    own("kaito", "Kaito", "7712-5530-1209", "Panda", presence: OnlinePresence(status: .online)),
-                    own("rin", "rin", "3390-1182-4410")
-                ],
-                requests: [own("haru", "Haru", "5521-8830-1127", "Penguin")],
-                sent: [own("noa", "Noa", "9031-4472-0086", "Owl")]),
-            blocked: [own("spam", "spam", "0000-1111-2222")])
+        let me = own("sakura", "Sakura", "4821-0937-5512", "Otter", presence: OnlinePresence(status: .online))
+        let list = FriendList(
+            friends: [
+                own("mio", "Mio", "1180-2231-9043", "Fox", presence: kart, favorite: true),
+                own("kaito", "Kaito", "7712-5530-1209", "Panda", presence: OnlinePresence(status: .online)),
+                own("rin", "rin", "3390-1182-4410", seen: 3),
+                own("yuki", "Yuki", "6204-3317-8850", "Cat", seen: 52)
+            ],
+            requests: [own("haru", "Haru", "5521-8830-1127", "Penguin")],
+            sent: [own("noa", "Noa", "9031-4472-0086", "Owl")])
+        let p2p = P2PFriends(showing: me, list: list,
+                             devices: [OnlineDevice(device: "phone", label: "iPhone", added: 1_796_000_000, this: true, keeper: true, color: "#E8618C"),
+                                       OnlineDevice(device: "mac", label: "MacBook Pro", added: 1_796_400_000, this: false, keeper: false,
+                                                    color: "#4C8DF6")])
+        p2p.showSampleChats()
+        return OnlineFriends(showing: p2p, me: me, invite: "nx2a-online://friend/sakura", blocked: [own("spam", "spam", "0000-1111-2222")])
+    }
+}
+
+extension P2PFriends {
+    public static let sampleGroup = ChatGroup(id: "friday", conversation: "group-friday", name: "Friday karts", role: .admin, members: 4)
+
+    func showSampleChats() {
+        let now = Date()
+        func say(_ seq: UInt64, _ author: String, _ minutesAgo: Double, _ text: String, _ attachments: [ChatAttachment] = []) -> ChatMessage {
+            ChatMessage(id: "sample-\(author)-\(seq)", seq: seq, author: author, mine: author == "sakura",
+                        sent: now.addingTimeInterval(-minutesAgo * 60), text: text, attachments: attachments)
+        }
+        let picture = ChatAttachment(hash: [0x51, 0x01], size: 482_113, name: "livery.png", mime: "image/png")
+        let notes = ChatAttachment(hash: [0x51, 0x02], size: 184_320, name: "race-notes.pdf", mime: "application/pdf")
+        try? FileManager.default.createDirectory(at: chatFiles, withIntermediateDirectories: true)
+        SamplePicture.write(to: localFile(for: picture))
+        let mio = [
+            say(1, "mio", 95, "Are you around tonight?"),
+            say(2, "sakura", 90, "Yes, I will open a room at nine"),
+            say(3, "mio", 40, "Look at my new livery", [picture]),
+            say(4, "sakura", 35, "So good! Here are my notes for the cups", [notes]),
+            say(5, "mio", 4, "See you in the lobby"),
+        ]
+        let kaito = [say(1, "kaito", 8, "Can you send me the room link?")]
+        let friday = [
+            say(1, "kaito", 70, "Same time on Friday?"),
+            say(2, "mio", 66, "I am in"),
+            say(3, "sakura", 60, "Me too, I will open a room"),
+            say(4, "mio", 12, "Bring the blue shell"),
+            say(5, "kaito", 11, "Always"),
+        ]
+        let group = Self.sampleGroup
+        chats = ["mio": mio, "kaito": kaito, group.conversation: friday]
+        groups = [group]
+        chatList = [
+            ChatConversation(person: "mio", unread: 2, last: mio.last, muted: false),
+            ChatConversation(person: "kaito", unread: 1, last: kaito.last, muted: false),
+            ChatConversation(person: group.conversation, unread: 3, last: friday.last, muted: false),
+            ChatConversation(person: "stranger", unread: 0, last: say(1, "stranger", 3000, "Thanks for the game"), muted: false),
+        ]
+    }
+
+    public static let sampleMembers = [
+        ChatGroupMember(person: "sakura", role: .admin, friend: false),
+        ChatGroupMember(person: "mio", role: .inviter, friend: true),
+        ChatGroupMember(person: "kaito", role: .member, friend: true),
+        ChatGroupMember(person: "yuki", role: .reader, friend: true),
+    ]
+}
+
+enum SamplePicture {
+    static func write(to url: URL, width: Int = 640, height: Int = 400) {
+        let space = CGColorSpace(name: CGColorSpace.sRGB)
+        guard let space, let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        let colors = [CGColor(red: 0.97, green: 0.52, blue: 0.30, alpha: 1), CGColor(red: 0.30, green: 0.36, blue: 0.86, alpha: 1)] as CFArray
+        if let gradient = CGGradient(colorsSpace: space, colors: colors, locations: [0, 1]) {
+            context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: width, y: height), options: [])
+        }
+        context.setFillColor(CGColor(gray: 1, alpha: 0.9))
+        context.fillEllipse(in: CGRect(x: 120, y: 90, width: 120, height: 120))
+        context.fillEllipse(in: CGRect(x: 400, y: 90, width: 120, height: 120))
+        context.fillEllipse(in: CGRect(x: 180, y: 150, width: 280, height: 120))
+        guard let image = context.makeImage(),
+              let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(destination, image, nil)
+        CGImageDestinationFinalize(destination)
     }
 }
 

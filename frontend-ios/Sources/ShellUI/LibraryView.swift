@@ -67,7 +67,7 @@ public struct LibraryView: View {
     /// Counts the opening and closing of the settings pane, so a wait for one opening does not act on a later one.
     @State var settingsOpenings = 0
     @State var friendsOpen = false
-    @State var chatsOpen = false
+    @State var profileOpen = false
     @State var shellSettingsOpen: Bool
     @State var activityLogOpen: Bool
     @State var controllersOpen: Bool
@@ -202,10 +202,11 @@ public struct LibraryView: View {
             }
             .toolbar { libraryToolbarItems }
             .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
-            .sheet(isPresented: $chatsOpen) { OnlineChatsView() }
+            .sheet(isPresented: $profileOpen, onDismiss: runPendingMenuAction) { profileSheet }
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }
         }
         .environment(\.shellNativeBars, true)
+        .environment(\.onlineGames, onlineGames)
         .environment(\.shellFocus, focus)
         .environment(\.shellFocusRefresh, focusRefresh)
         .coordinateSpace(name: "shell")
@@ -623,20 +624,12 @@ public struct LibraryView: View {
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Button { if !fromSystemEcho { chatsOpen = true } } label: { ChatsToolbarLabel() }
-                .accessibilityIdentifier("chats.open")
-                .shellTarget("lib.chats", radius: 22) { chatsOpen = true }
-                .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.chats", action: { chatsOpen = true }))
-                .disabled(menuPresented).accessibilityHidden(menuPresented)
-        }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .primaryAction) {
-            Button { if !fromSystemEcho { openPlayers() } } label: {
+            Button { if !fromSystemEcho { profileOpen = true } } label: {
                 ProfileToolbarLabel(id: players.first { $0.slot == activePlayerSlot }?.id ?? ShellPlayerProfile.defaultID, name: activePlayerDisplayName)
             }
             .accessibilityIdentifier("players.picker")
-            .shellTarget("lib.players", radius: 22) { openPlayers() }
-            .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: openPlayers))
+            .shellTarget("lib.players", radius: 22) { profileOpen = true }
+            .modifier(ToolbarFocusRegistration(targets: targets, target: "lib.players", action: { profileOpen = true }))
             .disabled(menuPresented).accessibilityHidden(menuPresented)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -735,7 +728,7 @@ public struct LibraryView: View {
 
     var libraryActions: [ToolbarAction] {
         var items: [ToolbarAction] = []
-        items.append(.init(title: "Players", symbol: "person.crop.circle", id: "players.picker", target: "lib.players", placement: .actions, action: openPlayers))
+        items.append(.init(title: "Players", symbol: "person.crop.circle", id: "players.picker", target: "lib.players", placement: .actions, action: { profileOpen = true }))
         items.append(.init(title: "Activity log", symbol: "chart.bar.xaxis", id: "activityLog.open", target: "lib.activityLog", placement: .actions, action: openActivityLog))
         items.append(.init(title: "Controllers", symbol: controllers.isEmpty ? "gamecontroller" : "gamecontroller.fill", id: "controllers.open", target: "lib.controllers", placement: .actions, action: openControllers))
         items.append(.init(title: "Settings", symbol: "gearshape", id: "shellSettings.open", target: "lib.shellSettings", placement: .actions, action: openShellSettings))

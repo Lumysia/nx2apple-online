@@ -2,6 +2,64 @@ import CoreImage.CIFilterBuiltins
 import OnlineKit
 import SwiftUI
 
+struct PlayerGateSections: View {
+    @ObservedObject var friends: OnlineFriends
+    @ObservedObject private var p2p: P2PFriends
+    var showsFace = true
+
+    init(friends: OnlineFriends, showsFace: Bool = true) {
+        self.friends = friends
+        self.showsFace = showsFace
+        p2p = friends.p2p
+    }
+
+    var body: some View {
+        if p2p.offline {
+            OfflineProfileSection(showsFace: showsFace)
+        } else {
+            PlayerSetupSection(p2p: p2p)
+        }
+        ForgetIdentitySection(friends: friends)
+    }
+}
+
+struct ForgetIdentitySection: View {
+    @ObservedObject var friends: OnlineFriends
+    @ObservedObject private var p2p: P2PFriends
+    @State private var forgetting = false
+
+    init(friends: OnlineFriends) {
+        self.friends = friends
+        p2p = friends.p2p
+    }
+
+    private var canForget: Bool {
+        switch p2p.phase {
+        case .ready, .removed, .failed: true
+        case .closed, .opening, .needsSetup: false
+        }
+    }
+
+    var body: some View {
+        if canForget {
+            Section {
+                Button(ShellStrings.text("Forget this identity"), role: .destructive) { forgetting = true }
+                    .accessibilityIdentifier("friends.forget")
+                    .shellTarget("friends.forget") { forgetting = true }
+            } footer: {
+                Text(ShellStrings.text("Connections that cannot go direct use n0's free public relay. Another one can be set in online-server.json."))
+            }
+            .confirmationDialog(ShellStrings.text("Forget this identity? Your key, your friends and your name are deleted from this device, and you start again as someone new."),
+                                isPresented: $forgetting, titleVisibility: .visible) {
+                Button(ShellStrings.text("Forget this identity"), role: .destructive) {
+                    Task { await p2p.forget(); await friends.reload() }
+                }
+                Button(ShellStrings.text("Cancel"), role: .cancel) {}
+            }
+        }
+    }
+}
+
 struct PlayerSetupSection: View {
     @ObservedObject var p2p: P2PFriends
     @State private var name = ""
@@ -21,6 +79,7 @@ struct PlayerSetupSection: View {
                 Text(ShellStrings.text("Friends could not start: \(reason)")).foregroundStyle(.secondary)
                 Button(ShellStrings.text("Try again")) { Task { await p2p.open() } }
                     .accessibilityIdentifier("friends.setup.retry")
+                    .shellTarget("friends.setup.retry") { Task { await p2p.open() } }
             case .removed:
                 Text(ShellStrings.text("This device was removed from your player. Forget it below to start again."))
                     .foregroundStyle(.secondary)
@@ -55,19 +114,22 @@ struct PlayerSetupSection: View {
         Button(ShellStrings.text("Create my player"), action: create)
             .disabled(p2p.busy)
             .accessibilityIdentifier("friends.setup.create")
+            .shellTarget("friends.setup.create", enabled: !p2p.busy, action: create)
         Button(ShellStrings.text("I already have one")) { having = true }
             .accessibilityIdentifier("friends.setup.have")
+            .shellTarget("friends.setup.have") { having = true }
     }
 
     @ViewBuilder
     private var haveOne: some View {
-        Text(ShellStrings.text("On a device that already has your player, open Friends, then This device, and add this one with the code it shows here."))
+        Text(ShellStrings.text("On a device that already has your player, open My profile, then Devices, and add this one with the code it shows here."))
             .foregroundStyle(.secondary)
         TextField(ShellStrings.text("This device's name"), text: $deviceName)
             .accessibilityIdentifier("friends.setup.deviceName")
         Button(ShellStrings.text("Link from another device")) { Task { await p2p.linkThisDevice(name: deviceName) } }
             .disabled(p2p.busy)
             .accessibilityIdentifier("friends.setup.link")
+            .shellTarget("friends.setup.link", enabled: !p2p.busy) { Task { await p2p.linkThisDevice(name: deviceName) } }
         Text(ShellStrings.text("No other device left? Type the 24 words of your recovery key."))
             .foregroundStyle(.secondary)
         TextField(ShellStrings.text("24 words"), text: $phrase, axis: .vertical)
@@ -80,8 +142,12 @@ struct PlayerSetupSection: View {
         Button(ShellStrings.text("Recover")) { Task { await p2p.recover(phrase: phrase) } }
             .disabled(p2p.busy || phrase.split(whereSeparator: \.isWhitespace).count != 24)
             .accessibilityIdentifier("friends.setup.recover")
+            .shellTarget("friends.setup.recover", enabled: !p2p.busy && phrase.split(whereSeparator: \.isWhitespace).count == 24) {
+                Task { await p2p.recover(phrase: phrase) }
+            }
         Button(ShellStrings.text("Cancel")) { having = false }
             .accessibilityIdentifier("friends.setup.cancel")
+            .shellTarget("friends.setup.cancel") { having = false }
     }
 
     private func create() {
@@ -130,6 +196,7 @@ struct LinkingRows: View {
             }
             Button(ShellStrings.text("Cancel")) { p2p.cancelLink() }
                 .accessibilityIdentifier("friends.link.cancel")
+                .shellTarget("friends.link.cancel") { p2p.cancelLink() }
         } else {
             Text(ShellStrings.text("Do these words match the other screen?"))
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -151,8 +218,10 @@ struct LinkingRows: View {
             } else {
                 Button(ShellStrings.text("They match")) { p2p.answerLink(true) }
                     .accessibilityIdentifier("friends.link.same")
+                    .shellTarget("friends.link.same") { p2p.answerLink(true) }
                 Button(ShellStrings.text("They don't match"), role: .destructive) { p2p.answerLink(false) }
                     .accessibilityIdentifier("friends.link.different")
+                    .shellTarget("friends.link.different") { p2p.answerLink(false) }
             }
         }
     }
@@ -177,8 +246,10 @@ struct RecoveryPhraseSection: View {
             .textSelection(.enabled)
             CopyButton(id: "friends.phrase.copy", title: ShellStrings.text("Copy"), copiedTitle: ShellStrings.text("Copied"), action: copy)
                 .accessibilityIdentifier("friends.phrase.copy")
+                .shellTarget("friends.phrase.copy", action: copy)
             Button(ShellStrings.text("I saved them")) { p2p.dismissRecoveryPhrase() }
                 .accessibilityIdentifier("friends.phrase.done")
+                .shellTarget("friends.phrase.done") { p2p.dismissRecoveryPhrase() }
         } header: {
             Text(ShellStrings.text("Save your recovery key"))
         } footer: {
@@ -205,9 +276,12 @@ struct DevicesSection: View {
     var body: some View {
         Section {
             if p2p.keeper {
-                Button { p2p.justLinked = false; adding = true } label: { Label(ShellStrings.text("Add a device"), systemImage: "plus.circle.fill") }
-                    .disabled(p2p.busy || p2p.linking != nil)
-                    .accessibilityIdentifier("friends.devices.add")
+                Button { p2p.justLinked = false; adding = true } label: {
+                    Label(ShellStrings.text("Add a device"), systemImage: "plus").labelStyle(SettingsRowLabelStyle())
+                }
+                .disabled(p2p.busy || p2p.linking != nil)
+                .accessibilityIdentifier("friends.devices.add")
+                .shellTarget("friends.devices.add", enabled: !p2p.busy && p2p.linking == nil) { p2p.justLinked = false; adding = true }
             }
             ForEach(p2p.devices, id: \.device) { device in
                 HStack(spacing: 12) {
@@ -215,6 +289,7 @@ struct DevicesSection: View {
                         .buttonStyle(.borderless)
                         .accessibilityLabel(ShellStrings.text("Ring color"))
                         .accessibilityIdentifier("friends.devices.ring.\(device.device)")
+                        .shellTarget("friends.devices.ring.\(device.device)") { ringing = device.device }
                         .popover(isPresented: Binding(get: { ringing == device.device }, set: { if !$0 { ringing = nil } })) {
                             RingPicker(selected: device.color) { color in
                                 ringing = nil
@@ -247,7 +322,7 @@ struct DevicesSection: View {
                 Text(ShellStrings.text("Devices are added and removed on your keeper device.")).foregroundStyle(.secondary)
             }
         } header: {
-            Text(ShellStrings.text("This device"))
+            Text(ShellStrings.text("Devices"))
         }
         .sheet(isPresented: $adding) { AddDeviceSheet(p2p: p2p) { adding = false } }
         .alert(ShellStrings.text("Rename"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -364,23 +439,29 @@ struct AddDeviceSheet: View {
                         Button(ShellStrings.text("Add device"), action: add)
                             .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || p2p.busy)
                             .accessibilityIdentifier("friends.devices.addConfirm")
+                            .shellTarget("friends.devices.addConfirm", enabled: !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !p2p.busy,
+                                         action: add)
                     } footer: {
                         Text(ShellStrings.text("On the other device, open Friends, choose I already have one, and type the code it shows here."))
                     }
                     Section {
                         Toggle(ShellStrings.text("Make it the keeper"), isOn: $asKeeper)
-                            .font(.footnote)
+                            .toggleStyle(NativeCreamToggleStyle())
                             .accessibilityIdentifier("friends.devices.asKeeper")
+                            .shellTarget("friends.devices.asKeeper") { asKeeper.toggle() }
                     }
                 }
             }
-            .navigationTitle(ShellStrings.text("Add a device"))
+            .onlineForm()
+            .onlineTitle(ShellStrings.text("Add a device"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(started && p2p.justLinked ? ShellStrings.text("Done") : ShellStrings.text("Cancel"), action: finish)
+                        .shellTarget("friends.devices.finish", radius: ShellFocusTarget.capsule, action: finish)
                 }
             }
         }
+        .onlineSheet()
     }
 
     private func add() {

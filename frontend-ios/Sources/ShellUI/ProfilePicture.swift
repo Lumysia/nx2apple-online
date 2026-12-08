@@ -86,16 +86,18 @@ struct ProfileAskToggle: View {
 }
 
 struct OfflineProfileSection: View {
+    var showsFace = true
     @ObservedObject private var profiles = OnlineProfiles.shared
 
     var body: some View {
         Section {
             HStack(spacing: 12) {
-                profiles.face(profiles.current, size: 44)
+                if showsFace { profiles.face(profiles.current, size: 44) }
                 Text(ShellStrings.text("This profile plays offline.")).font(.headline)
             }
             Button(ShellStrings.text("Go online"), action: goOnline)
                 .accessibilityIdentifier("friends.goOnline")
+                .shellTarget("friends.goOnline", action: goOnline)
         } footer: {
             Text(ShellStrings.text("Go online to add friends, play in rooms and sync saves with your other devices."))
         }

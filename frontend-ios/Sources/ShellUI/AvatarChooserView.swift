@@ -28,23 +28,27 @@ struct AvatarChooserView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(animal)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
+                        .shellTarget("friends.avatar.\(animal)", radius: ShellFocusTarget.capsule) {
+                            Task { await p2p.setAvatar(animal: animal) }
+                            dismiss()
+                        }
                     }
                 }
                 .padding()
                 PhotosPicker(selection: $photo, matching: .images) {
-                    Label(ShellStrings.text("Choose a photo…"), systemImage: "photo")
+                    Label(ShellStrings.text("Choose a photo…"), systemImage: "photo").padding(.horizontal, 8)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.glass)
+                .controlSize(.large)
                 .accessibilityIdentifier("friends.avatar.photo")
                 .padding(.bottom)
             }
-            .navigationTitle(ShellStrings.text("Change avatar"))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
+            .background(ShellPalette.background)
+            .onlineTitle(ShellStrings.text("Change avatar"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(ShellStrings.text("Done")) { dismiss() }
+                        .shellTarget("friends.avatar.done", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
             }
             .onChange(of: photo) { _, item in
@@ -57,8 +61,7 @@ struct AvatarChooserView: View {
                 }
             }
         }
-        .tint(ShellPalette.cream)
-        .preferredColorScheme(.dark)
+        .onlineSheet()
         .presentationDetents([.medium, .large])
     }
 }

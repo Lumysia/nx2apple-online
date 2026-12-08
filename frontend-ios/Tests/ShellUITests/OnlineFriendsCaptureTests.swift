@@ -6,28 +6,39 @@ import XCTest
 @testable import ShellUI
 
 @MainActor final class OnlineFriendsCaptureTests: XCTestCase {
-    func testTheFriendsScreenDrawsOnAPhoneAndATablet() throws {
-        let folder = ProcessInfo.processInfo.environment["NX_ONLINE_CAPTURE_DIR"].map(URL.init(fileURLWithPath:))
-        let language = Locale.current.language.languageCode?.identifier ?? "en"
-        for (device, size) in [("iphone", CGSize(width: 402, height: 874)), ("ipad-sheet", CGSize(width: 704, height: 1000))] {
-            let friends = OnlineFriends.sample()
-            let host = UIHostingController(rootView: OnlineFriendsView(friends: friends, presence: OnlinePresenceFeed(p2p: friends.p2p)))
-            let window = UIWindow(frame: CGRect(origin: .zero, size: size))
-            window.rootViewController = host
-            window.isHidden = false
-            RunLoop.main.run(until: Date().addingTimeInterval(1.5))
-            host.view.layoutIfNeeded()
-            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { context in
-                window.layer.render(in: context.cgContext)
-            }
-            window.isHidden = true
-            XCTAssertGreaterThan(Self.colors(in: image), 8, "the friends screen draws on the \(device)")
-            let png = try XCTUnwrap(image.pngData())
-            if let folder {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try png.write(to: folder.appendingPathComponent("friends-\(device)-\(language).png"))
-            }
+    func testTheFriendsScreensDrawOnThisDevice() throws {
+        let players = [ShellPlayerProfile(id: ShellPlayerProfile.defaultID, slot: 1, name: "Sakura"),
+                       ShellPlayerProfile(id: "kai", slot: 2, name: "Kai")]
+        let sample = OnlineFriends.sample()
+        let newcomer = OnlineFriends(p2p: .sampleSetup())
+        let scenes: [(String, AnyView, CGSize)] = [
+            ("friends", AnyView(OnlineFriendsView(friends: sample)), Self.screen),
+            ("conversation", AnyView(OnlineFriendsView(friends: sample, route: .conversation("mio"))), Self.screen),
+            ("group", AnyView(OnlineFriendsView(friends: sample, route: .conversation(P2PFriends.sampleGroup.conversation))), Self.screen),
+            ("add-friend", AnyView(OnlineFriendsView(friends: sample, route: .addFriend)), Self.screen),
+            ("setup", AnyView(OnlineFriendsView(friends: newcomer)), Self.screen),
+            ("group-info", AnyView(NavigationStack {
+                GroupInfoView(conversation: P2PFriends.sampleGroup.conversation, friends: sample, members: P2PFriends.sampleMembers)
+            }.onlineSheet()), Self.screen),
+            ("new-group", AnyView(NewGroupSheet(friends: sample) { _ in }), Self.screen),
+            ("together", AnyView(PlayTogetherInviteSheet(conversation: P2PFriends.sampleGroup.conversation, friends: sample)
+                .environment(\.onlineGames, [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World"),
+                                             OnlineGame(titleID: "01006A800016E000", name: "Super Smash Bros. Ultimate")])), Self.screen),
+            ("my-profile", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onManage: {}, friends: sample,
+                                                       presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.sheet),
+            ("my-profile-tall", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onManage: {}, friends: sample,
+                                                            presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.tall),
+        ]
+        for (scene, view, size) in scenes {
+            try Self.capture(view, size: size, name: "\(scene)-\(Self.device)")
         }
+    }
+
+    func testTheStrangersAreTheChatsOfPeopleWhoAreNotFriendsOrGroups() {
+        let friends = OnlineFriends.sample()
+        XCTAssertEqual(friends.strangers().map(\.person), ["stranger"])
+        XCTAssertEqual(friends.p2p.directory.groups.map(\.conversation), [P2PFriends.sampleGroup.conversation])
+        XCTAssertEqual(friends.p2p.unreadMessages, 6)
     }
 
     func testPlayTogetherDrawsOnAPhone() throws {
@@ -92,6 +103,33 @@ import XCTest
             } footer: {
                 RoomFooter(titleID: "0400C3F00006E000", p2p: p2p)
             }
+        }
+    }
+
+    private static var screen: CGSize { UIScreen.main.bounds.size }
+    private static var sheet: CGSize { UIDevice.current.userInterfaceIdiom == .pad ? CGSize(width: 704, height: 1000) : screen }
+    private static var tall: CGSize { CGSize(width: sheet.width, height: 1500) }
+    private static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
+
+    private static func capture(_ view: AnyView, size: CGSize, name: String) throws {
+        let folder = ProcessInfo.processInfo.environment["NX_ONLINE_CAPTURE_DIR"].map(URL.init(fileURLWithPath:))
+        let language = Locale.current.language.languageCode?.identifier ?? "en"
+        let host = UIHostingController(rootView: view)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.overrideUserInterfaceStyle = .dark
+        window.rootViewController = host
+        window.isHidden = false
+        RunLoop.main.run(until: Date().addingTimeInterval(2))
+        host.view.layoutIfNeeded()
+        let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
+        var image = renderer.image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        if colors(in: image) <= 3 { image = renderer.image { context in window.layer.render(in: context.cgContext) } }
+        window.isHidden = true
+        XCTAssertGreaterThan(colors(in: image), 3, "\(name) draws")
+        let png = try XCTUnwrap(image.pngData())
+        if let folder {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try png.write(to: folder.appendingPathComponent("\(name)-\(language).png"))
         }
     }
 

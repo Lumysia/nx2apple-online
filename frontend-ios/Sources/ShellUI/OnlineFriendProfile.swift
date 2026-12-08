@@ -37,7 +37,7 @@ struct FriendProfileView: View {
                     if !current.nickname.isEmpty {
                         Text(ShellStrings.text("Goes by \(current.ownName)")).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(current.presence.text).font(.subheadline).foregroundStyle(current.presence.status == .offline ? Color.secondary : ShellPalette.ready)
+                    Text(current.statusText).font(.subheadline).foregroundStyle(current.presence.status.color)
                     if !current.friendCode.isEmpty {
                         Text(verbatim: "\(ShellStrings.text("Friend code")) \(current.friendCode)")
                             .font(.footnote).monospacedDigit().foregroundStyle(.secondary).textSelection(.enabled)
@@ -51,6 +51,7 @@ struct FriendProfileView: View {
                         .foregroundStyle(.black)
                         .padding(.top, 4)
                         .accessibilityIdentifier("profile.join")
+                        .shellTarget("profile.join", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(room, friends: p2p) } }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -76,9 +77,9 @@ struct FriendProfileView: View {
                 Section {
                     if messages, let person = current.key.p2p {
                         NavigationLink {
-                            OnlineChatView(person: person, friends: friends)
+                            OnlineChatView(conversation: person, friends: friends)
                         } label: {
-                            Label(ShellStrings.text("Message"), systemImage: "bubble.left")
+                            Label(ShellStrings.text("Message"), systemImage: "bubble.left").labelStyle(SettingsRowLabelStyle())
                         }
                         .accessibilityIdentifier("profile.message")
                     }
@@ -86,9 +87,11 @@ struct FriendProfileView: View {
                         Button(action: invite) {
                             Label(invited ? ShellStrings.text("Invitation sent") : ShellStrings.text("Invite to my room"),
                                   systemImage: invited ? "checkmark" : "envelope")
+                                .labelStyle(SettingsRowLabelStyle())
                         }
                         .disabled(invited)
                         .accessibilityIdentifier("profile.invite")
+                        .shellTarget("profile.invite", enabled: !invited, action: invite)
                     }
                     if let since = current.since {
                         LabeledContent(ShellStrings.text("Friends since"), value: since.formatted(date: .long, time: .omitted))
@@ -98,24 +101,40 @@ struct FriendProfileView: View {
 
             if isFriend {
                 Section {
-                    Button(current.favorite ? ShellStrings.text("Remove from favourites") : ShellStrings.text("Add to favourites")) {
-                        Task { await friends.setFavorite(!current.favorite, for: current) }
+                    Button { Task { await friends.setFavorite(!current.favorite, for: current) } } label: {
+                        Label(current.favorite ? ShellStrings.text("Remove from favourites") : ShellStrings.text("Add to favourites"),
+                              systemImage: current.favorite ? "star.slash" : "star")
+                            .labelStyle(SettingsRowLabelStyle())
                     }
+                    .accessibilityIdentifier("profile.favorite")
+                    .shellTarget("profile.favorite") { Task { await friends.setFavorite(!current.favorite, for: current) } }
                     if current.key.p2p != nil {
-                        Button(current.muted ? ShellStrings.text("Unmute") : ShellStrings.text("Mute")) {
-                            Task { await p2p.setMuted(!current.muted, for: current) }
+                        Button { Task { await p2p.setMuted(!current.muted, for: current) } } label: {
+                            Label(current.muted ? ShellStrings.text("Unmute") : ShellStrings.text("Mute"),
+                                  systemImage: current.muted ? "bell" : "bell.slash")
+                                .labelStyle(SettingsRowLabelStyle())
                         }
                         .accessibilityIdentifier("friends.mute")
+                        .shellTarget("friends.mute") { Task { await p2p.setMuted(!current.muted, for: current) } }
                     }
-                    Button(ShellStrings.text("Block"), role: .destructive) { asking = .block }
-                    Button(ShellStrings.text("Remove friend"), role: .destructive) { asking = .remove }
+                }
+                Section {
+                    Button(role: .destructive) { asking = .block } label: {
+                        Label(ShellStrings.text("Block"), systemImage: "nosign").labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
+                    }
+                    .accessibilityIdentifier("profile.block")
+                    .shellTarget("profile.block") { asking = .block }
+                    Button(role: .destructive) { asking = .remove } label: {
+                        Label(ShellStrings.text("Remove friend"), systemImage: "person.badge.minus")
+                            .labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
+                    }
+                    .accessibilityIdentifier("profile.remove")
+                    .shellTarget("profile.remove") { asking = .remove }
                 }
             }
         }
-        .navigationTitle(current.displayName)
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .onlineForm()
+        .onlineTitle(current.displayName)
         .task {
             nickname = current.nickname
         }
