@@ -104,6 +104,7 @@ extension Localizer {
         case .unreachable: return t("online.error.unreachable")
         case .notAnInvite: return t("online.friends.error.notAnInvite")
         case .ownInvite: return t("online.friends.error.ownCode")
+        case .codeNotFound: return t("online.friends.error.codeNotFound")
         case .noRoom: return t("online.error.noRoom")
         case .roomClosed: return t("online.error.roomClosed")
         case .needsPlayer: return t("online.error.needsPlayer")

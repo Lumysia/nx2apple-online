@@ -11,18 +11,40 @@ public struct FoundPlayer: Equatable, Sendable {
 }
 
 extension P2PFriends {
-    /// Looks a friend code up ("XXXX-XXXX-XXXX-XXXX", case, spaces and dashes ignored). Nil when nobody has it, or when
-    /// it is the player's own; `notice` then says which.
+    /// Looks a friend code up, as typed ("xxxx xxxx...", any case, with or without dashes). Nil when nobody has it
+    /// (`notice` .codeNotFound), it is the player's own (.ownInvite), or it could not be asked (.unreachable).
     public func findPlayer(code: String) async -> FoundPlayer? {
+        guard let code = Self.friendCode(code) else { notice = .codeNotFound; return nil }
+        if code == me?.friendCode { notice = .ownInvite; return nil }
         await open()
         guard let burrow else { notice = .unreachable; return nil }
-        var found: FoundPlayer?
-        await work {
+        do {
             let match = try await burrow.findByCode(code: code)
-            found = FoundPlayer(person: match.person, name: match.name, animal: match.animal, invite: match.invite)
+            notice = nil
+            return FoundPlayer(person: match.person, name: match.name, animal: match.animal, invite: match.invite)
+        } catch {
+            notice = Self.isNetwork(error) ? .unreachable : .codeNotFound
+            return nil
         }
-        if found?.person == me?.key.p2p { notice = .ownInvite; return nil }
-        return found
+    }
+
+    /// A typed friend code in its written form "XXXX-XXXX-XXXX-XXXX" (Crockford base32: I and L read as 1, O as 0), or nil
+    /// when it cannot be one.
+    nonisolated static func friendCode(_ typed: String) -> String? {
+        let letters = typed.uppercased().compactMap { c -> Character? in
+            switch c {
+            case "I", "L": return "1"
+            case "O": return "0"
+            case "-", " ", "\u{2010}", "\u{2011}", "\u{2013}", "\u{2014}": return nil
+            default: return c
+            }
+        }
+        let alphabet = Set("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
+        guard letters.count == 16, letters.allSatisfy(alphabet.contains) else { return nil }
+        let text = String(letters)
+        return stride(from: 0, to: 16, by: 4).map { i in
+            String(text[text.index(text.startIndex, offsetBy: i)..<text.index(text.startIndex, offsetBy: i + 4)])
+        }.joined(separator: "-")
     }
 
     /// Sends a friend request to a player found by code.
