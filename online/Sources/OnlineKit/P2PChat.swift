@@ -301,6 +301,19 @@ extension P2PFriends {
         }
     }
 
+    /// Another of the player's devices filled in this conversation: its order is rewritten, so what is shown is read again.
+    func chatHistoryChanged(_ person: String) {
+        Task {
+            if chats[person] != nil || openChat == person {
+                if let burrow, let entries = try? await burrow.messages(person: person, before: nil, limit: Self.chatPage) {
+                    chats[person] = entries.map(ChatMessage.init).sorted { $0.seq < $1.seq }
+                    chatHasEarlier[person] = entries.count == Int(Self.chatPage)
+                }
+            }
+            await loadConversations()
+        }
+    }
+
     func chatDelivered(to person: String, ids: [Data]) {
         let delivered = Set(ids.map(ChatMessage.hex))
         guard var list = chats[person] else { return }
