@@ -545,5 +545,9 @@
   "ios.ui.online.friends.wantsYou": "Wants to be friends",
   "ios.ui.online.group.setRole": "Role: %@",
   "ios.ui.online.together.open": "Open a room for %@",
-  "ios.ui.online.together.inviteRoom": "Invite to my room (%@)"
+  "ios.ui.online.together.inviteRoom": "Invite to my room (%@)",
+  "ios.ui.online.network.title": "Network check",
+  "ios.ui.online.network.running": "Checking the network. This takes a few seconds.",
+  "ios.ui.online.network.again": "Check again",
+  "ios.ui.online.network.none": "Nothing to check yet. This profile is not online, or its player is not ready."
 }

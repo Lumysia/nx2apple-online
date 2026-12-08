@@ -545,5 +545,9 @@
   "ios.ui.online.friends.wantsYou": "フレンド申請",
   "ios.ui.online.group.setRole": "役割：%@",
   "ios.ui.online.together.open": "%@ のルームを開く",
-  "ios.ui.online.together.inviteRoom": "自分のルームに招待（%@）"
+  "ios.ui.online.together.inviteRoom": "自分のルームに招待（%@）",
+  "ios.ui.online.network.title": "ネットワークチェック",
+  "ios.ui.online.network.running": "ネットワークを確認しています。数秒かかります。",
+  "ios.ui.online.network.again": "もう一度確認",
+  "ios.ui.online.network.none": "まだ確認できるものがありません。このプロフィールはオンラインではないか、プレイヤーの準備ができていません。"
 }

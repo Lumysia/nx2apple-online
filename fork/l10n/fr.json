@@ -545,5 +545,9 @@
   "ios.ui.online.friends.wantsYou": "Veut devenir votre ami",
   "ios.ui.online.group.setRole": "Rôle : %@",
   "ios.ui.online.together.open": "Ouvrir un salon pour %@",
-  "ios.ui.online.together.inviteRoom": "Inviter dans mon salon (%@)"
+  "ios.ui.online.together.inviteRoom": "Inviter dans mon salon (%@)",
+  "ios.ui.online.network.title": "Test réseau",
+  "ios.ui.online.network.running": "Vérification du réseau. Cela prend quelques secondes.",
+  "ios.ui.online.network.again": "Vérifier à nouveau",
+  "ios.ui.online.network.none": "Rien à vérifier pour l'instant. Ce profil n'est pas en ligne ou son joueur n'est pas encore prêt."
 }
