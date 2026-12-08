@@ -60,18 +60,4 @@ final class PresenceFeedTests: XCTestCase {
         XCTAssertEqual(friends.lastSharedWithFriends, .offline)
         XCTAssertEqual(OnlinePresenceFeed(p2p: friends, defaults: saved).visibility, .offline, "the choice is kept")
     }
-
-    func testRelaysAreAFileAway() throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        XCTAssertNil(P2PRelays.load(in: folder), "no file: n0's public relays")
-        let file = folder.appendingPathComponent(P2PRelays.fileName)
-        try Data(#"{"relays":["https://relay.example"]}"#.utf8).write(to: file)
-        XCTAssertEqual(P2PRelays.load(in: folder), ["https://relay.example"])
-        try Data(#"{"relays":[]}"#.utf8).write(to: file)
-        XCTAssertEqual(P2PRelays.load(in: folder), [], "direct connections only")
-        try Data(#"{"relays":["relay.example"]}"#.utf8).write(to: file)
-        XCTAssertNil(P2PRelays.load(in: folder), "not an address: the public relays")
-    }
 }

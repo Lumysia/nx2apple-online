@@ -96,6 +96,7 @@ struct SettingsPage: View {
         if let saveSettings { GlobalSavesCard(settings: saveSettings) }
         if let players { PlayersCard(players: players) }
         OnlineSettingsPointer()
+        RelaysCards()
     }
 
     @ViewBuilder private var controls: some View {
