@@ -52,6 +52,8 @@ struct ProfileSheet: View {
                 ForEach(players.profiles) { profile in card(profile) }
                 addCard
             }
+            Text(loc.t("players.cloudNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             CardDivider()
             HStack(spacing: DS.Space.s) {
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
@@ -105,6 +107,7 @@ struct ProfileSheet: View {
         .accessibilityAddTraits(current ? .isSelected : [])
         .help(current ? loc.t("profile.title") : "")
         .contextMenu {
+            Button(loc.t("profiles.edit")) { sync.page = .edit(profile.id) }
             if !profile.isDefault {
                 Button(loc.t("profiles.removeButton"), role: .destructive) { sync.page = .confirmRemove(profile.id) }
             }
