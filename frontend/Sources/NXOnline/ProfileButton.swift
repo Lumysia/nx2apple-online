@@ -76,13 +76,13 @@ package struct ProfileButton: View {
     package var body: some View {
         if let players = store ?? sync.players, let loc = localizer ?? sync.localizer {
             let name = players.displayName(players.active)
-            Button { sync.openSwitcher() } label: { face(players.activeID) }
+            Button(action: open) { face(players.activeID) }
                 .buttonStyle(.plain)
                 .launcherHover()
                 .help(String(format: loc.t("profiles.button"), name))
                 .accessibilityLabel(String(format: loc.t("profiles.button"), name))
                 .accessibilityValue(loc.t(connected ? "profiles.online" : profiles.currentIsOnline ? "profiles.connecting" : "profiles.local"))
-                .padTarget(id, scope: scope) { sync.openSwitcher() }
+                .padTarget(id, scope: scope, activate: open)
                 .environment(\.padRingStyle, place == .console ? PadRingStyle.none : PadRingStyle.hug)
                 .task { await p2p.open() }
                 .sheet(isPresented: $sync.switcherOpen, onDismiss: { pad.scope = scope; sync.page = .pick }) {
@@ -91,6 +91,10 @@ package struct ProfileButton: View {
                         .environmentObject(pad)
                 }
         }
+    }
+
+    private func open() {
+        if place == .header { OnlineNavigation.openMyProfile() } else { sync.openSwitcher() }
     }
 
     @ViewBuilder private func face(_ active: String) -> some View {

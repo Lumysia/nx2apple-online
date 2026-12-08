@@ -662,32 +662,32 @@ def rules(fork):
           '        if let players { PlayersCard(players: players) }\n'
           '        OnlineSettingsPointer()\n'),
         # the Friends tab: Library | Builds | Friends in the top bar, the pending requests as a badge (NXOnline/FriendsPage.swift)
-        r('frontend/Sources/NX2Apple/LauncherPage.swift', '    case library, builds, settings\n', '    case library, builds, friends, chats, settings\n'),
+        r('frontend/Sources/NX2Apple/LauncherPage.swift', '    case library, builds, settings\n', '    case library, builds, friends, profile, settings\n'),
         r('frontend/Sources/NX2Apple/LauncherPage.swift', '        case .builds: return "shippingbox"\n',
-          '        case .builds: return "shippingbox"\n        case .friends: return "person.2"\n        case .chats: return "bubble.left.and.bubble.right"\n'),
+          '        case .builds: return "shippingbox"\n        case .friends: return "person.2"\n        case .profile: return "person.crop.circle"\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift',
           '        if compact { Image(systemName: destination.symbol).accessibilityLabel(loc.t("nav." + destination.rawValue)) }\n',
           '        if compact {\n'
           '            Image(systemName: destination.symbol).accessibilityLabel(loc.t("nav." + destination.rawValue))\n'
-          '                .overlay(alignment: .topTrailing) { if destination == .friends || destination == .chats { FriendsTabBadge(chats: destination == .chats).offset(x: 9, y: -7) } }\n'
+          '                .overlay(alignment: .topTrailing) { if destination == .friends { FriendsTabBadge().offset(x: 9, y: -7) } }\n'
           '        }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift', '                Text(loc.t("nav." + destination.rawValue))\n            }\n',
           '                Text(loc.t("nav." + destination.rawValue))\n'
-          '                if destination == .friends || destination == .chats { FriendsTabBadge(chats: destination == .chats) }\n            }\n'),
+          '                if destination == .friends { FriendsTabBadge() }\n            }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift', '            ForEach([LauncherPage.library, .builds], id: \\.self) { destination in\n',
-          '            ForEach([LauncherPage.library, .builds, .friends, .chats], id: \\.self) { destination in\n'),
+          '            ForEach([LauncherPage.library, .builds, .friends], id: \\.self) { destination in\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift', '                navigationTabs(compact: true, tabInset: 14)\n            }\n',
           '                navigationTabs(compact: true, tabInset: 14)\n                navigationTabs(compact: true, tabInset: 5)\n            }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+Header.swift', '        .background(TitlebarDoubleClick())   // an empty part of the bar acts as the title bar does\n',
           '        .background(TitlebarDoubleClick())   // an empty part of the bar acts as the title bar does\n'
-          '        .onReceive(NotificationCenter.default.publisher(for: .openFriendsTab)) { _ in page = .friends }\n        .onReceive(NotificationCenter.default.publisher(for: .openChatsTab)) { _ in page = .chats }\n'),
+          '        .onReceive(NotificationCenter.default.publisher(for: .openFriendsTab)) { _ in page = .friends }\n        .onReceive(NotificationCenter.default.publisher(for: .openProfilePage)) { _ in page = .profile }\n'),
         r('frontend/Sources/NX2Apple/LauncherView.swift', 'import NXLauncher\n\nstruct LauncherView: View {', 'import NXLauncher\nimport NXOnline\n\nstruct LauncherView: View {'),
         r('frontend/Sources/NX2Apple/LauncherView.swift',
           '                    if !m.running && !completedActivityVisible { activityBar }\n                }\n            } else {\n',
           '                    if !m.running && !completedActivityVisible { activityBar }\n                }\n'
-          '            } else if page == .friends || page == .chats {\n'
-          '                OnlinePage(chats: page == .chats)\n'
+          '            } else if page == .friends || page == .profile {\n'
+          '                OnlinePage(profile: page == .profile)\n'
           '                    .frame(maxWidth: .infinity, maxHeight: .infinity)\n'
           '            } else {\n'),
         # the iPhone shell: Friends beside the profile button in the library's top bar, a sheet as Settings' Controllers is
@@ -707,33 +707,27 @@ def rules(fork):
           '        }\n'
           '        ToolbarSpacer(.fixed, placement: .primaryAction)\n' + CHATS_BUTTON + PROFILE_BUTTON),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        for id in ["tab.library", "tab.builds", "top.rescan", "top.update", "top.settings"] {\n',
-          '        for id in ["tab.library", "tab.builds", "tab.friends", "tab.chats", "top.rescan", "top.update", "top.settings"] {\n'),
+          '        for id in ["tab.library", "tab.builds", "tab.friends", "top.rescan", "top.update", "top.settings"] {\n'),
         r('frontend/Tests/NX2AppleTests/LibraryRefreshTests.swift', '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.rescan")\n',
-          '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.friends")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.chats")\n'
+          '        pad.show(default: "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.friends")\n'
           '        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.rescan")\n'),
         r('frontend/Tests/NX2AppleTests/BuildNavigationTests.swift', '                let builds = try XCTUnwrap(targets.first { $0.id == "tab.builds" })\n',
-          '                let builds = try XCTUnwrap(targets.first { $0.id == "tab.chats" })\n'),
+          '                let builds = try XCTUnwrap(targets.first { $0.id == "tab.friends" })\n'),
         r('frontend/Tests/NX2AppleTests/LibraryTests.swift', '        for id in ["tab.library", "tab.builds", "top.settings"] {\n',
-          '        for id in ["tab.library", "tab.builds", "tab.friends", "tab.chats", "top.settings"] {\n'),
+          '        for id in ["tab.library", "tab.builds", "tab.friends", "top.settings"] {\n'),
         r('frontend/Tests/NX2AppleTests/LibraryTests.swift', '        XCTAssertEqual(pad.focused, "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.update")\n',
-          '        XCTAssertEqual(pad.focused, "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.friends")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.chats")\n'
+          '        XCTAssertEqual(pad.focused, "tab.builds")\n        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "tab.friends")\n'
           '        pad.horizontal(1)\n        XCTAssertEqual(pad.focused, "top.update")\n'),
-        r('frontend/Tests/NX2AppleTests/LibraryHeaderTests.swift',
-          '            let scroll = try XCTUnwrap(scrolls(host).max { $0.bounds.height < $1.bounds.height })\n',
-          '            guard let scroll = scrolls(host).max(by: { $0.bounds.height < $1.bounds.height }) else {\n'
-          '                XCTAssertEqual(page, .chats, "Only Chats, with no conversation yet, has nothing that scrolls")\n'
-          '                continue\n'
-          '            }\n'),
         r('frontend/Sources/NX2Apple/DesignGallery/GalleryCoverage.swift', '         ["RootView", "ConsoleInLanguage", "ConsoleDemoView"]),\n    ]\n',
           '         ["RootView", "ConsoleInLanguage", "ConsoleDemoView"]),\n'
-          '        ("NX2Apple Online\'s Friends and Chats tabs: NXOnline\'s own captures draw them in every language.", ["LauncherPage.friends", "LauncherPage.chats"]),\n    ]\n'),
+          '        ("NX2Apple Online\'s Friends tab and My profile page: NXOnline\'s own captures draw them in every language.", ["LauncherPage.friends", "LauncherPage.profile"]),\n    ]\n'),
         r('frontend/Sources/NX2Apple/DesignGallery/COVERAGE.md', '## States: 285 of 285 in a scene\n', '## States: 285 of 287 in a scene\n'),
         r('frontend/Sources/NX2Apple/DesignGallery/COVERAGE.md', '| `LauncherPage.builds` | `buildsIdle` |\n',
           '| `LauncherPage.builds` | `buildsIdle` |\n'
-          '| `LauncherPage.friends` | Reason: NX2Apple Online\'s Friends and Chats tabs: NXOnline\'s own captures draw them in every language. |\n| `LauncherPage.chats` | Reason: NX2Apple Online\'s Friends and Chats tabs: NXOnline\'s own captures draw them in every language. |\n'),
+          '| `LauncherPage.friends` | Reason: NX2Apple Online\'s Friends tab and My profile page: NXOnline\'s own captures draw them in every language. |\n| `LauncherPage.profile` | Reason: NX2Apple Online\'s Friends tab and My profile page: NXOnline\'s own captures draw them in every language. |\n'),
         r('frontend/Sources/NX2Apple/DesignGallery/COVERAGE.md', '`RootView`, `ConsoleInLanguage`, `ConsoleDemoView`\n',
           '`RootView`, `ConsoleInLanguage`, `ConsoleDemoView`\n'
-          '- NX2Apple Online\'s Friends and Chats tabs: NXOnline\'s own captures draw them in every language. `LauncherPage.friends`, `LauncherPage.chats`\n'),
+          '- NX2Apple Online\'s Friends tab and My profile page: NXOnline\'s own captures draw them in every language. `LauncherPage.friends`, `LauncherPage.profile`\n'),
         r('frontend/Sources/NX2Apple/LauncherView.swift', '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,',
           '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
           '        .onAppear(perform: answerRefreshLinks)\n'

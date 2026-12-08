@@ -69,11 +69,19 @@ struct ProfileSheet: View {
             Button(loc.t("profiles.manage")) { sync.page = .manage }
                 .buttonStyle(DSSecondaryButtonStyle())
                 .padTarget("profiles.manage", scope: scope) { sync.page = .manage }
+            Button(loc.t("profile.title"), action: openMine)
+                .buttonStyle(DSSecondaryButtonStyle())
+                .padTarget("profiles.mine", scope: scope, activate: openMine)
         } buttons: {
             DSSheetPrimaryButton(loc.t("profiles.done")) { sync.back() }
                 .padTarget("profiles.cancel", scope: scope, focusColor: DS.Color.accentOn) { sync.back() }
         }
         .onAppear { pad.focused = "profiles.card." + profiles.current }
+    }
+
+    private func openMine() {
+        sync.switcherOpen = false
+        OnlineNavigation.openMyProfile()
     }
 
     private func card(_ profile: PlayerProfile) -> some View {

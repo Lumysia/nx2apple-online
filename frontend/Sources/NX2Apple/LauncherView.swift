@@ -269,8 +269,8 @@ struct LauncherView: View {
                     libraryPage.transaction { if reduceMotion { $0.animation = nil } }
                     if !m.running && !completedActivityVisible { activityBar }
                 }
-            } else if page == .friends || page == .chats {
-                OnlinePage(chats: page == .chats)
+            } else if page == .friends || page == .profile {
+                OnlinePage(profile: page == .profile)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 let allowsArtworkFetch = performStartupChecks || artworkStore !== ArtworkStore.shared
