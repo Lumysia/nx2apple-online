@@ -36,7 +36,7 @@
   "ios.ui.online.rooms.paste": "粘贴房间链接或房间码",
   "ios.ui.online.friends.accept": "接受",
   "ios.ui.online.friends.add": "添加好友",
-  "ios.ui.online.friends.addNote": "粘贴好友发给你的邀请链接。",
+  "ios.ui.online.friends.addNote": "输入好友给你的好友码，或粘贴 TA 的邀请链接。",
   "ios.ui.online.friends.name": "你的名字",
   "ios.ui.online.friends.nameSave": "保存",
   "ios.ui.online.friends.block": "屏蔽",
@@ -585,5 +585,10 @@
   "friends.add.looking": "正在查找这个好友码的玩家…",
   "friends.add.foundNote": "是你要添加的人吗？只给认识的人发送请求。",
   "friends.add.sent": "已向 %@ 发送请求。",
-  "friends.add.copyCode": "复制好友码"
+  "friends.add.copyCode": "复制好友码",
+  "ios.ui.online.friends.find": "查找",
+  "ios.ui.online.friends.looking": "正在查找这个好友码的玩家…",
+  "ios.ui.online.friends.foundNote": "是你要添加的人吗？只给认识的人发送请求。",
+  "ios.ui.online.friends.copyCode": "复制好友码",
+  "ios.ui.online.friends.requestSent": "已向 %@ 发送请求。"
 }
