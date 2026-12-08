@@ -553,7 +553,6 @@ struct EditingStrip: View {
             .keyboardShortcut(.cancelAction)
             .accessibilityLabel(ShellStrings.text("Cancel"))
             .accessibilityIdentifier("chat.edit.cancel")
-            .shellTarget("chat.edit.cancel", radius: ShellFocusTarget.capsule, action: cancel)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
