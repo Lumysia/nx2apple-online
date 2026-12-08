@@ -27,6 +27,13 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(ChatConversation(person: "ana", unread: 0, last: nil, muted: false).readers(of: message), [])
     }
 
+    func testAMessageFilledInLaterSitsWhereItWasSent() {
+        let new = ChatMessage(id: "new", seq: 1, author: "a", mine: false, sent: Date(timeIntervalSince1970: 200), text: "new")
+        let old = ChatMessage(id: "old", seq: 2, author: "a", mine: true, sent: Date(timeIntervalSince1970: 100), text: "old")
+        let same = ChatMessage(id: "same", seq: 3, author: "a", mine: true, sent: Date(timeIntervalSince1970: 200), text: "same")
+        XCTAssertEqual([new, same, old].sorted(by: ChatMessage.inOrder).map(\.id), ["old", "new", "same"])
+    }
+
     func testStampsReadInMillisecondsOrSeconds() {
         XCTAssertEqual(ChatMessage.timeScale(1_765_000_000_000), 1000)
         XCTAssertEqual(ChatMessage.timeScale(1_765_000_000), 1)
