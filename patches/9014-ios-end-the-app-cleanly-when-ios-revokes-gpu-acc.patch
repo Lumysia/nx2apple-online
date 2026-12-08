@@ -123,17 +123,17 @@ index caeec019..ef6ee0b2 100644
      }];
      cb_commit(o, (can_hold && rec_on() && rx_merge_on()) ? REC_CMT_SEG : REC_CMT_NOW);
 diff --git a/dm/gfx/nvn/nvn_teardown.inc b/dm/gfx/nvn/nvn_teardown.inc
-index 305655fe..a2d87b2a 100644
+index 305655fe..dde9e5cd 100644
 --- a/dm/gfx/nvn/nvn_teardown.inc
 +++ b/dm/gfx/nvn/nvn_teardown.inc
-@@ -330,6 +330,7 @@ void dm_gfx_teardown(void) { @autoreleasepool {
-     free(g_gmem_slots); g_gmem_slots = NULL; g_gmem_nslots = g_gmem_cslots = 0;
-     free(g_cbs); g_cbs = NULL; g_cbs_n = g_cbs_cap = 0;
-     free(g_cbs_tally); g_cbs_tally = NULL; g_cbs_tally_n = g_cbs_tally_cap = 0;
+@@ -320,6 +320,7 @@ void dm_gfx_teardown(void) { @autoreleasepool {
+     nvn_hm_clear(&g_keep_dec, NULL);
+     pthread_mutex_unlock(&g_keep_mu);
+     atomic_store(&g_keep_lookups, 0); atomic_store(&g_keep_hits, 0);
 +    pthread_mutex_lock(&g_wave_mu); atomic_store(&g_wave_open, 0); g_waves = g_wave_failed = 0; pthread_mutex_unlock(&g_wave_mu);
-     free(g_sbwp); g_sbwp = NULL;
-     free(g_sbw_list); g_sbw_list = NULL;
-     g_sbw_cap = g_sbw_shift = g_nsbw = 0; g_sbw_over = 0;
+     free(g_sp_free); g_sp_free = NULL; g_sp_nfree = g_sp_freecap = 0;
+     free(g_sp_late); g_sp_late = NULL; g_sp_nlate = g_sp_latecap = 0;
+     free(g_sp_tl); g_sp_tl = NULL; g_sp_ntl = 0;
 diff --git a/dm/host/front.h b/dm/host/front.h
 index 5120d47a..8c4c180b 100644
 --- a/dm/host/front.h
