@@ -76,6 +76,7 @@ final class VlanBridge: @unchecked Sendable {
     private var announced: [UInt16: (to: UInt32, port: UInt16)] = [:]
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
     private var serverPort: UInt16 = 0
+    private let relay: RoomRelay?
 
     var environment: [String: String] {
         let files = LocalPlayTable.files(in: OnlineStores.appFolder())
@@ -100,6 +101,7 @@ final class VlanBridge: @unchecked Sendable {
     init(room: BurrowRoom, titleID: String, hosting: Bool) throws {
         self.room = room
         address = VlanAddress.of(slot: room.slot())
+        relay = RoomRelay(server: VlanAddress.natCheck, own: address)
         let sockets = try Self.bindPair()
         udp = sockets.udp
         listener = sockets.tcp
@@ -183,6 +185,10 @@ final class VlanBridge: @unchecked Sendable {
             let fromPort = UInt16(bigEndian: from.sin_port)
             switch header.kind {
             case VlanHeader.data:
+                if header.address == VlanAddress.natCheck, header.port == RoomRelay.port {
+                    if let output = relay?.fromEngine(Array(buffer[VlanHeader.size..<size]), clientPort: fromPort) { route(output) }
+                    continue
+                }
                 if RoomServer.natCheckPorts.contains(header.port),
                    answerNatCheck(Array(buffer[VlanHeader.size..<size]), to: (header.address, header.port), from: fromPort) { continue }
                 let target: UInt16
@@ -230,9 +236,23 @@ final class VlanBridge: @unchecked Sendable {
         _ = withSockaddr(&target) { sendto(udp, bytes, bytes.count, 0, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
     }
 
+    private func route(_ output: RoomRelay.Output) {
+        switch output {
+        case let .engine(port, from, fromPort, bytes):
+            send(VlanHeader.make(VlanHeader.data, address: from, port: fromPort, localPort: 0) + bytes, to: port)
+        case let .room(to, port, fromPort, bytes):
+            guard to != address, let slot = VlanAddress.slot(of: to) else { return }
+            try? room.sendDatagram(to: slot, data: Data(VlanFrame.make(toPort: port, fromPort: fromPort) + bytes))
+        }
+    }
+
     private func deliver(_ datagram: BurrowDatagram) {
         let bytes = [UInt8](datagram.data)
         guard let frame = VlanFrame.read(bytes) else { return }
+        if let output = relay?.fromRoom(Array(bytes[4...]), from: VlanAddress.of(slot: datagram.from), fromPort: frame.fromPort, toPort: frame.toPort) {
+            route(output)
+            return
+        }
         let header = VlanHeader.make(VlanHeader.data, address: VlanAddress.of(slot: datagram.from), port: frame.fromPort, localPort: 0)
         send(header + bytes[4...], to: frame.toPort)
     }
