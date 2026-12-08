@@ -98,10 +98,10 @@ jobs:
             ~/.cargo/registry
             burrow/target
           key: burrow-ci-${{ runner.os }}-${{ hashFiles('fork/fork.json') }}
-      - name: Burrow (fork/burrow.sh)
+      - name: Burrow and nxroomserver (fork/packages.sh)
         env:
           BURROW_PROFILE: ci
-        run: fork/burrow.sh
+        run: fork/packages.sh
       - run: swift test --package-path online
       - name: The online views in every language (NXOnlineTests)
         env:
@@ -134,10 +134,10 @@ jobs:
             ~/.cargo/registry
             burrow/target
           key: burrow-ci-${{ runner.os }}-${{ hashFiles('fork/fork.json') }}
-      - name: Burrow (fork/burrow.sh)
+      - name: Burrow and nxroomserver (fork/packages.sh)
         env:
           BURROW_PROFILE: ci
-        run: fork/burrow.sh
+        run: fork/packages.sh
       - name: Engine (the shell's contract tests read it)
         run: python3 tools/engine.py sync
       - name: A Simulator
