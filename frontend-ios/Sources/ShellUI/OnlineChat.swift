@@ -450,7 +450,9 @@ struct ChatBubble: View {
                     .padding(.leading, 4).padding(.top, 4)
                 }
                 content
+                    #if os(iOS)
                     .contentShape(.contextMenuPreview, Self.corner)
+                    #endif
                     .contextMenu { menu }
                 if let link = roomLink, !message.mine, p2p.room?.link != link {
                     Button { Task { await OnlineLinks.join(link, friends: p2p) } } label: {
