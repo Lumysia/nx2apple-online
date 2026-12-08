@@ -9,6 +9,7 @@ public enum VlanAddress {
     static let network: UInt32 = 0x0A0D_0000
     static let broadcast: UInt32 = 0x0A0D_FFFF
     static let roomServer: UInt32 = network | 1
+    static let natCheck: UInt32 = 0x0A0D_FFFD
     static let natCheckSecondary: UInt32 = 0x0A0D_FFFE
 
     public static func of(slot: UInt16) -> UInt32 { network | (UInt32(slot) + 1) }
@@ -80,7 +81,7 @@ final class VlanBridge: @unchecked Sendable {
         let files = LocalPlayTable.files(in: OnlineStores.appFolder())
         var environment = ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
                            "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path,
-                           "DM_ROOM_SERVER": VlanAddress.text(VlanAddress.roomServer), "DM_ROOM_SERVER_ALT": VlanAddress.text(VlanAddress.natCheckSecondary)]
+                           "DM_ROOM_SERVER": VlanAddress.text(VlanAddress.roomServer), "DM_ROOM_NAT": VlanAddress.text(VlanAddress.natCheck), "DM_ROOM_NAT_ALT": VlanAddress.text(VlanAddress.natCheckSecondary)]
         let mine = room.slot()
         if let person = room.members().first(where: { $0.slot == mine })?.person {
             environment["DM_NSA_ID"] = Self.networkAccountID(person: person)
@@ -212,7 +213,7 @@ final class VlanBridge: @unchecked Sendable {
 
     private func answerNatCheck(_ request: [UInt8], to: (address: UInt32, port: UInt16), from port: UInt16) -> Bool {
         guard let answer = RoomServer.natCheck(request, from: (address, port), to: to,
-                                               servers: (VlanAddress.roomServer, VlanAddress.natCheckSecondary)) else { return false }
+                                               servers: (VlanAddress.natCheck, VlanAddress.natCheckSecondary)) else { return false }
         send(VlanHeader.make(VlanHeader.data, address: answer.address, port: answer.port, localPort: 0) + answer.reply, to: port)
         return true
     }
