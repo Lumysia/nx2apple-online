@@ -34,7 +34,7 @@
   "ios.ui.online.rooms.paste": "ルームのリンクかコードを貼り付け",
   "ios.ui.online.friends.accept": "承認",
   "ios.ui.online.friends.add": "フレンドを追加",
-  "ios.ui.online.friends.addNote": "フレンドから届いた招待リンクを貼り付けてください。",
+  "ios.ui.online.friends.addNote": "もらったフレンドコードを入力するか、招待リンクを貼り付けてください。",
   "ios.ui.online.friends.name": "あなたの名前",
   "ios.ui.online.friends.nameSave": "保存",
   "ios.ui.online.friends.block": "ブロック",
@@ -576,5 +576,10 @@
   "ios.ui.online.chat.edited": "編集済み",
   "ios.ui.online.chat.clear": "会話を消去",
   "ios.ui.online.chat.clearAsk": "この会話を消去しますか？",
-  "ios.ui.online.chat.clearNote": "すべてのデバイスから削除されます。ほかの人の側には残ります。"
+  "ios.ui.online.chat.clearNote": "すべてのデバイスから削除されます。ほかの人の側には残ります。",
+  "ios.ui.online.friends.find": "検索",
+  "ios.ui.online.friends.looking": "このコードのプレイヤーを探しています…",
+  "ios.ui.online.friends.foundNote": "追加したい相手で合っていますか？知っている人にだけ申請を送ってください。",
+  "ios.ui.online.friends.copyCode": "コードをコピー",
+  "ios.ui.online.friends.requestSent": "%@ に申請を送りました。"
 }

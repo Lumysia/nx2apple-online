@@ -34,7 +34,7 @@
   "ios.ui.online.rooms.paste": "Colle un lien ou un code de salon",
   "ios.ui.online.friends.accept": "Accepter",
   "ios.ui.online.friends.add": "Ajouter un ami",
-  "ios.ui.online.friends.addNote": "Colle le lien d'invitation qu'un ami t'a envoyé.",
+  "ios.ui.online.friends.addNote": "Saisissez le code ami qu'on vous a donné, ou collez son lien d'invitation.",
   "ios.ui.online.friends.name": "Ton nom",
   "ios.ui.online.friends.nameSave": "Enregistrer",
   "ios.ui.online.friends.block": "Bloquer",
@@ -576,5 +576,10 @@
   "ios.ui.online.chat.edited": "modifié",
   "ios.ui.online.chat.clear": "Vider la conversation",
   "ios.ui.online.chat.clearAsk": "Vider cette conversation ?",
-  "ios.ui.online.chat.clearNote": "Elle est supprimée sur tous tes appareils. Les autres gardent leur copie."
+  "ios.ui.online.chat.clearNote": "Elle est supprimée sur tous tes appareils. Les autres gardent leur copie.",
+  "ios.ui.online.friends.find": "Chercher",
+  "ios.ui.online.friends.looking": "Recherche du joueur avec ce code…",
+  "ios.ui.online.friends.foundNote": "Est-ce bien la personne à ajouter ? N'envoyez la demande que si vous la connaissez.",
+  "ios.ui.online.friends.copyCode": "Copier le code",
+  "ios.ui.online.friends.requestSent": "Demande envoyée à %@."
 }
