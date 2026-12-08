@@ -7,13 +7,28 @@ import XCTest
 
 @MainActor final class OnlineFriendsCaptureTests: XCTestCase {
     func testTheFriendsScreensDrawOnThisDevice() throws {
-        let players = [ShellPlayerProfile(id: ShellPlayerProfile.defaultID, slot: 1, name: "Sakura"),
-                       ShellPlayerProfile(id: "kai", slot: 2, name: "Kai")]
+        let players = [ShellPlayerProfile(id: ShellPlayerProfile.defaultID, slot: 1, name: ""),
+                       ShellPlayerProfile(id: "kai", slot: 2, name: "Kai"),
+                       ShellPlayerProfile(id: "mio", slot: 3, name: "Mio")]
         let sample = OnlineFriends.sample()
         let newcomer = OnlineFriends(p2p: .sampleSetup())
+        let profiles = OnlineProfiles.shared
+        profiles.noteCurrentPerson("sakura")
+        for id in [profiles.current, ShellPlayerProfile.defaultID] { profiles.setAnimal(id, "Otter") }
+        profiles.adoptOnline(name: "Sakura", picture: nil, animal: nil)
         let scenes: [(String, AnyView, CGSize)] = [
             ("friends", AnyView(OnlineFriendsView(friends: sample)), Self.screen),
             ("conversation", AnyView(OnlineFriendsView(friends: sample, route: .conversation("mio"))), Self.screen),
+            ("network-report", AnyView(NetworkCheckView(check: { Self.networkReport })), Self.screen),
+            ("network-running", AnyView(NetworkCheckView(check: {
+                try? await Task.sleep(for: .seconds(600))
+                return nil
+            })), Self.screen),
+            ("network-none", AnyView(NetworkCheckView(check: { nil })), Self.screen),
+            ("settings-online", AnyView(Form { FriendsSettingsSection() }.onlineForm()), Self.screen),
+            ("conversation-editing", AnyView(NavigationStack {
+                OnlineChatView(conversation: "mio", friends: sample, editing: sample.p2p.messages(with: "mio").first { $0.edited != nil })
+            }.onlineSheet("onl.chat.send")), Self.screen),
             ("group", AnyView(OnlineFriendsView(friends: sample, route: .conversation(P2PFriends.sampleGroup.conversation))), Self.screen),
             ("add-friend", AnyView(OnlineFriendsView(friends: sample, route: .addFriend)), Self.screen),
             ("setup", AnyView(OnlineFriendsView(friends: newcomer)), Self.screen),
@@ -24,9 +39,12 @@ import XCTest
             ("together", AnyView(PlayTogetherInviteSheet(conversation: P2PFriends.sampleGroup.conversation, friends: sample)
                 .environment(\.onlineGames, [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World"),
                                              OnlineGame(titleID: "01006A800016E000", name: "Super Smash Bros. Ultimate")])), Self.screen),
-            ("my-profile", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onManage: {}, friends: sample,
+            ("switcher", AnyView(ProfileSwitcherView(players: players, activeSlot: 1, onSelect: { _ in }, onCreate: { _ in true },
+                                                     onRename: { _, _ in true }, onRemove: { _ in }, onClose: {}, onOpenFriends: {},
+                                                     onOpenProfile: {})), Self.screen),
+            ("my-profile", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: {}, onAdd: {}, friends: sample,
                                                        presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.sheet),
-            ("my-profile-tall", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onManage: {}, friends: sample,
+            ("my-profile-tall", AnyView(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: {}, onAdd: {}, friends: sample,
                                                             presence: OnlinePresenceFeed(p2p: sample.p2p))), Self.tall),
         ]
         for (scene, view, size) in scenes {
@@ -39,6 +57,23 @@ import XCTest
         XCTAssertEqual(friends.strangers().map(\.person), ["stranger"])
         XCTAssertEqual(friends.p2p.directory.groups.map(\.conversation), [P2PFriends.sampleGroup.conversation])
         XCTAssertEqual(friends.p2p.unreadMessages, 6)
+    }
+
+    func testTheNetworkCheckShowsWhatCameBack() {
+        XCTAssertEqual(NetworkCheckView.Outcome(nil), .unavailable)
+        XCTAssertEqual(NetworkCheckView.Outcome(Self.networkReport), .report(Self.networkReport))
+    }
+
+    func testTheSampleConversationHasAnEditedAndADeletedMessage() throws {
+        let messages = OnlineFriends.sample().p2p.messages(with: "mio")
+        let edited = try XCTUnwrap(messages.first { $0.edited != nil })
+        XCTAssertTrue(edited.canChange)
+        let deleted = try XCTUnwrap(messages.first(where: \.retracted))
+        XCTAssertFalse(deleted.canChange)
+        XCTAssertTrue(deleted.text.isEmpty)
+        XCTAssertTrue(deleted.attachments.isEmpty)
+        XCTAssertFalse(messages.filter(\.mine).isEmpty)
+        XCTAssertTrue(messages.filter { !$0.mine && !$0.retracted }.allSatisfy { !$0.canChange })
     }
 
     func testPlayTogetherDrawsOnAPhone() throws {
@@ -105,6 +140,23 @@ import XCTest
             }
         }
     }
+
+    private static let networkReport = """
+    Home relays
+      relay-na.example.net: reached, 38 ms
+    Relays
+      relay-eu.example.net: reached, 112 ms
+      relay-ap.example.net: not reached (timed out)
+    Boards
+      board-1.example.net: reached, 54 ms
+    Addresses
+      192.0.2.10:51820
+      [2001:db8::10]:51820
+    Devices
+      you, iPhone (a1b2c3d4): connected direct, 0 ms
+      Mio, iPad (9f8e7d6c): connected via relay-na.example.net, 87 ms
+      Kaito, MacBook Pro (11223344): not connected
+    """
 
     private static var screen: CGSize { UIScreen.main.bounds.size }
     private static var sheet: CGSize { UIDevice.current.userInterfaceIdiom == .pad ? CGSize(width: 704, height: 1000) : screen }

@@ -51,6 +51,7 @@ struct FriendsListView: View {
             NavigationLink(value: FriendsRoute.addFriend) {
                 SettingsLinkRow(title: ShellStrings.text("Add a friend"), symbol: "person.badge.plus")
             }
+            .onlineRow(selected: selection == .addFriend)
             .accessibilityIdentifier("friends.add")
             .shellTarget("onl.friends.add") { selection = .addFriend }
         } footer: {
@@ -61,12 +62,13 @@ struct FriendsListView: View {
     private func requestsSection(_ requests: [OnlinePlayer]) -> some View {
         Section(ShellStrings.text("Friend requests")) {
             ForEach(requests) { player in
-                FriendLine(player: player, detail: ShellStrings.text("Wants to be friends"), friends: friends) {
+                FriendLine(player: player, detail: ShellStrings.text("Wants to be friends"), detailLines: 2, friends: friends) {
                     ViewThatFits(in: .horizontal) {
                         RequestButtons(player: player, friends: friends, iconOnly: false)
                         RequestButtons(player: player, friends: friends, iconOnly: true)
                     }
                 }
+                .onlineRow()
             }
         }
     }
@@ -81,6 +83,7 @@ struct FriendsListView: View {
                     .contextMenu {
                         Button { selection = .profile(person) } label: { Label(ShellStrings.text("Profile"), systemImage: "person.crop.circle") }
                     }
+                    .onlineRow(selected: selection == .conversation(person) || selection == .profile(person))
                     .accessibilityIdentifier("friends.friend.\(player.key.tag)")
                     .shellTarget("onl.friends.friend.\(player.key.tag)") { selection = .conversation(person) }
                 }
@@ -102,6 +105,7 @@ struct FriendsListView: View {
                         CountBadge(count: chat.unread)
                     }
                 }
+                .onlineRow(selected: selection == .conversation(chat.person))
                 .accessibilityIdentifier("friends.other.\(chat.person)")
                 .shellTarget("onl.friends.other.\(chat.person)") { selection = .conversation(chat.person) }
             }
@@ -114,12 +118,14 @@ struct FriendsListView: View {
                 NavigationLink(value: FriendsRoute.conversation(group.conversation)) {
                     GroupRow(group: group, unread: p2p.unread(from: group.conversation))
                 }
+                .onlineRow(selected: selection == .conversation(group.conversation))
                 .accessibilityIdentifier("friends.group.\(group.id)")
                 .shellTarget("onl.friends.group.\(group.id)") { selection = .conversation(group.conversation) }
             }
             Button { makingGroup = true } label: {
                 Label(ShellStrings.text("New group"), systemImage: "plus").labelStyle(SettingsRowLabelStyle())
             }
+            .onlineRow()
             .accessibilityIdentifier("friends.group.new")
             .shellTarget("onl.friends.group.new") { makingGroup = true }
         } header: {
@@ -132,6 +138,7 @@ struct FriendsListView: View {
             NavigationLink(value: FriendsRoute.blocked) {
                 SettingsLinkRow(title: ShellStrings.text("Blocked players"), symbol: "nosign", value: String(friends.blocked.count))
             }
+            .onlineRow(selected: selection == .blocked)
             .accessibilityIdentifier("friends.blocked")
             .shellTarget("onl.friends.blocked") { selection = .blocked }
         }

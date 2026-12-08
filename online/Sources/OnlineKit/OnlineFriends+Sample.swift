@@ -37,9 +37,11 @@ extension P2PFriends {
 
     func showSampleChats() {
         let now = Date()
-        func say(_ seq: UInt64, _ author: String, _ minutesAgo: Double, _ text: String, _ attachments: [ChatAttachment] = []) -> ChatMessage {
+        func say(_ seq: UInt64, _ author: String, _ minutesAgo: Double, _ text: String, _ attachments: [ChatAttachment] = [],
+                 editedMinutesAgo: Double? = nil, deleted: Bool = false) -> ChatMessage {
             ChatMessage(id: "sample-\(author)-\(seq)", seq: seq, author: author, mine: author == "sakura",
-                        sent: now.addingTimeInterval(-minutesAgo * 60), text: text, attachments: attachments)
+                        sent: now.addingTimeInterval(-minutesAgo * 60), text: deleted ? "" : text, attachments: deleted ? [] : attachments,
+                        edited: editedMinutesAgo.map { now.addingTimeInterval(-$0 * 60) }, retracted: deleted)
         }
         let picture = ChatAttachment(hash: [0x51, 0x01], size: 482_113, name: "livery.png", mime: "image/png")
         let notes = ChatAttachment(hash: [0x51, 0x02], size: 184_320, name: "race-notes.pdf", mime: "application/pdf")
@@ -47,10 +49,11 @@ extension P2PFriends {
         SamplePicture.write(to: localFile(for: picture))
         let mio = [
             say(1, "mio", 95, "Are you around tonight?"),
-            say(2, "sakura", 90, "Yes, I will open a room at nine"),
+            say(2, "sakura", 90, "Yes, I will open a room at nine", editedMinutesAgo: 86),
             say(3, "mio", 40, "Look at my new livery", [picture]),
             say(4, "sakura", 35, "So good! Here are my notes for the cups", [notes]),
-            say(5, "mio", 4, "See you in the lobby"),
+            say(5, "mio", 20, "", deleted: true),
+            say(6, "mio", 4, "See you in the lobby"),
         ]
         let kaito = [say(1, "kaito", 8, "Can you send me the room link?")]
         let friday = [
