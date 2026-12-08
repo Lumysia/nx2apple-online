@@ -2244,6 +2244,8 @@
   "ios.ui.online.relays.restore": "Restore defaults",
   "ios.ui.online.relays.title": "Relays",
   "ios.ui.online.relays.unreachable": "It did not answer (%@).",
+  "ios.ui.online.room.chat.empty": "No messages yet. Say hi to the room.",
+  "ios.ui.online.room.chat.title": "Room chat",
   "ios.ui.online.rooms.close": "Close room",
   "ios.ui.online.rooms.copy": "Copy link",
   "ios.ui.online.rooms.deviceHosting": "Your %@ is hosting this game.",

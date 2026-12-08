@@ -629,5 +629,7 @@
   "ios.ui.online.relays.keepOne": "Behåll minst ett relä. Utan det når vänner på strikta nätverk dig inte.",
   "ios.ui.online.play.offline": "Spela offline",
   "online.playOffline": "Spela offline",
-  "rooms.createPlayer": "Skapa min spelare"
+  "rooms.createPlayer": "Skapa min spelare",
+  "ios.ui.online.room.chat.title": "Rummets chatt",
+  "ios.ui.online.room.chat.empty": "Inga meddelanden än. Säg hej till rummet."
 }

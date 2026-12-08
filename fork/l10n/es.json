@@ -629,5 +629,7 @@
   "ios.ui.online.relays.keepOne": "Deja al menos un relé. Sin ninguno, los amigos en redes estrictas no pueden llegar a ti.",
   "ios.ui.online.play.offline": "Jugar sin conexión",
   "online.playOffline": "Jugar sin conexión",
-  "rooms.createPlayer": "Crear mi jugador"
+  "rooms.createPlayer": "Crear mi jugador",
+  "ios.ui.online.room.chat.title": "Chat de la sala",
+  "ios.ui.online.room.chat.empty": "Aún no hay mensajes. Saluda a la sala."
 }

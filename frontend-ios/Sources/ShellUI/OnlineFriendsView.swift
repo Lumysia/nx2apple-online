@@ -6,6 +6,7 @@ enum FriendsRoute: Hashable {
     case profile(String)
     case addFriend
     case blocked
+    case room
 }
 
 struct OnlineFriendsView: View {
@@ -64,6 +65,8 @@ struct OnlineFriendsView: View {
             AddFriendView(friends: friends)
         case .blocked:
             BlockedPlayersView(friends: friends)
+        case .room:
+            RoomChatPage(friends: friends)
         case nil:
             ContentUnavailableView(ShellStrings.text("Choose a friend or a group"), systemImage: "bubble.left.and.bubble.right")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -2245,6 +2245,8 @@
   "ios.ui.online.relays.restore": "Restaurar predeterminados",
   "ios.ui.online.relays.title": "Relés",
   "ios.ui.online.relays.unreachable": "No respondió (%@).",
+  "ios.ui.online.room.chat.empty": "Aún no hay mensajes. Saluda a la sala.",
+  "ios.ui.online.room.chat.title": "Chat de la sala",
   "ios.ui.online.rooms.close": "Cerrar sala",
   "ios.ui.online.rooms.copy": "Copiar enlace",
   "ios.ui.online.rooms.deviceHosting": "Tu %@ tiene una sala abierta de este juego.",

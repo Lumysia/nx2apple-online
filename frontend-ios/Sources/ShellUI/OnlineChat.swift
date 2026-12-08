@@ -417,6 +417,7 @@ struct ChatMessageActions {
     var edit: (ChatMessage) -> Void = { _ in }
     var deleteForMe: (ChatMessage) -> Void = { _ in }
     var deleteForEveryone: (ChatMessage) -> Void = { _ in }
+    var canDelete = true
 }
 
 struct ChatBubble: View {
@@ -515,9 +516,11 @@ struct ChatBubble: View {
             Button { actions.edit(message) } label: { Label(ShellStrings.text("Edit"), systemImage: "pencil") }
                 .accessibilityIdentifier("chat.menu.edit")
         }
-        Button { actions.deleteForMe(message) } label: { Label(ShellStrings.text("Delete for me"), systemImage: "trash") }
-            .accessibilityIdentifier("chat.menu.deleteForMe")
-        if message.canChange {
+        if actions.canDelete {
+            Button { actions.deleteForMe(message) } label: { Label(ShellStrings.text("Delete for me"), systemImage: "trash") }
+                .accessibilityIdentifier("chat.menu.deleteForMe")
+        }
+        if message.canChange, actions.canDelete {
             Button(role: .destructive) { actions.deleteForEveryone(message) } label: {
                 Label(ShellStrings.text("Delete for everyone"), systemImage: "trash.slash")
             }

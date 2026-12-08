@@ -2245,6 +2245,8 @@
   "ios.ui.online.relays.restore": "Ripristina predefiniti",
   "ios.ui.online.relays.title": "Relay",
   "ios.ui.online.relays.unreachable": "Nessuna risposta (%@).",
+  "ios.ui.online.room.chat.empty": "Ancora nessun messaggio. Saluta la stanza.",
+  "ios.ui.online.room.chat.title": "Chat della stanza",
   "ios.ui.online.rooms.close": "Chiudi stanza",
   "ios.ui.online.rooms.copy": "Copia link",
   "ios.ui.online.rooms.deviceHosting": "Il tuo %@ ospita una stanza per questo gioco.",
