@@ -21,6 +21,7 @@ struct RelayListCard: View {
     @State private var draft = ""
     @State private var checking = false
     @State private var outcome: RelayAdded?
+    @State private var changed = false
 
     private var name: String { kind == .relay ? "relays" : "boards" }
 
@@ -48,6 +49,9 @@ struct RelayListCard: View {
                         .launcherRowControls()
                 }
                 message
+                if changed, case .friends(let reason)? = p2p.notice {
+                    DSRowMessageView(.warning(reason))
+                }
                 if !relays.usesDefaults(kind) {
                     HStack {
                         Spacer(minLength: DS.Space.s)
@@ -99,6 +103,7 @@ struct RelayListCard: View {
         let text = draft
         guard !checking, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         checking = true
+        changed = true
         Task {
             let result = await p2p.addRelay(text, kind, anyway: anyway)
             checking = false
@@ -108,7 +113,13 @@ struct RelayListCard: View {
         }
     }
 
-    private func remove(_ url: String) { Task { await p2p.removeRelay(url, kind) } }
+    private func remove(_ url: String) {
+        changed = true
+        Task { await p2p.removeRelay(url, kind) }
+    }
 
-    private func restore() { Task { await p2p.restoreRelays(kind) } }
+    private func restore() {
+        changed = true
+        Task { await p2p.restoreRelays(kind) }
+    }
 }

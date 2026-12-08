@@ -192,6 +192,7 @@ struct ProfileEditor: View {
         return AccountUsersRegistry.isValidNickname(trimmed) ? loc.t("profiles.nameTaken") : loc.t("players.nameInvalid")
     }
     private var colorKey: String { editing.map { profiles.lookKey($0.id) } ?? PlayerProfile.slug(for: trimmed, taken: Set(players.profiles.map(\.id))) }
+    private var color: String { editing.map { profiles.color($0.id) } ?? AvatarAnimals.color(forKey: colorKey) }
     private var wasOnline: Bool { editing.map { profiles.isOnline($0.id) } ?? false }
     private var onlineMessage: DSRowMessage? {
         guard editing != nil else { return nil }
@@ -203,7 +204,7 @@ struct ProfileEditor: View {
     var body: some View {
         DSSheet(width: 580, title: loc.t(editing == nil ? "profiles.newTitle" : "profiles.editTitle")) {
             HStack(alignment: .center, spacing: DS.Space.l) {
-                ProfilePicture(image: photo.flatMap { NSImage(data: $0) }, animal: animal, color: AvatarAnimals.color(forKey: colorKey), size: 96)
+                ProfilePicture(image: photo.flatMap { NSImage(data: $0) }, animal: animal, color: color, size: 96)
                 VStack(alignment: .leading, spacing: DS.Space.xs) {
                     Text(loc.t("profiles.name")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     TextField(loc.t("profiles.namePlaceholder"), text: $name)
@@ -226,7 +227,7 @@ struct ProfileEditor: View {
                     ForEach(AvatarAnimals.names, id: \.self) { option in
                         let chosen = photo == nil && animal == option
                         Button { choose(option) } label: {
-                            ProfilePicture(image: nil, animal: option, color: AvatarAnimals.color(forKey: colorKey), size: 40)
+                            ProfilePicture(image: nil, animal: option, color: color, size: 40)
                                 .padding(2)
                                 .overlay(Circle().strokeBorder(chosen ? DS.Color.accent : .clear, lineWidth: 2))
                         }
