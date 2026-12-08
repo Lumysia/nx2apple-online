@@ -545,5 +545,9 @@
   "ios.ui.online.friends.wantsYou": "Vuole essere tuo amico",
   "ios.ui.online.group.setRole": "Ruolo: %@",
   "ios.ui.online.together.open": "Apri una stanza per %@",
-  "ios.ui.online.together.inviteRoom": "Invita nella mia stanza (%@)"
+  "ios.ui.online.together.inviteRoom": "Invita nella mia stanza (%@)",
+  "ios.ui.online.network.title": "Controllo rete",
+  "ios.ui.online.network.running": "Controllo della rete in corso. Ci vogliono alcuni secondi.",
+  "ios.ui.online.network.again": "Controlla di nuovo",
+  "ios.ui.online.network.none": "Non c'è ancora nulla da controllare. Questo profilo non è online o il suo giocatore non è ancora pronto."
 }

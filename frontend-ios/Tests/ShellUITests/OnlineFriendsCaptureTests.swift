@@ -14,6 +14,13 @@ import XCTest
         let scenes: [(String, AnyView, CGSize)] = [
             ("friends", AnyView(OnlineFriendsView(friends: sample)), Self.screen),
             ("conversation", AnyView(OnlineFriendsView(friends: sample, route: .conversation("mio"))), Self.screen),
+            ("network-report", AnyView(NetworkCheckView(check: { Self.networkReport })), Self.screen),
+            ("network-running", AnyView(NetworkCheckView(check: {
+                try? await Task.sleep(for: .seconds(600))
+                return nil
+            })), Self.screen),
+            ("network-none", AnyView(NetworkCheckView(check: { nil })), Self.screen),
+            ("settings-online", AnyView(Form { FriendsSettingsSection() }.onlineForm().onlineSheet()), Self.screen),
             ("group", AnyView(OnlineFriendsView(friends: sample, route: .conversation(P2PFriends.sampleGroup.conversation))), Self.screen),
             ("add-friend", AnyView(OnlineFriendsView(friends: sample, route: .addFriend)), Self.screen),
             ("setup", AnyView(OnlineFriendsView(friends: newcomer)), Self.screen),
@@ -39,6 +46,11 @@ import XCTest
         XCTAssertEqual(friends.strangers().map(\.person), ["stranger"])
         XCTAssertEqual(friends.p2p.directory.groups.map(\.conversation), [P2PFriends.sampleGroup.conversation])
         XCTAssertEqual(friends.p2p.unreadMessages, 6)
+    }
+
+    func testTheNetworkCheckShowsWhatCameBack() {
+        XCTAssertEqual(NetworkCheckView.Outcome(nil), .unavailable)
+        XCTAssertEqual(NetworkCheckView.Outcome(Self.networkReport), .report(Self.networkReport))
     }
 
     func testPlayTogetherDrawsOnAPhone() throws {
@@ -105,6 +117,23 @@ import XCTest
             }
         }
     }
+
+    private static let networkReport = """
+    Home relays
+      relay-na.example.net: reached, 38 ms
+    Relays
+      relay-eu.example.net: reached, 112 ms
+      relay-ap.example.net: not reached (timed out)
+    Boards
+      board-1.example.net: reached, 54 ms
+    Addresses
+      192.0.2.10:51820
+      [2001:db8::10]:51820
+    Devices
+      you, iPhone (a1b2c3d4): connected direct, 0 ms
+      Mio, iPad (9f8e7d6c): connected via relay-na.example.net, 87 ms
+      Kaito, MacBook Pro (11223344): not connected
+    """
 
     private static var screen: CGSize { UIScreen.main.bounds.size }
     private static var sheet: CGSize { UIDevice.current.userInterfaceIdiom == .pad ? CGSize(width: 704, height: 1000) : screen }

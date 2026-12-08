@@ -545,5 +545,9 @@
   "ios.ui.online.friends.wantsYou": "Vill bli vän",
   "ios.ui.online.group.setRole": "Roll: %@",
   "ios.ui.online.together.open": "Öppna ett rum för %@",
-  "ios.ui.online.together.inviteRoom": "Bjud in till mitt rum (%@)"
+  "ios.ui.online.together.inviteRoom": "Bjud in till mitt rum (%@)",
+  "ios.ui.online.network.title": "Nätverkskontroll",
+  "ios.ui.online.network.running": "Nätverket kontrolleras. Det tar några sekunder.",
+  "ios.ui.online.network.again": "Kontrollera igen",
+  "ios.ui.online.network.none": "Inget att kontrollera än. Den här profilen är inte online eller så är spelaren inte klar."
 }

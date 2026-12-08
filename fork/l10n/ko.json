@@ -545,5 +545,9 @@
   "ios.ui.online.friends.wantsYou": "친구 요청",
   "ios.ui.online.group.setRole": "역할: %@",
   "ios.ui.online.together.open": "%@ 방 열기",
-  "ios.ui.online.together.inviteRoom": "내 방에 초대 (%@)"
+  "ios.ui.online.together.inviteRoom": "내 방에 초대 (%@)",
+  "ios.ui.online.network.title": "네트워크 점검",
+  "ios.ui.online.network.running": "네트워크를 확인하는 중이에요. 몇 초 걸려요.",
+  "ios.ui.online.network.again": "다시 점검",
+  "ios.ui.online.network.none": "아직 점검할 내용이 없어요. 이 프로필은 온라인이 아니거나 플레이어가 아직 준비되지 않았어요."
 }
