@@ -547,5 +547,16 @@
   "ios.ui.online.network.title": "Teste de rede",
   "ios.ui.online.network.running": "Verificando a rede. Isso leva alguns segundos.",
   "ios.ui.online.network.again": "Verificar novamente",
-  "ios.ui.online.network.none": "Ainda não há nada para verificar. Este perfil não está online ou o jogador ainda não está pronto."
+  "ios.ui.online.network.none": "Ainda não há nada para verificar. Este perfil não está online ou o jogador ainda não está pronto.",
+  "ios.ui.online.chat.edit": "Editar",
+  "ios.ui.online.chat.editing": "Editando",
+  "ios.ui.online.chat.deleteForMe": "Apagar para mim",
+  "ios.ui.online.chat.deleteForAll": "Apagar para todos",
+  "ios.ui.online.chat.deleteAsk": "Apagar para todos?",
+  "ios.ui.online.chat.deleteNote": "Quem já recebeu pode ter guardado uma cópia.",
+  "ios.ui.online.chat.deleted": "Mensagem apagada",
+  "ios.ui.online.chat.edited": "editado",
+  "ios.ui.online.chat.clear": "Limpar conversa",
+  "ios.ui.online.chat.clearAsk": "Limpar esta conversa?",
+  "ios.ui.online.chat.clearNote": "Ela é removida de todos os seus aparelhos. As outras pessoas mantêm a cópia delas."
 }

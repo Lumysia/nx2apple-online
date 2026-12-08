@@ -547,5 +547,16 @@
   "ios.ui.online.network.title": "네트워크 점검",
   "ios.ui.online.network.running": "네트워크를 확인하는 중이에요. 몇 초 걸려요.",
   "ios.ui.online.network.again": "다시 점검",
-  "ios.ui.online.network.none": "아직 점검할 내용이 없어요. 이 프로필은 온라인이 아니거나 플레이어가 아직 준비되지 않았어요."
+  "ios.ui.online.network.none": "아직 점검할 내용이 없어요. 이 프로필은 온라인이 아니거나 플레이어가 아직 준비되지 않았어요.",
+  "ios.ui.online.chat.edit": "수정",
+  "ios.ui.online.chat.editing": "수정 중",
+  "ios.ui.online.chat.deleteForMe": "나에게서 삭제",
+  "ios.ui.online.chat.deleteForAll": "모두에게서 삭제",
+  "ios.ui.online.chat.deleteAsk": "모두에게서 삭제할까요?",
+  "ios.ui.online.chat.deleteNote": "이미 받은 사람이 사본을 가지고 있을 수 있어요.",
+  "ios.ui.online.chat.deleted": "삭제된 메시지",
+  "ios.ui.online.chat.edited": "수정됨",
+  "ios.ui.online.chat.clear": "대화 지우기",
+  "ios.ui.online.chat.clearAsk": "이 대화를 지울까요?",
+  "ios.ui.online.chat.clearNote": "모든 기기에서 삭제돼요. 다른 사람들의 기기에는 그대로 남아요."
 }

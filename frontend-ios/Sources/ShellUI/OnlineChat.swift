@@ -23,13 +23,19 @@ struct OnlineChatView: View {
     @State private var inviting = false
     @State private var showsInfo = false
     @State private var preview: URL?
+    @State private var editing: ChatMessage?
+    @State private var stashedDraft = ""
+    @State private var deleting: ChatMessage?
+    @State private var clearing = false
     @FocusState private var typing: Bool
 
-    init(conversation: String, friends: OnlineFriends = .shared, leave: @escaping () -> Void = {}) {
+    init(conversation: String, friends: OnlineFriends = .shared, editing: ChatMessage? = nil, leave: @escaping () -> Void = {}) {
         self.conversation = conversation
         self.friends = friends
         self.leave = leave
         p2p = friends.p2p
+        _editing = State(initialValue: editing)
+        _draft = State(initialValue: editing?.text ?? "")
     }
 
     private var group: ChatGroup? { p2p.group(conversation) }
@@ -38,6 +44,11 @@ struct OnlineChatView: View {
     private var messages: [ChatMessage] { p2p.messages(with: conversation) }
     private var canWrite: Bool { group?.canWrite ?? true }
     private var canSend: Bool { canWrite && !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private var actions: ChatMessageActions {
+        ChatMessageActions(canEdit: canWrite, edit: startEditing, deleteForMe: { message in Task { await p2p.deleteForMe([message], in: conversation) } },
+                           deleteForEveryone: { deleting = $0 })
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -60,7 +71,7 @@ struct OnlineChatView: View {
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
                         ChatBubble(message: message, author: author(of: message), showsAuthor: showsAuthor(message, after: previous, newDay: newDay),
-                                   conversation: conversation, friends: friends, p2p: p2p) { preview = $0 }
+                                   conversation: conversation, friends: friends, p2p: p2p, actions: actions, open: { preview = $0 })
                             .id(message.id)
                     }
                 }
@@ -76,9 +87,26 @@ struct OnlineChatView: View {
         .safeAreaInset(edge: .bottom) { composer }
         .background(ShellPalette.background)
         .onlineTitle(title)
+        .onChange(of: messages) { _, current in
+            if let editing, current.first(where: { $0.id == editing.id })?.canChange != true { finishEditing() }
+        }
         .toolbar {
             ToolbarItem(placement: .principal) { header }
                 .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .primaryAction) { moreMenu }
+        }
+        .confirmationDialog(ShellStrings.text("Delete for everyone?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible, presenting: deleting) { message in
+            Button(ShellStrings.text("Delete for everyone"), role: .destructive) { Task { await p2p.deleteForEveryone(message, in: conversation) } }
+            Button(ShellStrings.text("Cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(ShellStrings.text("People who already got it may have kept a copy."))
+        }
+        .confirmationDialog(ShellStrings.text("Clear this conversation?"), isPresented: $clearing, titleVisibility: .visible) {
+            Button(ShellStrings.text("Clear conversation"), role: .destructive) { Task { await p2p.clearConversation(conversation) } }
+            Button(ShellStrings.text("Cancel"), role: .cancel) {}
+        } message: {
+            Text(ShellStrings.text("It is removed on all your devices. The other people keep their copy."))
         }
         .navigationDestination(isPresented: $showsInfo) {
             if group != nil {
@@ -138,6 +166,20 @@ struct OnlineChatView: View {
         .shellTarget("onl.chat.friend", radius: ShellFocusTarget.capsule) { showsInfo = true }
     }
 
+    private var moreMenu: some View {
+        Menu {
+            Button(role: .destructive) { clearing = true } label: {
+                Label(ShellStrings.text("Clear conversation"), systemImage: "trash")
+            }
+            .disabled(messages.isEmpty)
+            .accessibilityIdentifier("chat.clear")
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel(ShellStrings.text("More options"))
+        .accessibilityIdentifier("chat.more")
+    }
+
     private var emptyState: some View {
         VStack(spacing: 10) {
             if let group {
@@ -159,6 +201,9 @@ struct OnlineChatView: View {
                     .font(.footnote).foregroundStyle(ShellPalette.attention)
                     .padding(.horizontal, 6)
             }
+            if let editing {
+                EditingStrip(message: editing, cancel: finishEditing)
+            }
             if canWrite {
                 inputBar
             } else {
@@ -171,6 +216,13 @@ struct OnlineChatView: View {
     }
 
     private var inputBar: some View {
+        HStack(spacing: 10) {
+            if editing == nil { composerActions }
+            sendField
+        }
+    }
+
+    private var composerActions: some View {
         HStack(spacing: 10) {
             Menu {
                 Button { choosingPhotos = true } label: { Label(ShellStrings.text("Photos and videos"), systemImage: "photo.on.rectangle") }
@@ -199,28 +251,36 @@ struct OnlineChatView: View {
             .accessibilityIdentifier("chat.together")
             .shellTarget("onl.chat.together", radius: ShellFocusTarget.capsule) { inviting = true }
             .sheet(isPresented: $inviting) { PlayTogetherInviteSheet(conversation: conversation, friends: friends) }
-            HStack(spacing: 6) {
-                TextField(ShellStrings.text("Write a message"), text: $draft)
-                    .focused($typing)
-                    .submitLabel(.send)
-                    .onSubmit(send)
-                    .accessibilityIdentifier("chat.field")
-                Button(action: send) {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 28))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.black, ShellPalette.cream)
-                }
-                .buttonStyle(.plain)
-                .disabled(!canSend)
-                .opacity(canSend ? 1 : 0.4)
-                .accessibilityLabel(ShellStrings.text("Send"))
-                .accessibilityIdentifier("chat.send")
-                .shellTarget("onl.chat.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
-            }
-            .padding(.leading, 14).padding(.trailing, 5).padding(.vertical, 5)
-            .glassEffect(.regular.interactive(), in: .capsule)
         }
+    }
+
+    private var sendField: some View {
+        HStack(spacing: 6) {
+            TextField(ShellStrings.text("Write a message"), text: $draft)
+                .focused($typing)
+                .submitLabel(editing == nil ? .send : .done)
+                .onSubmit(send)
+                .onKeyPress(.escape) {
+                    guard editing != nil else { return .ignored }
+                    finishEditing()
+                    return .handled
+                }
+                .accessibilityIdentifier("chat.field")
+            Button(action: send) {
+                Image(systemName: editing == nil ? "arrow.up.circle.fill" : "checkmark.circle.fill")
+                    .font(.system(size: 28))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.black, ShellPalette.cream)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canSend)
+            .opacity(canSend ? 1 : 0.4)
+            .accessibilityLabel(editing == nil ? ShellStrings.text("Send") : ShellStrings.text("Save"))
+            .accessibilityIdentifier("chat.send")
+            .shellTarget("chat.send", enabled: canSend, radius: ShellFocusTarget.capsule, action: send)
+        }
+        .padding(.leading, 14).padding(.trailing, 5).padding(.vertical, 5)
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
 
     private func loadEarlier() {
@@ -232,8 +292,36 @@ struct OnlineChatView: View {
         }
     }
 
+    private func startEditing(_ message: ChatMessage) {
+        guard message.canChange else { return }
+        if editing == nil { stashedDraft = draft }
+        problem = nil
+        editing = message
+        draft = message.text
+        typing = true
+    }
+
+    private func finishEditing() {
+        guard editing != nil else { return }
+        editing = nil
+        draft = stashedDraft
+        stashedDraft = ""
+    }
+
+    private func save(_ message: ChatMessage) {
+        let text = draft
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines) != message.text else { return finishEditing() }
+        sending = true
+        Task {
+            if await p2p.edit(message, to: text, in: conversation) { finishEditing() }
+            sending = false
+            typing = true
+        }
+    }
+
     private func send() {
         guard canSend else { return }
+        if let editing { return save(editing) }
         let text = draft
         sending = true
         problem = nil
@@ -324,6 +412,13 @@ enum ChatOutbox {
     }
 }
 
+struct ChatMessageActions {
+    var canEdit = false
+    var edit: (ChatMessage) -> Void = { _ in }
+    var deleteForMe: (ChatMessage) -> Void = { _ in }
+    var deleteForEveryone: (ChatMessage) -> Void = { _ in }
+}
+
 struct ChatBubble: View {
     let message: ChatMessage
     let author: OnlinePlayer?
@@ -331,7 +426,10 @@ struct ChatBubble: View {
     let conversation: String
     @ObservedObject var friends: OnlineFriends
     @ObservedObject var p2p: P2PFriends
+    var actions = ChatMessageActions()
     let open: (URL) -> Void
+
+    private static let corner = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
     private var roomLink: String? {
         message.text.split(whereSeparator: \.isWhitespace).map(String.init).first { $0.hasPrefix("nx2a-online://room/") }
@@ -350,18 +448,9 @@ struct ChatBubble: View {
                     }
                     .padding(.leading, 4).padding(.top, 4)
                 }
-                ForEach(message.attachments) { attachment in
-                    ChatAttachmentView(attachment: attachment, person: message.author.isEmpty ? conversation : message.author, sender: sender,
-                                       senderAway: author?.presence.status == .offline && !message.mine, p2p: p2p, open: open)
-                }
-                if !message.text.isEmpty {
-                    Text(message.text)
-                        .foregroundStyle(message.mine ? Color.black : Color.primary)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(message.mine ? ShellPalette.cream : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
+                content
+                    .contentShape(.contextMenuPreview, Self.corner)
+                    .contextMenu { menu }
                 if let link = roomLink, !message.mine, p2p.room?.link != link {
                     Button { Task { await OnlineLinks.join(link, friends: p2p) } } label: {
                         Label(ShellStrings.text("Join"), systemImage: "shareplay")
@@ -370,20 +459,106 @@ struct ChatBubble: View {
                     .accessibilityIdentifier("chat.join")
                     .shellTarget("onl.chat.join.\(message.id)", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(link, friends: p2p) } }
                 }
-                HStack(spacing: 4) {
-                    Text(message.sent.formatted(date: .omitted, time: .shortened))
-                    if message.mine {
-                        Image(systemName: message.delivered ? "checkmark" : "clock")
-                            .font(.system(size: 9, weight: .semibold))
-                            .accessibilityLabel(message.delivered ? ShellStrings.text("Delivered") : ShellStrings.text("Not delivered yet"))
-                    }
-                }
-                .font(.caption2).foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
+                footer
             }
             .frame(maxWidth: 520, alignment: message.mine ? .trailing : .leading)
             if !message.mine { Spacer(minLength: 56) }
         }
+    }
+
+    @ViewBuilder private var content: some View {
+        VStack(alignment: message.mine ? .trailing : .leading, spacing: 3) {
+            if message.retracted {
+                Label(ShellStrings.text("Message deleted"), systemImage: "nosign")
+                    .font(.callout.italic()).foregroundStyle(.secondary)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .overlay(Self.corner.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+                    .accessibilityIdentifier("chat.deleted")
+            } else {
+                ForEach(message.attachments) { attachment in
+                    ChatAttachmentView(attachment: attachment, person: message.author.isEmpty ? conversation : message.author, sender: sender,
+                                       senderAway: author?.presence.status == .offline && !message.mine, p2p: p2p, open: open)
+                }
+                if !message.text.isEmpty {
+                    Text(message.text)
+                        .foregroundStyle(message.mine ? Color.black : Color.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(message.mine ? ShellPalette.cream : Color.white.opacity(0.1), in: Self.corner)
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 4) {
+            Text(message.sent.formatted(date: .omitted, time: .shortened))
+            if message.edited != nil, !message.retracted {
+                Text(verbatim: "·")
+                Text(ShellStrings.text("edited")).accessibilityIdentifier("chat.edited")
+            }
+            if message.mine, !message.retracted {
+                Image(systemName: message.delivered ? "checkmark" : "clock")
+                    .font(.system(size: 9, weight: .semibold))
+                    .accessibilityLabel(message.delivered ? ShellStrings.text("Delivered") : ShellStrings.text("Not delivered yet"))
+            }
+        }
+        .font(.caption2).foregroundStyle(.secondary)
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder private var menu: some View {
+        if !message.retracted, !message.text.isEmpty {
+            Button(action: copy) { Label(ShellStrings.text("Copy"), systemImage: "doc.on.doc") }
+        }
+        if message.canChange, actions.canEdit {
+            Button { actions.edit(message) } label: { Label(ShellStrings.text("Edit"), systemImage: "pencil") }
+                .accessibilityIdentifier("chat.menu.edit")
+        }
+        Button { actions.deleteForMe(message) } label: { Label(ShellStrings.text("Delete for me"), systemImage: "trash") }
+            .accessibilityIdentifier("chat.menu.deleteForMe")
+        if message.canChange {
+            Button(role: .destructive) { actions.deleteForEveryone(message) } label: {
+                Label(ShellStrings.text("Delete for everyone"), systemImage: "trash.slash")
+            }
+            .accessibilityIdentifier("chat.menu.deleteForEveryone")
+        }
+    }
+
+    private func copy() {
+        #if os(iOS)
+        UIPasteboard.general.string = message.text
+        #endif
+    }
+}
+
+struct EditingStrip: View {
+    let message: ChatMessage
+    let cancel: () -> Void
+
+    private var old: String { message.text.isEmpty ? message.attachments.first?.name ?? "" : message.text }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "pencil").font(.callout.weight(.semibold)).foregroundStyle(ShellPalette.cream)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(ShellStrings.text("Editing")).font(.caption.weight(.semibold)).foregroundStyle(ShellPalette.cream)
+                Text(old).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Button(action: cancel) {
+                Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel(ShellStrings.text("Cancel"))
+            .accessibilityIdentifier("chat.edit.cancel")
+            .shellTarget("chat.edit.cancel", radius: ShellFocusTarget.capsule, action: cancel)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chat.editing")
     }
 }
 

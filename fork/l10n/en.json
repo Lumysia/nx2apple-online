@@ -547,5 +547,16 @@
   "ios.ui.online.network.title": "Network check",
   "ios.ui.online.network.running": "Checking the network. This takes a few seconds.",
   "ios.ui.online.network.again": "Check again",
-  "ios.ui.online.network.none": "Nothing to check yet. This profile is not online, or its player is not ready."
+  "ios.ui.online.network.none": "Nothing to check yet. This profile is not online, or its player is not ready.",
+  "ios.ui.online.chat.edit": "Edit",
+  "ios.ui.online.chat.editing": "Editing",
+  "ios.ui.online.chat.deleteForMe": "Delete for me",
+  "ios.ui.online.chat.deleteForAll": "Delete for everyone",
+  "ios.ui.online.chat.deleteAsk": "Delete for everyone?",
+  "ios.ui.online.chat.deleteNote": "People who already got it may have kept a copy.",
+  "ios.ui.online.chat.deleted": "Message deleted",
+  "ios.ui.online.chat.edited": "edited",
+  "ios.ui.online.chat.clear": "Clear conversation",
+  "ios.ui.online.chat.clearAsk": "Clear this conversation?",
+  "ios.ui.online.chat.clearNote": "It is removed on all your devices. The other people keep their copy."
 }

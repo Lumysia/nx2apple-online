@@ -547,5 +547,16 @@
   "ios.ui.online.network.title": "Nätverkskontroll",
   "ios.ui.online.network.running": "Nätverket kontrolleras. Det tar några sekunder.",
   "ios.ui.online.network.again": "Kontrollera igen",
-  "ios.ui.online.network.none": "Inget att kontrollera än. Den här profilen är inte online eller så är spelaren inte klar."
+  "ios.ui.online.network.none": "Inget att kontrollera än. Den här profilen är inte online eller så är spelaren inte klar.",
+  "ios.ui.online.chat.edit": "Redigera",
+  "ios.ui.online.chat.editing": "Redigerar",
+  "ios.ui.online.chat.deleteForMe": "Ta bort för mig",
+  "ios.ui.online.chat.deleteForAll": "Ta bort för alla",
+  "ios.ui.online.chat.deleteAsk": "Ta bort för alla?",
+  "ios.ui.online.chat.deleteNote": "De som redan fått det kan ha sparat en kopia.",
+  "ios.ui.online.chat.deleted": "Meddelandet har tagits bort",
+  "ios.ui.online.chat.edited": "redigerad",
+  "ios.ui.online.chat.clear": "Rensa konversationen",
+  "ios.ui.online.chat.clearAsk": "Rensa den här konversationen?",
+  "ios.ui.online.chat.clearNote": "Den tas bort på alla dina enheter. De andra behåller sin kopia."
 }
