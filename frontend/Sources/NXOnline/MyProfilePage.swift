@@ -160,6 +160,8 @@ struct ProfilesCard: View {
                 HStack(spacing: DS.Space.s) {
                     profiles.picture(of: players.activeID, size: 40).padding(.leading, DS.Space.m)
                     PlayerRow(name: name, detail: loc.t(profiles.currentIsOnline ? "profile.onlineProfile" : "profiles.local")) {
+                        Button(loc.t("profiles.edit")) { sync.openEditor() }
+                            .padTarget("profile.edit", scope: "main") { sync.openEditor() }
                         Button(loc.t("profile.switch")) { sync.openSwitcher() }
                             .padTarget("profile.switch", scope: "main") { sync.openSwitcher() }
                     }
