@@ -342,54 +342,6 @@ package struct FriendsPage: View {
     }
 }
 
-struct AddFriendCards: View {
-    @ObservedObject var friends: OnlineFriends
-    @EnvironmentObject private var loc: Localizer
-    @State private var code = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.xl) {
-        Text(loc.t("friends.add.note")).font(DS.Font.body).foregroundStyle(DS.Color.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-        CardGroup(loc.t("friends.add.paste")) {
-            VStack(alignment: .leading, spacing: DS.Space.s) {
-                Text(loc.t("online.friends.addNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: DS.Space.s) {
-                    OnlineField(placeholder: "nx2a-online://friend/…", text: $code, label: loc.t("online.friends.code"), onSubmit: send)
-                    Button(loc.t("online.friends.send"), action: send)
-                        .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .padTarget("friends.send", scope: "main", activate: send)
-                        .launcherRowControls()
-                }
-                if let notice = friends.notice {
-                    DSRowMessageView(.warning(loc.online(notice)))
-                }
-            }
-            .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
-        }
-        CardGroup(loc.t("friends.add.yours"), footnote: loc.t("friends.add.yoursNote")) {
-            PlayerRow(name: friends.me?.displayName ?? "", detail: friends.me.map { "\(loc.t("online.friends.code")) \($0.friendCode)" } ?? "", code: true) {
-                CopyButton(id: "friends.copy", title: loc.t("online.friends.copy"), copiedTitle: loc.t("online.friends.copied"), action: copyInvite)
-                    .disabled(friends.invite.isEmpty)
-                    .padTarget("friends.copy", scope: "main", activate: copyInvite)
-            }
-        }
-        }
-    }
-
-    private func send() {
-        Task { if await friends.sendRequest(code) { code = "" } }
-    }
-
-    private func copyInvite() {
-        guard !friends.invite.isEmpty else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(friends.invite, forType: .string)
-        CopyFeedback.shared.flash("friends.copy")
-    }
-}
-
 extension View {
     func friendsPanel() -> some View {
         background(LauncherPalette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
