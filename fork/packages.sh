@@ -36,6 +36,40 @@ for name in $packages; do
   fi
 done
 [ "${1:-}" = --fetch-only ] && exit 0
+
+# What a package builds, and the stamp that says from which commit and for which platforms. A package whose stamp matches is
+# not built again (each build is several fat-LTO cargo runs); a worktree takes the main checkout's build when that one matches.
+# APPLE_PLATFORMS (e.g. "macos ios") asks the package scripts for fewer slices; empty means all of them.
+outputs() {
+  case "$1" in
+    burrow) echo "apple/BurrowFFI.xcframework apple/Sources/BurrowKit/burrow.swift" ;;
+    nxroomserver) echo "RoomServerKit/RoomServerFFI.xcframework" ;;
+  esac
+}
+stamp_of() { echo "$(git -C "$1" rev-parse HEAD) ${APPLE_PLATFORMS:-all}"; }
+built() {
+  local have; have=$(cat "$1/.apple-built" 2>/dev/null || true)
+  [ "$have" = "$2" ] || [ "$have" = "${2%% *} all" ] || return 1
+  for out in $(outputs "$3"); do [ -e "$1/$out" ] || return 1; done
+}
+
 for name in $packages; do
-  "$name/apple.sh"
+  want=$(stamp_of "$name")
+  if built "$name" "$want" "$name"; then
+    echo "$name: already built from $want"
+    continue
+  fi
+  if [ "$checkout" != "$PWD" ] && built "$checkout/$name" "$want" "$name"; then
+    for out in $(outputs "$name"); do
+      rm -rf "${name:?}/$out"
+      mkdir -p "$(dirname "$name/$out")"
+      cp -cR "$checkout/$name/$out" "$name/$out" 2>/dev/null || cp -R "$checkout/$name/$out" "$name/$out"
+    done
+    echo "$want" > "$name/.apple-built"
+    echo "$name: taken from the main checkout's build of $want"
+    continue
+  fi
+  rm -f "$name/.apple-built"
+  APPLE_PLATFORMS="${APPLE_PLATFORMS:-}" "$name/apple.sh"
+  echo "$want" > "$name/.apple-built"
 done
