@@ -114,7 +114,7 @@ package struct FriendsPage: View {
     private var list: some View {
         VStack(spacing: 0) {
             searchField.padding(DS.Space.s)
-            CardDivider()
+            Rectangle().fill(LauncherPalette.cardBorder).frame(height: 1)
             if !p2p.ready {
                 Text(loc.t("friends.chat.noPlayer")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -230,7 +230,7 @@ package struct FriendsPage: View {
             VStack(alignment: .leading, spacing: DS.Space.xxs) {
                 Text(player.displayName).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                 Text(loc.t(incoming ? "friends.list.wantsYou" : "online.friends.waiting")).font(DS.Font.footnote)
-                    .foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                    .foregroundStyle(DS.Color.textSecondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: DS.Space.xxs)
             if incoming {
@@ -281,7 +281,8 @@ struct AddFriendCards: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.xl) {
-        CardPageHeading(loc.t("online.friends.add"), note: loc.t("friends.add.note"))
+        Text(loc.t("friends.add.note")).font(DS.Font.body).foregroundStyle(DS.Color.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         CardGroup(loc.t("friends.add.paste")) {
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 Text(loc.t("online.friends.addNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
