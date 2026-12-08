@@ -5,10 +5,18 @@ public enum OnlineAvatar: Equatable, Hashable, Sendable {
     case animal(String)
     case picture(String)
 
-    init(_ avatar: Avatar) {
-        switch avatar {
-        case .animal(let name): self = .animal(name)
-        case .picture(let hash): self = .picture(hash.hex)
+    /// The profile field (Burrow 0.33: the app keeps its own fields) with the player's animal, as the picker names it ("Otter").
+    public static let animalField = "nx2a.animal"
+
+    /// A picture when the profile has one, else the animal of its fields; nil when it has neither (a friend on Burrow 0.32 or
+    /// older, or another app): the apps then draw their own fallback.
+    init?(_ profile: Profile) {
+        if let hash = profile.picture {
+            self = .picture(hash.hex)
+        } else if let animal = profile.fields[Self.animalField], !animal.isEmpty {
+            self = .animal(animal)
+        } else {
+            return nil
         }
     }
 }
@@ -27,12 +35,8 @@ public enum AvatarAnimals {
         ("Duck", "🦆"), ("Sloth", "🦥"), ("Raccoon", "🦝"), ("Cow", "🐮"), ("Pig", "🐷"), ("Wolf", "🐺"), ("Bee", "🐝"),
     ]
 
-    /// The animals a player can choose: Burrow's list (`animals()`, lowercase ids, new ones only ever at the end), each
-    /// drawn from this table. A Burrow id the table cannot draw is left out of the picker.
-    public static var names: [String] {
-        let offered = BurrowKit.animals().map { $0.prefix(1).uppercased() + $0.dropFirst() }.filter { emoji($0) != nil }
-        return offered.isEmpty ? all.map(\.name) : offered
-    }
+    /// The animals a player can choose (the app's own list since Burrow 0.33 left animals to apps).
+    public static var names: [String] { all.map(\.name) }
 
     /// The animal's emoji, matched without regard to case ("cat" from a command line is Cat). Nil for a name no list has:
     /// the apps then show the player's initial, never a different animal.
