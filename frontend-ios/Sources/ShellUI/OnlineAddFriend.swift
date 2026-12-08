@@ -87,7 +87,7 @@ struct AddFriendView: View {
     @ViewBuilder
     private func foundRow(_ player: FoundPlayer) -> some View {
         HStack(spacing: 12) {
-            ProfilePicture(image: nil, animal: Self.animal(player), color: AvatarAnimals.color(forKey: player.person), size: 44)
+            picture(player)
             Text(player.name).font(.headline).lineLimit(1)
             Spacer(minLength: 8)
             Button(ShellStrings.text("Cancel")) { found = nil }
@@ -102,8 +102,23 @@ struct AddFriendView: View {
         .accessibilityIdentifier("friends.found")
     }
 
-    static func animal(_ player: FoundPlayer) -> String {
-        AvatarAnimals.names.first { $0.lowercased() == player.animal.lowercased() } ?? AvatarAnimals.animal(forKey: player.person)
+    @ViewBuilder
+    private func picture(_ player: FoundPlayer) -> some View {
+        let color = AvatarAnimals.color(forKey: player.person)
+        if let animal = Self.animal(player) {
+            ProfilePicture(image: nil, animal: animal, color: color, size: 44)
+        } else {
+            Text(verbatim: player.name.first.map { String($0).uppercased() } ?? "?")
+                .font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(Color(profileHex: color) ?? ShellPalette.muted, in: Circle())
+                .accessibilityHidden(true)
+        }
+    }
+
+    static func animal(_ player: FoundPlayer) -> String? {
+        guard let chosen = player.animal?.lowercased() else { return nil }
+        return AvatarAnimals.names.first { $0.lowercased() == chosen }
     }
 
     private func go() {
