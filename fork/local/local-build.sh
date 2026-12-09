@@ -74,6 +74,18 @@ PY
         open -n "$APP" --args "$@"
         echo "local-build: engine $(grep -o 'engine_id [^ ]*' "$L/last-build.log" | tail -1)"
         echo "local-build: installed as $APP and opened"
+        if [ -f "$B/app/build.json" ]; then
+            python3 - "$B/app/build.json" "$APP/Contents/Resources/engine/.engine-id" "$L/installed.json" << 'PY'
+import json, sys, time
+record = json.load(open(sys.argv[1]))
+try:
+    record["engine"] = open(sys.argv[2]).read().strip()
+except OSError:
+    pass
+record["installed"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+json.dump(record, open(sys.argv[3], "w"), indent=1)
+PY
+        fi
     fi
     # What was installed lives in /Applications; the staging copy and the gate's build output go.
     # The gate's derived data (gate-ios, gate-shell-dd) stays: the next gate builds only what changed.
@@ -162,6 +174,11 @@ fi
 rm -rf "$B/app.new"
 tools/try-local --dir "$B/app.new" --no-open 2>&1 | tee "$L/last-build.log"
 [ "${PIPESTATUS[0]}" = 0 ] || exit 1
+# What this build is, next to the app (not inside it, which is signed): the install copies it to .local/installed.json,
+# where tools that put the app's iOS shell on a device read which build that shell came from.
+printf '{"commit": "%s", "subject": %s, "built": "%s"}\n' "$(git rev-parse HEAD)" \
+    "$(git log -1 --format=%s | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().strip()))')" \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$B/app.new/build.json"
 # Gate, second half: the iOS shell project assembled from the built app's own Resources, as the launcher does it, must resolve
 # its packages offline with every framework's device slice; the repo tree has folders the app may forget to carry.
 if [ -z "${LOCAL_BUILD_SKIP_GATE:-}" ]; then
