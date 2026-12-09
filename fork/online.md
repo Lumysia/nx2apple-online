@@ -155,6 +155,7 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **LobbyPayload**: What a host puts in its listing: who hosts, the game, a short note. Burrow carries up to 1 KiB, but only a payload of about 750 bytes or less is also listed on the DHT, the way rooms are found where Nostr relays are blocked (mainland China).
 - **P2PFriends**: Public lobbies: rooms anyone playing the same game (same version, same local play bridge) can find and join, on top of Burrow's public listings. A lobby is watched while it is on screen.
 - **lobbyTopic**: The lobby's topic: players only meet others who run the same game version over the same bridge.
+- **watchLobby**: The patience timer starts with the search, so a search whose watch never starts (the online player stuck opening) still ends in "nothing yet" with Refresh, never an endless spinner. Each step goes to the log (`lobby:`), and Burrow's log says which proxy it uses and each Nostr relay it could not reach.
 - **sortedLobby**: Rooms with places first, then the most players (a game is about to start), then the newest.
 
 ## `online/Sources/OnlineKit/P2PRooms.swift`

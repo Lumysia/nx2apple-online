@@ -74,23 +74,35 @@ extension P2PFriends {
         lobbyQuery = query
         lobbySearch = .searching
         let round = lobbyRound
+        let patience = lobbyPatience
+        lobbyPumps = [Task { [weak self] in
+            try? await Task.sleep(for: patience)
+            guard let self, !Task.isCancelled, self.lobbyRound == round else { return }
+            self.lobbyWaited = true
+            self.updateLobbySearch()
+        }]
+        let topics = Self.lobbyTopics(titleID: titleID, version: version)
+        OnlineLog.note("lobby", "looking for \(titleID) \(version) under \(topics.count) topics")
         let feeds: [LobbyFeed]?
         do {
-            feeds = try await lobbyBoards.watch(Self.lobbyTopics(titleID: titleID, version: version), on: self)
+            feeds = try await lobbyBoards.watch(topics, on: self)
         } catch {
             guard round == lobbyRound else { return }
+            OnlineLog.note("lobby", "the search could not start: \(Self.reason(error))")
             stopWatchingLobby()
             notice = .failed(Self.reason(error))
             return
         }
         guard round == lobbyRound else { feeds?.forEach { $0.close() }; return }
         guard let feeds else {
+            OnlineLog.note("lobby", "the search could not start: \(notOpenReason)")
             stopWatchingLobby()
             notice = .unreachable
             return
         }
+        OnlineLog.note("lobby", "watching \(feeds.count) topics")
         lobbyFeeds = feeds
-        lobbyPumps = feeds.map { feed in
+        lobbyPumps += feeds.map { feed in
             Task { [weak self] in
                 while let change = await feed.next() {
                     guard let self, self.lobbyRound == round else { return }
@@ -98,13 +110,6 @@ extension P2PFriends {
                 }
             }
         }
-        let patience = lobbyPatience
-        lobbyPumps.append(Task { [weak self] in
-            try? await Task.sleep(for: patience)
-            guard let self, !Task.isCancelled, self.lobbyRound == round else { return }
-            self.lobbyWaited = true
-            self.updateLobbySearch()
-        })
     }
 
     /// Starts the search for the watched game again, from an empty list.

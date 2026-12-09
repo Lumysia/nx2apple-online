@@ -18,9 +18,11 @@ import BurrowKit
     private final class Boards: LobbyBoards {
         var pipes: [Data: Pipe] = [:]
         var rounds = 0
+        var stalls = false
 
         func watch(_ topics: [Data], on p2p: P2PFriends) async throws -> [LobbyFeed]? {
             rounds += 1
+            if stalls { try await Task.sleep(for: .seconds(3600)) }
             pipes = [:]
             return topics.map { topic in
                 let pipe = Pipe()
@@ -110,5 +112,22 @@ import BurrowKit
         XCTAssertEqual(p2p.lobbySearch, .searching)
         XCTAssertTrue(first.allSatisfy(\.closed), "a refresh closes the old watches")
         p2p.stopWatchingLobby()
+    }
+
+    func testASearchThatCannotStartStillSaysNothingWasFound() async throws {
+        let p2p = P2PFriends.sample(hosting: nil)
+        let boards = Boards()
+        boards.stalls = true
+        p2p.lobbyBoards = boards
+        p2p.lobbyPatience = .milliseconds(10)
+        let search = Task { await p2p.watchLobby(titleID: scarlet.titleID, version: "3.0.1") }
+        let deadline = Date().addingTimeInterval(5)
+        while p2p.lobbySearch != .nothingYet, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(p2p.lobbySearch, .nothingYet, "a search stuck before its watch starts is no endless spinner")
+        p2p.stopWatchingLobby()
+        search.cancel()
+        await search.value
+        XCTAssertEqual(p2p.lobbySearch, .off)
+        p2p.lobbyPatience = .seconds(60)
     }
 }
