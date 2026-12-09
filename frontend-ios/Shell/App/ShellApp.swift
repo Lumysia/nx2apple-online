@@ -79,7 +79,7 @@ struct EngineGameLauncher: GameLauncher {
             throw Failure.engine(localizeEngineLaunchError(String(cString: failure)))
         }
         dm_shell_present_game()
-        InGameOnline.shared.setGameFocus = { dm_shell_set_overlay(Int32($0.rawValue)) }
+        InGameOnline.shared.setGameInput = { dm_shell_set_game_input($0 ? 1 : 0) }
         InGameOnline.shared.gameDidStart()
     }
 }

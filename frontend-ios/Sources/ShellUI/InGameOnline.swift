@@ -7,15 +7,14 @@ import SwiftUI
 import UIKit
 
 @MainActor public final class InGameOnline: ObservableObject {
-    public enum GameFocus: Int { case playing = 0, runsWithoutInput = 1, paused = 2 }
-
     public static let shared = InGameOnline()
 
-    public var setGameFocus: (GameFocus) -> Void = { _ in }
+    public var setGameInput: (Bool) -> Void = { _ in }
 
     @Published var focus = FocusAppearance()
     let scopes = OnlineFocusScopes()
     private(set) var panelOpen = false
+    private(set) var gameRunning = false
 
     private let friends: OnlineFriends
     private var window: InGameWindow?
@@ -31,6 +30,7 @@ import UIKit
     public var inGame: Bool { window != nil }
 
     public func gameDidStart() {
+        gameRunning = true
         guard window == nil, let scene = Self.activeScene() else { return }
         let window = InGameWindow(windowScene: scene, owner: self)
         window.windowLevel = .normal + 1
@@ -51,8 +51,6 @@ import UIKit
             .store(in: &watching)
         lastRoomLine = p2p.room?.lines.last?.id
         p2p.$room.receive(on: RunLoop.main).sink { [weak self] room in MainActor.assumeIsolated { self?.roomChanged(room) } }.store(in: &watching)
-        p2p.$room.map { $0 != nil }.removeDuplicates().receive(on: RunLoop.main)
-            .sink { [weak self] _ in MainActor.assumeIsolated { self?.applyGameFocus() } }.store(in: &watching)
         homeTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.readHome() }
         }
@@ -63,6 +61,7 @@ import UIKit
         homeTimer = nil
         watching.removeAll()
         if panelOpen { closePanel() }
+        gameRunning = false
         window?.isHidden = true
         window = nil
     }
@@ -79,7 +78,7 @@ import UIKit
 
     func openPanel(route: FriendsRoute?) {
         guard let window, !panelOpen, let root = window.rootViewController else { return }
-        panelOpen = true
+        setPanel(open: true)
         window.overlay.hideToast()
         keyBefore = Self.activeScene()?.windows.first { $0.isKeyWindow && $0 !== window }
         window.makeKey()
@@ -89,7 +88,6 @@ import UIKit
         panel.overrideUserInterfaceStyle = .dark
         panel.modalPresentationStyle = .formSheet
         root.present(panel, animated: true)
-        applyGameFocus()
     }
 
     func closePanel() {
@@ -100,11 +98,10 @@ import UIKit
 
     func panelDidClose() {
         guard panelOpen else { return }
-        panelOpen = false
+        setPanel(open: false)
         focus = FocusAppearance()
         keyBefore?.makeKey()
         keyBefore = nil
-        applyGameFocus()
     }
 
     func handle(_ action: ShellInput.Action) {
@@ -122,9 +119,10 @@ import UIKit
         }
     }
 
-    private func applyGameFocus() {
-        guard inGame else { return }
-        setGameFocus(panelOpen ? (friends.p2p.room != nil ? .runsWithoutInput : .paused) : .playing)
+    func setPanel(open: Bool) {
+        panelOpen = open
+        guard gameRunning else { return }
+        setGameInput(!open)
     }
 
     private func readHome() {

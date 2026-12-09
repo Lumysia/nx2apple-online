@@ -1007,17 +1007,14 @@ def rules(fork):
           '        plan.environment.merge(await ShellOnlineLaunch.environment(titleID: game.titleID)) { _, online in online }\n'),
         r('frontend-ios/Shell/App/ShellApp.swift', '        dm_shell_present_game()\n',
           '        dm_shell_present_game()\n'
-          '        InGameOnline.shared.setGameFocus = { dm_shell_set_overlay(Int32($0.rawValue)) }\n'
+          '        InGameOnline.shared.setGameInput = { dm_shell_set_game_input($0 ? 1 : 0) }\n'
           '        InGameOnline.shared.gameDidStart()\n'),
         r('frontend-ios/Shell/App/ShellApp.swift', '    @MainActor @objc static func gameDidEnd() {\n',
           '    @MainActor @objc static func gameDidEnd() {\n        InGameOnline.shared.gameDidEnd()\n'),
         r('frontend-ios/Shell/App/ShellEngine.h', 'void dm_shell_present_game(void);\n',
-          'void dm_shell_present_game(void);\nvoid dm_shell_set_overlay(int level);\n'),
-        r('frontend-ios/Shell/App/ShellMain.m', 'static UIView *g_dc_overlay;\n', 'static UIView *g_dc_overlay;\nstatic int g_online_overlay;\n'),
-        r('frontend-ios/Shell/App/ShellMain.m', '    int want = (g_dc_paused || g_app_bg) ? 2 : (g_app_resigned ? 1 : 0);\n',
-          '    int want = (g_dc_paused || g_app_bg) ? 2 : (g_app_resigned ? 1 : 0);\n    if (g_online_overlay > want) want = g_online_overlay;\n'),
+          'void dm_shell_present_game(void);\nvoid dm_shell_set_game_input(int on);\n'),
         r('frontend-ios/Shell/App/ShellMain.m', 'void dm_shell_present_game(void) {\n',
-          'void dm_shell_set_overlay(int level) {\n    g_online_overlay = level < 0 ? 0 : level > 2 ? 2 : level;\n    shell_sync_focus();\n}\n\n'
+          'void dm_shell_set_game_input(int on) {\n    if (g_boot_ok && g_focus) g_focus(on ? DM_GLUE_FOCUS_RELEASE_INPUT : DM_GLUE_FOCUS_HOLD_INPUT);\n}\n\n'
           'void dm_shell_present_game(void) {\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '            guard let self, !self.launchingGame else { return }\n            self.input.append(action, device: device)\n',
           '            #if os(iOS)\n            if InGameOnline.shared.take(action) { return }\n            #endif\n'
