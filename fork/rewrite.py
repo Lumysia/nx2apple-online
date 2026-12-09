@@ -945,6 +945,9 @@ def rules(fork):
           'game.isReady, !launching { play(game) }\n                          }, queuePlayEnabled:'),
         r('frontend/Sources/NX2Apple/LauncherView.swift', 'onPlay: completedBuildGame.flatMap { game in game.isReady ? { if !launching { primaryAction(game) } } : nil },',
           'onPlay: completedBuildGame.flatMap { game in game.isReady ? { if !launching { play(game) } } : nil },'),
+        r('frontend/Tests/l10n-key-rules.json', '  "dynamicKeys": [\n',
+          '  "dynamicKeys": [\n'
+          '    {"prefix": "online.avatar.word.", "suffix": "", "why": "the avatar animals and made-up name words, AvatarAnimals.word (LauncherView+OnlineLibrary.swift)"},\n'),
         r('frontend/Sources/NX2Apple/NX2AppleApp.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/Sources/NX2Apple/NX2AppleApp.swift', '    func applicationDidFinishLaunching(_ notification: Notification) {\n',
           '    func application(_ application: NSApplication, open urls: [URL]) {\n'
