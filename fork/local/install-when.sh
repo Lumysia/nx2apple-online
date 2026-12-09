@@ -14,7 +14,8 @@ while [ $# -gt 0 ]; do
     esac
 done
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
-exec > "$log" 2>&1
+: > "$log"
+exec >> "$log" 2>&1
 say() { echo "$marker: $(date +%H:%M) $*"; }
 say "waiting for ${prs[*]:-nothing} on main, then no game, then the build lock"
 end=$(( $(date +%s) + hours * 3600 ))
