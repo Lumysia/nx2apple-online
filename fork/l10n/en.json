@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "Unblock",
   "ios.ui.online.friends.unfavorite": "Remove from favourites",
   "ios.ui.online.friends.waiting": "Waiting for an answer",
-  "ios.ui.online.title": "Online play",
   "online.error.unreachable": "Other players cannot be reached right now. Check the connection.",
   "online.error.noRoom": "No room with this link is open right now. Ask the host for a new one.",
   "online.rooms.title": "Play together",
@@ -692,5 +691,9 @@
   "online.settings.open": "Open",
   "online.settings.chats": "Chats",
   "online.settings.readReceipts": "Read receipts",
-  "online.settings.readReceiptsNote": "Friends see when you read their messages, and you see when they read yours. Off for one, off for both."
+  "online.settings.readReceiptsNote": "Friends see when you read their messages, and you see when they read yours. Off for one, off for both.",
+  "ios.ui.online.settings.title": "Online settings",
+  "ios.ui.online.settings.chats": "Chats",
+  "ios.ui.online.settings.readReceipts": "Read receipts",
+  "ios.ui.online.settings.readReceiptsNote": "Friends see when you read their messages, and you see when they read yours. Off for one, off for both."
 }

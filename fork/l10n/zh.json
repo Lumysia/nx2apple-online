@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "取消屏蔽",
   "ios.ui.online.friends.unfavorite": "取消收藏",
   "ios.ui.online.friends.waiting": "等待对方回应",
-  "ios.ui.online.title": "联机游戏",
   "online.error.unreachable": "暂时连不上其他玩家，请检查网络。",
   "online.error.noRoom": "现在没有这个链接对应的房间。请房主重新发一个。",
   "online.rooms.title": "一起玩",
@@ -692,5 +691,9 @@
   "online.settings.open": "打开",
   "online.settings.chats": "聊天",
   "online.settings.readReceipts": "已读回执",
-  "online.settings.readReceiptsNote": "好友能看到你读了他们的消息，你也能看到他们读了你的。一方关掉，双方都看不到。"
+  "online.settings.readReceiptsNote": "好友能看到你读了他们的消息，你也能看到他们读了你的。一方关掉，双方都看不到。",
+  "ios.ui.online.settings.title": "联机设置",
+  "ios.ui.online.settings.chats": "聊天",
+  "ios.ui.online.settings.readReceipts": "已读回执",
+  "ios.ui.online.settings.readReceiptsNote": "好友能看到你读了他们的消息，你也能看到他们读了你的。一方关掉，双方都看不到。"
 }

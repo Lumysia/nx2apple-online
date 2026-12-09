@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "Sblocca",
   "ios.ui.online.friends.unfavorite": "Rimuovi dai preferiti",
   "ios.ui.online.friends.waiting": "In attesa di risposta",
-  "ios.ui.online.title": "Gioco online",
   "online.error.unreachable": "Al momento non si riesce a raggiungere gli altri giocatori. Controlla la connessione.",
   "online.error.noRoom": "Al momento non c'è nessuna stanza aperta con questo link. Chiedine uno nuovo a chi ospita.",
   "online.rooms.title": "Gioca insieme",
@@ -692,5 +691,9 @@
   "online.settings.open": "Apri",
   "online.settings.chats": "Chat",
   "online.settings.readReceipts": "Conferme di lettura",
-  "online.settings.readReceiptsNote": "Gli amici vedono quando leggi i loro messaggi e tu vedi quando leggono i tuoi. Se uno lo spegne, è spento per entrambi."
+  "online.settings.readReceiptsNote": "Gli amici vedono quando leggi i loro messaggi e tu vedi quando leggono i tuoi. Se uno lo spegne, è spento per entrambi.",
+  "ios.ui.online.settings.title": "Impostazioni online",
+  "ios.ui.online.settings.chats": "Chat",
+  "ios.ui.online.settings.readReceipts": "Conferme di lettura",
+  "ios.ui.online.settings.readReceiptsNote": "Gli amici vedono quando leggi i loro messaggi e tu vedi quando leggono i tuoi. Se uno lo spegne, è spento per entrambi."
 }

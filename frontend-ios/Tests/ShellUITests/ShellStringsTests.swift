@@ -45,7 +45,7 @@ import Testing
         "HDR": ["de", "sv", "fr", "it", "ja"],                           // HDR technical term
         "BT.2446": ["de", "sv", "fr", "it", "ja"],                       // ITU-R BT.2446 tone-mapping standard
         "1 file · %@": ["it"],                                            // "file" is identical in Italian
-        "Panda": ["de", "sv", "fr", "it"], "Koala": ["de", "sv", "fr", "it"], "Otter": ["de"], "Brave": ["fr"],
+        "Panda": ["de", "sv", "fr", "it"], "Koala": ["de", "sv", "fr", "it"], "Otter": ["de"], "Brave": ["fr"], "Chats": ["de"],
     ]
 
     private func table(_ name: String, in folder: String) throws -> [String: Any] {

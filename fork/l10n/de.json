@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "Freigeben",
   "ios.ui.online.friends.unfavorite": "Aus Favoriten entfernen",
   "ios.ui.online.friends.waiting": "Wartet auf Antwort",
-  "ios.ui.online.title": "Online spielen",
   "online.error.unreachable": "Andere Spieler sind gerade nicht erreichbar. Prüf die Verbindung.",
   "online.error.noRoom": "Gerade ist kein Raum mit diesem Link offen. Bitte den Gastgeber um einen neuen.",
   "online.rooms.title": "Zusammen spielen",
@@ -692,5 +691,9 @@
   "online.settings.open": "Öffnen",
   "online.settings.chats": "Chats",
   "online.settings.readReceipts": "Lesebestätigungen",
-  "online.settings.readReceiptsNote": "Freunde sehen, wann du ihre Nachrichten gelesen hast, und du siehst es bei ihnen. Aus bei einem heißt aus bei beiden."
+  "online.settings.readReceiptsNote": "Freunde sehen, wann du ihre Nachrichten gelesen hast, und du siehst es bei ihnen. Aus bei einem heißt aus bei beiden.",
+  "ios.ui.online.settings.title": "Online-Einstellungen",
+  "ios.ui.online.settings.chats": "Chats",
+  "ios.ui.online.settings.readReceipts": "Lesebestätigungen",
+  "ios.ui.online.settings.readReceiptsNote": "Freunde sehen, wann du ihre Nachrichten gelesen hast, und du siehst es bei ihnen. Aus bei einem heißt aus bei beiden."
 }

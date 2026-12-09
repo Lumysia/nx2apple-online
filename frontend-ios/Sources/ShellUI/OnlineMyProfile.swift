@@ -44,10 +44,12 @@ struct OnlineMyProfileView: View {
                     profilesSection
                     DevicesSection(p2p: p2p)
                     ForgetIdentitySection(friends: friends)
+                    OnlineSettingsSection()
                 } else {
                     profileCard
                     profilesSection
                     PlayerGateSections(friends: friends, showsFace: false)
+                    OnlineSettingsSection()
                 }
             }
             .onlineForm()
@@ -241,6 +243,7 @@ struct OnlineMyProfileView: View {
             .disabled(players.count >= ShellPlayerValidation.maxUsers)
             .accessibilityIdentifier("profile.add")
             .shellTarget("onl.profile.add", enabled: players.count < ShellPlayerValidation.maxUsers, action: onAdd)
+            ProfileAskToggle()
         } header: {
             Text(ShellStrings.text("Profiles"))
         } footer: {

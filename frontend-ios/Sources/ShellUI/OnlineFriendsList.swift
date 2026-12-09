@@ -30,6 +30,7 @@ struct FriendsListView: View {
         .onlineList()
         .onlineTitle(ShellStrings.text("Friends"))
         .toolbar {
+            ToolbarItem(placement: .primaryAction) { OnlineSettingsButton() }
             ToolbarItem(placement: .confirmationAction) {
                 Button(ShellStrings.text("Done"), action: close)
                     .accessibilityIdentifier("friends.done")

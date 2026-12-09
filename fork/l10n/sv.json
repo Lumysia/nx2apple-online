@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "Avblockera",
   "ios.ui.online.friends.unfavorite": "Ta bort från favoriter",
   "ios.ui.online.friends.waiting": "Väntar på svar",
-  "ios.ui.online.title": "Onlinespel",
   "online.error.unreachable": "Andra spelare går inte att nå just nu. Kontrollera anslutningen.",
   "online.error.noRoom": "Inget rum med den här länken är öppet just nu. Be värden om en ny.",
   "online.rooms.title": "Spela tillsammans",
@@ -692,5 +691,9 @@
   "online.settings.open": "Öppna",
   "online.settings.chats": "Chattar",
   "online.settings.readReceipts": "Läskvitton",
-  "online.settings.readReceiptsNote": "Vänner ser när du läst deras meddelanden och du ser när de läst dina. Av för en är av för båda."
+  "online.settings.readReceiptsNote": "Vänner ser när du läst deras meddelanden och du ser när de läst dina. Av för en är av för båda.",
+  "ios.ui.online.settings.title": "Onlineinställningar",
+  "ios.ui.online.settings.chats": "Chattar",
+  "ios.ui.online.settings.readReceipts": "Läskvitton",
+  "ios.ui.online.settings.readReceiptsNote": "Vänner ser när du läst deras meddelanden och du ser när de läst dina. Av för en är av för båda."
 }

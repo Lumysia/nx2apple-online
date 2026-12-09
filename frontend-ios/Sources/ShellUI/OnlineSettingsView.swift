@@ -1,27 +1,82 @@
 import OnlineKit
 import SwiftUI
 
-struct OnlineRelaysView: View {
+struct OnlineSettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var p2p = P2PFriends.shared
+    @State private var readReceipts = true
+    @State private var checkingNetwork = false
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Toggle(ShellStrings.text("Read receipts"), isOn: Binding(get: { readReceipts }, set: setReadReceipts))
+                        .toggleStyle(NativeCreamToggleStyle())
+                        .accessibilityIdentifier("onlineSettings.readReceipts")
+                        .shellTarget("onl.settings.readReceipts") { setReadReceipts(!readReceipts) }
+                } header: {
+                    Text(ShellStrings.text("Chats"))
+                } footer: {
+                    Text(ShellStrings.text("Friends see when you read their messages, and you see when they read yours. Off for one, off for both."))
+                }
+                Section {
+                    Button { checkingNetwork = true } label: {
+                        Label(ShellStrings.text("Network check"), systemImage: "network").labelStyle(SettingsRowLabelStyle())
+                    }
+                    .accessibilityIdentifier("onlineSettings.network")
+                    .shellTarget("onl.settings.network") { checkingNetwork = true }
+                }
                 RelayListSection(kind: .relay)
                 RelayListSection(kind: .board)
             }
             .onlineForm()
-            .onlineTitle(ShellStrings.text("Relays"))
+            .onlineTitle(ShellStrings.text("Online settings"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(ShellStrings.text("Done")) { dismiss() }
-                        .accessibilityIdentifier("relays.done")
-                        .shellTarget("onl.relays.done", radius: ShellFocusTarget.capsule) { dismiss() }
+                        .accessibilityIdentifier("onlineSettings.done")
+                        .shellTarget("onl.settings.done", radius: ShellFocusTarget.capsule) { dismiss() }
                 }
             }
+            .task { readReceipts = await p2p.readReceipts() }
+            .sheet(isPresented: $checkingNetwork) { NetworkCheckView() }
         }
-        .onlineSheet("onl.relays.done")
+        .onlineSheet("onl.settings.done")
         .presentationSizing(.page)
+    }
+
+    private func setReadReceipts(_ on: Bool) {
+        readReceipts = on
+        Task { await p2p.setReadReceipts(on) }
+    }
+}
+
+struct OnlineSettingsButton: View {
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            Label(ShellStrings.text("Online settings"), systemImage: "gearshape")
+        }
+        .accessibilityIdentifier("onlineSettings.open")
+        .shellTarget("onl.settings.open", radius: ShellFocusTarget.capsule) { open = true }
+        .sheet(isPresented: $open) { OnlineSettingsView() }
+    }
+}
+
+struct OnlineSettingsSection: View {
+    @State private var open = false
+
+    var body: some View {
+        Section {
+            Button { open = true } label: {
+                Label(ShellStrings.text("Online settings"), systemImage: "gearshape").labelStyle(SettingsRowLabelStyle())
+            }
+            .accessibilityIdentifier("profile.onlineSettings")
+            .shellTarget("onl.profile.onlineSettings") { open = true }
+            .sheet(isPresented: $open) { OnlineSettingsView() }
+        }
     }
 }
 

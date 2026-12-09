@@ -32,7 +32,10 @@ struct OnlineFriendsView: View {
                     Form { PlayerGateSections(friends: friends) }
                         .onlineForm()
                         .onlineTitle(ShellStrings.text("Friends"))
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { doneButton } }
+                        .toolbar {
+                            ToolbarItem(placement: .primaryAction) { OnlineSettingsButton() }
+                            ToolbarItem(placement: .confirmationAction) { doneButton }
+                        }
                 }
             }
         }

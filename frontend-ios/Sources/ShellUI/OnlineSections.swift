@@ -1,40 +1,6 @@
 import OnlineKit
 import SwiftUI
 
-struct FriendsSettingsSection: View {
-    @ObservedObject private var p2p = P2PFriends.shared
-    @ObservedObject private var seen = RoomChatSeen.shared
-    @State private var showsFriends = false
-    @State private var checkingNetwork = false
-    @State private var editingRelays = false
-
-    var body: some View {
-        Section {
-            Button { showsFriends = true } label: {
-                Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
-            }
-            .badge(p2p.attentionCount(seen))
-            .accessibilityIdentifier("shellSettings.online.friends")
-            .shellTarget("shs.online.friends") { showsFriends = true }
-            .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
-            Button { checkingNetwork = true } label: {
-                Label(ShellStrings.text("Network check"), systemImage: "network").labelStyle(SettingsRowLabelStyle())
-            }
-            .accessibilityIdentifier("shellSettings.online.network")
-            .shellTarget("shs.online.network") { checkingNetwork = true }
-            .sheet(isPresented: $checkingNetwork) { NetworkCheckView() }
-            Button { editingRelays = true } label: {
-                Label(ShellStrings.text("Relays"), systemImage: "point.3.connected.trianglepath.dotted").labelStyle(SettingsRowLabelStyle())
-            }
-            .accessibilityIdentifier("shellSettings.online.relays")
-            .shellTarget("shs.online.relays") { editingRelays = true }
-            .sheet(isPresented: $editingRelays) { OnlineRelaysView() }
-        } header: {
-            Text(ShellStrings.text("Online play"))
-        }
-    }
-}
-
 struct FriendsToolbarLabel: View {
     @ObservedObject private var friends = OnlineFriends.shared
     @ObservedObject private var p2p = P2PFriends.shared
