@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// The shell-level settings, one suite shared by every game: the game-data folder, the cloud-saves folder,
 /// the default performance HUD and the touch controls. A game's own settings and bookmarks win over these, and
@@ -62,6 +65,17 @@ public final class ShellSettingsStore: @unchecked Sendable {
 
     /// The suite itself, so the host keeps the folder bookmarks in it with its `BookmarkStore`.
     public let defaults: UserDefaults
+
+    /// On a phone the console mode defaults to handheld, the screen held like a Switch; an iPad, a TV and a Mac stay docked.
+    /// A game's own choice wins over it, as over every shell default.
+    public var handheldByDefault = ShellSettingsStore.isPhone
+    public static var isPhone: Bool {
+        #if canImport(UIKit)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
 
     public init(defaults: UserDefaults = UserDefaults(suiteName: ShellSettingsStore.suiteName) ?? .standard) {
         self.defaults = defaults
@@ -475,6 +489,7 @@ public final class ShellSettingsStore: @unchecked Sendable {
             if abs(viewportX) >= 1e-6 { values["DM_VIEWPORT_X"] = String(format: "%.2f", viewportX) }
             if abs(viewportY) >= 1e-6 { values["DM_VIEWPORT_Y"] = String(format: "%.2f", viewportY) }
         }
+        if handheldByDefault { values["DM_OPMODE"] = "0" }
         return values
     }
 }
