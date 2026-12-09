@@ -55,8 +55,8 @@
   ],
   "burrow": {
     "repo": "Lumysia/burrow",
-    "tag": "v0.36.0",
-    "commit": "e2f4d6e12fa34f6bd41d54a28c94ad3745401307"
+    "tag": "v0.37.0",
+    "commit": "55b10ccd4be4d11d62c3ec8f2f2ce0d3cac2e52a"
   },
   "nxroomserver": {
     "repo": "Lumysia/nxroomserver",

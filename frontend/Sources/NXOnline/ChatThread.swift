@@ -444,6 +444,16 @@ final class DroppedFiles: @unchecked Sendable {
     }
 }
 
+extension ChatMessage.Delivery {
+    var textKey: String {
+        switch self {
+        case .waiting: "friends.chat.notDelivered"
+        case .held: "friends.chat.held"
+        case .delivered: "friends.chat.delivered"
+        }
+    }
+}
+
 struct ChatBubble: View {
     let message: ChatMessage
     let person: String
@@ -519,10 +529,10 @@ struct ChatBubble: View {
                 Text(loc.t("friends.chat.edited")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
             }
             if message.mine {
-                Image(systemName: message.delivered ? "checkmark" : "clock")
+                Image(systemName: message.delivery.symbol)
                     .font(.system(size: 9, weight: .semibold)).foregroundStyle(DS.Color.textTertiary)
-                    .help(loc.t(message.delivered ? "friends.chat.delivered" : "friends.chat.notDelivered"))
-                    .accessibilityLabel(loc.t(message.delivered ? "friends.chat.delivered" : "friends.chat.notDelivered"))
+                    .help(loc.t(message.delivery.textKey))
+                    .accessibilityLabel(loc.t(message.delivery.textKey))
             }
         }
     }

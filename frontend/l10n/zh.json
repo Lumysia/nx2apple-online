@@ -1335,6 +1335,7 @@
   "friends.chat.editing": "正在编辑消息",
   "friends.chat.empty": "还没有消息。和 %@ 打个招呼吧。",
   "friends.chat.fileMessage": "文件",
+  "friends.chat.held": "正在送达",
   "friends.chat.joinRoom": "加入房间",
   "friends.chat.loadEarlier": "加载更早的消息",
   "friends.chat.message": "发消息",

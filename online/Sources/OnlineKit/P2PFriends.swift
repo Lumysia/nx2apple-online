@@ -731,6 +731,8 @@ public final class P2PFriends: ObservableObject {
             chatMessage(from: person, entry)
         case .delivered(let person, let ids):
             chatDelivered(to: person, ids: ids)
+        case .held(let person, let ids):
+            chatHeld(for: person, ids: ids)
         case .groupChanged:
             groupChanged()
         case .history(let person, _):

@@ -42,11 +42,26 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
     public var text: String
     public var attachments: [ChatAttachment]
     public var delivered: Bool
+    /// Stored for the friend by a common friend, another own device or a mailbox, not yet taken by the friend.
+    public var held: Bool
     public var edited: Date?
     public var retracted: Bool
 
+    /// What a sent message shows: a clock while it is only here, held once someone keeps it for the friend, a tick once delivered.
+    public enum Delivery: Equatable, Sendable {
+        case waiting, held, delivered
+        public var symbol: String {
+            switch self {
+            case .waiting: "clock"
+            case .held: "paperplane"
+            case .delivered: "checkmark"
+            }
+        }
+    }
+    public var delivery: Delivery { delivered ? .delivered : held ? .held : .waiting }
+
     public init(id: String, seq: UInt64, author: String, mine: Bool, sent: Date, text: String,
-                attachments: [ChatAttachment] = [], delivered: Bool = true, edited: Date? = nil, retracted: Bool = false) {
+                attachments: [ChatAttachment] = [], delivered: Bool = true, held: Bool = false, edited: Date? = nil, retracted: Bool = false) {
         self.id = id
         self.seq = seq
         self.author = author
@@ -55,6 +70,7 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
         self.text = text
         self.attachments = attachments
         self.delivered = delivered
+        self.held = held
         self.edited = edited
         self.retracted = retracted
     }
@@ -63,7 +79,7 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
         self.init(id: Self.hex(entry.id), seq: entry.seq, author: entry.author, mine: entry.mine,
                   sent: Date(timeIntervalSince1970: TimeInterval(entry.sent) / Self.timeScale(entry.sent)),
                   text: entry.retracted ? "" : entry.text, attachments: entry.retracted ? [] : entry.attachments.map(ChatAttachment.init),
-                  delivered: entry.delivered, edited: entry.edited.map(Self.date), retracted: entry.retracted)
+                  delivered: entry.delivered, held: entry.held, edited: entry.edited.map(Self.date), retracted: entry.retracted)
     }
 
     static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
@@ -396,14 +412,19 @@ extension P2PFriends {
         }
     }
 
-    func chatDelivered(to person: String, ids: [Data]) {
-        let delivered = Set(ids.map(ChatMessage.hex))
+    func chatDelivered(to person: String, ids: [Data]) { mark(ids, to: person) { $0.delivered = true } }
+
+    func chatHeld(for person: String, ids: [Data]) { mark(ids, to: person) { $0.held = true } }
+
+    private func mark(_ ids: [Data], to person: String, _ change: (inout ChatMessage) -> Void) {
+        let marked = Set(ids.map(ChatMessage.hex))
         if var list = chats[person] {
-            for i in list.indices where delivered.contains(list[i].id) { list[i].delivered = true }
+            for i in list.indices where marked.contains(list[i].id) { change(&list[i]) }
             chats[person] = list
         }
-        if let i = chatList.firstIndex(where: { $0.person == person }), let last = chatList[i].last, delivered.contains(last.id) {
-            chatList[i].last?.delivered = true
+        if let i = chatList.firstIndex(where: { $0.person == person }), var last = chatList[i].last, marked.contains(last.id) {
+            change(&last)
+            chatList[i].last = last
         }
     }
 

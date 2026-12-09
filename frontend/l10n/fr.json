@@ -1335,6 +1335,7 @@
   "friends.chat.editing": "Modification d'un message",
   "friends.chat.empty": "Aucun message pour l'instant. Dites bonjour à %@.",
   "friends.chat.fileMessage": "Fichier",
+  "friends.chat.held": "En route",
   "friends.chat.joinRoom": "Rejoindre le salon",
   "friends.chat.loadEarlier": "Charger les messages précédents",
   "friends.chat.message": "Écrire",
