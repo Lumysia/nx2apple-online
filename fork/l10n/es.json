@@ -367,6 +367,8 @@
   "ios.ui.online.profiles.offline.rooms": "Este perfil juega sin conexión. Conéctate para jugar en salas.",
   "ios.ui.online.profiles.goOnline": "Conectarse",
   "friends.chat.close": "Cerrar",
+  "friends.chat.groupGone": "Un grupo que aún no está en este dispositivo",
+  "friends.chat.stranger": "No es tu amigo · %@",
   "friends.saved.title": "Mensajes guardados",
   "friends.saved.note": "Notas y archivos para ti, en todos tus dispositivos.",
   "friends.chat.delivered": "Entregado",

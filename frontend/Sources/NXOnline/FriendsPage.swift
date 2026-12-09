@@ -119,7 +119,7 @@ package struct FriendsPage: View {
     private var strangers: [String] {
         let known = Set((friends.list.friends + friends.list.requests + friends.list.sent).map(\.id))
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        return p2p.chatList.map(\.person).filter { !known.contains($0) && p2p.group($0) == nil && !p2p.isSavedMessages($0) }
+        return p2p.listedChats.map(\.person).filter { !known.contains($0) && p2p.group($0) == nil && !p2p.isSavedMessages($0) }
             .filter { words.isEmpty || name(of: $0).localizedCaseInsensitiveContains(words) }
     }
 
@@ -129,7 +129,7 @@ package struct FriendsPage: View {
     }
 
     private func name(of person: String) -> String {
-        friends.person(person)?.displayName ?? loc.t("friends.chat.someone")
+        loc.chatTitle(p2p.chatTitle(of: person))
     }
 
     private var list: some View {

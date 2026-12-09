@@ -39,7 +39,7 @@ struct ChatThread: View {
     private var group: ChatGroup? { p2p.group(person) }
     private var saved: Bool { p2p.isSavedMessages(person) }
     private var player: Person? { group == nil && !saved ? friends.person(person) : nil }
-    private var name: String { saved ? loc.t("friends.saved.title") : group?.name ?? player?.displayName ?? loc.t("friends.chat.someone") }
+    private var name: String { loc.chatTitle(p2p.chatTitle(of: person)) }
     private var writable: Bool { group?.canWrite ?? true }
     private var messages: [ChatMessage] { p2p.messages(with: person) }
     private var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -255,7 +255,7 @@ struct ChatThread: View {
     private func author(of message: ChatMessage) -> String {
         guard group != nil else { return name }
         if message.mine { return loc.t("friends.groups.you") }
-        return friends.person(message.author)?.displayName ?? loc.t("friends.chat.someone")
+        return loc.chatTitle(p2p.chatTitle(of: message.author))
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy, animated: Bool) {
