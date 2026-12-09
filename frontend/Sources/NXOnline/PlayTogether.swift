@@ -44,7 +44,7 @@ package struct PlayTogether<Label: View>: View {
                         .accessibilityLabel(loc.t("online.rooms.chat.unread"))
                 }
             }
-            .popover(isPresented: $open, arrowEdge: .bottom) {
+            .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
                 PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: play)
             }
             .onReceive(PlayRequests.shared.$titleID) { asked in
@@ -61,7 +61,7 @@ package struct PlayTogetherPanel: View {
     @State private var link = ""
     @State private var opening = false
     @State private var endingOnline = false
-    @State private var height: CGFloat = 420
+    @State private var height: CGFloat?
 
     static let maxHeight: CGFloat = 600
     let titleID: String
@@ -78,14 +78,20 @@ package struct PlayTogetherPanel: View {
     }
 
     package var body: some View {
-        ScrollView {
-            steps.padding(DS.Space.l)
-                .background(GeometryReader { Color.clear.preference(key: PanelHeight.self, value: $0.size.height) })
+        Group {
+            if let height {
+                ScrollView { measured }.frame(width: 360, height: min(height, Self.maxHeight))
+            } else {
+                measured.frame(width: 360).fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .frame(width: 360, height: min(height, Self.maxHeight))
         .onPreferenceChange(PanelHeight.self) { measured in
-            guard abs(measured - height) > 0.5 else { return }
-            withAnimation(.easeOut(duration: DS.Motion.standard)) { height = measured }
+            guard let next = PanelSize.next(current: height, measured: measured) else { return }
+            if next.animated {
+                withAnimation(.easeOut(duration: DS.Motion.standard)) { height = next.height }
+            } else {
+                height = next.height
+            }
         }
         .confirmationDialog(loc.t("online.rooms.endOnline"), isPresented: $endingOnline) {
             Button(p2p.room?.hosting == true ? loc.t("online.rooms.close") : loc.t("online.rooms.leave"), role: .destructive) { p2p.leaveRoom() }
@@ -94,6 +100,11 @@ package struct PlayTogetherPanel: View {
         }
         .task { await p2p.open() }
         .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    private var measured: some View {
+        steps.padding(DS.Space.l)
+            .background(GeometryReader { Color.clear.preference(key: PanelHeight.self, value: $0.size.height) })
     }
 
     private var steps: some View {
@@ -345,6 +356,16 @@ enum PlayTogetherStep: Equatable {
         if p2p.offline { return .offline }
         if p2p.phase == .needsSetup { return .needsPlayer }
         return .start
+    }
+}
+
+/// The room sheet's height: the first layout takes the content's own height, so the popover opens at its final size and
+/// place; later changes of content animate.
+enum PanelSize {
+    static func next(current: CGFloat?, measured: CGFloat) -> (height: CGFloat, animated: Bool)? {
+        guard measured > 0 else { return nil }
+        guard let current else { return (measured, false) }
+        return abs(measured - current) > 0.5 ? (measured, true) : nil
     }
 }
 
