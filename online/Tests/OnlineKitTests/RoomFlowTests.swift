@@ -185,9 +185,11 @@ import XCTest
         let profiles = OnlineProfiles(defaults: TestDefaults.make("switch"), root: root, p2p: p2p)
         profiles.add("kid", mode: .local)
         profiles.add("guest", mode: .online)
-        async let first: Void = profiles.switchTo("kid")
-        async let second: Void = profiles.switchTo("guest")
-        _ = await (first, second)
+        let first = Task { await profiles.switchTo("kid") }
+        await Task.yield()
+        let second = Task { await profiles.switchTo("guest") }
+        await first.value
+        await second.value
         XCTAssertEqual(profiles.current, "guest")
         XCTAssertEqual(p2p.folder, profiles.folder("guest"), "the identity open is the profile that plays")
         XCTAssertFalse(p2p.offline)

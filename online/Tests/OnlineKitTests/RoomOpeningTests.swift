@@ -5,7 +5,7 @@ import XCTest
     private struct OpensRoom: RoomOpener {
         var titleID: String? = nil
         func open(_ opening: RoomOpening, on p2p: P2PFriends) async -> Bool {
-            p2p.room = OnlineRoom(titleID: titleID ?? opening.titleID, code: opening.isPublic ? "" : "K7P4", hosting: true, players: 1)
+            p2p.room = OnlineRoom(titleID: (titleID ?? opening.titleID).uppercased(), code: opening.isPublic ? "" : "K7P4", hosting: true, players: 1)
             return true
         }
     }

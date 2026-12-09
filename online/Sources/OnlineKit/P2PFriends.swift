@@ -75,6 +75,7 @@ public final class P2PFriends: ObservableObject {
     var linkPoller: Task<Void, Never>?
     var openedRoom: BurrowRoom?
     var roomOpener: any RoomOpener = BurrowRoomOpener()
+    var rebinds = 0
     var ownPictureTried: Set<String> = []
     var ringsAsked: Set<String> = []
     var publicEvents: Task<Void, Never>?
@@ -538,10 +539,15 @@ public final class P2PFriends: ObservableObject {
     public func rebind(folder: URL, service: String?, offline: Bool = false) async {
         profileApplied = true
         guard folder != self.folder || service != self.service || offline != self.offline else { return }
+        rebinds += 1
+        let request = rebinds
         if let opening { await opening.value }
+        guard request == rebinds else { return }
         OnlineLog.note("profiles", "switching the online player\(offline ? " (offline profile)" : "")")
         await switchRoom()
+        guard request == rebinds else { return }
         if let burrow { try? await burrow.close() }
+        guard request == rebinds else { return }
         burrow = nil
         setup = nil
         linking = nil
