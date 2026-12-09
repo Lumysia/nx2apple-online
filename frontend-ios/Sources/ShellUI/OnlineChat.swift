@@ -20,6 +20,7 @@ struct OnlineChatView: View {
     @State private var choosingPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var importing = false
+    @State private var choosingScreenshot = false
     @State private var inviting = false
     @State private var showsInfo = false
     @State private var preview: URL?
@@ -128,6 +129,12 @@ struct OnlineChatView: View {
             if case .success(let urls) = result { sendImported(urls) }
         }
         .quickLookPreview($preview)
+        .sheet(isPresented: $choosingScreenshot) {
+            ScreenshotPicker { url in
+                choosingScreenshot = false
+                sendImported([url])
+            }
+        }
     }
 
     private func author(of message: ChatMessage) -> OnlinePlayer? {
@@ -229,6 +236,8 @@ struct OnlineChatView: View {
                     .accessibilityIdentifier("chat.attach.photos")
                 Button { importing = true } label: { Label(ShellStrings.text("From Files"), systemImage: "folder") }
                     .accessibilityIdentifier("chat.attach.files")
+                Button { choosingScreenshot = true } label: { Label(ShellStrings.text("Recent screenshots"), systemImage: "camera.viewfinder") }
+                    .accessibilityIdentifier("chat.attach.screenshots")
             } label: {
                 Group {
                     if sending { ProgressView() } else { Image(systemName: "paperclip").font(.system(size: 17, weight: .medium)) }
@@ -856,5 +865,53 @@ enum ChatThumbnails {
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
         cache[key] = image
         return image
+    }
+}
+
+struct ScreenshotPicker: View {
+    let pick: (URL) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var shots: [URL] = []
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if shots.isEmpty {
+                    Text(ShellStrings.text("No screenshots yet. Take one in a game and it shows up here."))
+                        .foregroundStyle(.secondary).padding()
+                } else {
+                    LazyVGrid(columns: columns, spacing: 8) {
+                        ForEach(shots, id: \.self) { url in
+                            Button { pick(url) } label: {
+                                Color.clear.aspectRatio(16 / 9, contentMode: .fit)
+                                    .overlay {
+                                        if let image = ChatThumbnails.image(url, side: 360) {
+                                            Image(decorative: image, scale: 1).resizable().scaledToFill()
+                                        }
+                                    }
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(url.lastPathComponent)
+                            .shellTarget("onl.chat.screenshot.\(url.lastPathComponent)", radius: 8) { pick(url) }
+                        }
+                    }
+                    .padding()
+                }
+            }
+            .background(ShellPalette.background)
+            .onlineTitle(ShellStrings.text("Recent screenshots"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(ShellStrings.text("Cancel")) { dismiss() }
+                        .shellTarget("onl.chat.screenshot.cancel", radius: ShellFocusTarget.capsule) { dismiss() }
+                }
+            }
+        }
+        .onlineSheet("onl.chat.screenshot.cancel")
+        .presentationDetents([.medium, .large])
+        .task { shots = GameScreenshots.recent() }
     }
 }

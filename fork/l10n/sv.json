@@ -638,5 +638,7 @@
   "online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas.",
   "online.rooms.playOwned": "Spela %@",
   "online.rooms.needsGame": "Det här rummet spelar %@, som inte finns i ditt bibliotek.",
-  "online.rooms.needsAGame": "Det här rummet spelar ett spel som inte finns i ditt bibliotek."
+  "online.rooms.needsAGame": "Det här rummet spelar ett spel som inte finns i ditt bibliotek.",
+  "ios.ui.online.chat.screenshots": "Senaste skärmbilder",
+  "ios.ui.online.chat.noScreenshots": "Inga skärmbilder än. Ta en i ett spel så visas den här."
 }
