@@ -3516,6 +3516,7 @@
   "online.mail.lastOut": "最近发出邮件：%@",
   "online.mail.login": "登录名",
   "online.mail.loginPlaceholder": "登录名（留空则用邮箱地址）",
+  "online.mail.needsPassword": "请输入这个地址和登录名的密码。",
   "online.mail.noSecurity": "无",
   "online.mail.notAServer": "这不是服务器名称。请输入像 nine.testrun.org 这样的名称。",
   "online.mail.off": "已关闭",

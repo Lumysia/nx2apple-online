@@ -155,6 +155,7 @@
   "online.mail.badAddress": "Saisissez l’adresse complète, comme me@example.org.",
   "online.mail.badHost": "Ce n’est pas un nom de serveur. Saisissez-en un comme mail.example.org.",
   "online.mail.badPort": "Un port est un nombre de 1 à 65535.",
+  "online.mail.needsPassword": "Saisissez le mot de passe de cette adresse et de cet identifiant.",
   "online.heat.short": "Mac chaud",
   "online.heat.note": "Le Mac est chaud : les jeux peuvent ralentir jusqu’à ce qu’il refroidisse.",
   "online.rooms.leave": "Quitter le salon",
