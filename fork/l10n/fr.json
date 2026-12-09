@@ -30,8 +30,6 @@
   "ios.ui.online.rooms.players": "%@ autres joueurs connectés",
   "ios.ui.online.rooms.copy": "Copier le lien",
   "ios.ui.online.rooms.close": "Fermer le salon",
-  "ios.ui.online.rooms.endOnline": "Un jeu joue en ligne dans ce salon",
-  "ios.ui.online.rooms.endOnlineNote": "Sa partie en ligne s'arrête maintenant et le jeu affiche une erreur de connexion. Termine d'abord la partie en ligne dans le jeu.",
   "ios.ui.online.rooms.leave": "Quitter le salon",
   "ios.ui.online.rooms.paste": "Colle un lien ou un code de salon",
   "ios.ui.online.friends.accept": "Accepter",
@@ -717,5 +715,9 @@
   "ios.ui.online.lobby.nothingYet": "Rien pour l’instant. Les nouveaux salons apparaissent ici tant que cette fenêtre est ouverte.",
   "ios.ui.online.rooms.version.same": "Même version que la vôtre",
   "ios.ui.online.rooms.version.differs": "%@ · vous %@",
-  "ios.ui.online.rooms.version.differsLong": "Sa version est %@, la vôtre est %@."
+  "ios.ui.online.rooms.version.differsLong": "Sa version est %@, la vôtre est %@.",
+  "ios.ui.online.rooms.gameRunning": "Le jeu est toujours lancé",
+  "ios.ui.online.rooms.gameRunningNote": "Quitter le salon met fin au jeu en ligne. Sauvegardez d’abord si le jeu le demande, puis quittez-le ou continuez hors ligne.",
+  "ios.ui.online.rooms.quitGame": "Quitter le jeu",
+  "ios.ui.online.rooms.keepOffline": "Continuer hors ligne"
 }

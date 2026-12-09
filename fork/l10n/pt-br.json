@@ -30,8 +30,6 @@
   "ios.ui.online.rooms.players": "%@ outros jogadores conectados",
   "ios.ui.online.rooms.copy": "Copiar link",
   "ios.ui.online.rooms.close": "Fechar sala",
-  "ios.ui.online.rooms.endOnline": "Um jogo está jogando online nesta sala",
-  "ios.ui.online.rooms.endOnlineNote": "A partida online termina agora e o jogo mostra um erro de conexão. Termine primeiro a partida online no jogo.",
   "ios.ui.online.rooms.leave": "Sair da sala",
   "ios.ui.online.rooms.paste": "Cole um link ou código de sala",
   "ios.ui.online.friends.accept": "Aceitar",
@@ -717,5 +715,9 @@
   "ios.ui.online.lobby.nothingYet": "Nada encontrado ainda. Novas salas aparecem aqui enquanto esta janela estiver aberta.",
   "ios.ui.online.rooms.version.same": "Mesma versão que a sua",
   "ios.ui.online.rooms.version.differs": "%@ · você %@",
-  "ios.ui.online.rooms.version.differsLong": "A versão de lá é %@, a sua é %@."
+  "ios.ui.online.rooms.version.differsLong": "A versão de lá é %@, a sua é %@.",
+  "ios.ui.online.rooms.gameRunning": "O jogo ainda está aberto",
+  "ios.ui.online.rooms.gameRunningNote": "Sair da sala encerra o jogo online. Salve antes se o jogo pedir e depois feche-o ou continue jogando offline.",
+  "ios.ui.online.rooms.quitGame": "Sair do jogo",
+  "ios.ui.online.rooms.keepOffline": "Continuar jogando offline"
 }

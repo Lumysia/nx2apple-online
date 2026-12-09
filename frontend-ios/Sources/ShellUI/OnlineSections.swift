@@ -335,7 +335,7 @@ struct RoomSayField: View {
 struct RoomLeaveButton: View {
     let room: OnlineRoom
     @ObservedObject var p2p: P2PFriends
-    @State private var endingOnline = false
+    @State private var asking = false
 
     private var title: String { room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room") }
 
@@ -343,14 +343,18 @@ struct RoomLeaveButton: View {
         Button(title, role: .destructive, action: end)
             .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
             .shellTarget("onl.room.leave", radius: ShellFocusTarget.capsule, action: end)
-            .confirmationDialog(ShellStrings.text("A game is playing online in this room"), isPresented: $endingOnline, titleVisibility: .visible) {
-                Button(title, role: .destructive) { p2p.endRoom(confirmed: true) }
+            .confirmationDialog(ShellStrings.text("The game is still running"), isPresented: $asking, titleVisibility: .visible) {
+                Button(ShellStrings.text("Quit game"), role: .destructive) { p2p.leaveRoom(.quit) }
+                    .accessibilityIdentifier("room.leave.quitGame")
+                Button(ShellStrings.text("Keep playing offline")) { p2p.leaveRoom(.keepPlayingOffline) }
+                    .accessibilityIdentifier("room.leave.keepOffline")
+                Button(ShellStrings.text("Cancel"), role: .cancel) {}
             } message: {
-                Text(ShellStrings.text("Its online play ends now and the game shows a connection error. Finish the online match in the game first."))
+                Text(ShellStrings.text("Leaving the room ends online play. Save first if the game asks you to, then quit it or keep playing offline."))
             }
     }
 
     private func end() {
-        if !p2p.endRoom(confirmed: false) { endingOnline = true }
+        if p2p.gameInRoom == nil { p2p.leaveRoom() } else { asking = true }
     }
 }

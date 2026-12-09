@@ -30,8 +30,6 @@
   "ios.ui.online.rooms.players": "ほかのプレイヤー %@ 人と接続中",
   "ios.ui.online.rooms.copy": "リンクをコピー",
   "ios.ui.online.rooms.close": "ルームを閉じる",
-  "ios.ui.online.rooms.endOnline": "このルームでゲームがオンラインプレイ中です",
-  "ios.ui.online.rooms.endOnlineNote": "オンラインプレイは今終了し、ゲームに通信エラーが表示されます。先にゲーム内でオンライン対戦を終えてください。",
   "ios.ui.online.rooms.leave": "ルームを抜ける",
   "ios.ui.online.rooms.paste": "ルームのリンクかコードを貼り付け",
   "ios.ui.online.friends.accept": "承認",
@@ -717,5 +715,9 @@
   "ios.ui.online.lobby.nothingYet": "まだ見つかりません。このウィンドウを開いている間、新しいルームはここに表示されます。",
   "ios.ui.online.rooms.version.same": "あなたと同じバージョン",
   "ios.ui.online.rooms.version.differs": "%@ · あなた %@",
-  "ios.ui.online.rooms.version.differsLong": "相手のバージョンは %@、あなたは %@ です。"
+  "ios.ui.online.rooms.version.differsLong": "相手のバージョンは %@、あなたは %@ です。",
+  "ios.ui.online.rooms.gameRunning": "ゲームはまだ起動しています",
+  "ios.ui.online.rooms.gameRunningNote": "ルームを出るとオンラインプレイは終わります。必要ならゲーム内で先にセーブしてから、ゲームを終了するかオフラインで続けてください。",
+  "ios.ui.online.rooms.quitGame": "ゲームを終了",
+  "ios.ui.online.rooms.keepOffline": "オフラインで続ける"
 }

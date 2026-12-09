@@ -880,7 +880,9 @@ def rules(fork):
           '        OnlineLinks.play = { [weak self] titleID in\n'
           '            guard let url = URL(string: "nx2apple://launch/\\(titleID)") else { return }\n'
           '            _ = self?.handleDeepLink(url)\n'
-          '        }\n'),
+          '        }\n'
+          '        RunningGames.titles = { [config] in config.activeRunningGameID().map { [$0] } ?? [] }\n'
+          '        RunningGames.quit = { [config] _ in config.requestStopRunningGame() }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', '                    heroPrimary(game)\n                    heroEngineMenu(game)\n',
           '                    heroPlay(game)\n                    heroEngineMenu(game)\n                    heroSecondPlay(game)\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'HStack(spacing: 12) { heroPrimary(game); heroEngineMenu(game); heroManage(game) }',

@@ -30,8 +30,6 @@
   "ios.ui.online.rooms.players": "%@ other players connected",
   "ios.ui.online.rooms.copy": "Copy link",
   "ios.ui.online.rooms.close": "Close room",
-  "ios.ui.online.rooms.endOnline": "A game is playing online in this room",
-  "ios.ui.online.rooms.endOnlineNote": "Its online play ends now and the game shows a connection error. Finish the online match in the game first.",
   "ios.ui.online.rooms.leave": "Leave room",
   "ios.ui.online.rooms.paste": "Paste a room link or code",
   "ios.ui.online.friends.accept": "Accept",
@@ -717,5 +715,9 @@
   "ios.ui.online.lobby.nothingYet": "Nothing found yet. New rooms show up here while this window is open.",
   "ios.ui.online.rooms.version.same": "Same version as yours",
   "ios.ui.online.rooms.version.differs": "%@ · you %@",
-  "ios.ui.online.rooms.version.differsLong": "Their version is %@, yours is %@."
+  "ios.ui.online.rooms.version.differsLong": "Their version is %@, yours is %@.",
+  "ios.ui.online.rooms.gameRunning": "The game is still running",
+  "ios.ui.online.rooms.gameRunningNote": "Leaving the room ends online play. Save first if the game asks you to, then quit it or keep playing offline.",
+  "ios.ui.online.rooms.quitGame": "Quit game",
+  "ios.ui.online.rooms.keepOffline": "Keep playing offline"
 }

@@ -30,8 +30,6 @@
   "ios.ui.online.rooms.players": "%@ andra spelare anslutna",
   "ios.ui.online.rooms.copy": "Kopiera länk",
   "ios.ui.online.rooms.close": "Stäng rummet",
-  "ios.ui.online.rooms.endOnline": "Ett spel spelar online i det här rummet",
-  "ios.ui.online.rooms.endOnlineNote": "Onlinespelet slutar nu och spelet visar ett anslutningsfel. Avsluta onlinematchen i spelet först.",
   "ios.ui.online.rooms.leave": "Lämna rummet",
   "ios.ui.online.rooms.paste": "Klistra in en rumslänk eller kod",
   "ios.ui.online.friends.accept": "Godkänn",
@@ -717,5 +715,9 @@
   "ios.ui.online.lobby.nothingYet": "Inget hittat än. Nya rum dyker upp här så länge fönstret är öppet.",
   "ios.ui.online.rooms.version.same": "Samma version som din",
   "ios.ui.online.rooms.version.differs": "%@ · du %@",
-  "ios.ui.online.rooms.version.differsLong": "Deras version är %@, din är %@."
+  "ios.ui.online.rooms.version.differsLong": "Deras version är %@, din är %@.",
+  "ios.ui.online.rooms.gameRunning": "Spelet är fortfarande igång",
+  "ios.ui.online.rooms.gameRunningNote": "När du lämnar rummet slutar onlinespelet. Spara först om spelet ber om det, och avsluta sedan eller fortsätt spela offline.",
+  "ios.ui.online.rooms.quitGame": "Avsluta spelet",
+  "ios.ui.online.rooms.keepOffline": "Fortsätt spela offline"
 }

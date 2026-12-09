@@ -30,8 +30,6 @@
   "ios.ui.online.rooms.players": "%@ altri giocatori collegati",
   "ios.ui.online.rooms.copy": "Copia link",
   "ios.ui.online.rooms.close": "Chiudi stanza",
-  "ios.ui.online.rooms.endOnline": "Un gioco sta giocando online in questa stanza",
-  "ios.ui.online.rooms.endOnlineNote": "Il gioco online finisce adesso e il gioco mostra un errore di connessione. Prima termina la partita online nel gioco.",
   "ios.ui.online.rooms.leave": "Esci dalla stanza",
   "ios.ui.online.rooms.paste": "Incolla un link o un codice",
   "ios.ui.online.friends.accept": "Accetta",
@@ -717,5 +715,9 @@
   "ios.ui.online.lobby.nothingYet": "Ancora niente. Le nuove stanze compaiono qui finché questa finestra resta aperta.",
   "ios.ui.online.rooms.version.same": "Stessa versione della tua",
   "ios.ui.online.rooms.version.differs": "%@ · tu %@",
-  "ios.ui.online.rooms.version.differsLong": "La sua versione è %@, la tua è %@."
+  "ios.ui.online.rooms.version.differsLong": "La sua versione è %@, la tua è %@.",
+  "ios.ui.online.rooms.gameRunning": "Il gioco è ancora aperto",
+  "ios.ui.online.rooms.gameRunningNote": "Uscendo dalla stanza il gioco online finisce. Salva prima se il gioco lo chiede, poi chiudilo o continua a giocare offline.",
+  "ios.ui.online.rooms.quitGame": "Esci dal gioco",
+  "ios.ui.online.rooms.keepOffline": "Continua offline"
 }
