@@ -84,6 +84,8 @@ final class VlanBridge: @unchecked Sendable {
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
     private var serverPort: UInt16 = 0
     private var probes: Set<UInt16> = []
+    private var stopped = false
+    private var isClosed: Bool { queue.sync { stopped } }
     private let relay: RoomRelay?
 
     var environment: [String: String] {
@@ -171,6 +173,7 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     func close() {
+        queue.sync { stopped = true }
         if serverPort != 0 { RoomServer.stop() }
         tasks.forEach { $0.cancel() }
         queue.async {
@@ -359,26 +362,39 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     private func toRoomServer(_ socket: VlanSocket, port: UInt16, from peer: UInt16) async {
-        switch roomServerRoute {
-        case .here:
-            guard let server = server(for: port) else {
-                say("room server: nothing on port \(port), connection dropped")
+        let deadline = Date().addingTimeInterval(OnlineRoom.hostAwayWindow)
+        var holding = false
+        while true {
+            switch roomServerRoute {
+            case .here:
+                guard let server = server(for: port) else {
+                    say("room server: nothing on port \(port), connection dropped")
+                    socket.close()
+                    return
+                }
+                say("room server: a game on this device connects")
+                await online { await Self.splice(socket, server) }
+                return
+            case .host(let slot):
+                if let stream = try? await room.openStream(to: slot),
+                   (try? await stream.send(data: Data(VlanFrame.make(toPort: port, fromPort: peer)))) != nil {
+                    if holding { say("room server: the host is back, the held connection goes through") }
+                    await online { await Self.pump(socket, stream) }
+                    return
+                }
+            case .nobody:
+                break
+            }
+            guard Date() < deadline, !isClosed else {
+                say("room server: the host stayed away, connection dropped")
                 socket.close()
                 return
             }
-            say("room server: a game on this device connects")
-            await online { await Self.splice(socket, server) }
-        case .host(let slot):
-            guard let stream = try? await room.openStream(to: slot),
-                  (try? await stream.send(data: Data(VlanFrame.make(toPort: port, fromPort: peer)))) != nil else {
-                say("room server: the host (slot \(slot)) is not reachable, connection dropped")
-                socket.close()
-                return
+            if !holding {
+                say("room server: the host is away, holding the game's connection for up to \(Int(OnlineRoom.hostAwayWindow)) s")
+                holding = true
             }
-            await online { await Self.pump(socket, stream) }
-        case .nobody:
-            say("room server: the room has no host now, connection dropped")
-            socket.close()
+            try? await Task.sleep(for: .seconds(2))
         }
     }
 
