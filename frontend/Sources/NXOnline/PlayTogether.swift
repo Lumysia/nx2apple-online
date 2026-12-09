@@ -29,14 +29,14 @@ package struct PlayTogether<Label: View>: View {
     }
 
     private var title: String {
-        guard let room = p2p.room, room.isFor(titleID) else { return idleTitle ?? loc.t("online.rooms.title") }
+        guard let room = p2p.room(for: titleID) else { return idleTitle ?? loc.t("online.rooms.title") }
         return String(format: loc.t("online.rooms.inRoom"), String(room.everyone.count))
     }
 
     package var body: some View {
         label(title) { open = true }
             .overlay(alignment: .topTrailing) {
-                if !open, let room = p2p.room, room.isFor(titleID), seen.unread(room) {
+                if !open, let room = p2p.room(for: titleID), seen.unread(room) {
                     Circle().fill(DS.Color.accent).frame(width: 9, height: 9)
                         .overlay(Circle().strokeBorder(DS.Color.background, lineWidth: 1.5))
                         .offset(x: -2, y: 2)
@@ -59,7 +59,6 @@ package struct PlayTogetherPanel: View {
     @ObservedObject var p2p: P2PFriends
     @EnvironmentObject private var loc: Localizer
     @State private var link = ""
-    @State private var busy = false
     @State private var opening = false
     @State private var endingOnline = false
     @State private var height: CGFloat = 420
@@ -157,8 +156,8 @@ package struct PlayTogetherPanel: View {
                     }
                     Spacer(minLength: DS.Space.s)
                     Button(loc.t("online.rooms.friendJoin")) { join(offer.link) }
-                        .disabled(busy)
-                        .padTarget("rooms.offer.\(offer.link)", scope: "main") { join(offer.link) }
+                        .disabled(p2p.roomBusy)
+                        .padTarget("rooms.offer.\(offer.link)", scope: "main", enabled: !p2p.roomBusy) { join(offer.link) }
                 }
             }
             if p2p.roomOffers(titleID: titleID).contains(where: {
@@ -173,8 +172,8 @@ package struct PlayTogetherPanel: View {
             } else {
                 Button { opening = true } label: { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill") }
                     .buttonStyle(LauncherActionButtonStyle())
-                    .disabled(busy)
-                    .padTarget("rooms.open", scope: "main") { opening = true }
+                    .disabled(p2p.roomBusy)
+                    .padTarget("rooms.open", scope: "main", enabled: !p2p.roomBusy) { opening = true }
             }
             Divider().padding(.vertical, DS.Space.xs)
             Text(loc.t("online.rooms.joinNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
@@ -182,8 +181,8 @@ package struct PlayTogetherPanel: View {
             HStack(spacing: DS.Space.s) {
                 OnlineField(placeholder: "nx2a-online://room/…", text: $link, label: loc.t("online.rooms.join"), onSubmit: join)
                 Button(loc.t("online.rooms.joinButton"), action: join)
-                    .disabled(busy || link.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .padTarget("rooms.join", scope: "main", activate: join)
+                    .disabled(p2p.roomBusy || link.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .padTarget("rooms.join", scope: "main", enabled: !p2p.roomBusy, activate: join)
             }
             Divider().padding(.vertical, DS.Space.xs)
             LobbySection(p2p: p2p, titleID: titleID, name: name, version: version, play: play)
@@ -231,7 +230,7 @@ package struct PlayTogetherPanel: View {
             ForEach(room.everyone) { member in
                 let mine = room.isMe(member)
                 HStack(spacing: DS.Space.s) {
-                    let known = p2p.list.friends.first { $0.key.p2p == member.person } ?? (p2p.me?.key.p2p == member.person ? p2p.me : nil)
+                    let known = p2p.player(person: member.person)
                     Button { OnlineNavigation.shared.openProfile(p2p.player(for: member)) } label: {
                         HStack(spacing: DS.Space.s) {
                             FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: known?.color ?? AvatarAnimals.color(forKey: member.person),
@@ -298,13 +297,11 @@ package struct PlayTogetherPanel: View {
     private func join() { join(link) }
 
     private func join(_ text: String) {
-        busy = true
         Task {
             if await p2p.joinRoom(text, titleID: titleID) {
                 link = ""
                 play()
             }
-            busy = false
         }
     }
 
@@ -341,7 +338,7 @@ enum PlayTogetherStep: Equatable {
     case start
 
     @MainActor static func of(_ p2p: P2PFriends, titleID: String) -> PlayTogetherStep {
-        if let room = p2p.room, room.isFor(titleID) { return .inRoom(room) }
+        if let room = p2p.room(for: titleID) { return .inRoom(room) }
         if p2p.offline { return .offline }
         if p2p.phase == .needsSetup { return .needsPlayer }
         return .start

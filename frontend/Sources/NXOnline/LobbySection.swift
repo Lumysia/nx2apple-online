@@ -19,7 +19,6 @@ struct LobbySection: View {
     let version: String?
     let play: () -> Void
     @EnvironmentObject private var loc: Localizer
-    @State private var busy = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
@@ -77,19 +76,16 @@ struct LobbySection: View {
             Text(String(format: loc.t("online.lobby.players"), String(listing.players), String(listing.places)))
                 .font(DS.Font.callout).monospacedDigit().foregroundStyle(listing.full ? DS.Color.textTertiary : DS.Color.textSecondary)
             Button(loc.t(listing.full ? "online.lobby.full" : "online.rooms.friendJoin")) { join(listing) }
-                .disabled(listing.full || busy)
+                .disabled(listing.full || p2p.roomBusy)
                 .accessibilityLabel(String(format: loc.t("online.lobby.joinFor"), listing.host))
-                .padTarget("lobby.join." + listing.id, scope: "main", enabled: !listing.full && !busy) { join(listing) }
+                .padTarget("lobby.join." + listing.id, scope: "main", enabled: !listing.full && !p2p.roomBusy) { join(listing) }
         }
         .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
     }
 
     private func join(_ listing: LobbyListing) {
-        guard !busy, !listing.full else { return }
-        busy = true
         Task {
             if await p2p.joinPublicRoom(listing, titleID: titleID) { play() }
-            busy = false
         }
     }
 }

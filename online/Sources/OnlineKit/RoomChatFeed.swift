@@ -39,3 +39,9 @@ public final class RoomChatSeen: ObservableObject {
 
     public func unread(_ room: OnlineRoom) -> Bool { unreadCount(room) > 0 }
 }
+
+extension P2PFriends {
+    public func roomChatUnread(_ seen: RoomChatSeen) -> Int { room.map(seen.unreadCount) ?? 0 }
+
+    public func attentionCount(_ seen: RoomChatSeen) -> Int { list.requests.count + unreadMessages + roomChatUnread(seen) }
+}

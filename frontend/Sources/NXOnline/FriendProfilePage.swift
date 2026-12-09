@@ -25,10 +25,7 @@ struct FriendProfilePage: View {
         friend ?? (friends.list.requests + friends.list.sent + friends.blocked).first { $0.key == target.key } ?? target.fallback
     }
     private var locale: Locale { Locale(identifier: loc.lang.locales.first ?? loc.lang.code) }
-    private var myRoom: OnlineRoom? {
-        guard let room = p2p.room, !room.isPublic, !room.code.isEmpty else { return nil }
-        return room
-    }
+    private var myRoom: OnlineRoom? { p2p.invitableRoom }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.l) {
@@ -107,10 +104,11 @@ struct FriendProfilePage: View {
                 .buttonStyle(LauncherActionButtonStyle())
                 .padTarget("profile.message", scope: "main") { OnlineNavigation.shared.openChat(with: person) }
             }
-            if let room = player.presence.room, p2p.room?.link != room {
+            if let room = p2p.joinableRoom(of: player) {
                 Button(loc.t("online.rooms.friendJoin")) { join(room) }
                     .buttonStyle(LauncherSecondaryButtonStyle())
-                    .padTarget("profile.join", scope: "main") { join(room) }
+                    .disabled(p2p.roomBusy)
+                    .padTarget("profile.join", scope: "main", enabled: !p2p.roomBusy) { join(room) }
             }
             if let person = player.key.p2p, friend != nil {
                 Button(loc.t(invited ? "friends.profile.invited" : "friends.profile.invite")) { invite(person) }

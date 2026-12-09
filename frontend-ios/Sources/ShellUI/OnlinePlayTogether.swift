@@ -34,7 +34,7 @@ struct PlayTogetherInviteSheet: View {
         p2p = friends.p2p
     }
 
-    private var openRoom: OnlineRoom? { p2p.room.flatMap { !$0.isPublic && !$0.link.isEmpty ? $0 : nil } }
+    private var openRoom: OnlineRoom? { p2p.invitableRoom }
 
     var body: some View {
         NavigationStack {

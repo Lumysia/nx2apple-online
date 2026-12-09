@@ -49,7 +49,7 @@ struct FriendRow: View {
     @ObservedObject var friends: OnlineFriends
     let unread: Int
 
-    private var room: String? { player.presence.room.flatMap { friends.p2p.room?.link == $0 ? nil : $0 } }
+    private var room: String? { friends.p2p.joinableRoom(of: player) }
 
     var body: some View {
         FriendLine(player: player, detail: player.statusText, detailColor: player.presence.status.textColor, emphasized: unread > 0,
@@ -57,8 +57,9 @@ struct FriendRow: View {
             if let room {
                 Button(ShellStrings.text("Join")) { join(room) }
                     .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                    .disabled(friends.p2p.roomBusy)
                     .accessibilityIdentifier("friends.join.\(player.key.tag)")
-                    .shellTarget("onl.friends.join.\(player.key.tag)", radius: ShellFocusTarget.capsule) { join(room) }
+                    .shellTarget("onl.friends.join.\(player.key.tag)", enabled: !friends.p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(room) }
             }
             if player.muted { Image(systemName: "bell.slash.fill").font(.caption).foregroundStyle(.secondary) }
             CountBadge(count: unread)
@@ -211,12 +212,6 @@ extension Color {
 
 extension OnlinePresenceFeed.Visibility {
     var status: OnlinePresence.Status { self == .offline ? .offline : self == .online ? .online : .playing }
-}
-
-extension OnlineFriends {
-    func player(person: String) -> OnlinePlayer? {
-        (list.friends + list.requests + list.sent + blocked).first { $0.key.p2p == person }
-    }
 }
 
 extension OnlineFriends {

@@ -144,7 +144,7 @@ extension P2PFriends {
     /// The chat on screen: its latest messages are read in and marked read, and new ones are marked read as they come.
     public func openChat(with person: String) async {
         openChat = person
-        guard let burrow else { return }
+        guard let burrow = opened("openChat") else { return }
         if let entries = try? await burrow.messages(person: person, before: nil, limit: Self.chatPage) {
             chats[person] = entries.map(ChatMessage.init).sorted(by: ChatMessage.inOrder)
             chatHasEarlier[person] = entries.count == Int(Self.chatPage)
@@ -160,7 +160,7 @@ extension P2PFriends {
 
     /// The page before the oldest message shown.
     public func loadEarlier(with person: String) async {
-        guard let burrow, let oldest = chats[person]?.map(\.seq).min() else { return }
+        guard let burrow = opened("loadEarlier"), let oldest = chats[person]?.map(\.seq).min() else { return }
         guard let entries = try? await burrow.messages(person: person, before: oldest, limit: Self.chatPage) else { return }
         chats[person] = (entries.map(ChatMessage.init) + (chats[person] ?? [])).sorted(by: ChatMessage.inOrder)
         chatHasEarlier[person] = entries.count == Int(Self.chatPage)
@@ -169,7 +169,7 @@ extension P2PFriends {
     @discardableResult
     public func send(_ text: String, to person: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let burrow else { return false }
+        guard !text.isEmpty, let burrow = opened("send") else { return false }
         var sent = false
         await chatWork {
             let entry = try await self.deliver(text, attachments: [], to: person)
@@ -190,7 +190,7 @@ extension P2PFriends {
     /// is and works out its type from its first bytes; the other side fetches it as a stream to disk.
     @discardableResult
     public func send(files: [URL], caption: String = "", to person: String) async -> Bool {
-        guard let burrow, !files.isEmpty, files.count <= Self.chatFilesPerMessage else { return false }
+        guard let burrow = opened("send"), !files.isEmpty, files.count <= Self.chatFilesPerMessage else { return false }
         var sent = false
         await chatWork {
             var attachments: [Attachment] = []
@@ -224,7 +224,7 @@ extension P2PFriends {
     /// author. Interrupted (the sender went away, the app closed), it is kept as paused and goes on by itself when the
     /// sender is back or the app opens again.
     public func download(_ attachment: ChatAttachment, from person: String) {
-        guard let burrow, !attachment.key.isEmpty, chatDownloads[attachment.id] == nil else { return }
+        guard let burrow = opened("download"), !attachment.key.isEmpty, chatDownloads[attachment.id] == nil else { return }
         let url = localFile(for: attachment)
         guard !FileManager.default.fileExists(atPath: url.path) else { return }
         try? FileManager.default.createDirectory(at: chatFiles, withIntermediateDirectories: true)
@@ -314,6 +314,7 @@ extension P2PFriends {
             chatError = nil
         } catch {
             chatError = Self.reason(error)
+            OnlineLog.note("chat", Self.reason(error))
         }
     }
 
@@ -353,7 +354,7 @@ extension P2PFriends {
     @discardableResult
     public func edit(_ message: ChatMessage, to text: String, in conversation: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard message.canChange, !text.isEmpty, let burrow, let id = Self.bytes(hex: message.id) else { return false }
+        guard message.canChange, !text.isEmpty, let burrow = opened("edit"), let id = Self.bytes(hex: message.id) else { return false }
         var done = false
         await chatWork {
             let entry = try await burrow.editMessage(conversation: conversation, id: id, text: text)
@@ -366,7 +367,7 @@ extension P2PFriends {
 
     /// Deletes one of the player's own messages for everyone (whoever already got it may have kept a copy).
     public func deleteForEveryone(_ message: ChatMessage, in conversation: String) async {
-        guard message.canChange, let burrow, let id = Self.bytes(hex: message.id) else { return }
+        guard message.canChange, let burrow = opened("deleteForEveryone"), let id = Self.bytes(hex: message.id) else { return }
         await chatWork {
             try await burrow.deleteForEveryone(conversation: conversation, id: id)
             self.retract(id, in: conversation)
@@ -377,7 +378,7 @@ extension P2PFriends {
     /// Removes messages from this player's devices only.
     public func deleteForMe(_ messages: [ChatMessage], in conversation: String) async {
         let ids = messages.compactMap { Self.bytes(hex: $0.id) }
-        guard let burrow, !ids.isEmpty else { return }
+        guard let burrow = opened("deleteForMe"), !ids.isEmpty else { return }
         await chatWork {
             try await burrow.deleteForMe(conversation: conversation, ids: ids)
             let gone = Set(messages.map(\.id))
@@ -388,7 +389,7 @@ extension P2PFriends {
 
     /// Empties the conversation on all of this player's devices; new messages still come in.
     public func clearConversation(_ conversation: String) async {
-        guard let burrow else { return }
+        guard let burrow = opened("clearConversation") else { return }
         await chatWork {
             try await burrow.clearConversation(conversation: conversation)
             self.chats[conversation] = []

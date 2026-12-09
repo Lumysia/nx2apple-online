@@ -129,51 +129,116 @@ public struct RoomMember: Equatable, Sendable, Identifiable {
     }
 }
 
+public enum RoomActivity: Equatable, Sendable {
+    case idle
+    case opening(titleID: String)
+    case joining(titleID: String)
+
+    public var titleID: String? {
+        switch self {
+        case .idle: nil
+        case .opening(let titleID), .joining(let titleID): titleID
+        }
+    }
+}
+
 extension P2PFriends {
+    public func room(for titleID: String) -> OnlineRoom? {
+        guard let room, room.isFor(titleID) else { return nil }
+        return room
+    }
+
+    public var roomBusy: Bool { roomActivity != .idle }
+
+    public var invitableRoom: OnlineRoom? {
+        guard let room, !room.isPublic, !room.code.isEmpty else { return nil }
+        return room
+    }
+
+    public func inRoom(link: String) -> Bool {
+        guard let room, let read = OnlineRoom.read(link) else { return false }
+        return room.titleID == read.titleID && room.code == read.code
+    }
+
+    public func joinableRoom(of player: OnlinePlayer) -> String? {
+        guard let link = player.presence.room, !link.isEmpty, !inRoom(link: link) else { return nil }
+        return link
+    }
+
+    func roomWork(_ activity: RoomActivity, _ body: () async -> Bool) async -> Bool {
+        guard roomActivity == .idle else {
+            OnlineLog.note("rooms", "\(activity) ignored: still \(roomActivity)")
+            return false
+        }
+        roomActivity = activity
+        defer { roomActivity = .idle }
+        return await body()
+    }
+
+    func roomFailed(_ notice: OnlineNotice, _ line: String) -> Bool {
+        self.notice = notice
+        OnlineLog.note("rooms", line)
+        return false
+    }
+
+    var notOpenReason: String { offline ? "this profile plays offline" : "the online player is not open (\(phase))" }
+
     @discardableResult
     public func hostRoom(titleID: String, game: String = "") async -> Bool {
-        leaveRoom()
-        await open()
-        if phase == .needsSetup { notice = .needsPlayer; return false }
-        guard let burrow else { notice = .unreachable; return false }
         let titleID = titleID.uppercased()
-        let code = OnlineRoom.makeCode()
-        do {
-            let opened = try await burrow.roomHost(name: name, secret: try await roomSecret(topic: titleID, passphrase: code))
-            try await burrow.node().publishRoom(topic: titleID, passphrase: code)
-            try attach(opened, OnlineRoom(titleID: titleID, code: code, hosting: true, players: 0))
-            bridge?.say("opened the room \(code)")
-            // The player's own devices always see the room (to offer Join); friends as the visibility setting says.
-            let feed = OnlinePresenceFeed.shared
-            await share(.playing(titleID, game: game), friends: feed.visibility == .playing ? nil : feed.presence(titleID))
-            return true
-        } catch {
-            notice = .unreachable
-            return false
+        return await roomWork(.opening(titleID: titleID)) {
+            await open()
+            if phase == .needsSetup { return roomFailed(.needsPlayer, "open \(titleID): no online player yet") }
+            guard let burrow else { return roomFailed(.unreachable, "open \(titleID): \(notOpenReason)") }
+            await switchRoom()
+            let code = OnlineRoom.makeCode()
+            do {
+                let opened = try await burrow.roomHost(name: name, secret: try await roomSecret(topic: titleID, passphrase: code))
+                try await burrow.node().publishRoom(topic: titleID, passphrase: code)
+                try attach(opened, OnlineRoom(titleID: titleID, code: code, hosting: true, players: 0))
+                bridge?.say("opened the room \(code)")
+                let feed = OnlinePresenceFeed.shared
+                await share(.playing(titleID, game: game), friends: feed.visibility == .playing ? nil : feed.presence(titleID))
+                notice = nil
+                return true
+            } catch {
+                return roomFailed(.unreachable, "open \(titleID): \(Self.reason(error))")
+            }
         }
     }
 
     @discardableResult
     public func joinRoom(_ text: String, titleID: String? = nil) async -> Bool {
-        guard let read = OnlineRoom.read(text, titleID: titleID) else { notice = .noRoom; return false }
-        leaveRoom()
-        await open()
-        if phase == .needsSetup {
-            awaitingPlayer = OnlineRoom(titleID: read.titleID, code: read.code, hosting: false, players: 1).link
-            notice = .needsPlayer
-            NotificationCenter.default.post(name: OnlineLinks.showFriends, object: nil)
-            return false
-        }
-        guard let burrow else { notice = .unreachable; return false }
-        guard let host = await burrow.node().findRoom(topic: read.titleID, passphrase: read.code) else { notice = .noRoom; return false }
-        do {
-            let joined = try await burrow.roomJoin(host: host, name: name, secret: try await roomSecret(topic: read.titleID, passphrase: read.code))
-            try attach(joined, OnlineRoom(titleID: read.titleID, code: read.code, hosting: false, players: 1))
-            bridge?.say("joined the room \(read.code)")
+        guard let read = OnlineRoom.read(text, titleID: titleID) else { return roomFailed(.noRoom, "join: not a room link or code") }
+        let link = OnlineRoom(titleID: read.titleID, code: read.code, hosting: false, players: 1).link
+        if room?.link == link {
+            OnlineLog.note("rooms", "join \(read.titleID): already in this room")
+            notice = nil
             return true
-        } catch {
-            notice = .unreachable
-            return false
+        }
+        return await roomWork(.joining(titleID: read.titleID)) {
+            await open()
+            if phase == .needsSetup {
+                awaitingPlayer = link
+                notice = .needsPlayer
+                OnlineLog.note("rooms", "join \(read.titleID): waits for the player to be made")
+                NotificationCenter.default.post(name: OnlineLinks.showFriends, object: nil)
+                return false
+            }
+            guard let burrow else { return roomFailed(.unreachable, "join \(read.titleID): \(notOpenReason)") }
+            guard let host = await burrow.node().findRoom(topic: read.titleID, passphrase: read.code) else {
+                return roomFailed(.noRoom, "join \(read.titleID): no host answers for this room")
+            }
+            await switchRoom()
+            do {
+                let joined = try await burrow.roomJoin(host: host, name: name, secret: try await roomSecret(topic: read.titleID, passphrase: read.code))
+                try attach(joined, OnlineRoom(titleID: read.titleID, code: read.code, hosting: false, players: 1))
+                bridge?.say("joined the room \(read.code)")
+                notice = nil
+                return true
+            } catch {
+                return roomFailed(.unreachable, "join \(read.titleID): \(Self.reason(error))")
+            }
         }
     }
 
@@ -181,6 +246,18 @@ extension P2PFriends {
     public var gameOnlineInRoom: Bool { (bridge?.gamesOnline ?? 0) > 0 }
 
     public func leaveRoom() {
+        let finish = dropRoom()
+        Task { await finish() }
+    }
+
+    func switchRoom() async {
+        await dropRoom()()
+    }
+
+    private func dropRoom() -> @MainActor () async -> Void {
+        if let room {
+            OnlineLog.note("rooms", "\(room.hosting ? "closing" : "leaving") the \(room.isPublic ? "public " : "")room for \(room.titleID)")
+        }
         let hosted = room?.hosting == true
         let opened = openedRoom, wasPublic = room?.isPublic == true
         openedRoom = nil
@@ -194,12 +271,13 @@ extension P2PFriends {
         bridge = nil
         room = nil
         defaults.removeObject(forKey: Self.roomKey)
-        if wasPublic {
-            opened?.close()   // a public room is not the identity's own room: it ends here
-        } else if let burrow {
-            Task { _ = await burrow.roomLeave() }
+        if wasPublic { opened?.close() }
+        let burrow = wasPublic ? nil : self.burrow
+        let restore = hosted ? lastShared.map { (presence: $0, friends: lastSharedWithFriends) } : nil
+        return { [weak self] in
+            if let burrow { _ = await burrow.roomLeave() }
+            if let restore { await self?.share(restore.presence, friends: restore.friends) }
         }
-        if hosted, let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
     }
 
     public enum RoomLaunch: Equatable {
@@ -215,7 +293,11 @@ extension P2PFriends {
 
     public func roomLaunch(titleID: String) async -> RoomLaunch {
         if let room, room.isFor(titleID) {
-            return bridge.map { .ready(gameEnvironment($0)) } ?? .lost
+            guard let bridge else {
+                OnlineLog.note("rooms", "start \(titleID): in the room but its network bridge is gone")
+                return .lost
+            }
+            return .ready(gameEnvironment(bridge))
         }
         guard let kept = defaults.stringArray(forKey: Self.roomKey)?.first, OnlineTitles.playTogether(kept, titleID) else { return .none }
         await open()
@@ -223,6 +305,7 @@ extension P2PFriends {
         if let room, room.isFor(titleID), let bridge { return .ready(gameEnvironment(bridge)) }
         defaults.removeObject(forKey: Self.roomKey)
         notice = .roomClosed
+        OnlineLog.note("rooms", "start \(titleID): the room kept for this game did not open again")
         return .lost
     }
 
@@ -360,7 +443,10 @@ extension P2PFriends {
     }
 
     func roomEvent(_ event: BurrowRoomEvent) {
-        guard let bridge else { return }
+        guard let bridge else {
+            OnlineLog.note("rooms", "room event with no room open: \(event)")
+            return
+        }
         switch event {
         case .joined(_, let name): bridge.say("\(name) joined")
         case .back(_, let name): bridge.say("\(name) is back")
@@ -395,12 +481,20 @@ extension P2PFriends {
     @discardableResult
     public func say(_ text: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text.utf8.count <= Self.roomLineLimit, room != nil, let opened = openedRoom else { return false }
+        guard !text.isEmpty, text.utf8.count <= Self.roomLineLimit else {
+            OnlineLog.note("rooms", "say: \(text.isEmpty ? "empty line" : "line over \(Self.roomLineLimit) bytes")")
+            return false
+        }
+        guard room != nil, let opened = openedRoom else {
+            OnlineLog.note("rooms", "say: no room open")
+            return false
+        }
         do {
             try await opened.say(text: text)
             return true
         } catch {
             chatError = Self.reason(error)
+            OnlineLog.note("rooms", "say: \(Self.reason(error))")
             return false
         }
     }
@@ -420,14 +514,20 @@ extension P2PFriends {
             try? await burrow.node().publishRoom(topic: kept[0], passphrase: kept[1])
             notice = .roomBack
         } catch {
+            OnlineLog.note("rooms", "the room kept for \(kept[0]) could not come back: \(Self.reason(error))")
             _ = await burrow.roomLeave()
         }
     }
 }
 
 extension P2PFriends {
+    public func player(person: String) -> OnlinePlayer? {
+        if let known = (list.friends + list.requests + list.sent + blocked).first(where: { $0.key.p2p == person }) { return known }
+        return me?.key.p2p == person ? me : nil
+    }
+
     public func player(for member: RoomMember) -> OnlinePlayer {
-        var player = list.friends.first { $0.key.p2p == member.person }
+        var player = self.player(person: member.person)
             ?? OnlinePlayer(key: .p2p(member.person), username: member.name, friendCode: (try? personFriendCode(id: member.person)) ?? "",
                             color: AvatarAnimals.color(forKey: member.person))
         player.presence = member.connected ? OnlinePresence(status: .online) : .offline
@@ -458,9 +558,9 @@ extension P2PFriends {
     public func roomOffers(titleID: String) -> [OpenRoomOffer] {
         let id = titleID.uppercased()
         let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
-            guard let link = friend.presence.room, link != room?.link,
+            guard let link = joinableRoom(of: friend),
                   OnlineTitles.playTogether(OnlineRoom.read(link)?.titleID ?? friend.presence.titleID, id) else { return nil }
-            return OpenRoomOffer(link: link, host: friend.name, ownDevice: false, version: friend.presence.version)
+            return OpenRoomOffer(link: link, host: friend.displayName, ownDevice: false, version: friend.presence.version)
         }
         return ownRoomOffers.filter { OnlineTitles.playTogether(OnlineRoom.read($0.link)?.titleID ?? "", id) && $0.link != room?.link } + friends
     }

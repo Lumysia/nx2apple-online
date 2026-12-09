@@ -39,12 +39,11 @@ import UIKit
         let p2p = friends.p2p
         p2p.$chatList.receive(on: RunLoop.main).sink { [weak self] list in MainActor.assumeIsolated { self?.chatsChanged(list) } }.store(in: &watching)
         let seenRooms = RoomChatSeen.shared
-        p2p.$chatList.combineLatest(p2p.$room, seenRooms.$seen)
+        p2p.$chatList.combineLatest(p2p.$room, seenRooms.$seen, p2p.$list)
             .receive(on: RunLoop.main)
-            .sink { [weak self] list, room, _ in
+            .sink { [weak self] _, _, _, _ in
                 MainActor.assumeIsolated {
-                    let chats = list.filter { !$0.muted }.reduce(0) { $0 + $1.unread }
-                    let count = chats + (room.map { seenRooms.unreadCount($0) } ?? 0)
+                    let count = p2p.attentionCount(seenRooms)
                     if self?.window?.overlay.unread != count { self?.window?.overlay.unread = count }
                 }
             }
