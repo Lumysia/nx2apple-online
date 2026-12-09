@@ -1450,7 +1450,7 @@
   "friends.profile.rename": "이름 변경",
   "friends.profile.since": "친구가 된 날",
   "friends.removed": "이 기기는 플레이어에서 제거되었어요. 아래에서 이 기기의 정보를 지우면 처음부터 다시 시작할 수 있어요.",
-  "friends.saved.note": "나를 위한 메모와 파일, 내 모든 기기에서.",
+  "friends.saved.note": "나를 위한 메모와 파일, 모든 기기에서.",
   "friends.saved.title": "저장한 메시지",
   "friends.setup.create": "플레이어 만들기",
   "friends.setup.deviceName": "이 기기 이름",
