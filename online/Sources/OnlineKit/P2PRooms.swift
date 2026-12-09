@@ -21,7 +21,16 @@ public struct OnlineRoom: Equatable, Sendable {
         self.members = members
     }
 
-    public var link: String { "nx2a-online://room/\(titleID.uppercased())/\(code)" }
+    public var link: String { Self.linkPrefix + "\(titleID.uppercased())/\(code)" }
+
+    static let linkPrefix = "nx2a-online://room/"
+
+    static func isLink(_ text: String) -> Bool { text.lowercased().hasPrefix(linkPrefix) }
+
+    static func same(_ a: String, _ b: String) -> Bool {
+        guard let first = read(a), let second = read(b) else { return false }
+        return first == second
+    }
     public var me: RoomMember?
     public var lines: [RoomLine] = []
 
@@ -33,9 +42,8 @@ public struct OnlineRoom: Equatable, Sendable {
 
     public static func read(_ text: String, titleID: String? = nil) -> (titleID: String, code: String)? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let prefix = "nx2a-online://room/"
-        if text.lowercased().hasPrefix(prefix) {
-            let parts = text.dropFirst(prefix.count).split(separator: "/").map(String.init)
+        if isLink(text) {
+            let parts = text.dropFirst(linkPrefix.count).prefix { $0 != "?" }.split(separator: "/").map(String.init)
             guard parts.count == 2, parts[0].count == 16, UInt64(parts[0], radix: 16) != nil, let code = normalized(parts[1]) else { return nil }
             return (parts[0].uppercased(), code)
         }
@@ -282,6 +290,7 @@ extension P2PFriends {
             OnlineLog.note("rooms", "\(room.hosting ? "closing" : "leaving") the \(room.isPublic ? "public " : "")room for \(room.titleID)")
         }
         let hosted = room?.hosting == true
+        if let link = room?.link { if hosted { endInvites(of: link) } else { forgetInvites(of: link) } }
         let opened = openedRoom, wasPublic = room?.isPublic == true
         openedRoom = nil
         publicEvents?.cancel()
@@ -476,6 +485,7 @@ extension P2PFriends {
     func hostAwayEnded(at now: Date = Date()) {
         guard let room, let until = room.hostAwayUntil, until <= now else { return }
         OnlineLog.note("rooms", "the host did not come back within \(Int(OnlineRoom.hostAwayWindow)) s, the room for \(room.titleID) ended")
+        endInvites(of: room.link)
         leaveRoom()
         endedRoomTitle = room.titleID
         notice = .roomClosed
@@ -523,6 +533,7 @@ extension P2PFriends {
             return
         case .ended(let reason):
             bridge?.say("the room ended: \(reason)")
+            if let link = room?.link { endInvites(of: link) }
             leaveRoom()
             notice = .roomClosed
             return
@@ -588,9 +599,12 @@ extension P2PFriends {
         guard room == nil else { return }
         guard let kept = keptRoom, keptRoomFresh else {
             if keptRoom != nil || opened != nil { OnlineLog.note("rooms", "the room kept from before is too old to come back to") }
-            if let kept = keptRoom, kept.hosting {
-                endedRoomTitle = kept.titleID
-                notice = .roomClosed
+            if let kept = keptRoom {
+                endInvites(of: kept.link)
+                if kept.hosting {
+                    endedRoomTitle = kept.titleID
+                    notice = .roomClosed
+                }
             }
             forgetKeptRoom()
             if opened != nil, let burrow { _ = await burrow.roomLeave() }

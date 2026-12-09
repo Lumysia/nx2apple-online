@@ -131,9 +131,10 @@ package struct PlayTogetherPanel: View {
                     playOffline
                 }
             case .start:
+                if let ended = p2p.endedRoomTitle, OnlineTitles.playTogether(ended, titleID) { endedRoom }
                 start
             }
-            if let notice = p2p.notice, notice == .noRoom || notice == .unreachable || notice == .roomClosed || notice == .roomBack {
+            if let notice = p2p.notice, notice == .noRoom || notice == .unreachable || (notice == .roomClosed && p2p.endedRoomTitle == nil) || notice == .roomBack {
                 DSRowMessageView(.warning(loc.online(notice)))
             }
         }
@@ -234,8 +235,28 @@ package struct PlayTogetherPanel: View {
         }
     }
 
+    private var endedRoom: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Text(loc.t("online.rooms.ended")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(loc.t("online.rooms.reopen"), action: reopen)
+                .disabled(p2p.roomBusy)
+                .padTarget("rooms.reopen", scope: "main", enabled: !p2p.roomBusy, activate: reopen)
+        }
+    }
+
+    private func reopen() { Task { _ = await p2p.reopenEndedRoom() } }
+
     private func members(_ room: OnlineRoom) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.xs) {
+            if let until = room.hostAwayUntil {
+                HStack(spacing: DS.Space.xs) {
+                    Image(systemName: "hourglass")
+                    Text(loc.t("online.rooms.hostAway"))
+                    Text(timerInterval: Date()...max(until, Date()), countsDown: true).monospacedDigit()
+                }
+                .font(DS.Font.callout).foregroundStyle(DS.Color.statusWarning)
+            }
             if room.members.isEmpty {
                 Text(loc.t("online.rooms.waiting")).font(DS.Font.callout).foregroundStyle(DS.Color.textTertiary)
             }

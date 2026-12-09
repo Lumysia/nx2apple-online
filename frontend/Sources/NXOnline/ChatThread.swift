@@ -136,11 +136,11 @@ struct ChatThread: View {
                     if let notice = p2p.notice { problem = loc.online(notice) }
                     return
                 }
-                if let room = p2p.invitableRoom { _ = await p2p.send(room.link, to: conversation) }
+                await p2p.sendInvite(to: conversation)
                 OnlineLinks.play?(titleID.uppercased())
                 return
             }
-            if let room = p2p.invitableRoom { _ = await p2p.send(room.link, to: conversation) }
+            await p2p.sendInvite(to: conversation)
         }
     }
 
@@ -379,7 +379,7 @@ struct ChatThread: View {
             return
         }
         Task {
-            if await p2p.send(text, to: person), draft == text { draft = "" }
+            if await p2p.send(text, to: person) != nil, draft == text { draft = "" }
             sending = false
             typing = true
         }
@@ -397,7 +397,7 @@ struct ChatThread: View {
         sending = true
         problem = nil
         Task {
-            if await p2p.send(files: files, caption: caption, to: person), draft == caption { draft = "" }
+            if await p2p.send(files: files, caption: caption, to: person) != nil, draft == caption { draft = "" }
             sending = false
         }
     }
@@ -504,7 +504,9 @@ struct ChatBubble: View {
         ForEach(message.attachments) { attachment in
             ChatAttachmentView(attachment: attachment, person: person, sender: message.mine ? nil : sender, p2p: p2p)
         }
-        if !message.text.isEmpty {
+        if let invite = RoomInvite.read(message.text) {
+            RoomInviteCard(invite: invite, sender: sender, message: message.id, p2p: p2p)
+        } else if !message.text.isEmpty {
             Text(message.text).font(DS.Font.body)
                 .foregroundStyle(message.mine ? DS.Color.accentOn : DS.Color.textPrimary)
                 .textSelection(.enabled)
@@ -512,21 +514,13 @@ struct ChatBubble: View {
                 .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
                 .background(message.mine ? DS.Color.accent : DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
         }
-        if !message.mine, let room = ChatInvite.room(in: message.text), !p2p.inRoom(link: room) {
-            Button { Task { await OnlineLinks.join(room, friends: p2p) } } label: {
-                Label(loc.t("friends.chat.joinRoom"), systemImage: "person.2.fill")
-            }
-            .buttonStyle(LauncherSecondaryButtonStyle())
-            .disabled(p2p.roomBusy)
-            .padTarget("chat.invite." + message.id, scope: "main", enabled: !p2p.roomBusy) { Task { await OnlineLinks.join(room, friends: p2p) } }
-        }
     }
 
     private var footer: some View {
         HStack(spacing: DS.Space.xxs) {
             Text(message.sent.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale)))
                 .font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
-            if message.edited != nil && !message.retracted {
+            if message.edited != nil && !message.retracted && RoomInvite.read(message.text) == nil {
                 Text(loc.t("friends.chat.edited")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
             }
             if message.mine {
@@ -536,11 +530,5 @@ struct ChatBubble: View {
                     .accessibilityLabel(loc.t(message.delivery.textKey))
             }
         }
-    }
-}
-
-enum ChatInvite {
-    static func room(in text: String) -> String? {
-        text.split(whereSeparator: \.isWhitespace).map(String.init).first { OnlineRoom.read($0) != nil && $0.lowercased().hasPrefix("nx2a-online://room/") }
     }
 }

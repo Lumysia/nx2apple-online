@@ -128,8 +128,8 @@ struct FriendProfilePage: View {
     }
 
     private func invite(_ person: String) {
-        guard let room = myRoom else { return }
-        Task { if await p2p.send(room.link, to: person) { invited = true } }
+        guard myRoom != nil else { return }
+        Task { if await p2p.sendInvite(to: person) { invited = true } }
     }
 
     private func details(_ friend: Person) -> some View {

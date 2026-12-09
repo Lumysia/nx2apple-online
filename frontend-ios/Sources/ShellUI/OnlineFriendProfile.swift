@@ -165,8 +165,6 @@ struct FriendProfileView: View {
     }
 
     private func invite() {
-        guard let room = p2p.room else { return }
-        let text = ShellStrings.text("Come play with me: \(room.link)")
-        Task { invited = await p2p.send(text, to: current.id) }
+        Task { invited = await p2p.sendInvite(to: current.id) }
     }
 }

@@ -108,12 +108,8 @@ struct PlayTogetherInviteSheet: View {
         opening = room.titleID
         failed = false
         Task {
-            if await send(room) { dismiss() } else { failed = true }
+            if await p2p.sendInvite(to: conversation) { dismiss() } else { failed = true }
             opening = nil
         }
-    }
-
-    private func send(_ room: OnlineRoom) async -> Bool {
-        await p2p.send(ShellStrings.text("Come play with me: \(room.link)"), to: conversation)
     }
 }

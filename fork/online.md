@@ -186,6 +186,13 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **chatMessages**: The room's lines as chat messages, so the room reads like any other conversation.
 - **@MainActor**: Which room lines the player has seen, for the unread count on the room chat (in the sheet, on Play and in the friends list). Kept for the session only: a room's chat lives as long as the room.
 
+## `online/Sources/OnlineKit/RoomInvite.swift`
+
+- **RoomInvite**: A room invite in a chat is one message whose text is the room link plus the game (as presence carries it), the host and how many are in. Its sender keeps it current by editing it (Burrow edits reach everyone, also people who are away): the player count as people come and go, ended when the room ends. Presence cannot say this, since it hides the room whenever the host shows friends less than their game. A pasted invite still opens the room (`OnlineRoom.read` ignores the query).
+- **state**: In the room, open, or ended. An invite from before carries no host: it is open only while a friend or another own device still offers its room.
+- **sendInvite**: Remembers the message (`p2p.invites`) so the edits can find it, also after a restart while the room is kept.
+- **endInvites**: The room ended (closed by its host, ended for everyone, or not back in time): every invite to it says so. A guest who leaves stops following its invites without ending them (`forgetInvites`).
+
 ## `online/Sources/OnlineKit/RoomProfile.swift`
 
 - **RoomProfile**: What the player looks like to a game in a room, as a console user's profile: the player's name as the user's nickname (DM_ROOM_NICK) and their picture, or their animal on its colour, as the user's 256x256 baseline JPEG profile image (DM_ROOM_PICTURE). Games show these to the others in local play (names in the lobby, icons next to them).
