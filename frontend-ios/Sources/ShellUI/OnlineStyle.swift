@@ -2,6 +2,10 @@ import OnlineKit
 import SwiftUI
 
 extension View {
+    func onlinePrimaryButton() -> some View {
+        buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black)
+    }
+
     func onlineForm() -> some View {
         formStyle(.grouped)
             .scrollContentBackground(.hidden)
