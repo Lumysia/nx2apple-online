@@ -2059,6 +2059,7 @@
   "ios.ui.online.chat.empty": "まだメッセージはありません。%@ にあいさつしてみましょう。",
   "ios.ui.online.chat.failed": "ダウンロードできませんでした",
   "ios.ui.online.chat.file": "ファイル",
+  "ios.ui.online.chat.held": "配信中",
   "ios.ui.online.chat.loadEarlier": "以前のメッセージを読み込む",
   "ios.ui.online.chat.message": "メッセージ",
   "ios.ui.online.chat.noScreenshots": "スクリーンショットはまだありません。ゲーム中に撮るとここに表示されます。",

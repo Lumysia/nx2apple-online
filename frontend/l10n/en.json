@@ -2059,6 +2059,7 @@
   "ios.ui.online.chat.empty": "No messages yet. Say hello to %@.",
   "ios.ui.online.chat.failed": "Could not download",
   "ios.ui.online.chat.file": "File",
+  "ios.ui.online.chat.held": "On its way",
   "ios.ui.online.chat.loadEarlier": "Load earlier messages",
   "ios.ui.online.chat.message": "Message",
   "ios.ui.online.chat.noScreenshots": "No screenshots yet. Take one in a game and it shows up here.",

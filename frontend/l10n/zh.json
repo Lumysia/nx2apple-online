@@ -2060,6 +2060,7 @@
   "ios.ui.online.chat.empty": "还没有消息。和 %@ 打个招呼吧。",
   "ios.ui.online.chat.failed": "无法下载",
   "ios.ui.online.chat.file": "文件",
+  "ios.ui.online.chat.held": "正在送达",
   "ios.ui.online.chat.loadEarlier": "加载更早的消息",
   "ios.ui.online.chat.message": "发消息",
   "ios.ui.online.chat.noScreenshots": "还没有截图。在游戏中截一张，就会显示在这里。",
