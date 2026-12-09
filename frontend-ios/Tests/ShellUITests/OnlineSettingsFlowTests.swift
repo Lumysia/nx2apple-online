@@ -16,7 +16,7 @@ import XCTest
 
     private func host<V: View>(_ view: V, scopes: OnlineFocusScopes) {
         let link = OnlineFocusLink(scopes: scopes, handle: { _ in })
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1032, height: 2400))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1032, height: 3600))
         window.rootViewController = UIHostingController(rootView: view.environment(\.onlineFocus, link))
         window.makeKeyAndVisible()
         self.window = window
@@ -43,6 +43,8 @@ import XCTest
             && shown.isSuperset(of: ["onl.settings.readReceipts", "onl.settings.network"])
             && shown.contains(where: { $0.hasPrefix("onl.relays.") })
             && shown.contains(where: { $0.hasPrefix("onl.boards.") })
+            && shown.contains(where: { $0.hasPrefix("onl.pkarr.") })
+            && shown.contains("onl.mail.ownAccount")
     }
 
     func testMyProfileKeepsTheProfileThingsAndOpensOnlineSettingsFromItsLastRow() throws {
@@ -63,6 +65,8 @@ import XCTest
                       "\(ids(scopes).sorted())")
         XCTAssertTrue(ids(scopes).contains { $0.hasPrefix("onl.relays.") }, "\(ids(scopes).sorted())")
         XCTAssertTrue(ids(scopes).contains { $0.hasPrefix("onl.boards.") }, "\(ids(scopes).sorted())")
+        XCTAssertTrue(ids(scopes).contains { $0.hasPrefix("onl.pkarr.") }, "\(ids(scopes).sorted())")
+        XCTAssertTrue(ids(scopes).contains("onl.mail.ownAccount"), "\(ids(scopes).sorted())")
     }
 
     func testTheGearInTheFriendsHeaderOpensOnlineSettings() throws {

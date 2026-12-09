@@ -208,7 +208,7 @@ private extension Relays.Kind {
         switch self {
         case .relay: ShellStrings.text("Relays")
         case .board: ShellStrings.text("Boards")
-        case .pkarr: ShellStrings.text("Address relays")
+        case .pkarr: ShellStrings.text("Pkarr relays")
         }
     }
 
@@ -216,7 +216,7 @@ private extension Relays.Kind {
         switch self {
         case .relay: ShellStrings.text("No relays. Only direct connections work.")
         case .board: ShellStrings.text("No boards. Players are found through the DHT only.")
-        case .pkarr: ShellStrings.text("No address relays. Friends find your devices through the DHT only.")
+        case .pkarr: ShellStrings.text("No Pkarr relays. This device is found through the DHT only.")
         }
     }
 
@@ -224,7 +224,7 @@ private extension Relays.Kind {
         switch self {
         case .relay: ShellStrings.text("Connections that cannot go direct pass through a relay. Add one that works where you are, or remove one that doesn't. Changes apply at once, on this device only.")
         case .board: ShellStrings.text("Boards are Nostr relays where players find each other and leave messages. Friends and rooms also work without them, through the DHT. Changes apply at once, on this device only.")
-        case .pkarr: ShellStrings.text("Address relays publish where your devices can be reached, so friends find them faster than through the DHT alone. Changes apply at once, on this device only.")
+        case .pkarr: ShellStrings.text("Pkarr relays publish where this device can be reached, next to the DHT, so friends and rooms find it faster. Changes apply at once, on this device only.")
         }
     }
 
@@ -232,7 +232,7 @@ private extension Relays.Kind {
         switch self {
         case .relay: ShellStrings.text("A relay address starts with https://")
         case .board: ShellStrings.text("A board address starts with wss://")
-        case .pkarr: ShellStrings.text("An address relay starts with https://")
+        case .pkarr: ShellStrings.text("A Pkarr relay address starts with https://")
         }
     }
 
