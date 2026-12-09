@@ -46,10 +46,19 @@ private struct OnlineFocusKey: EnvironmentKey {
     static var defaultValue: OnlineFocusLink? { nil }
 }
 
+private struct CloseOnlineSheetKey: EnvironmentKey {
+    static var defaultValue: @MainActor () -> Void { {} }
+}
+
 extension EnvironmentValues {
     var onlineFocus: OnlineFocusLink? {
         get { self[OnlineFocusKey.self] }
         set { self[OnlineFocusKey.self] = newValue }
+    }
+
+    var closeOnlineSheet: @MainActor () -> Void {
+        get { self[CloseOnlineSheetKey.self] }
+        set { self[CloseOnlineSheetKey.self] = newValue }
     }
 }
 
@@ -80,7 +89,13 @@ struct OnlineFocusScope: ViewModifier {
                     proxy.scrollTo(id)
                 }
                 .modifier(ShellKeyboardNavigation(active: link != nil) { link?.handle($0) })
+                .environment(\.closeOnlineSheet, close)
         }
+    }
+
+    private func close() {
+        link?.scopes.close(owner)
+        dismiss()
     }
 }
 

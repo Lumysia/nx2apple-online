@@ -3,7 +3,6 @@ import OnlineKit
 import SwiftUI
 
 struct OnlineSettingsView: View {
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var p2p = P2PFriends.shared
     @State private var readReceipts = true
     @State private var checkingNetwork = false
@@ -35,9 +34,7 @@ struct OnlineSettingsView: View {
             .onlineTitle(ShellStrings.text("Online settings"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(ShellStrings.text("Done")) { dismiss() }
-                        .accessibilityIdentifier("onlineSettings.done")
-                        .shellTarget("onl.settings.done", radius: ShellFocusTarget.capsule) { dismiss() }
+                    OnlineSheetDoneButton(id: "onl.settings.done").accessibilityIdentifier("onlineSettings.done")
                 }
             }
             .task { readReceipts = await p2p.readReceipts() }
@@ -189,4 +186,14 @@ struct RelayListSection: View {
     private func remove(_ url: String) { Task { await p2p.removeRelay(url, kind) } }
 
     private func restore() { Task { await p2p.restoreRelays(kind) } }
+}
+
+struct OnlineSheetDoneButton: View {
+    let id: String
+    @Environment(\.closeOnlineSheet) private var close
+
+    var body: some View {
+        Button(ShellStrings.text("Done")) { close() }
+            .shellTarget(id, radius: ShellFocusTarget.capsule) { close() }
+    }
 }
