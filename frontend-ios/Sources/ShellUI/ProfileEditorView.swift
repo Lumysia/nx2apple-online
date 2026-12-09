@@ -80,7 +80,7 @@ struct ProfileEditorView: View {
                                     .overlay(Circle().strokeBorder(chosen ? ShellPalette.cream : .clear, lineWidth: 2.5))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(option)
+                            .accessibilityLabel(AvatarAnimals.displayName(option))
                             .accessibilityAddTraits(chosen ? .isSelected : [])
                             .shellTarget("ply.animal." + option, radius: 24) { choose(option) }
                             .id("ply.animal." + option)

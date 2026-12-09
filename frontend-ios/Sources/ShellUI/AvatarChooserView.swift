@@ -23,7 +23,7 @@ struct AvatarChooserView: View {
                                 .overlay(Circle().strokeBorder(chosen ? ShellPalette.cream : .clear, lineWidth: 3))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(animal)
+                        .accessibilityLabel(AvatarAnimals.displayName(animal))
                         .accessibilityAddTraits(chosen ? .isSelected : [])
                         .shellTarget("onl.friends.avatar.\(animal)", radius: ShellFocusTarget.capsule) { choose(animal) }
                     }
