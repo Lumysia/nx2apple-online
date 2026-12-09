@@ -30,7 +30,7 @@ extension P2PFriends {
     }
 
     nonisolated static func friendCode(_ typed: String) -> String? {
-        let letters = typed.uppercased().compactMap { c -> Character? in
+        let letters = typed.precomposedStringWithCompatibilityMapping.uppercased().compactMap { c -> Character? in
             switch c {
             case "I", "L": return "1"
             case "O": return "0"
