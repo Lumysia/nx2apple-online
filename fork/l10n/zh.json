@@ -790,5 +790,12 @@
   "online.error.theyNeedUpdate": "对方的 App 需要更新。你们都需要最新版本。",
   "ios.ui.online.error.theyNeedUpdate": "对方的 App 需要更新。你们都需要最新版本。",
   "online.error.weNeedUpdate": "这个 App 需要更新才能和对方一起玩。你们都需要最新版本。",
-  "ios.ui.online.error.weNeedUpdate": "这个 App 需要更新才能和对方一起玩。你们都需要最新版本。"
+  "ios.ui.online.error.weNeedUpdate": "这个 App 需要更新才能和对方一起玩。你们都需要最新版本。",
+  "ios.ui.online.sync.title": "正在从你的其他设备同步",
+  "ios.ui.online.sync.count": "%@ / %@ 条消息",
+  "ios.ui.online.sync.soFar": "已同步 %@ 条消息，来自 %@ 个聊天",
+  "ios.ui.online.sync.skip": "不等了，直接继续",
+  "ios.ui.online.sync.unreachable": "暂时连不上你的其他设备",
+  "ios.ui.online.sync.unreachableNote": "只要你的任何一台其他设备上线，聊天记录就会同步过来。现在就可以开始玩了。",
+  "ios.ui.online.sync.continue": "继续"
 }
