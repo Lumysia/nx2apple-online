@@ -51,7 +51,7 @@ import XCTest
         let p2p = runningGame()
         p2p.carryRunningGame()
         XCTAssertEqual(p2p.gameToRestartInRoom, "0400C3F00006E000")
-        let scopes = host(RestartInRoomSheet(p2p: p2p))
+        let scopes = host(RestartInRoomSheet(p2p: p2p) {})
         waitUntil { asking(scopes) }
         return (p2p, scopes)
     }
