@@ -8,24 +8,32 @@ extension Notification.Name {
     package static let openFriendsTab = OnlineLinks.showFriends
 }
 
-package struct OnlineSettingsPointer: View {
+/// The online settings in one page, on the Friends page (its gear) and reached from My profile: the network check, read
+/// receipts, and the relays and boards this device uses.
+struct OnlineSettingsPage: View {
     @ObservedObject private var friends: OnlineFriends
     @EnvironmentObject private var loc: Localizer
     @State private var checking = false
     @State private var report: String?
+    @State private var receipts = true
 
-    @MainActor package init(friends: OnlineFriends = .shared, report: String? = nil) {
+    init(friends: OnlineFriends = .shared, report: String? = nil) {
         self.friends = friends
         _report = State(initialValue: report)
     }
 
-    package var body: some View {
-        CardGroup(loc.t("online.title")) {
-            CardRow(loc.t("friends.moved"), detail: friendsDetail) {
-                Button(loc.t("friends.openTab"), action: open)
-                    .padTarget("online.friends", scope: "main", activate: open)
+    var body: some View {
+        CardPageHeading(loc.t("online.settings.title"), note: loc.t("online.settings.note"))
+        CardGroup(loc.t("online.settings.chats")) {
+            CardRow(loc.t("online.settings.readReceipts"), detail: loc.t("online.settings.readReceiptsNote")) {
+                Toggle(loc.t("online.settings.readReceipts"), isOn: Binding(get: { receipts }, set: setReceipts))
+                    .labelsHidden().toggleStyle(LauncherSwitchStyle())
+                    .disabled(!friends.p2p.ready)
+                    .padTarget("online.settings.receipts", scope: "main", enabled: friends.p2p.ready) { setReceipts(!receipts) }
             }
-            CardDivider()
+        }
+        .task { receipts = await friends.p2p.readReceipts() }
+        CardGroup(loc.t("online.networkCheck.title")) {
             CardRow(loc.t("online.networkCheck.title"), detail: loc.t("online.networkCheck.detail")) {
                 HStack(spacing: DS.Space.s) {
                     if checking { ProgressView().controlSize(.small) }
@@ -37,6 +45,12 @@ package struct OnlineSettingsPointer: View {
             if let report { reportBox(report) }
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
+        RelaysCards()
+    }
+
+    private func setReceipts(_ on: Bool) {
+        receipts = on
+        Task { await friends.p2p.setReadReceipts(on) }
     }
 
     private func reportBox(_ text: String) -> some View {
@@ -72,10 +86,4 @@ package struct OnlineSettingsPointer: View {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    private func open() { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
-
-    private var friendsDetail: String {
-        let online = friends.list.friends.filter { $0.presence.status != .offline }.count
-        return friends.list.friends.isEmpty ? "" : String(format: loc.t("online.friends.summary"), String(online))
-    }
 }

@@ -148,15 +148,11 @@
   "online.friends.statusNote.offline": "Vänner ser dig som offline.",
   "online.friends.statusNote.online": "Medan du spelar ser vänner att du är online, men inte spelet.",
   "online.friends.statusNote.playing": "Medan du spelar ser vänner spelet, med appens namn.",
-  "online.friends.summary": "%@ anslutna",
   "online.friends.title": "Vänner",
   "online.friends.unblock": "Avblockera",
   "online.friends.unfavorite": "Ta bort från favoriter",
   "online.friends.waiting": "Väntar på svar",
-  "online.title": "Onlinespel",
   "nav.friends": "Vänner",
-  "friends.moved": "Vänner och chattar finns på fliken Vänner, din spelare och den här enheten under Min profil.",
-  "friends.openTab": "Öppna Vänner",
   "friends.avatar.change": "Byt avatar",
   "friends.avatar.photo": "Välj ett foto…",
   "ios.ui.online.friends.avatar.change": "Byt avatar",
@@ -690,5 +686,11 @@
   "online.avatar.word.Hedgehog": "Igelkott",
   "online.avatar.word.Dolphin": "Delfin",
   "online.avatar.word.Cat": "Katt",
-  "online.avatar.madeUp": "%1$@ %2$@"
+  "online.avatar.madeUp": "%1$@ %2$@",
+  "online.settings.title": "Onlineinställningar",
+  "online.settings.note": "Läskvitton, nätverkskontroll och den här enhetens reläer och tavlor.",
+  "online.settings.open": "Öppna",
+  "online.settings.chats": "Chattar",
+  "online.settings.readReceipts": "Läskvitton",
+  "online.settings.readReceiptsNote": "Vänner ser när du läst deras meddelanden och du ser när de läst dina. Av för en är av för båda."
 }

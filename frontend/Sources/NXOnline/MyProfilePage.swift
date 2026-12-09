@@ -34,6 +34,13 @@ package struct MyProfilePage: View {
             } else {
                 PlayerSetupCard(p2p: p2p)
             }
+            CardGroup(loc.t("online.settings.title")) {
+                CardRow(loc.t("online.settings.title"), detail: loc.t("online.settings.note"), open: false) {
+                    Button(loc.t("online.settings.open"), action: OnlineNavigation.shared.openSettings)
+                        .padTarget("profile.onlineSettings", scope: "main", activate: OnlineNavigation.shared.openSettings)
+                }
+            }
+            .buttonStyle(LauncherSecondaryButtonStyle())
         }
         .task { await p2p.open() }
     }

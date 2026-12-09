@@ -1,7 +1,6 @@
 import SwiftUI
 import NXCore
 import NXLauncher
-import NXOnline
 import NXModel
 
 // The Settings page: a selector for General, Library, Controls and Tools, then the cards of the one chosen. The page owns what only the app can give the cards: the switches kept in the app's
@@ -94,8 +93,6 @@ struct SettingsPage: View {
     @ViewBuilder private var libraryCategory: some View {
         LibraryFoldersCard(library: library, onAddFolder: onChooseLibraryFolder)
         if let saveSettings { GlobalSavesCard(settings: saveSettings) }
-        OnlineSettingsPointer()
-        RelaysCards()
     }
 
     @ViewBuilder private var controls: some View {
