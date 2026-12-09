@@ -3,6 +3,8 @@
 # build under the build lock, then the install once the lock is free (waiting for a game to close or the launcher to quit holds
 # up no one's build). Detach it; its log starts with "<marker>: HH:MM ...", and the install ends with
 # "local-build: installed as ..." (success) or EXIT without it.
+# The iPhones and iPads follow when .local/settings.sh names how: NXO_DEVICE_BUILD builds their app from the Mac app just
+# built, under the lock (NX2A_MAC_APP and NX2A_BUILD_RECORD name it), and NXO_DEVICE_INSTALL installs it once the Mac app is in.
 #   fork/local/install-when.sh <marker> [--after <PR>]... [--log <file>] [--wait-hours <n>]
 marker=${1:?usage: install-when.sh <marker> [--after <PR>]... [--log <file>] [--wait-hours <n>]}; shift
 prs=() log=/tmp/lb.log hours=3
@@ -15,6 +17,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
+settings="$root/.local/settings.sh"
 : > "$log"
 exec >> "$log" 2>&1
 say() { echo "$marker: $(date +%H:%M) $*"; }
@@ -35,11 +38,19 @@ say "gate of main $(git -C "$root" ls-remote origin refs/heads/main 2> /dev/null
 step=$(mktemp -t install-when) built=$(mktemp -t install-when-built)
 printf 'cd %q || exit 1\nbash fork/local/local-build.sh --build-only 2>&1 | grep -E "^local-build|error|fatal|gate" | tail -30\n' "$root" > "$step"
 printf '[ "${PIPESTATUS[0]}" = 0 ] && echo ok > %q\n' "$built" >> "$step"
+printf '[ -s %q ] && [ -f %q ] && . %q && [ -n "${NXO_DEVICE_BUILD:-}" ] && NX2A_MAC_APP=%q NX2A_BUILD_RECORD=%q bash -c "$NXO_DEVICE_BUILD" 2>&1 | tr "\\r" "\\n" | grep -E "FAILED|built the" | tail -3\n' \
+    "$built" "$settings" "$settings" "$root/.local/app/NX2Apple.app" "$root/.local/app/build.json" >> "$step"
 NXO_LOCK_PRIORITY=install bash "$here/run-locked.sh" "$step" "$log"
 rm -f "$step"
 if [ -s "$built" ]; then
     say "built, the build lock is free; installing once no game runs and the launcher quits"
-    (cd "$root" && bash fork/local/local-build.sh --install-built 2>&1 | grep -E "^local-build|error|fatal" | tail -30)
+    out=$(cd "$root" && bash fork/local/local-build.sh --install-built 2>&1 | grep -E "^local-build|error|fatal" | tail -30)
+    echo "$out"
+    [ -f "$settings" ] && . "$settings"
+    if [ -n "${NXO_DEVICE_INSTALL:-}" ] && echo "$out" | grep -q "^local-build: installed as"; then
+        say "the iPhones and iPads whose app is older, one at a time"
+        (cd "$root" && bash -c "$NXO_DEVICE_INSTALL" 2>&1 | tr '\r' '\n' | grep -E "^[^ \[].*: " | tail -20)
+    fi
 fi
 rm -f "$built"
 echo EXIT
