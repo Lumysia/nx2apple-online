@@ -2192,6 +2192,7 @@
   "ios.ui.online.group.role.reader": "Får bara läsa",
   "ios.ui.online.group.setRole": "Roll: %@",
   "ios.ui.online.group.title": "Gruppinfo",
+  "ios.ui.online.heat.warning": "Enheten är varm: spelet kan gå långsammare och med enklare grafik.",
   "ios.ui.online.invite.ended": "Rummet är stängt",
   "ios.ui.online.invite.game": "Ett spel",
   "ios.ui.online.invite.hosted": "Värd: %@",

@@ -1,3 +1,4 @@
+import OnlineKit
 import SwiftUI
 
 /// Content-level actions: the parent decides whether this row is inline or in its bottom safe-area inset.
@@ -9,6 +10,7 @@ struct GameLaunchActions: View {
     var expands = false
     var alignment: Alignment = .leading
     var transitionDuration: Double = 0.3
+    @ObservedObject var heat: DeviceHeat = .shared
     @State private var divisionInsets = EdgeInsets()
     /// Supplied when the parent coordinates actions across its adaptive layouts.
     var glassNamespace: Namespace.ID? = nil
@@ -16,11 +18,17 @@ struct GameLaunchActions: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Group {
+        VStack(alignment: alignment.horizontal, spacing: 10) {
             if let glassNamespace {
                 buttons(in: glassNamespace)
             } else {
                 GlassEffectContainer(spacing: 12) { buttons(in: localGlassNamespace) }
+            }
+            if heat.hot && playsOnline {
+                Label(ShellStrings.text("This device is hot: the game may run slower and with simpler graphics."), systemImage: "thermometer.high")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .accessibilityIdentifier("state.hot")
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: transitionDuration), value: game.state.actionTitle)

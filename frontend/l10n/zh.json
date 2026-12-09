@@ -2192,6 +2192,7 @@
   "ios.ui.online.group.role.reader": "只能查看",
   "ios.ui.online.group.setRole": "角色：%@",
   "ios.ui.online.group.title": "群组详情",
+  "ios.ui.online.heat.warning": "设备有点烫：游戏可能会变慢，画面也会简化。",
   "ios.ui.online.invite.ended": "房间已关闭",
   "ios.ui.online.invite.game": "一款游戏",
   "ios.ui.online.invite.hosted": "房主：%@",

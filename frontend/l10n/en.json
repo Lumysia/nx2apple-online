@@ -2191,6 +2191,7 @@
   "ios.ui.online.group.role.reader": "Can only read",
   "ios.ui.online.group.setRole": "Role: %@",
   "ios.ui.online.group.title": "Group details",
+  "ios.ui.online.heat.warning": "This device is hot: the game may run slower and with simpler graphics.",
   "ios.ui.online.invite.ended": "Room closed",
   "ios.ui.online.invite.game": "A game",
   "ios.ui.online.invite.hosted": "Hosted by %@",

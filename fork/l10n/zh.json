@@ -797,5 +797,6 @@
   "ios.ui.online.sync.skip": "不等了，直接继续",
   "ios.ui.online.sync.unreachable": "暂时连不上你的其他设备",
   "ios.ui.online.sync.unreachableNote": "只要你的任何一台其他设备上线，聊天记录就会同步过来。现在就可以开始玩了。",
-  "ios.ui.online.sync.continue": "继续"
+  "ios.ui.online.sync.continue": "继续",
+  "ios.ui.online.heat.warning": "设备有点烫：游戏可能会变慢，画面也会简化。"
 }
