@@ -40,6 +40,7 @@ struct OnlineFriendsView: View {
                 }
             }
         }
+        .asksToRestartInRoom(p2p)
         .onlineSheet("onl.friends.done", back: { if route != nil { route = nil } else { dismiss() } })
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
