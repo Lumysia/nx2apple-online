@@ -148,10 +148,25 @@ import OnlineKit
         window.contentView = host
         window.orderFront(nil)
         defer { window.orderOut(nil); window.contentView = nil; window.close() }
-        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        let deadline = Date().addingTimeInterval(0.6)
+        var previous: Data?
+        var steady = 0
+        var rep: NSBitmapImageRep?
+        while steady < 2 && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            guard let drawn = draw(host), let bytes = drawn.bitmapData else { return nil }
+            rep = drawn
+            let pixels = Data(bytes: bytes, count: drawn.bytesPerRow * drawn.pixelsHigh)
+            steady = pixels == previous ? steady + 1 : 0
+            previous = pixels
+        }
+        return rep?.representation(using: .png, properties: [:])
+    }
+
+    private static func draw(_ host: NSView) -> NSBitmapImageRep? {
         host.layoutSubtreeIfNeeded()
         guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
         host.cacheDisplay(in: host.bounds, to: rep)
-        return rep.representation(using: .png, properties: [:])
+        return rep
     }
 }

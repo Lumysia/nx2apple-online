@@ -3,6 +3,7 @@
 #   fork/local/local-build.sh                  pull main, run the gate, build, install in /Applications and open it
 #   fork/local/local-build.sh --no-pull        build the checkout as it is
 #   fork/local/local-build.sh --install-built  no build: install the app already in .local/app (after a game held it back)
+#   fork/local/local-build.sh --gate-only      run the gate and build the app, install nothing
 # Settings: fork/local/build-env.sh (and the untracked .local/settings.sh it reads). One build at a time: run it through
 # fork/local/run-locked.sh, or fork/local/install-when.sh to wait for a PR and a closed game first.
 # A build that finishes while a game runs waits for the game to close, then installs.
@@ -19,6 +20,8 @@ fi
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 # Shared Cargo target with a size cap, lean debug info, and a free-space floor (build-env.sh).
 source "$ROOT/fork/local/build-env.sh"
+# Only the slices an install uses (no iOS simulator), for the gate and for try-local alike: a package already built from its pin is not built again.
+export APPLE_PLATFORMS="macos ios"
 # The app build stays on the internal disk: try-local builds its tools with make in the cache, and make breaks on a path with a space.
 B="$L"
 export NX2APPLE_TRY_LOCAL_CACHE="$B/cache"
@@ -26,7 +29,15 @@ export NX2APPLE_TRY_LOCAL_CACHE="$B/cache"
 export TMPDIR="$L/tmp/"
 rm -rf "$L/tmp"
 mkdir -p "$L/tmp" "$B/cache"
-INSTALL_ONLY=; [ "${1:-}" = --install-built ] && INSTALL_ONLY=1
+INSTALL_ONLY= NO_PULL= GATE_ONLY=
+for arg in "$@"; do
+    case $arg in
+        --install-built) INSTALL_ONLY=1 ;;
+        --no-pull) NO_PULL=1 ;;
+        --gate-only) GATE_ONLY=1 ;;
+        *) echo "local-build: unknown argument $arg" >&2; exit 2 ;;
+    esac
+done
 
 APP="/Applications/NX2Apple Online.app"
 
@@ -106,7 +117,7 @@ fi
 cd "$ROOT"
 grep -qx '/.local/' .git/info/exclude 2> /dev/null || echo '/.local/' >> .git/info/exclude
 grep -qx '/local-build.sh' .git/info/exclude 2> /dev/null || echo '/local-build.sh' >> .git/info/exclude
-if [ "${1:-}" != --no-pull ]; then
+if [ -z "$NO_PULL" ]; then
     git fetch -q origin main
     git checkout -q main
     git merge -q --ff-only origin/main
@@ -114,88 +125,170 @@ fi
 echo "local-build: $(git log --oneline -1)"
 
 start=$SECONDS
-# Gate: the real Mac host (front_mac.m and the rest, linked) and the iOS shell must compile before anything is installed;
-# tests alone once let a host that did not build reach /Applications. LOCAL_BUILD_SKIP_GATE=1 skips it (never for an install).
+GATE_DIR="$L/gate-lanes"
+
+build_app() {
+    rm -rf "$B/app.new"
+    if ! tools/try-local --dir "$B/app.new" --no-open > "$L/last-build.log" 2>&1; then
+        tail -15 "$L/last-build.log"
+        echo "local-build: the app does not build, nothing installed (log: $L/last-build.log)" >&2
+        return 1
+    fi
+    grep -a "^try-local: \(total\|engine_id\)" "$L/last-build.log" | cut -c1-120 || true
+    # What this build is, next to the app (not inside it, which is signed): the install copies it to .local/installed.json,
+    # where tools that put the app's iOS shell on a device read which build that shell came from.
+    printf '{"commit": "%s", "subject": %s, "built": "%s"}\n' "$(git rev-parse HEAD)" \
+        "$(git log -1 --format=%s | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().strip()))')" \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$B/app.new/build.json"
+}
+
+# The iOS shell project assembled from the built app's own Resources, as the launcher does it, must resolve its packages offline
+# with every framework's device slice; the repo tree has folders the app may forget to carry.
+gate_resources() {
+    rm -rf "$B/gate-res"
+    rsync -a --exclude engine --exclude python --exclude nxbuild "$B/app.new/NX2Apple.app/Contents/Resources/" "$B/gate-res/"
+    if ! (cd frontend && NX2APPLE_GATE_RESOURCES="$B/gate-res" swift test --scratch-path "$B/gate-frontend" --filter ShellLocalPackagesTests) > "$B/gate-res.log" 2>&1 \
+        || grep -q "testTheBuiltAppsResourcesResolve.*skipped" "$B/gate-res.log"; then
+        grep -E "error|failed|skipped" "$B/gate-res.log" | head -10
+        echo "local-build: gate: the app's iOS shell packages do not resolve, nothing installed (log: $B/gate-res.log)" >&2
+        return 1
+    fi
+    rm -rf "$B/gate-res"
+    echo "local-build: gate: the app's iOS shell packages resolve"
+}
+
+# A test bundle's own "Executed 0 tests" line (the other bundle, under --filter) means nothing: count the test cases.
+gate_tests() {   # name, log, command...
+    local name=$1 log=$2; shift 2
+    local rc=0; "$@" > "$log" 2>&1 || rc=$?
+    local passed failed
+    passed=$(grep -ac "^Test Case .* passed" "$log" || true); failed=$(grep -ac "^Test Case .* failed" "$log" || true)
+    if [ "$rc" != 0 ] || [ "$failed" != 0 ] || [ "$passed" = 0 ]; then
+        grep -aE "error:|^Test Case .* failed|: error" "$log" | head -10
+        echo "local-build: gate: $name tests failed ($passed passed, $failed failed, exit $rc), nothing installed (log: $log)" >&2
+        exit 1
+    fi
+    echo "local-build: gate: $name tests: $passed passed"
+}
+
+gate_app() { build_app; gate_resources; }
+
+gate_host() {
+    if [ -z "$GATE_GAME" ]; then
+        echo "local-build: gate: no game's Mac host has been built here yet (or set NXO_GATE_GAME), the host step is skipped"
+        return 0
+    fi
+    if ! (cd engine/dm/host && make GAME="$GATE_GAME" "gen/$GATE_GAME/dmhost") > "$L/gate-host.log" 2>&1; then
+        grep -E "error" "$L/gate-host.log" | head -10
+        echo "local-build: gate: the Mac host does not build, nothing installed (log: $L/gate-host.log)" >&2
+        return 1
+    fi
+}
+
+gate_online() { gate_tests OnlineKit "$L/gate-online.log" bash -c 'cd online && swift test'; }
+
+gate_nxonline() {
+    if ! (cd frontend && swift build --build-tests --scratch-path "$B/gate-frontend") > "$L/gate-nxonline-build.log" 2>&1; then
+        grep -aE "error:" "$L/gate-nxonline-build.log" | head -10
+        echo "local-build: gate: the Mac launcher's tests do not build, nothing installed (log: $L/gate-nxonline-build.log)" >&2
+        return 1
+    fi
+    gate_tests NXOnline "$L/gate-nxonline.log" \
+        bash -c 'cd frontend && swift test --skip-build --scratch-path "$1" --filter NXOnlineTests' _ "$B/gate-frontend"
+}
+
+gate_ios() {
+    if ! (cd frontend-ios && xcodebuild -scheme ShellHost -destination generic/platform=iOS -derivedDataPath "$B/gate-ios" build) > "$L/gate-ios.log" 2>&1; then
+        grep -E "error:" "$L/gate-ios.log" | head -10
+        echo "local-build: gate: the iOS shell does not build, nothing installed (log: $L/gate-ios.log)" >&2
+        return 1
+    fi
+}
+
+# The iPhone app's own code (frontend-ios/Shell/App) builds only with a game in it: an unsigned build with a clone of the
+# last iOS game framework the launcher made, so a change there fails here and not on the phone.
+gate_iphone() {
+    local FW="$HOME/Library/Application Support/io.github.lumysia.nx2apple-online/shell/frameworks" game tools
+    game=$(ls -d "$FW"/DmGame*.framework 2> /dev/null | head -1 || true)
+    tools=$(ls -dt "$NX2APPLE_TRY_LOCAL_CACHE"/tools-*/res 2> /dev/null | head -1 || true)
+    if [ -z "$game" ] || [ ! -x "$tools/tools/bin/xcodegen" ] || [ ! -x "$tools/python/bin/python3" ]; then
+        echo "local-build: gate: no iOS game or bundled tools yet, the iPhone app's own code is not checked"
+        return 0
+    fi
+    rm -rf "$L/gate-shell"; mkdir -p "$L/gate-shell/fw"
+    cp -cR "$game" "$L/gate-shell/fw/"
+    if ! (PATH="$tools/tools/bin:$PATH" FONT_PY="$tools/python/bin/python3" SHELL_DIR="$L/gate-shell/project" \
+          DM_SHELL_FRAMEWORKS="$L/gate-shell/fw/$(basename "$game")" DM_ENGINE_DIR="$ROOT/engine" \
+          DM_XCODE_DERIVED_DATA="$L/gate-shell-dd" frontend-ios/Shell/build_shell.sh --build) > "$L/gate-shell.log" 2>&1; then
+        grep -E "error:|FAIL|RED" "$L/gate-shell.log" | head -10
+        echo "local-build: gate: the iPhone app does not build, nothing installed (log: $L/gate-shell.log)" >&2
+        return 1
+    fi
+    rm -rf "$L/gate-shell"
+    echo "local-build: gate: the iPhone app builds"
+}
+
+gate_stop() {
+    local pidfile
+    for pidfile in "$GATE_DIR"/*.pid; do
+        [ -e "$pidfile" ] && kill -TERM -- "-$(cat "$pidfile")" 2> /dev/null || true
+    done
+}
+
+gate_fail() {
+    ( set -C; echo "$1" > "$GATE_DIR/failed" ) 2> /dev/null || return 0
+    local pidfile
+    for pidfile in "$GATE_DIR"/*.pid; do
+        [ "$pidfile" = "$GATE_DIR/$1.pid" ] || kill -TERM -- "-$(cat "$pidfile")" 2> /dev/null || true
+    done
+}
+
+gate_lane() {   # name, function...
+    local name=$1; shift
+    (
+        trap 'rc=$?; [ "$rc" = 0 ] || gate_fail "$name"; exit "$rc"' EXIT
+        lane_start=$SECONDS
+        "$@"
+        echo "local-build: gate: $name ok ($((SECONDS - lane_start)) s)"
+    ) &
+    echo $! > "$GATE_DIR/$name.pid"
+}
+
+# Gate: the Mac host, the Mac launcher's tests, the iOS shell and the app are lanes that run side by side, each compiling before it
+# tests, and the first red one stops the rest. LOCAL_BUILD_SKIP_GATE=1 skips them (never for an install).
 if [ -z "${LOCAL_BUILD_SKIP_GATE:-}" ]; then
     # The Mac host is built for one game this Mac has: NXO_GATE_GAME (.local/settings.sh), else the game whose host was
     # built last. A Mac that has built none skips the host step and says so.
     GATE_GAME=${NXO_GATE_GAME:-$(ls -t engine/dm/host/gen/*/dmhost 2> /dev/null | head -1 | xargs -n1 dirname 2> /dev/null | xargs -n1 basename 2> /dev/null)}
-    echo "local-build: gate: Mac host for ${GATE_GAME:-no game yet} and the iOS shell"
+    echo "local-build: gate: Mac host for ${GATE_GAME:-no game yet}, the Mac launcher's tests, the iOS shell and the app, side by side"
     python3 tools/engine.py sync > "$L/gate-sync.log" 2>&1 || { tail -5 "$L/gate-sync.log"; echo "local-build: gate: engine sync failed" >&2; exit 1; }
-    # Only the slices an install uses (no iOS simulator); a package already built from its pin is not built again.
-    APPLE_PLATFORMS="macos ios" bash fork/packages.sh > "$L/gate-packages.log" 2>&1 || { tail -5 "$L/gate-packages.log"; echo "local-build: gate: Burrow or nxroomserver failed" >&2; exit 1; }
-    if [ -z "$GATE_GAME" ]; then
-        echo "local-build: gate: no game's Mac host has been built here yet (or set NXO_GATE_GAME), the host step is skipped"
-    elif ! (cd engine/dm/host && make GAME="$GATE_GAME" "gen/$GATE_GAME/dmhost") > "$L/gate-host.log" 2>&1; then
-        grep -E "error" "$L/gate-host.log" | head -10
-        echo "local-build: gate: the Mac host does not build, nothing installed (log: $L/gate-host.log)" >&2
+    bash fork/packages.sh > "$L/gate-packages.log" 2>&1 || { tail -5 "$L/gate-packages.log"; echo "local-build: gate: Burrow or nxroomserver failed" >&2; exit 1; }
+    rm -rf "$GATE_DIR"; mkdir -p "$GATE_DIR"
+    trap 'gate_stop; exit 143' TERM INT HUP
+    trap gate_stop EXIT
+    set -m
+    gate_lane app gate_app
+    gate_lane nxonline gate_nxonline
+    gate_lane iphone gate_iphone
+    gate_lane ios gate_ios
+    gate_lane online gate_online
+    gate_lane host gate_host
+    for pidfile in "$GATE_DIR"/*.pid; do wait "$(cat "$pidfile")" 2> /dev/null || true; done
+    set +m
+    if [ -e "$GATE_DIR/failed" ]; then
+        rm -rf "$B/app.new" "$B/gate-res"
+        echo "local-build: gate: the $(cat "$GATE_DIR/failed") lane failed, nothing installed" >&2
         exit 1
     fi
-    # The online code's own tests (OnlineKit, and the Mac's NXOnline views with their flow tests): seconds once built, and a
-    # broken room or friends flow stops here instead of on the player's screen.
-    # A test bundle's own "Executed 0 tests" line (the other bundle, under --filter) means nothing: count the test cases.
-    gate_tests() {   # name, log, command...
-        local name=$1 log=$2; shift 2
-        local rc=0; "$@" > "$log" 2>&1 || rc=$?
-        local passed failed
-        passed=$(grep -ac "^Test Case .* passed" "$log" || true); failed=$(grep -ac "^Test Case .* failed" "$log" || true)
-        if [ "$rc" != 0 ] || [ "$failed" != 0 ] || [ "$passed" = 0 ]; then
-            grep -aE "error:|^Test Case .* failed|: error" "$log" | head -10
-            echo "local-build: gate: $name tests failed ($passed passed, $failed failed, exit $rc), nothing installed (log: $log)" >&2
-            exit 1
-        fi
-        echo "local-build: gate: $name tests: $passed passed"
-    }
-    gate_tests OnlineKit "$L/gate-online.log" bash -c 'cd online && swift test'
-    gate_tests NXOnline "$L/gate-nxonline.log" bash -c 'cd frontend && swift test --filter NXOnlineTests'
-    if ! (cd frontend-ios && xcodebuild -scheme ShellHost -destination generic/platform=iOS -derivedDataPath "$B/gate-ios" build) > "$L/gate-ios.log" 2>&1; then
-        grep -E "error:" "$L/gate-ios.log" | head -10
-        echo "local-build: gate: the iOS shell does not build, nothing installed (log: $L/gate-ios.log)" >&2
-        exit 1
-    fi
-    # The iPhone app's own code (frontend-ios/Shell/App) builds only with a game in it: an unsigned build with a clone of the
-    # last iOS game framework the launcher made, so a change there fails here and not on the phone.
-    FW="$HOME/Library/Application Support/io.github.lumysia.nx2apple-online/shell/frameworks"
-    game=$(ls -d "$FW"/DmGame*.framework 2> /dev/null | head -1)
-    tools=$(ls -dt "$NX2APPLE_TRY_LOCAL_CACHE"/tools-*/res 2> /dev/null | head -1)
-    if [ -n "$game" ] && [ -x "$tools/tools/bin/xcodegen" ] && [ -x "$tools/python/bin/python3" ]; then
-        rm -rf "$L/gate-shell"; mkdir -p "$L/gate-shell/fw"
-        cp -cR "$game" "$L/gate-shell/fw/"
-        if ! (PATH="$tools/tools/bin:$PATH" FONT_PY="$tools/python/bin/python3" SHELL_DIR="$L/gate-shell/project" \
-              DM_SHELL_FRAMEWORKS="$L/gate-shell/fw/$(basename "$game")" DM_ENGINE_DIR="$ROOT/engine" \
-              DM_XCODE_DERIVED_DATA="$L/gate-shell-dd" frontend-ios/Shell/build_shell.sh --build) > "$L/gate-shell.log" 2>&1; then
-            grep -E "error:|FAIL|RED" "$L/gate-shell.log" | head -10
-            echo "local-build: gate: the iPhone app does not build, nothing installed (log: $L/gate-shell.log)" >&2
-            exit 1
-        fi
-        rm -rf "$L/gate-shell"
-        echo "local-build: gate: the iPhone app builds"
-    else
-        echo "local-build: gate: no iOS game or bundled tools yet, the iPhone app's own code is not checked"
-    fi
+    trap - EXIT
     echo "local-build: gate: ok"
+else
+    build_app
 fi
-rm -rf "$B/app.new"
-tools/try-local --dir "$B/app.new" --no-open 2>&1 | tee "$L/last-build.log"
-[ "${PIPESTATUS[0]}" = 0 ] || exit 1
-# What this build is, next to the app (not inside it, which is signed): the install copies it to .local/installed.json,
-# where tools that put the app's iOS shell on a device read which build that shell came from.
-printf '{"commit": "%s", "subject": %s, "built": "%s"}\n' "$(git rev-parse HEAD)" \
-    "$(git log -1 --format=%s | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().strip()))')" \
-    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$B/app.new/build.json"
-# Gate, second half: the iOS shell project assembled from the built app's own Resources, as the launcher does it, must resolve
-# its packages offline with every framework's device slice; the repo tree has folders the app may forget to carry.
-if [ -z "${LOCAL_BUILD_SKIP_GATE:-}" ]; then
-    rm -rf "$B/gate-res"
-    rsync -a --exclude engine --exclude python --exclude nxbuild "$B/app.new/NX2Apple.app/Contents/Resources/" "$B/gate-res/"
-    if ! (cd frontend && NX2APPLE_GATE_RESOURCES="$B/gate-res" swift test --filter ShellLocalPackagesTests) > "$B/gate-res.log" 2>&1 \
-        || grep -q "testTheBuiltAppsResourcesResolve.*skipped" "$B/gate-res.log"; then
-        grep -E "error|failed|skipped" "$B/gate-res.log" | head -10
-        echo "local-build: gate: the app's iOS shell packages do not resolve, nothing installed (log: $B/gate-res.log)" >&2
-        exit 1
-    fi
-    rm -rf "$B/gate-res"
-    echo "local-build: gate: the app's iOS shell packages resolve"
+if [ -n "$GATE_ONLY" ]; then
+    rm -rf "$B/app.new" "$L/tmp"
+    echo "local-build: gate only, nothing installed ($(( (SECONDS - start) / 60 )) min $(( (SECONDS - start) % 60 )) s)"
+    exit 0
 fi
 rm -rf "$B/app"
 mv "$B/app.new" "$B/app"
