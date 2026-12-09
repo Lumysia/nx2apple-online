@@ -666,10 +666,7 @@ def rules(fork):
         r('frontend/Package.swift', '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"])',
           '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"]),\n'
           '        .testTarget(name: "NXOnlineTests", dependencies: ["NXOnline", "NXLauncher", "NXModel", "NXCore"])'),
-        r('frontend/Sources/NX2Apple/SettingsPage.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
-        r('frontend/Sources/NX2Apple/SettingsPage.swift', '        if let players { PlayersCard(players: players) }\n',
-          '        OnlineSettingsPointer()\n'
-          '        RelaysCards()\n'),
+        r('frontend/Sources/NX2Apple/SettingsPage.swift', '        if let players { PlayersCard(players: players) }\n', ''),
         # the Friends tab: Library | Builds | Friends in the top bar, the pending requests as a badge (NXOnline/FriendsPage.swift)
         r('frontend/Sources/NX2Apple/LauncherPage.swift', '    case library, builds, settings\n', '    case library, builds, friends, profile, settings\n'),
         r('frontend/Sources/NX2Apple/LauncherPage.swift', '        case .builds: return "shippingbox"\n',

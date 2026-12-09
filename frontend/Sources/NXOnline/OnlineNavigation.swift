@@ -32,8 +32,18 @@ package final class OnlineNavigation: ObservableObject {
     @Published var adding = false
     @Published var groupPage: String?
     @Published var creatingGroup = false
+    @Published var settings = false
+
+    package func openSettings() {
+        profile = nil
+        groupPage = nil
+        adding = false
+        settings = true
+        NotificationCenter.default.post(name: .openFriendsTab, object: nil)
+    }
 
     func openChat(with person: String) {
+        settings = false
         profile = nil
         groupPage = nil
         adding = false
@@ -42,6 +52,7 @@ package final class OnlineNavigation: ObservableObject {
     }
 
     func openProfile(_ player: OnlinePlayer) {
+        settings = false
         groupPage = nil
         profile = Profile(key: player.key, fallback: player)
         NotificationCenter.default.post(name: .openFriendsTab, object: nil)

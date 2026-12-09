@@ -148,15 +148,11 @@
   "online.friends.statusNote.offline": "フレンドにはオフラインと表示されます。",
   "online.friends.statusNote.online": "プレイ中は、オンラインであることだけがフレンドに表示され、ゲームは表示されません。",
   "online.friends.statusNote.playing": "プレイ中は、遊んでいるゲームがアプリ名とともにフレンドに表示されます。",
-  "online.friends.summary": "%@ 人がオンライン",
   "online.friends.title": "フレンド",
   "online.friends.unblock": "ブロック解除",
   "online.friends.unfavorite": "お気に入りから外す",
   "online.friends.waiting": "返事を待っています",
-  "online.title": "オンラインプレイ",
   "nav.friends": "フレンド",
-  "friends.moved": "フレンドとチャットは「フレンド」タブに、プレイヤーとこのデバイスは「マイプロフィール」にあります。",
-  "friends.openTab": "フレンドを開く",
   "friends.avatar.change": "アバターを変更",
   "friends.avatar.photo": "写真を選ぶ…",
   "ios.ui.online.friends.avatar.change": "アバターを変更",
@@ -690,5 +686,11 @@
   "online.avatar.word.Hedgehog": "ハリネズミ",
   "online.avatar.word.Dolphin": "イルカ",
   "online.avatar.word.Cat": "ネコ",
-  "online.avatar.madeUp": "%1$@%2$@"
+  "online.avatar.madeUp": "%1$@%2$@",
+  "online.settings.title": "オンライン設定",
+  "online.settings.note": "既読表示、ネットワークチェック、このデバイスのリレーとボード。",
+  "online.settings.open": "開く",
+  "online.settings.chats": "チャット",
+  "online.settings.readReceipts": "既読表示",
+  "online.settings.readReceiptsNote": "フレンドはあなたが既読にしたことを、あなたもフレンドの既読を見られます。片方がオフなら両方オフです。"
 }

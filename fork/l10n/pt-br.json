@@ -148,15 +148,11 @@
   "online.friends.statusNote.offline": "Seus amigos veem você offline.",
   "online.friends.statusNote.online": "Enquanto você joga, seus amigos veem você online, mas não o jogo.",
   "online.friends.statusNote.playing": "Enquanto você joga, seus amigos veem o jogo, com o nome do app.",
-  "online.friends.summary": "%@ conectados",
   "online.friends.title": "Amigos",
   "online.friends.unblock": "Desbloquear",
   "online.friends.unfavorite": "Remover dos favoritos",
   "online.friends.waiting": "Aguardando resposta",
-  "online.title": "Jogo online",
   "nav.friends": "Amigos",
-  "friends.moved": "Amigos e conversas ficam na aba Amigos, e seu jogador e este dispositivo em Meu perfil.",
-  "friends.openTab": "Abrir Amigos",
   "friends.avatar.change": "Mudar avatar",
   "friends.avatar.photo": "Escolher uma foto…",
   "ios.ui.online.friends.avatar.change": "Mudar avatar",
@@ -690,5 +686,11 @@
   "online.avatar.word.Hedgehog": "Ouriço",
   "online.avatar.word.Dolphin": "Golfinho",
   "online.avatar.word.Cat": "Gato",
-  "online.avatar.madeUp": "%2$@ %1$@"
+  "online.avatar.madeUp": "%2$@ %1$@",
+  "online.settings.title": "Ajustes online",
+  "online.settings.note": "Confirmações de leitura, teste de rede e os relays e quadros deste dispositivo.",
+  "online.settings.open": "Abrir",
+  "online.settings.chats": "Conversas",
+  "online.settings.readReceipts": "Confirmações de leitura",
+  "online.settings.readReceiptsNote": "Seus amigos veem quando você lê as mensagens deles, e você vê quando leem as suas. Desligado para um, desligado para os dois."
 }

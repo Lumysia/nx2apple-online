@@ -35,6 +35,10 @@ package struct FriendsPage: View {
                         .buttonStyle(LauncherSecondaryButtonStyle())
                         .padTarget("friends.add", scope: "main", activate: openAdding)
                 }
+                Button(action: navigation.openSettings) { Image(systemName: "gearshape") }
+                    .buttonStyle(LauncherIconButtonStyle(size: LauncherControl.height, selected: navigation.settings))
+                    .help(loc.t("online.settings.title")).accessibilityLabel(loc.t("online.settings.title"))
+                    .padTarget("friends.settings", scope: "main", activate: navigation.openSettings)
             }
             HStack(alignment: .top, spacing: DS.Space.l) {
                 list.frame(width: Self.listWidth).frame(maxHeight: .infinity).friendsPanel()
@@ -58,13 +62,16 @@ package struct FriendsPage: View {
     }
 
     private func openAdding() {
+        navigation.settings = false
         navigation.profile = nil
         navigation.groupPage = nil
         navigation.adding = true
     }
 
     @ViewBuilder private var detail: some View {
-        if p2p.offline {
+        if navigation.settings {
+            LauncherPageScroll(memoryKey: "friends.settings") { OnlineSettingsPage(friends: friends) }
+        } else if p2p.offline {
             LauncherPageScroll(memoryKey: "friends.setup") { OfflineProfileCard() }
         } else if !p2p.ready {
             LauncherPageScroll(memoryKey: "friends.setup") { PlayerSetupCard(p2p: p2p) }
@@ -350,6 +357,7 @@ package struct FriendsPage: View {
     }
 
     private func open(_ person: String) {
+        navigation.settings = false
         navigation.adding = false
         navigation.profile = nil
         navigation.groupPage = nil

@@ -148,15 +148,11 @@
   "online.friends.statusNote.offline": "친구에게 오프라인으로 표시됩니다.",
   "online.friends.statusNote.online": "플레이하는 동안 친구에게 온라인으로만 표시되고 게임은 보이지 않습니다.",
   "online.friends.statusNote.playing": "플레이하는 동안 친구에게 게임이 앱 이름과 함께 표시됩니다.",
-  "online.friends.summary": "%@명 온라인",
   "online.friends.title": "친구",
   "online.friends.unblock": "차단 해제",
   "online.friends.unfavorite": "즐겨찾기에서 제거",
   "online.friends.waiting": "답을 기다리는 중",
-  "online.title": "온라인 플레이",
   "nav.friends": "친구",
-  "friends.moved": "친구와 채팅은 친구 탭에, 플레이어와 이 기기는 내 프로필에 있습니다.",
-  "friends.openTab": "친구 열기",
   "friends.avatar.change": "아바타 변경",
   "friends.avatar.photo": "사진 선택…",
   "ios.ui.online.friends.avatar.change": "아바타 변경",
@@ -690,5 +686,11 @@
   "online.avatar.word.Hedgehog": "고슴도치",
   "online.avatar.word.Dolphin": "돌고래",
   "online.avatar.word.Cat": "고양이",
-  "online.avatar.madeUp": "%1$@ %2$@"
+  "online.avatar.madeUp": "%1$@ %2$@",
+  "online.settings.title": "온라인 설정",
+  "online.settings.note": "읽음 표시, 네트워크 점검, 이 기기의 릴레이와 보드.",
+  "online.settings.open": "열기",
+  "online.settings.chats": "채팅",
+  "online.settings.readReceipts": "읽음 표시",
+  "online.settings.readReceiptsNote": "친구는 내가 메시지를 읽었는지, 나는 친구가 읽었는지 볼 수 있어요. 한쪽이 끄면 둘 다 꺼져요."
 }
