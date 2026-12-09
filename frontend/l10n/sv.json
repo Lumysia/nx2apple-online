@@ -2060,6 +2060,7 @@
   "ios.ui.online.chat.empty": "Inga meddelanden än. Säg hej till %@.",
   "ios.ui.online.chat.failed": "Kunde inte hämtas",
   "ios.ui.online.chat.file": "Fil",
+  "ios.ui.online.chat.held": "På väg",
   "ios.ui.online.chat.loadEarlier": "Läs in tidigare meddelanden",
   "ios.ui.online.chat.message": "Meddelande",
   "ios.ui.online.chat.noScreenshots": "Inga skärmbilder än. Ta en i ett spel så visas den här.",

@@ -2060,6 +2060,7 @@
   "ios.ui.online.chat.empty": "아직 메시지가 없어요. %@에게 인사해 보세요.",
   "ios.ui.online.chat.failed": "다운로드하지 못했어요",
   "ios.ui.online.chat.file": "파일",
+  "ios.ui.online.chat.held": "전송 중",
   "ios.ui.online.chat.loadEarlier": "이전 메시지 불러오기",
   "ios.ui.online.chat.message": "메시지",
   "ios.ui.online.chat.noScreenshots": "아직 스크린샷이 없어요. 게임에서 찍으면 여기에 나타나요.",

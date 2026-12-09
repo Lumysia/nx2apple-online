@@ -2060,6 +2060,7 @@
   "ios.ui.online.chat.empty": "Ainda não há mensagens. Diga oi para %@.",
   "ios.ui.online.chat.failed": "Não foi possível baixar",
   "ios.ui.online.chat.file": "Arquivo",
+  "ios.ui.online.chat.held": "A caminho",
   "ios.ui.online.chat.loadEarlier": "Carregar mensagens anteriores",
   "ios.ui.online.chat.message": "Mensagem",
   "ios.ui.online.chat.noScreenshots": "Ainda não há capturas. Tire uma em um jogo e ela aparece aqui.",

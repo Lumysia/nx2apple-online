@@ -2061,6 +2061,7 @@
   "ios.ui.online.chat.empty": "Noch keine Nachrichten. Sag %@ Hallo.",
   "ios.ui.online.chat.failed": "Herunterladen fehlgeschlagen",
   "ios.ui.online.chat.file": "Datei",
+  "ios.ui.online.chat.held": "Unterwegs",
   "ios.ui.online.chat.loadEarlier": "Ältere Nachrichten laden",
   "ios.ui.online.chat.message": "Nachricht",
   "ios.ui.online.chat.noScreenshots": "Noch keine Bildschirmfotos. Mach eines in einem Spiel, dann erscheint es hier.",
