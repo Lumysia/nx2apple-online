@@ -46,16 +46,6 @@ public enum MailRelays {
 }
 
 extension P2PFriends {
-    public static let mailCheckEvery: Duration = .seconds(3)
-
-    /// Keeps `mailStatus` current while a page shows it: the state changes without an event.
-    public func watchMail() async {
-        while !Task.isCancelled {
-            loadMail()
-            try? await Task.sleep(for: Self.mailCheckEvery)
-        }
-    }
-
     public var mailServers: [String] { mail?.relays ?? [] }
     public var mailDefaults: [String] { defaultMailRelays() }
 

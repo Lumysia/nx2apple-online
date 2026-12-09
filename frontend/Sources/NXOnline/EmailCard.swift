@@ -30,6 +30,8 @@ struct EmailCard: View {
                 }
             }
             CardDivider()
+            MailAccountRows(p2p: p2p)
+            CardDivider()
             Text(loc.t("online.mail.servers")).font(DS.Font.footnote.weight(.semibold)).foregroundStyle(DS.Color.textSecondary)
                 .padding(.horizontal, DS.Space.m).padding(.top, DS.Space.s)
             ForEach(p2p.mailServers, id: \.self) { server in row(server) }
@@ -59,7 +61,7 @@ struct EmailCard: View {
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
         .onChange(of: draft) { _ in outcome = nil }
-        .task { await p2p.watchMail() }
+        .onAppear { p2p.loadMail() }
     }
 
     private var state: String {
