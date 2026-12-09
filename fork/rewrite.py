@@ -984,18 +984,15 @@ def rules(fork):
           '                PlayOfflineButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)\n'
           '                    .glassEffectID("offline", in: namespace)\n'
           '                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)\n'
-          '            } else if settings != nil {\n'
-          '                PlayTogetherButton(titleID: game.id, name: game.title, version: game.version, play: primary, focusPrefix: focusPrefix)\n'
-          '                    .glassEffectID("together", in: namespace)\n'
-          '                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)\n'
           '            }\n'
           '            if let settings {\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
           '            Button(action: launch) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '    private func buttons(in namespace: Namespace.ID) -> some View {\n',
           '    @State private var choosingRoom = false\n\n'
-          '    private var playsOnline: Bool {\n'
-          '        if case .playable = game.state { return true }\n'
+          '    private var playsOnline: Bool { Self.playsOnline(game.state) }\n\n'
+          '    static func playsOnline(_ state: GameState) -> Bool {\n'
+          '        if case .playable = state { return true }\n'
           '        return false\n'
           '    }\n\n'
           '    private func launch() {\n'
