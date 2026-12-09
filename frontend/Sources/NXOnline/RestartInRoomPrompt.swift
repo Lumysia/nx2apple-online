@@ -18,7 +18,7 @@ struct RestartInRoomPrompt: ViewModifier {
         }
     }
 
-    var asking: Binding<Bool> {
+    private var asking: Binding<Bool> {
         Binding(get: { p2p.gameToRestartInRoom != nil }, set: { _ in })
     }
 }

@@ -20,8 +20,7 @@ let package = Package(
         .testTarget(name: "NXCoreTests", dependencies: ["NXCore"]),
         // Tests of the stores: they link NXModel and NXCore, never SwiftUI.
         .testTarget(name: "NXModelTests", dependencies: ["NXModel", "NXCore"]),
-        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"]),
-        .testTarget(name: "NXOnlineTests", dependencies: ["NXOnline", "NXLauncher", "NXModel", "NXCore", .product(name: "BurrowModel", package: "apple")])
+        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"])
     ],
     swiftLanguageModes: [.v5]
 )

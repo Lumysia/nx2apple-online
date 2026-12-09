@@ -116,7 +116,7 @@ package struct FriendsPage: View {
         return directory.groups.filter { words.isEmpty || $0.name.localizedCaseInsensitiveContains(words) }
     }
 
-    var strangers: [String] {
+    private var strangers: [String] {
         let known = Set((friends.list.friends + friends.list.requests + friends.list.sent).map(\.id))
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return p2p.chatList.map(\.person).filter { !known.contains($0) && p2p.group($0) == nil && !p2p.isSavedMessages($0) }

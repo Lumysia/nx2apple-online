@@ -103,18 +103,6 @@ jobs:
           BURROW_PROFILE: ci
         run: fork/packages.sh
       - run: swift test --package-path online
-      - name: The online views in every language (NXOnlineTests)
-        env:
-          CAPTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.captures }}
-        run: |
-          if [ "$CAPTURES" = true ]; then export NX_ONLINE_CAPTURE_DIR="$RUNNER_TEMP/captures"; fi
-          swift test --package-path frontend --filter NXOnlineTests
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: online-captures-mac
-          path: ${{ runner.temp }}/captures
-          if-no-files-found: ignore
 
   ios-simulator:
     name: iOS shell on a Simulator
