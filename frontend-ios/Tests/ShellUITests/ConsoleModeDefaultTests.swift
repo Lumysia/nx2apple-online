@@ -5,8 +5,7 @@ import XCTest
 /// an iPad, a TV and a Mac keep the game's default, docked.
 final class ConsoleModeDefaultTests: XCTestCase {
     private func store(phone: Bool) -> ShellSettingsStore {
-        let suite = "ConsoleModeDefaultTests.\(UUID().uuidString)"
-        let s = ShellSettingsStore(defaults: UserDefaults(suiteName: suite)!)
+        let s = ShellSettingsStore(defaults: TestDefaults.make("ConsoleModeDefaultTests"))
         s.handheldByDefault = phone
         return s
     }
