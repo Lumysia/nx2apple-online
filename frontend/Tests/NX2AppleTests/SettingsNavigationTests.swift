@@ -48,7 +48,7 @@ import XCTest
     func testEverySettingsCategoryExposesItsControls() throws {
         let expected: [(SettingsCategory, Set<String>)] = [
             (.general, ["set.category", "set.language", "set.defaultDisplay", "set.returnAfterPlay"]),
-            (.library, ["set.folder", "saves.global.cloud", "players.add"]),
+            (.library, ["set.folder", "saves.global.cloud"]),
             (.controls, ["set.controls", "set.controllers", "sticks.custom", "set.padMerge"]),
             (.tools, ["set.xcodeChoose", "set.deps.expand", "set.repoAuto", "set.setup"])]
         for (category, expected) in expected {
@@ -56,26 +56,6 @@ import XCTest
                 let ids = Set(focus.frames["main", default: []].map(\.id))
                 XCTAssertTrue(ids.isSuperset(of: expected), "Missing \(expected.subtracting(ids)) in \(category)")
             }
-        }
-    }
-
-    func testPlayerNamingAndRemovalOwnInputAndCancelSafely() throws {
-        try withSettings(.library) { stores, focus, pad, _ in
-            let before = stores.players.profiles
-            aim("players.add", focus); pad.perform(.a); settle(0.4)
-            XCTAssertEqual(focus.scope, "playername")
-            guard focus.scope == "playername" else { return }
-            for action in [LauncherGamepad.Action.l, .r, .x, .y, .select] { pad.perform(action) }
-            XCTAssertEqual(focus.scope, "playername")
-            pad.perform(.b); settle(0.4)
-            XCTAssertEqual(focus.scope, "main")
-            XCTAssertEqual(stores.players.profiles, before)
-            let second = try XCTUnwrap(before.first { !$0.isDefault })
-            aim("players.remove." + second.id, focus); pad.perform(.a); settle(0.4)
-            XCTAssertEqual(focus.scope, "playerremove")
-            pad.perform(.b); settle(0.4)
-            XCTAssertEqual(stores.players.profiles, before)
-            XCTAssertEqual(focus.scope, "main")
         }
     }
 

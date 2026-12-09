@@ -3974,7 +3974,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Board-Adresse beginnt mit wss://"
+            "value": "Eine Pinnwand-Adresse beginnt mit wss://"
           }
         },
         "en": {
@@ -8454,7 +8454,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boards"
+            "value": "Pinnwände"
           }
         },
         "en": {
@@ -8518,7 +8518,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boards sind Nostr-Relays, auf denen Spieler sich finden und Nachrichten hinterlassen. Freunde und Räume gehen auch ohne sie, über das DHT. Änderungen gelten sofort und nur auf diesem Gerät."
+            "value": "Pinnwände sind Nostr-Relays, auf denen Spieler sich finden und Nachrichten hinterlassen. Freunde und Räume gehen auch ohne sie, über das DHT. Änderungen gelten sofort und nur auf diesem Gerät."
           }
         },
         "en": {
@@ -12422,7 +12422,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verbindungen, die nicht direkt zustande kommen, nutzen öffentliche Relays. Du kannst sie in den Einstellungen unter Relays ändern."
+            "value": "Verbindungen, die nicht direkt zustande kommen, nutzen öffentliche Relays. Du kannst sie in den Einstellungen unter Relay-Server ändern."
           }
         },
         "en": {
@@ -33990,7 +33990,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Boards. Spieler werden nur über das DHT gefunden."
+            "value": "Keine Pinnwände. Spieler werden nur über das DHT gefunden."
           }
         },
         "en": {
@@ -42822,7 +42822,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relays"
+            "value": "Relay-Server"
           }
         },
         "en": {
