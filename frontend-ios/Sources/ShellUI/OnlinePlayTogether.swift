@@ -94,7 +94,7 @@ struct PlayTogetherInviteSheet: View {
         opening = game.id
         failed = false
         Task {
-            if await p2p.hostRoom(titleID: game.titleID, game: game.name), let room = p2p.room, await send(room) {
+            if await p2p.hostRoom(titleID: game.titleID, game: game.name), await p2p.sendInvite(to: conversation) {
                 dismiss()
             } else {
                 failed = true
