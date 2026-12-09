@@ -74,6 +74,7 @@ public final class P2PFriends: ObservableObject {
     var roomKeeper: Task<Void, Never>?
     var linkPoller: Task<Void, Never>?
     var openedRoom: BurrowRoom?
+    var roomOpener: any RoomOpener = BurrowRoomOpener()
     var ownPictureTried: Set<String> = []
     var ringsAsked: Set<String> = []
     var publicEvents: Task<Void, Never>?

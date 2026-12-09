@@ -19,17 +19,26 @@ public struct RoomOpening: Equatable, Sendable {
     }
 }
 
+@MainActor
+protocol RoomOpener {
+    func open(_ opening: RoomOpening, on p2p: P2PFriends) async -> Bool
+}
+
+struct BurrowRoomOpener: RoomOpener {
+    func open(_ opening: RoomOpening, on p2p: P2PFriends) async -> Bool {
+        if opening.isPublic, let version = opening.version {
+            return await p2p.hostPublicRoom(titleID: opening.titleID, version: version, game: opening.game, places: opening.places, note: opening.note)
+        }
+        return await p2p.hostRoom(titleID: opening.titleID, game: opening.game)
+    }
+}
+
 extension P2PFriends {
     /// Opens the room and, once it is open, starts the game in it (`play`): the one way both apps open a room and play.
     /// Nothing starts when the room did not open; `notice` says why.
     @discardableResult
     public func openRoom(_ opening: RoomOpening, play: (OnlineRoom) -> Void) async -> Bool {
-        let done = if opening.isPublic, let version = opening.version {
-            await hostPublicRoom(titleID: opening.titleID, version: version, game: opening.game, places: opening.places, note: opening.note)
-        } else {
-            await hostRoom(titleID: opening.titleID, game: opening.game)
-        }
-        guard done, let room, room.isFor(opening.titleID) else { return false }
+        guard await roomOpener.open(opening, on: self), let room, room.isFor(opening.titleID) else { return false }
         play(room)
         return true
     }

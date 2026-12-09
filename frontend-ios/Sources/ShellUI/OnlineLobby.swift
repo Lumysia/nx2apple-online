@@ -148,17 +148,9 @@ struct OpenRoomForm: View {
         guard canOpen else { return }
         busy = true
         failed = false
+        let opening = RoomOpening(titleID: titleID, game: name, version: version, isPublic: isPublic, places: places, note: note)
         Task {
-            let done = if isPublic, let version {
-                await p2p.hostPublicRoom(titleID: titleID, version: version, game: name, places: places, note: note)
-            } else {
-                await p2p.hostRoom(titleID: titleID, game: name)
-            }
-            if done, let room = p2p.room {
-                opened(room)
-            } else {
-                failed = true
-            }
+            if !(await p2p.openRoom(opening, play: opened)) { failed = true }
             busy = false
         }
     }
