@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "차단 해제",
   "ios.ui.online.friends.unfavorite": "즐겨찾기에서 제거",
   "ios.ui.online.friends.waiting": "답을 기다리는 중",
-  "ios.ui.online.title": "온라인 플레이",
   "online.error.unreachable": "지금은 다른 플레이어와 연결할 수 없습니다. 연결을 확인하세요.",
   "online.error.noRoom": "지금 이 링크로 열린 방이 없어요. 방장에게 새 링크를 받아 주세요.",
   "online.rooms.title": "함께 하기",
@@ -692,5 +691,9 @@
   "online.settings.open": "열기",
   "online.settings.chats": "채팅",
   "online.settings.readReceipts": "읽음 표시",
-  "online.settings.readReceiptsNote": "친구는 내가 메시지를 읽었는지, 나는 친구가 읽었는지 볼 수 있어요. 한쪽이 끄면 둘 다 꺼져요."
+  "online.settings.readReceiptsNote": "친구는 내가 메시지를 읽었는지, 나는 친구가 읽었는지 볼 수 있어요. 한쪽이 끄면 둘 다 꺼져요.",
+  "ios.ui.online.settings.title": "온라인 설정",
+  "ios.ui.online.settings.chats": "채팅",
+  "ios.ui.online.settings.readReceipts": "읽음 표시",
+  "ios.ui.online.settings.readReceiptsNote": "친구는 내가 메시지를 읽었는지, 나는 친구가 읽었는지 볼 수 있어요. 한쪽이 끄면 둘 다 꺼져요."
 }

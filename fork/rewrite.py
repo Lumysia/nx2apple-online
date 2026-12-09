@@ -371,8 +371,9 @@ def ios_profile_rules():
         r(actions, '    func closePlayers() {\n        guard !fromSystemEcho else { return }\n',
           '    func closePlayers() {\n        guard !fromSystemEcho else { return }\n        if profileSwitch.back() { return }\n'),
         r(navigation, '        ShellPlayersView(\n', '        ProfileSwitcherView(\n'),
-        r(navigation, '                                      onOpenPlayers: { openPlayers() },\n',
-          '                                      onOpenPlayers: { profileOpen = true },\n'),
+        r(navigation, '                                      onOpenActivityLog: { shellSettingsOpen = false; openActivityLog() },\n'
+          '                                      onOpenPlayers: { openPlayers() },\n',
+          '                                      onOpenActivityLog: { shellSettingsOpen = false; openActivityLog() },\n'),
         r(navigation, '            onRemove: { guardedActions.onRemovePlayer($0) },\n            onModalPresentedChange: { childModalPresented = $0 }\n',
           '            onRemove: { guardedActions.onRemovePlayer($0) },\n'
           '            onClose: closePlayers,\n'
@@ -389,16 +390,6 @@ def ios_profile_rules():
           '        return current.name\n'
           '    }\n',
           '    var activePlayerDisplayName: String { profileSwitch.name(of: players.first(where: { $0.slot == activePlayerSlot }) ?? players.first) }\n'),
-        r(settings, '    private var activePlayerName: String {\n'
-          '        let current = players.first(where: { $0.slot == activePlayerSlot }) ?? players.first\n'
-          '        guard let current, !current.name.isEmpty else { return ShellStrings.text("Player 1") }\n'
-          '        return current.name\n'
-          '    }\n',
-          '    private var activePlayerName: String { ProfileSwitch.shared.name(of: players.first(where: { $0.slot == activePlayerSlot }) ?? players.first) }\n'),
-        r(settings, '                                Label(ShellStrings.text("Players"), systemImage: "person.2")\n',
-          '                                Label(ShellStrings.text("Profiles"), systemImage: "person.crop.circle")\n'),
-        r(settings, '                        .shellTarget("shs.players", action: onOpenPlayers)\n                    } footer: {\n',
-          '                        .shellTarget("shs.players", action: onOpenPlayers)\n                        ProfileAskToggle()\n                    } footer: {\n'),
         r(host, host_start, '        ProfileSwitch.shared.start(settings: shellSettings, defaultName: hostText("Player 1"))'
           ' { [weak self] slot, name in self?.renamePlayer(slot: slot, to: name) ?? false }\n' + host_start),
         r(host, '        activePlayerSlot = shellSettings.activePlayerSlot\n        shellChoices = Self.choices(of: shellSettings)\n',
@@ -864,8 +855,6 @@ def rules(fork):
           '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "OnlineKit", package: "online")],'),
         r('frontend-ios/Package.swift', '.testTarget(name: "ShellUITests", dependencies: ["ShellUI"]),',
           '.testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online")]),'),
-        r('frontend-ios/Sources/ShellUI/ShellSettingsView.swift', '                Section {\n                    Toggle(isOn: Binding(get: { store.audioMix }',
-          '                FriendsSettingsSection()\n\n                Section {\n                    Toggle(isOn: Binding(get: { store.audioMix }'),
         r('frontend-ios/Sources/ShellUI/GameDetailView.swift', '        if askHomeScreen != nil || actions.supportsHomeScreen {\n',
           '        RoomGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, play: { actions.onPlay(detail.id) })\n'
           '        if askHomeScreen != nil || actions.supportsHomeScreen {\n'),

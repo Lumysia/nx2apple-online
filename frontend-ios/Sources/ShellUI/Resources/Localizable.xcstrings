@@ -10817,6 +10817,70 @@
         }
       }
     },
+    "Chats": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chats"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discussions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チャット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "채팅"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversas"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chattar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天"
+          }
+        }
+      }
+    },
     "Cheats": {
       "localizations": {
         "de": {
@@ -21181,6 +21245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "好友通过这台设备上生成的密钥找到你。新建一个玩家，或者把你在别的设备上已有的玩家带过来。"
+          }
+        }
+      }
+    },
+    "Friends see when you read their messages, and you see when they read yours. Off for one, off for both.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freunde sehen, wann du ihre Nachrichten gelesen hast, und du siehst es bei ihnen. Aus bei einem heißt aus bei beiden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friends see when you read their messages, and you see when they read yours. Off for one, off for both."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus amigos ven cuándo lees sus mensajes y tú ves cuándo leen los tuyos. Si uno lo apaga, se apaga para los dos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos amis voient quand vous lisez leurs messages, et vous voyez quand ils lisent les vôtres. Désactivé pour l'un, désactivé pour les deux."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli amici vedono quando leggi i loro messaggi e tu vedi quando leggono i tuoi. Se uno lo spegne, è spento per entrambi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドはあなたが既読にしたことを、あなたもフレンドの既読を見られます。片方がオフなら両方オフです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "친구는 내가 메시지를 읽었는지, 나는 친구가 읽었는지 볼 수 있어요. 한쪽이 끄면 둘 다 꺼져요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus amigos veem quando você lê as mensagens deles, e você vê quando leem as suas. Desligado para um, desligado para os dois."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vänner ser när du läst deras meddelanden och du ser när de läst dina. Av för en är av för båda."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友能看到你读了他们的消息，你也能看到他们读了你的。一方关掉，双方都看不到。"
           }
         }
       }
@@ -37825,66 +37953,66 @@
         }
       }
     },
-    "Online play": {
+    "Online settings": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online spielen"
+            "value": "Online-Einstellungen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Online play"
+            "value": "Online settings"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Juego en línea"
+            "value": "Ajustes en línea"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeu en ligne"
+            "value": "Réglages en ligne"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gioco online"
+            "value": "Impostazioni online"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オンラインプレイ"
+            "value": "オンライン設定"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "온라인 플레이"
+            "value": "온라인 설정"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jogo online"
+            "value": "Ajustes online"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onlinespel"
+            "value": "Onlineinställningar"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "联机游戏"
+            "value": "联机设置"
           }
         }
       }
@@ -43581,6 +43709,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "原文"
+          }
+        }
+      }
+    },
+    "Read receipts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesebestätigungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read receipts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmaciones de lectura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accusés de lecture"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conferme di lettura"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既読表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽음 표시"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmações de leitura"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läskvitton"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已读回执"
           }
         }
       }

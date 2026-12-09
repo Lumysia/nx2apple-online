@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "Débloquer",
   "ios.ui.online.friends.unfavorite": "Retirer des favoris",
   "ios.ui.online.friends.waiting": "En attente de réponse",
-  "ios.ui.online.title": "Jeu en ligne",
   "online.error.unreachable": "Les autres joueurs sont injoignables pour le moment. Vérifie la connexion.",
   "online.error.noRoom": "Aucun salon n'est ouvert avec ce lien pour l'instant. Demande un nouveau lien à l'hôte.",
   "online.rooms.title": "Jouer ensemble",
@@ -692,5 +691,9 @@
   "online.settings.open": "Ouvrir",
   "online.settings.chats": "Discussions",
   "online.settings.readReceipts": "Accusés de lecture",
-  "online.settings.readReceiptsNote": "Vos amis voient quand vous lisez leurs messages, et vous voyez quand ils lisent les vôtres. Désactivé pour l'un, désactivé pour les deux."
+  "online.settings.readReceiptsNote": "Vos amis voient quand vous lisez leurs messages, et vous voyez quand ils lisent les vôtres. Désactivé pour l'un, désactivé pour les deux.",
+  "ios.ui.online.settings.title": "Réglages en ligne",
+  "ios.ui.online.settings.chats": "Discussions",
+  "ios.ui.online.settings.readReceipts": "Accusés de lecture",
+  "ios.ui.online.settings.readReceiptsNote": "Vos amis voient quand vous lisez leurs messages, et vous voyez quand ils lisent les vôtres. Désactivé pour l'un, désactivé pour les deux."
 }

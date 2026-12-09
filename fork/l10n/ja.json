@@ -77,7 +77,6 @@
   "ios.ui.online.friends.unblock": "ブロック解除",
   "ios.ui.online.friends.unfavorite": "お気に入りから外す",
   "ios.ui.online.friends.waiting": "返事を待っています",
-  "ios.ui.online.title": "オンラインプレイ",
   "online.error.unreachable": "今はほかのプレイヤーにつながりません。接続を確認してください。",
   "online.error.noRoom": "このリンクのルームはいま開いていません。ホストに新しいリンクをもらってください。",
   "online.rooms.title": "いっしょに遊ぶ",
@@ -692,5 +691,9 @@
   "online.settings.open": "開く",
   "online.settings.chats": "チャット",
   "online.settings.readReceipts": "既読表示",
-  "online.settings.readReceiptsNote": "フレンドはあなたが既読にしたことを、あなたもフレンドの既読を見られます。片方がオフなら両方オフです。"
+  "online.settings.readReceiptsNote": "フレンドはあなたが既読にしたことを、あなたもフレンドの既読を見られます。片方がオフなら両方オフです。",
+  "ios.ui.online.settings.title": "オンライン設定",
+  "ios.ui.online.settings.chats": "チャット",
+  "ios.ui.online.settings.readReceipts": "既読表示",
+  "ios.ui.online.settings.readReceiptsNote": "フレンドはあなたが既読にしたことを、あなたもフレンドの既読を見られます。片方がオフなら両方オフです。"
 }

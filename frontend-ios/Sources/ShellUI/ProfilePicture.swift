@@ -85,8 +85,8 @@ struct ProfileAskToggle: View {
             }
         }
         .toggleStyle(NativeCreamToggleStyle())
-        .accessibilityIdentifier("shellSettings.profiles.ask")
-        .shellTarget("shs.profiles.ask") { profiles.askAtLaunch.toggle() }
+        .accessibilityIdentifier("profile.ask")
+        .shellTarget("onl.profile.ask") { profiles.askAtLaunch.toggle() }
     }
 }
 

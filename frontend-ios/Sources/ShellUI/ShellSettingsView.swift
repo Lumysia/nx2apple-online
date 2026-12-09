@@ -115,13 +115,12 @@ struct ShellSettingsView: View {
                                         .foregroundStyle(.secondary)
                                 }
                             } label: {
-                                Label(ShellStrings.text("Profiles"), systemImage: "person.crop.circle")
+                                Label(ShellStrings.text("Players"), systemImage: "person.2")
                                     .labelStyle(SettingsRowLabelStyle())
                             }
                         }
                         .accessibilityIdentifier("shellSettings.players")
                         .shellTarget("shs.players", action: onOpenPlayers)
-                        ProfileAskToggle()
                     } footer: {
                         Text(ShellStrings.text("Each player keeps separate saves and cloud sync. Games with an in-game user picker see all players together."))
                     }
@@ -231,8 +230,6 @@ struct ShellSettingsView: View {
                 if actions.supportsSideloadCertificate || sideloadCertificate != nil {
                     sideloadCertificateSection
                 }
-
-                FriendsSettingsSection()
 
                 Section {
                     Toggle(isOn: Binding(get: { store.audioMix }, set: { on in
@@ -676,7 +673,11 @@ struct ShellSettingsView: View {
         actions.onCancelSideloadCertificateImport?()
     }
 
-    private var activePlayerName: String { ProfileSwitch.shared.name(of: players.first(where: { $0.slot == activePlayerSlot }) ?? players.first) }
+    private var activePlayerName: String {
+        let current = players.first(where: { $0.slot == activePlayerSlot }) ?? players.first
+        guard let current, !current.name.isEmpty else { return ShellStrings.text("Player 1") }
+        return current.name
+    }
 
     private static func formatCertificateDate(_ date: Date) -> String {
         let locale: Locale
