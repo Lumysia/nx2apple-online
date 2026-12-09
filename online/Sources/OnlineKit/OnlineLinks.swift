@@ -4,7 +4,7 @@ import Foundation
 public enum OnlineLinks {
     public static var play: (@MainActor (String) -> Void)?
     /// Posted when the app should show the Friends page (the player setup), e.g. for a room link on a device with no player yet.
-    public static let showFriends = Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab")
+    public nonisolated static let showFriends = Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab")
     /// Refreshes a built game (title ID) the way the library's Refresh button does. A link that arrives before the launcher
     /// set this (the link started the app) waits in `pendingRefresh` and runs as soon as it is set.
     public static var refresh: (@MainActor (String) -> Void)? {

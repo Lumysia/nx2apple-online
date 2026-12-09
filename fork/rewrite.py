@@ -660,7 +660,8 @@ def rules(fork):
         r('.gitignore', '/engine/\n', '/engine/\n/burrow/\n/nxroomserver/\n'),
         r('frontend/Package.swift', '    platforms: [.macOS(.v13)],\n', '    platforms: [.macOS(.v13)],\n    dependencies: [.package(path: "../online")],\n'),
         r('frontend/Package.swift', '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore"],',
-          '        .target(name: "NXOnline", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "OnlineKit", package: "online")], path: "Sources/NXOnline"),\n'
+          '        .target(name: "NXOnline", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "OnlineKit", package: "online")], path: "Sources/NXOnline",\n'
+          '                swiftSettings: [.enableUpcomingFeature("IsolatedDefaultValues")]),\n'
           '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore", "NXOnline"],'),
         r('frontend/Package.swift', '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"])',
           '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"]),\n'

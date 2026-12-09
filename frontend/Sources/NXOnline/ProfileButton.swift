@@ -58,7 +58,7 @@ package struct ProfileButton: View {
     @ObservedObject private var p2p: P2PFriends
     @EnvironmentObject private var pad: PadFocus
 
-    package init(_ place: Place, players: PlayerProfileStore? = nil, localizer: Localizer? = nil, sync: ProfileSync = .shared) {
+    @MainActor package init(_ place: Place, players: PlayerProfileStore? = nil, localizer: Localizer? = nil, sync: ProfileSync = .shared) {
         self.place = place
         store = players
         self.localizer = localizer

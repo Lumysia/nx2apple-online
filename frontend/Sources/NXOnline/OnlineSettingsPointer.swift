@@ -14,7 +14,7 @@ package struct OnlineSettingsPointer: View {
     @State private var checking = false
     @State private var report: String?
 
-    package init(friends: OnlineFriends = .shared, report: String? = nil) {
+    @MainActor package init(friends: OnlineFriends = .shared, report: String? = nil) {
         self.friends = friends
         _report = State(initialValue: report)
     }
@@ -85,7 +85,7 @@ package struct FriendsTabBadge: View {
     @ObservedObject private var p2p: P2PFriends
     @ObservedObject private var seen = RoomChatSeen.shared
 
-    package init(friends: OnlineFriends = .shared) {
+    @MainActor package init(friends: OnlineFriends = .shared) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
     }
