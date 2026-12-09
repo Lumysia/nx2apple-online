@@ -3,7 +3,6 @@ import SwiftUI
 
 struct RestartInRoomSheet: View {
     @ObservedObject var p2p: P2PFriends
-    let close: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -25,32 +24,15 @@ struct RestartInRoomSheet: View {
         .presentationDetents([.medium])
     }
 
-    private func restart() {
-        p2p.restartGameInRoom()
-        close()
-    }
+    private func restart() { p2p.restartGameInRoom() }
 
-    private func later() {
-        p2p.restartLater()
-        close()
-    }
-}
-
-private struct RestartInRoomPrompt: ViewModifier {
-    @ObservedObject var p2p: P2PFriends
-    @State private var asking = false
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: p2p.gameToRestartInRoom != nil, initial: true) { _, ask in asking = ask }
-            .sheet(isPresented: $asking, onDismiss: { p2p.restartLater() }) {
-                RestartInRoomSheet(p2p: p2p) { asking = false }
-            }
-    }
+    private func later() { p2p.restartLater() }
 }
 
 extension View {
     func asksToRestartInRoom(_ p2p: P2PFriends) -> some View {
-        modifier(RestartInRoomPrompt(p2p: p2p))
+        sheet(isPresented: Binding(get: { p2p.gameToRestartInRoom != nil }, set: { if !$0 { p2p.restartLater() } })) {
+            RestartInRoomSheet(p2p: p2p)
+        }
     }
 }
