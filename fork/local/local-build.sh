@@ -192,16 +192,6 @@ gate_host() {
 
 gate_online() { gate_tests OnlineKit "$L/gate-online.log" bash -c 'cd online && swift test'; }
 
-gate_nxonline() {
-    if ! (cd frontend && swift build --build-tests --scratch-path "$B/gate-frontend") > "$L/gate-nxonline-build.log" 2>&1; then
-        grep -aE "error:" "$L/gate-nxonline-build.log" | head -10
-        echo "local-build: gate: the Mac launcher's tests do not build, nothing installed (log: $L/gate-nxonline-build.log)" >&2
-        return 1
-    fi
-    gate_tests NXOnline "$L/gate-nxonline.log" \
-        bash -c 'cd frontend && swift test --skip-build --scratch-path "$1" --filter NXOnlineTests' _ "$B/gate-frontend"
-}
-
 gate_ios() {
     if ! (cd frontend-ios && xcodebuild -scheme ShellHost -destination generic/platform=iOS -derivedDataPath "$B/gate-ios" build) > "$L/gate-ios.log" 2>&1; then
         grep -E "error:" "$L/gate-ios.log" | head -10
@@ -259,13 +249,13 @@ gate_lane() {   # name, function...
     echo $! > "$GATE_DIR/$lane.pid"
 }
 
-# Gate: the Mac host, the Mac launcher's tests, the iOS shell and the app are lanes that run side by side, each compiling before it
+# Gate: the Mac host, the OnlineKit tests, the iOS shell and the app are lanes that run side by side, each compiling before it
 # tests, and the first red one stops the rest. LOCAL_BUILD_SKIP_GATE=1 skips them (never for an install).
 if [ -z "${LOCAL_BUILD_SKIP_GATE:-}" ]; then
     # The Mac host is built for one game this Mac has: NXO_GATE_GAME (.local/settings.sh), else the game whose host was
     # built last. A Mac that has built none skips the host step and says so.
     GATE_GAME=${NXO_GATE_GAME:-$(ls -t engine/dm/host/gen/*/dmhost 2> /dev/null | head -1 | xargs -n1 dirname 2> /dev/null | xargs -n1 basename 2> /dev/null)}
-    echo "local-build: gate: Mac host for ${GATE_GAME:-no game yet}, the Mac launcher's tests, the iOS shell and the app, side by side"
+    echo "local-build: gate: Mac host for ${GATE_GAME:-no game yet}, the OnlineKit tests, the iOS shell and the app, side by side"
     python3 tools/engine.py sync > "$L/gate-sync.log" 2>&1 || { tail -5 "$L/gate-sync.log"; echo "local-build: gate: engine sync failed" >&2; exit 1; }
     bash fork/packages.sh > "$L/gate-packages.log" 2>&1 || { tail -5 "$L/gate-packages.log"; echo "local-build: gate: Burrow or nxroomserver failed" >&2; exit 1; }
     rm -rf "$GATE_DIR"; mkdir -p "$GATE_DIR"
@@ -273,7 +263,6 @@ if [ -z "${LOCAL_BUILD_SKIP_GATE:-}" ]; then
     trap gate_stop EXIT
     set -m
     gate_lane app gate_app
-    gate_lane nxonline gate_nxonline
     gate_lane iphone gate_iphone
     gate_lane ios gate_ios
     gate_lane online gate_online

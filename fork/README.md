@@ -78,8 +78,8 @@ A fix the fork needed before upstream had it is carried as a rewrite rule until 
 ## Building and installing on a Mac
 
 `fork/local/` builds the app the way CI does and installs it, behind a gate that must pass first: the engine host, the
-iOS shell and the iPhone app compile, the OnlineKit and NXOnline tests pass (at least one test case each, none failing),
-and the built app's iOS packages resolve.
+iOS shell and the iPhone app compile, the OnlineKit tests pass (at least one test case, none failing), and the built app's
+iOS packages resolve. UI-level tests are not part of it: Livia tests the screens herself.
 
 ```
 fork/local/local-build.sh                    # pull main, gate, build, install in /Applications and open it
