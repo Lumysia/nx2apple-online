@@ -11,6 +11,7 @@ package struct RelaysCards: View {
     package var body: some View {
         RelayListCard(kind: .relay)
         RelayListCard(kind: .board)
+        RelayListCard(kind: .pkarr)
     }
 }
 
@@ -24,15 +25,29 @@ struct RelayListCard: View {
     @State private var outcome: RelayAdded?
     @State private var changed = false
 
-    private var name: String { kind == .relay ? "relays" : "boards" }
+    private var name: String {
+        switch kind {
+        case .relay: "relays"
+        case .board: "boards"
+        case .pkarr: "pkarr"
+        }
+    }
 
-    private func pick(_ relay: String, _ board: String) -> String { kind == .relay ? relay : board }
+    private var placeholder: String { kind == .board ? "wss://relay.example.org" : "https://relay.example.org" }
+
+    private var keys: (title: String, note: String, none: String, notAddress: String) {
+        switch kind {
+        case .relay: ("online.relays.title", "online.relays.note", "online.relays.none", "online.relays.notAddress")
+        case .board: ("online.boards.title", "online.boards.note", "online.boards.none", "online.boards.notAddress")
+        case .pkarr: ("online.pkarr.title", "online.pkarr.note", "online.pkarr.none", "online.pkarr.notAddress")
+        }
+    }
 
     var body: some View {
         let list = relays.list(kind)
-        CardGroup(loc.t(pick("online.relays.title", "online.boards.title")), footnote: loc.t(pick("online.relays.note", "online.boards.note"))) {
+        CardGroup(loc.t(keys.title), footnote: loc.t(keys.note)) {
             if list.isEmpty {
-                CardRow(loc.t(pick("online.relays.none", "online.boards.none"))) { EmptyView() }
+                CardRow(loc.t(keys.none)) { EmptyView() }
             }
             ForEach(Array(list.enumerated()), id: \.element) { index, url in
                 if index > 0 { CardDivider() }
@@ -41,7 +56,7 @@ struct RelayListCard: View {
             CardDivider()
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 HStack(spacing: DS.Space.s) {
-                    OnlineField(placeholder: kind == .relay ? "https://relay.example.org" : "wss://relay.example.org", text: $draft,
+                    OnlineField(placeholder: placeholder, text: $draft,
                                 label: loc.t("online.relays.address"), onSubmit: { add(anyway: false) })
                     if checking { ProgressView().controlSize(.small) }
                     Button(loc.t(checking ? "online.relays.checking" : "online.relays.add")) { add(anyway: false) }
@@ -86,7 +101,7 @@ struct RelayListCard: View {
     @ViewBuilder private var message: some View {
         switch outcome {
         case .notAnAddress?:
-            DSRowMessageView(.warning(loc.t(pick("online.relays.notAddress", "online.boards.notAddress"))))
+            DSRowMessageView(.warning(loc.t(keys.notAddress)))
         case .already?:
             DSRowMessageView(.info(loc.t("online.relays.already")))
         case .unreachable(let note)?:
