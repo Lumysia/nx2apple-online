@@ -17,7 +17,7 @@ package struct FriendsPage: View {
 
     static let listWidth: CGFloat = 300
 
-    package init(friends: OnlineFriends = .shared, navigation: OnlineNavigation = .shared, games: [OnlineGame] = []) {
+    @MainActor package init(friends: OnlineFriends = .shared, navigation: OnlineNavigation = .shared, games: [OnlineGame] = []) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
         _navigation = ObservedObject(wrappedValue: navigation)

@@ -20,7 +20,7 @@ struct LobbySection: View {
 
     var body: some View {
         Section {
-            if let version {
+            if version != nil {
                 listings
                 if failed, let notice = p2p.notice {
                     Text(notice.text).font(.footnote).foregroundStyle(ShellPalette.attention)

@@ -169,7 +169,7 @@ extension P2PFriends {
     @discardableResult
     public func send(_ text: String, to person: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let burrow = opened("send") else { return false }
+        guard !text.isEmpty, opened("send") != nil else { return false }
         var sent = false
         await chatWork {
             let entry = try await self.deliver(text, attachments: [], to: person)

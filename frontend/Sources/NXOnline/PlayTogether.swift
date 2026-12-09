@@ -17,7 +17,7 @@ package struct PlayTogether<Label: View>: View {
     private let play: () -> Void
     private let label: (String, @escaping () -> Void) -> Label
 
-    package init(titleID: String, name: String, version: String? = nil, idleTitle: String? = nil, p2p: P2PFriends = .shared,
+    @MainActor package init(titleID: String, name: String, version: String? = nil, idleTitle: String? = nil, p2p: P2PFriends = .shared,
                  play: @escaping () -> Void, @ViewBuilder label: @escaping (String, @escaping () -> Void) -> Label) {
         self.titleID = titleID
         self.name = name
@@ -69,7 +69,7 @@ package struct PlayTogetherPanel: View {
     let version: String?
     let play: () -> Void
 
-    package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void) {
+    @MainActor package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void) {
         self.titleID = titleID
         self.name = name
         self.version = LobbyVersion.usable(version)

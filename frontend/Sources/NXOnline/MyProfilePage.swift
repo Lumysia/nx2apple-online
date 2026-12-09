@@ -14,7 +14,7 @@ package struct MyProfilePage: View {
     @State private var renaming = false
     @State private var choosingAvatar = false
 
-    package init(friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
+    @MainActor package init(friends: OnlineFriends = .shared, presence: OnlinePresenceFeed = .shared) {
         self.friends = friends
         self.presence = presence
         p2p = friends.p2p
