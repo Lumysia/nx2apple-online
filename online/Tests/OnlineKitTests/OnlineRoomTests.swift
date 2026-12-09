@@ -15,6 +15,8 @@ final class OnlineRoomTests: XCTestCase {
     func testACodeReadsLooselyWhenTheGameIsKnown() {
         XCTAssertEqual(OnlineRoom.read("k7p4 qx2m 9tda", titleID: "0100a3d008c5c000")?.code, "K7P4-QX2M-9TDA")
         XCTAssertNil(OnlineRoom.read("k7p4 qx2m 9tda"), "a bare code needs the game")
+        XCTAssertEqual(OnlineRoom.read("ｋ７ｐ４－ＱＸ２Ｍ　９ＴＤＡ", titleID: "0100a3d008c5c000")?.code, "K7P4-QX2M-9TDA", "a code typed with a full-width keyboard")
+        XCTAssertNil(OnlineRoom.read("K7P4-QX2M-9TDÄ", titleID: "0100a3d008c5c000"), "codes are ASCII only")
         XCTAssertNil(OnlineRoom.read("nx2a-online://room/notatitle/K7P4-QX2M-9TDA"))
         XCTAssertNil(OnlineRoom.read("nx2a-online://friend/abc"))
     }
