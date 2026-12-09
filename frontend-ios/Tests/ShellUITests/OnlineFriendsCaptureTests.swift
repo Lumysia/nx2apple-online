@@ -17,6 +17,10 @@ import XCTest
         profiles.noteCurrentPerson("sakura")
         for id in [profiles.current, ShellPlayerProfile.defaultID] { profiles.setAnimal(id, "Otter") }
         profiles.adoptOnline(name: "Sakura", picture: nil, animal: nil)
+        let library = OnlineLibrary.all
+        defer { OnlineLibrary.all = library }
+        OnlineLibrary.all = { [OnlineGameInfo(titleID: "0400C3F00006E000", name: "Mario Kart World"),
+                               OnlineGameInfo(titleID: "01006A800016E000", name: "Super Smash Bros. Ultimate")] }
         let scenes: [(String, AnyView, CGSize)] = [
             ("friends", AnyView(OnlineFriendsView(friends: sample)), Self.screen),
             ("conversation", AnyView(OnlineFriendsView(friends: sample, route: .conversation("mio"))), Self.screen),
@@ -37,9 +41,7 @@ import XCTest
                 GroupInfoView(conversation: P2PFriends.sampleGroup.conversation, friends: sample, members: P2PFriends.sampleMembers)
             }.onlineSheet("onl.group.cancel")), Self.screen),
             ("new-group", AnyView(NewGroupSheet(friends: sample) { _ in }), Self.screen),
-            ("together", AnyView(PlayTogetherInviteSheet(conversation: P2PFriends.sampleGroup.conversation, friends: sample)
-                .environment(\.onlineGames, [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World"),
-                                             OnlineGame(titleID: "01006A800016E000", name: "Super Smash Bros. Ultimate")])), Self.screen),
+            ("together", AnyView(PlayTogetherInviteSheet(conversation: P2PFriends.sampleGroup.conversation, friends: sample)), Self.screen),
             ("switcher", AnyView(ProfileSwitcherView(players: players, activeSlot: 1, onSelect: { _ in }, onCreate: { _ in true },
                                                      onRename: { _, _ in true }, onRemove: { _ in }, onClose: {}, onOpenFriends: {},
                                                      onOpenProfile: {})), Self.screen),

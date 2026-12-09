@@ -2225,8 +2225,6 @@
   "ios.ui.online.phrase.title": "復元キーを保存",
   "ios.ui.online.play.offline": "オフラインでプレイ",
   "ios.ui.online.profile.goesBy": "本人の名前: %@",
-  "ios.ui.online.profile.invite": "自分のルームに招待",
-  "ios.ui.online.profile.invited": "招待を送りました",
   "ios.ui.online.profile.nickname": "あなたが呼ぶ名前",
   "ios.ui.online.profile.nicknameNote": "この名前はあなたにだけ表示されます。空にすると本人の名前になります。",
   "ios.ui.online.profile.since": "フレンドになった日",

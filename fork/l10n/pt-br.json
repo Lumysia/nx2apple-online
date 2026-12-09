@@ -398,8 +398,6 @@
   "ios.ui.online.profile.goesBy": "Se chama %@",
   "ios.ui.online.profile.nickname": "Como você chama",
   "ios.ui.online.profile.nicknameNote": "Só você vê esse nome. Deixe vazio para usar o dele.",
-  "ios.ui.online.profile.invited": "Convite enviado",
-  "ios.ui.online.profile.invite": "Convidar para minha sala",
   "ios.ui.online.profile.since": "Amigos desde",
   "ios.ui.online.lobby.noVersion": "As salas públicas estão desligadas para este jogo porque a versão é desconhecida. Salas com link continuam funcionando.",
   "ios.ui.online.lobby.title": "Salas públicas",

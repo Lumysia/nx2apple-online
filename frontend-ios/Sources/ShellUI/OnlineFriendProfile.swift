@@ -10,7 +10,7 @@ struct FriendProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var asking: FriendAction?
     @State private var nickname = ""
-    @State private var invited = false
+    @State private var playingTogether = false
     @FocusState private var naming: Bool
 
     init(friend: Person, friends: OnlineFriends = .shared, messages: Bool = true) {
@@ -24,9 +24,8 @@ struct FriendProfileView: View {
         (friends.list.friends + friends.list.requests + friends.list.sent + friends.blocked).first { $0.id == friend.id } ?? friend
     }
     private var isFriend: Bool { friends.list.friends.contains { $0.id == friend.id } }
-    private var canInvite: Bool {
-        guard isFriend, let room = p2p.room, !room.isPublic, !room.link.isEmpty else { return false }
-        return !room.members.contains { $0.person == current.id }
+    private var canPlayTogether: Bool {
+        isFriend && !p2p.playTogetherChoices.isEmpty && !(p2p.room?.members.contains { $0.person == current.id } ?? false)
     }
 
     var body: some View {
@@ -85,15 +84,13 @@ struct FriendProfileView: View {
                         }
                         .accessibilityIdentifier("profile.message")
                     }
-                    if canInvite {
-                        Button(action: invite) {
-                            Label(invited ? ShellStrings.text("Invitation sent") : ShellStrings.text("Invite to my room"),
-                                  systemImage: invited ? "checkmark" : "envelope")
-                                .labelStyle(SettingsRowLabelStyle())
+                    if canPlayTogether {
+                        Button { playingTogether = true } label: {
+                            Label(ShellStrings.text("Play together"), systemImage: "gamecontroller").labelStyle(SettingsRowLabelStyle())
                         }
-                        .disabled(invited)
-                        .accessibilityIdentifier("profile.invite")
-                        .shellTarget("onl.profile.invite", enabled: !invited, action: invite)
+                        .accessibilityIdentifier("profile.together")
+                        .shellTarget("onl.profile.together") { playingTogether = true }
+                        .sheet(isPresented: $playingTogether) { PlayTogetherInviteSheet(conversation: current.id, friends: friends) }
                     }
                     if let since = current.since {
                         LabeledContent(ShellStrings.text("Friends since"), value: since.formatted(date: .long, time: .omitted))
@@ -162,9 +159,5 @@ struct FriendProfileView: View {
     private func saveNickname() {
         guard isFriend, nickname.trimmingCharacters(in: .whitespacesAndNewlines) != current.nickname else { return }
         p2p.setNickname(nickname, for: current)
-    }
-
-    private func invite() {
-        Task { invited = await p2p.sendInvite(to: current.id) }
     }
 }

@@ -707,7 +707,7 @@ def rules(fork):
           '        }\n'
           '        ToolbarSpacer(.fixed, placement: .primaryAction)\n' + PROFILE_BUTTON),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '        .environment(\\.shellNativeBars, true)\n',
-          '        .environment(\\.shellNativeBars, true)\n        .environment(\\.onlineGames, onlineGames)\n        .environment(\\.onlineFocus, onlineFocusLink)\n'),
+          '        .environment(\\.shellNativeBars, true)\n        .environment(\\.onlineFocus, onlineFocusLink)\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '    public private(set) var details: [GameDetail] = []\n',
           '    public private(set) var details: [GameDetail] = [] { didSet { publishOnlineLibrary() } }\n'),
         r('frontend-ios/Sources/ShellUI/InputGate.swift',

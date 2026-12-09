@@ -398,8 +398,6 @@
   "ios.ui.online.profile.goesBy": "Nennt sich %@",
   "ios.ui.online.profile.nickname": "Wie du sie nennst",
   "ios.ui.online.profile.nicknameNote": "Nur du siehst diesen Namen. Leer lassen, um ihren eigenen zu verwenden.",
-  "ios.ui.online.profile.invited": "Einladung gesendet",
-  "ios.ui.online.profile.invite": "In meinen Raum einladen",
   "ios.ui.online.profile.since": "Befreundet seit",
   "ios.ui.online.lobby.noVersion": "Öffentliche Räume sind für dieses Spiel aus, weil seine Version unbekannt ist. Räume mit Link gehen weiterhin.",
   "ios.ui.online.lobby.title": "Öffentliche Räume",

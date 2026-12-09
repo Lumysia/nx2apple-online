@@ -2226,8 +2226,6 @@
   "ios.ui.online.phrase.title": "Enregistre ta clé de récupération",
   "ios.ui.online.play.offline": "Jouer hors ligne",
   "ios.ui.online.profile.goesBy": "Se fait appeler %@",
-  "ios.ui.online.profile.invite": "Inviter dans mon salon",
-  "ios.ui.online.profile.invited": "Invitation envoyée",
   "ios.ui.online.profile.nickname": "Le nom que tu lui donnes",
   "ios.ui.online.profile.nicknameNote": "Toi seul vois ce nom. Laisse vide pour utiliser le sien.",
   "ios.ui.online.profile.since": "Amis depuis",
