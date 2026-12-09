@@ -1,7 +1,43 @@
 import XCTest
 @testable import OnlineKit
 
+@MainActor
 final class LobbyTests: XCTestCase {
+    override func tearDown() async throws {
+        OnlineLibrary.lookup = { _ in nil }
+        OnlineTitles.learned = [:]
+    }
+
+    // Two editions that play together list each other's local communication ids, as Scarlet and Violet do.
+    private func editions() {
+        let both = ["0100A3D008C5C000", "01008F6008C5E000"]
+        OnlineLibrary.lookup = { id in
+            switch id {
+            case "0100A3D008C5C000": return OnlineGameInfo(titleID: id, name: "Scarlet", version: "3.0.1", communicationIDs: both)
+            case "01008F6008C5E000": return OnlineGameInfo(titleID: id, name: "Violet", version: "3.0.1", communicationIDs: both.reversed())
+            default: return nil
+            }
+        }
+    }
+
+    func testAGameWatchesUnderItsTitleAndEveryIdItPlaysWith() {
+        editions()
+        XCTAssertEqual(P2PFriends.lobbyKeys(titleID: "01008f6008c5e000"), ["01008F6008C5E000", "0100A3D008C5C000"])
+        XCTAssertEqual(P2PFriends.lobbyKeys(titleID: "0100AAAA00000000"), ["0100AAAA00000000"], "a game with no ids keeps its own")
+    }
+
+    func testEditionsThatPlayTogetherShareTheirLobbyKeys() {
+        editions()
+        let scarlet = Set(P2PFriends.lobbyKeys(titleID: "0100A3D008C5C000")), violet = Set(P2PFriends.lobbyKeys(titleID: "01008F6008C5E000"))
+        XCTAssertFalse(scarlet.isDisjoint(with: violet), "a Violet player sees a Scarlet room")
+        XCTAssertEqual(P2PFriends.lobbyTopics(titleID: "01008F6008C5E000", version: "3.0.1").count, 2)
+    }
+
+    func testAGameKnownOnlyFromAFriendsPresenceUsesWhatItLearned() {
+        OnlineTitles.learn("0100BBBB00000000", ids: ["0100CCCC00000000"])
+        XCTAssertEqual(P2PFriends.lobbyKeys(titleID: "0100BBBB00000000"), ["0100BBBB00000000", "0100CCCC00000000"])
+    }
+
     func testTheTopicHoldsTheGameItsVersionAndTheBridge() {
         XCTAssertEqual(String(decoding: P2PFriends.lobbyTopic(titleID: "0100abc000010000", version: "1.2.0"), as: UTF8.self),
                        "nx2a-online:0100ABC000010000:1.2.0:vlan\(VlanBridge.protocolVersion)")
