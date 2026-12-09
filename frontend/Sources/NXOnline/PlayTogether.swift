@@ -321,6 +321,9 @@ package enum OnlineLinkHandler {
         OnlineLinks.play = start
     }
 
+    /// Whether two title IDs play together (one game's editions, OnlineTitles), for the launcher, which sees OnlineKit only through NXOnline.
+    package static func playTogether(_ a: String, _ b: String) -> Bool { OnlineTitles.playTogether(a, b) }
+
     @MainActor package static func refresh(_ start: @escaping (String) -> Void) {
         OnlineLinks.refresh = start
     }

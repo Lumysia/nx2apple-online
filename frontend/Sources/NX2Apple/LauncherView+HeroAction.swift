@@ -169,7 +169,7 @@ extension LauncherView {
 
     private func playLinksHere() {
         OnlineLinkHandler.play { titleID in
-            if let game = library.games.first(where: { OnlineTitles.playTogether($0.titleID, titleID) && $0.isReady }) { primaryAction(game) }
+            if let game = library.games.first(where: { OnlineLinkHandler.playTogether($0.titleID, titleID) && $0.isReady }) { primaryAction(game) }
         }
     }
 
