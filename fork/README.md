@@ -19,7 +19,7 @@ python3 -m unittest discover -s fork/tests
 
 ## The sync
 
-The fork follows NX2Apple only at its final release tags (`vX.Y.Z`, never a release candidate or `main`), so what ships here is a build of a release NX2Apple stands behind. `.github/workflows/fork-sync.yml` (`fork/sync.py`), daily or by hand:
+`main`'s NX2Apple part is NX2Apple's newest final release (Livia: "我们的main以后就是上游的最新的release的那个"): the fork follows NX2Apple only at its final release tags (`vX.Y.Z`, never a release candidate or `main`), so what ships here is a build of a release NX2Apple stands behind. Until 1.5.5, `main` still carries the NX2Apple commits after 1.5.4 that the old daily sync merged; the pull request that brings in 1.5.5 makes the NX2Apple part exactly that release again. `.github/workflows/fork-sync.yml` (`fork/sync.py`), daily or by hand:
 
 1. Looks up NX2Apple's newest final release (`python3 fork/sync.py upstream-final`). When `main` does not have it yet and it is not in `skipped_releases`, merges that tag. A conflict in a ruled file takes upstream's side and applies the rules again. Any other conflict, a ruled file upstream deleted, or a rule that no longer matches stops the run.
 2. Runs `tools/engine.py check`, `tests.yml` and `fork-checks.yml` on the merge, on the branch `fork-sync/<tag>`, and opens a pull request from it when green. Merging it is a person's call; the version then restarts at the tag's version (`revision` back to 1).
@@ -33,7 +33,7 @@ Between NX2Apple's finals, an upstream fix the fork needs is cherry-picked on pu
 | `037508e8` (#1881) | patch 0092: IPPROTO_IP options on offline local UDP sockets | Unreal Engine 4 games set them on their local sockets, which local play in a room uses |
 | `83dde330` (#1882) | the iPhone app's settings gear stays reachable during TV play with a controller | players in a room on a TV need the in-game menu to reach the room |
 
-Commits from NX2Apple's `main` after 1.5.4 that the earlier daily sync merged stay; 1.5.5 brings them again.
+A cherry-pick leaves this list when the next final release includes it.
 
 Pushes use the GitHub App `nx2apple-online-sync` (variable `NX2A_SYNC_APP_ID`, secret `NX2A_SYNC_APP_KEY`, Contents and Workflows read/write), since the workflow token cannot push workflow changes or start workflows. A failure opens or comments on the issue "Fork sync needs a look" and posts to the ntfy topic in `NTFY_URL`. The next green run closes it. Fix it in a PR. The fork follows NX2Apple's nxnative pin and never moves it.
 
@@ -41,7 +41,7 @@ When `tools/engine.py check` names a fork patch that does not apply after the me
 
 ## Versions and releases
 
-- Version: the NX2Apple final release the fork follows plus `revision` from `fork.json`: 1.5.4.1, 1.5.4.2 … are the fork's builds of 1.5.4, their candidates `v1.5.4.N-rcM`; following 1.5.5 restarts at 1.5.5.1. A new build between NX2Apple's releases: raise `revision` in a pull request, then run the sync with `release` set to `rc`, and to `final` once the candidate is approved.
+- Version: the NX2Apple final release `main` follows plus `revision` from `fork.json`; candidates are `v<version>-rcN`. The fork's first release is 1.5.5.1, on NX2Apple 1.5.5; there are no 1.5.4.x releases. Following the next final restarts at `<that version>.1`. A new build between NX2Apple's releases: raise `revision` in a pull request, then run the sync with `release` set to `rc`, and to `final` once Livia approves the candidate.
 - Signing as in RELEASING.md: the app ad hoc in CI, the IPA on the player's Mac, `latest.json` with the Ed25519 key in `ENGINE_SIGNING_KEY` (public half in `frontend/engine-signing.pub` and `EngineManifest.swift`). No Apple certificate.
 - Bundle identifiers `io.github.lumysia.nx2apple-online` and `….shell` for the iPhone app, so both install beside NX2Apple's. The game library, saves and engine store under Application Support are shared with NX2Apple. The shell's folder is `~/Library/Application Support/io.github.lumysia.nx2apple-online/shell` on the Mac and `shell-online` in the launcher's state folder on Windows.
 
