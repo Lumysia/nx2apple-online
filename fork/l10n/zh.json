@@ -398,8 +398,6 @@
   "ios.ui.online.profile.goesBy": "本名 %@",
   "ios.ui.online.profile.nickname": "你对 TA 的称呼",
   "ios.ui.online.profile.nicknameNote": "只有你能看到这个名字。留空则使用 TA 自己的名字。",
-  "ios.ui.online.profile.invited": "邀请已发送",
-  "ios.ui.online.profile.invite": "邀请到我的房间",
   "ios.ui.online.profile.since": "成为好友于",
   "ios.ui.online.lobby.noVersion": "这款游戏的版本未知，所以公开房间不可用。带链接的房间仍可使用。",
   "ios.ui.online.lobby.title": "公开房间",

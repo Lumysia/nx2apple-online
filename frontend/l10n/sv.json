@@ -2226,8 +2226,6 @@
   "ios.ui.online.phrase.title": "Spara din återställningsnyckel",
   "ios.ui.online.play.offline": "Spela offline",
   "ios.ui.online.profile.goesBy": "Kallar sig %@",
-  "ios.ui.online.profile.invite": "Bjud in till mitt rum",
-  "ios.ui.online.profile.invited": "Inbjudan skickad",
   "ios.ui.online.profile.nickname": "Namnet du kallar dem",
   "ios.ui.online.profile.nicknameNote": "Bara du ser det här namnet. Lämna tomt för att använda deras.",
   "ios.ui.online.profile.since": "Vänner sedan",

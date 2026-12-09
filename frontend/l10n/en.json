@@ -2225,8 +2225,6 @@
   "ios.ui.online.phrase.title": "Save your recovery key",
   "ios.ui.online.play.offline": "Play offline",
   "ios.ui.online.profile.goesBy": "Goes by %@",
-  "ios.ui.online.profile.invite": "Invite to my room",
-  "ios.ui.online.profile.invited": "Invitation sent",
   "ios.ui.online.profile.nickname": "The name you call them",
   "ios.ui.online.profile.nicknameNote": "Only you see this name. Leave it empty to use theirs.",
   "ios.ui.online.profile.since": "Friends since",

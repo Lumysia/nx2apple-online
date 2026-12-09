@@ -2226,8 +2226,6 @@
   "ios.ui.online.phrase.title": "복구 키 저장",
   "ios.ui.online.play.offline": "오프라인으로 플레이",
   "ios.ui.online.profile.goesBy": "본인 이름: %@",
-  "ios.ui.online.profile.invite": "내 방에 초대",
-  "ios.ui.online.profile.invited": "초대를 보냈어요",
   "ios.ui.online.profile.nickname": "내가 부르는 이름",
   "ios.ui.online.profile.nicknameNote": "이 이름은 나만 볼 수 있어요. 비워 두면 친구의 이름을 써요.",
   "ios.ui.online.profile.since": "친구가 된 날",

@@ -207,7 +207,6 @@ public struct LibraryView: View {
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }
         }
         .environment(\.shellNativeBars, true)
-        .environment(\.onlineGames, onlineGames)
         .environment(\.onlineFocus, onlineFocusLink)
         .environment(\.shellFocus, focus)
         .environment(\.shellFocusRefresh, focusRefresh)
