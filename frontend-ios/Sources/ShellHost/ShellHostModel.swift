@@ -162,7 +162,7 @@ public struct ShellHostConfig: Sendable {
 /// `GameDetail` values, and acts on `ShellActions`. `ShellUI` stays view-only, every file is read here.
 @MainActor @Observable public final class ShellHostModel {
     public static let didReturnToLibraryNotification = Notification.Name("DMShellDidReturnToLibrary")
-    public private(set) var details: [GameDetail] = []
+    public private(set) var details: [GameDetail] = [] { didSet { publishOnlineLibrary() } }
     public private(set) var entries: [CatalogueEntry] = []
     public internal(set) var activityLog: ActivityLogSnapshot = .empty
     public private(set) var controllers: [ControllerInfo] = []
@@ -387,7 +387,6 @@ public struct ShellHostConfig: Sendable {
             startBackupScan()
         }
         details = entries.map(detail(for:))
-        publishOnlineLibrary()
         rebuildActivityLog()
     }
 
