@@ -602,6 +602,7 @@ public final class P2PFriends: ObservableObject {
     static func reason(_ error: Error) -> String {
         switch error as? BurrowError {
         case .Key(let message)?: message
+        case .Network(let message)?: message
         case .Inner(let message)?: message
         case nil: error.localizedDescription
         }
