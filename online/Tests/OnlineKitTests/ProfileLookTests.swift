@@ -28,10 +28,10 @@ import BurrowModel
         let saved = ["default": OnlineProfiles.Profile(mode: .online, animal: "Lynx"), "mia": OnlineProfiles.Profile(mode: .local, animal: "Fox")]
         defaults.set(try JSONEncoder().encode(saved), forKey: "profiles.online")
         let moved = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
-        XCTAssertEqual(moved.preset("default"), "Cat")
-        XCTAssertEqual(moved.preset("mia"), "Fox")
+        XCTAssertEqual(moved.animal("default"), "Cat")
+        XCTAssertEqual(moved.animal("mia"), "Fox")
         moved.setAnimal("default", "Lynx")
-        XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).preset("default"), "Lynx", "a Lynx chosen since stays")
+        XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).animal("default"), "Lynx", "a Lynx chosen since stays")
     }
 
     func testOpeningProfilesWritesNothingWhenThereIsNothingToMove() {
@@ -42,7 +42,7 @@ import BurrowModel
         XCTAssertNil(defaults.object(forKey: "profiles.lynxIsCat"))
         let later = OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
         later.add("mia", mode: .local, animal: "Lynx")
-        XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).preset("mia"), "Lynx", "a Lynx chosen now stays")
+        XCTAssertEqual(OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup()).animal("mia"), "Lynx", "a Lynx chosen now stays")
     }
 
     func testANewInstallPlaysOfflineUntilAPlayerIsMade() async {
@@ -72,7 +72,7 @@ import BurrowModel
         profiles.add("mia", mode: .local, animal: "Fox")
         XCTAssertEqual(profiles.lookKey("mia"), "mia")
         XCTAssertEqual(profiles.color("mia"), Look.color(forKey: "mia"))
-        XCTAssertEqual(profiles.preset("mia"), "Fox")
+        XCTAssertEqual(profiles.animal("mia"), "Fox")
     }
 }
 
