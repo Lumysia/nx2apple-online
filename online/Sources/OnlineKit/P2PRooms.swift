@@ -8,6 +8,9 @@ public struct OnlineRoom: Equatable, Sendable {
     public var players: Int
     public var members: [RoomMember] = []
     public var isPublic = false
+    public var hostAwayUntil: Date?
+
+    public static let hostAwayWindow: TimeInterval = 120
 
     public init(titleID: String, code: String, hosting: Bool, players: Int, members: [RoomMember] = []) {
         self.titleID = titleID
@@ -53,6 +56,13 @@ public struct OnlineRoom: Equatable, Sendable {
 }
 
 extension OnlineRoom {
+    func watchingHost(at now: Date) -> OnlineRoom {
+        var room = self
+        let away = !hosting && !members.contains { $0.host && $0.connected }
+        room.hostAwayUntil = away ? (hostAwayUntil ?? now.addingTimeInterval(Self.hostAwayWindow)) : nil
+        return room
+    }
+
     func seated(_ everyone: [RoomMember], mine: UInt16) -> OnlineRoom {
         var room = self
         room.me = everyone.first { $0.slot == mine }
@@ -180,6 +190,14 @@ extension P2PFriends {
     var notOpenReason: String { offline ? "this profile plays offline" : "the online player is not open (\(phase))" }
 
     @discardableResult
+    public func reopenEndedRoom() async -> Bool {
+        guard let titleID = endedRoomTitle else {
+            OnlineLog.note("rooms", "reopen: no room ended here")
+            return false
+        }
+        return await hostRoom(titleID: titleID)
+    }
+
     public func hostRoom(titleID: String, game: String = "") async -> Bool {
         let titleID = titleID.uppercased()
         return await roomWork(.opening(titleID: titleID)) {
@@ -273,6 +291,8 @@ extension P2PFriends {
         linkPoller = nil
         roomKeeper?.cancel()
         roomKeeper = nil
+        hostWatch?.cancel()
+        hostWatch = nil
         bridge?.close()
         bridge = nil
         room = nil
@@ -341,7 +361,7 @@ extension P2PFriends {
     private static let guestRole = "guest"
     static let roomKeepFor: TimeInterval = 10 * 60
     static let linkMeasureEvery: Duration = .seconds(3)
-    static let roomAliveEvery: Duration = .seconds(60)
+    static let roomAliveEvery: Duration = .seconds(15)
     static let roomRepublishEvery = 30
 
     public func leaveRoomForQuit() {
@@ -381,6 +401,7 @@ extension P2PFriends {
     }
 
     func attach(_ opened: BurrowRoom, _ room: OnlineRoom) throws {
+        endedRoomTitle = nil
         bridge = try VlanBridge(room: opened, titleID: room.titleID, hosting: room.hosting)
         self.room = room
         openedRoom = opened
@@ -430,10 +451,35 @@ extension P2PFriends {
     }
 
     private func members(of opened: BurrowRoom) {
-        if let updated = withMembers(of: opened), updated != room {
+        if let updated = withMembers(of: opened)?.watchingHost(at: Date()), updated != room {
             room = updated
             writeGameFriends()
         }
+        watchHost()
+    }
+
+    func watchHost() {
+        guard let until = room?.hostAwayUntil else {
+            if hostWatch != nil { OnlineLog.note("rooms", "the host is back") }
+            hostWatch?.cancel()
+            hostWatch = nil
+            return
+        }
+        guard hostWatch == nil else { return }
+        OnlineLog.note("rooms", "the host is away, the room waits \(Int(until.timeIntervalSinceNow.rounded())) s for them")
+        hostWatch = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
+            guard !Task.isCancelled else { return }
+            self?.hostAwayEnded()
+        }
+    }
+
+    func hostAwayEnded(at now: Date = Date()) {
+        guard let room, let until = room.hostAwayUntil, until <= now else { return }
+        OnlineLog.note("rooms", "the host did not come back within \(Int(OnlineRoom.hostAwayWindow)) s, the room for \(room.titleID) ended")
+        leaveRoom()
+        endedRoomTitle = room.titleID
+        notice = .roomClosed
     }
 
     @discardableResult
@@ -522,7 +568,10 @@ extension P2PFriends {
         return KeptRoom(titleID: kept[0], code: kept[1], hosting: kept.count < 3 || kept[2] == Self.hostRole)
     }
 
-    var keptRoomFresh: Bool { Date().timeIntervalSince1970 - defaults.double(forKey: Self.roomAliveKey) < Self.roomKeepFor }
+    var keptRoomFresh: Bool {
+        let keepFor = keptRoom?.hosting == true ? OnlineRoom.hostAwayWindow : Self.roomKeepFor
+        return Date().timeIntervalSince1970 - defaults.double(forKey: Self.roomAliveKey) < keepFor
+    }
 
     func keep(_ room: OnlineRoom, at time: Date = Date()) {
         defaults.set([room.titleID, room.code, room.hosting ? Self.hostRole : Self.guestRole], forKey: Self.roomKey)
@@ -540,6 +589,10 @@ extension P2PFriends {
         guard room == nil else { return }
         guard let kept = keptRoom, keptRoomFresh else {
             if keptRoom != nil || opened != nil { OnlineLog.note("rooms", "the room kept from before is too old to come back to") }
+            if let kept = keptRoom, kept.hosting {
+                endedRoomTitle = kept.titleID
+                notice = .roomClosed
+            }
             forgetKeptRoom()
             if opened != nil, let burrow { _ = await burrow.roomLeave() }
             return

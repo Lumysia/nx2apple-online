@@ -58,6 +58,7 @@ public final class P2PFriends: ObservableObject {
     @Published public var notice: OnlineNotice?
     @Published public internal(set) var room: OnlineRoom?
     @Published public internal(set) var roomActivity: RoomActivity = .idle
+    @Published public internal(set) var endedRoomTitle: String?
     @Published public internal(set) var awaitingPlayer: String?
     @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
     @Published public internal(set) var chatList: [ChatConversation] = []
@@ -72,6 +73,7 @@ public final class P2PFriends: ObservableObject {
     var burrow: Burrow?
     var bridge: VlanBridge?
     var roomKeeper: Task<Void, Never>?
+    var hostWatch: Task<Void, Never>?
     var linkPoller: Task<Void, Never>?
     var openedRoom: BurrowRoom?
     var roomOpener: any RoomOpener = BurrowRoomOpener()
