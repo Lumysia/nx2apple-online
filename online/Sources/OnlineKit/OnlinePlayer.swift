@@ -9,13 +9,16 @@ public struct OnlinePresence: Equatable, Sendable {
     public var titleID: String
     public var game: String
     public var version: String
+    public var communicationIDs: [String]
     public var room: String?
 
-    public init(status: Status, titleID: String = "", game: String = "", version: String = "", room: String? = nil) {
+    public init(status: Status, titleID: String = "", game: String = "", version: String = "", communicationIDs: [String] = [],
+                room: String? = nil) {
         self.status = status
         self.titleID = titleID
         self.game = game
         self.version = version
+        self.communicationIDs = communicationIDs
         self.room = room
     }
 
