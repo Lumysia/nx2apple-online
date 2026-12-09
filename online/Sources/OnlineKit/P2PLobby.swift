@@ -53,30 +53,50 @@ extension P2PFriends {
         Data("nx2a-online:\(titleID.uppercased()):\(version):vlan\(VlanBridge.protocolVersion)".utf8)
     }
 
+    /// The lobby keys of a game: its own title id and every local communication id it lists (OnlineTitles), so games that
+    /// play together (Scarlet and Violet) meet in one lobby. Sorted, without repeats.
+    static func lobbyKeys(titleID: String) -> [String] {
+        Array(Set([OnlineTitles.key(titleID)]).union(OnlineTitles.ids(of: titleID))).filter { !$0.isEmpty }.sorted()
+    }
+
+    /// The key a public room is listed under: the game's first local communication id (the ids games that play together
+    /// share), else its title id. Burrow lists a room under one topic; watchers look under all of their keys.
+    static func hostKey(titleID: String) -> String {
+        OnlineTitles.ids(of: titleID).sorted().first ?? OnlineTitles.key(titleID)
+    }
+
+    static func lobbyTopics(titleID: String, version: String) -> [Data] {
+        lobbyKeys(titleID: titleID).map { lobbyTopic(titleID: $0, version: version) }
+    }
+
+    /// Watches the lobby under every key of the game; a room listed under several shows once.
     public func watchLobby(titleID: String, version: String) async {
         stopWatchingLobby()
         await open()
         guard let burrow else { notice = .unreachable; return }
         do {
-            let watch = try burrow.publicWatch(topic: Self.lobbyTopic(titleID: titleID, version: version))
-            lobbyWatch = watch
+            let watches = try Self.lobbyTopics(titleID: titleID, version: version).map { try burrow.publicWatch(topic: $0) }
+            lobbyWatches = watches
             lobbyWatching = true
-            lobbyPump = Task { [weak self] in
-                while let change = await watch.next() {
-                    guard let self, self.lobbyWatch === watch else { return }
-                    self.lobbyChanged(change)
+            lobbyPumps = watches.map { watch in
+                Task { [weak self] in
+                    while let change = await watch.next() {
+                        guard let self, self.lobbyWatches.contains(where: { $0 === watch }) else { return }
+                        self.lobbyChanged(change)
+                    }
                 }
             }
         } catch {
+            stopWatchingLobby()
             notice = .friends(Self.reason(error))
         }
     }
 
     public func stopWatchingLobby() {
-        lobbyPump?.cancel()
-        lobbyPump = nil
-        lobbyWatch?.close()
-        lobbyWatch = nil
+        lobbyPumps.forEach { $0.cancel() }
+        lobbyPumps = []
+        lobbyWatches.forEach { $0.close() }
+        lobbyWatches = []
         lobbyWatching = false
         lobby = []
         lobbyTickets = [:]
@@ -93,7 +113,8 @@ extension P2PFriends {
             let seats = UInt16(RoomPlaces.clamped(places))
             let payload = LobbyPayload(host: name, game: game, note: note.trimmingCharacters(in: .whitespacesAndNewlines)).encoded()
             do {
-                let opened = try await burrow.publicHost(topic: Self.lobbyTopic(titleID: titleID, version: version), places: seats,
+                let topic = Self.lobbyTopic(titleID: Self.hostKey(titleID: titleID), version: version)
+                let opened = try await burrow.publicHost(topic: topic, places: seats,
                                                          payload: payload, name: name)
                 var room = OnlineRoom(titleID: titleID, code: "", hosting: true, players: 0)
                 room.isPublic = true

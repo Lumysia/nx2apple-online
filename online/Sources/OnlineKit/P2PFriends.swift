@@ -81,8 +81,8 @@ public final class P2PFriends: ObservableObject {
     var publicEvents: Task<Void, Never>?
     @Published public internal(set) var lobby: [LobbyListing] = []
     @Published public internal(set) var lobbyWatching = false
-    var lobbyWatch: BurrowLobbyWatch?
-    var lobbyPump: Task<Void, Never>?
+    var lobbyWatches: [BurrowLobbyWatch] = []
+    var lobbyPumps: [Task<Void, Never>] = []
     var lobbyTickets: [String: BurrowListing] = [:]
     var lastShared: OnlinePresence?
     var lastSharedWithFriends: OnlinePresence?
