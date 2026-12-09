@@ -60,6 +60,7 @@ struct OnlineFocusScope: ViewModifier {
     @Environment(\.onlineFocus) private var link
     @Environment(\.shellFocus) private var focus
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
     @State private var owner = UUID()
     @State private var seen = FocusTargetBuffer()
 
@@ -75,6 +76,9 @@ struct OnlineFocusScope: ViewModifier {
                     link?.scopes.update(owner, targets: seen.values)
                 }
                 .onDisappear { link?.scopes.close(owner) }
+                .onChange(of: isPresented) { _, presented in
+                    if !presented { link?.scopes.close(owner) }
+                }
                 .onChange(of: focus.id) { _, id in
                     guard focus.visible, let id, id.hasPrefix(FocusLayer.online.prefix) else { return }
                     proxy.scrollTo(id)
