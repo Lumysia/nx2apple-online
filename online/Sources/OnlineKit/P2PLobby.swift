@@ -59,17 +59,11 @@ extension P2PFriends {
         Array(Set([OnlineTitles.key(titleID)]).union(OnlineTitles.ids(of: titleID))).filter { !$0.isEmpty }.sorted()
     }
 
-    /// The key a public room is listed under: the game's first local communication id (the ids games that play together
-    /// share), else its title id. Burrow lists a room under one topic; watchers look under all of their keys.
-    static func hostKey(titleID: String) -> String {
-        OnlineTitles.ids(of: titleID).sorted().first ?? OnlineTitles.key(titleID)
-    }
-
     static func lobbyTopics(titleID: String, version: String) -> [Data] {
         lobbyKeys(titleID: titleID).map { lobbyTopic(titleID: $0, version: version) }
     }
 
-    /// Watches the lobby under every key of the game; a room listed under several shows once.
+    /// Watches the lobby under every key of the game; a room is listed under all of its game's keys and shows once.
     public func watchLobby(titleID: String, version: String) async {
         stopWatchingLobby()
         await open()
@@ -113,8 +107,7 @@ extension P2PFriends {
             let seats = UInt16(RoomPlaces.clamped(places))
             let payload = LobbyPayload(host: name, game: game, note: note.trimmingCharacters(in: .whitespacesAndNewlines)).encoded()
             do {
-                let topic = Self.lobbyTopic(titleID: Self.hostKey(titleID: titleID), version: version)
-                let opened = try await burrow.publicHost(topic: topic, places: seats,
+                let opened = try await burrow.publicHost(topics: Array(Self.lobbyTopics(titleID: titleID, version: version).prefix(8)), places: seats,
                                                          payload: payload, name: name)
                 var room = OnlineRoom(titleID: titleID, code: "", hosting: true, players: 0)
                 room.isPublic = true

@@ -22,22 +22,20 @@ final class LobbyTests: XCTestCase {
 
     func testAGameWatchesUnderItsTitleAndEveryIdItPlaysWith() {
         editions()
-        XCTAssertEqual(P2PFriends.lobbyKeys(titleID: "01008f6008c5e000"), ["0100A3D008C5C000", "01008F6008C5E000"])
+        XCTAssertEqual(P2PFriends.lobbyKeys(titleID: "01008f6008c5e000"), ["01008F6008C5E000", "0100A3D008C5C000"])
         XCTAssertEqual(P2PFriends.lobbyKeys(titleID: "0100AAAA00000000"), ["0100AAAA00000000"], "a game with no ids keeps its own")
     }
 
-    func testEditionsThatPlayTogetherListAndWatchTheSameKey() {
+    func testEditionsThatPlayTogetherShareTheirLobbyKeys() {
         editions()
-        let scarletHosts = P2PFriends.hostKey(titleID: "0100A3D008C5C000")
-        XCTAssertEqual(scarletHosts, P2PFriends.hostKey(titleID: "01008F6008C5E000"))
-        XCTAssertTrue(P2PFriends.lobbyKeys(titleID: "01008F6008C5E000").contains(scarletHosts), "a Violet player sees a Scarlet room")
+        let scarlet = Set(P2PFriends.lobbyKeys(titleID: "0100A3D008C5C000")), violet = Set(P2PFriends.lobbyKeys(titleID: "01008F6008C5E000"))
+        XCTAssertFalse(scarlet.isDisjoint(with: violet), "a Violet player sees a Scarlet room")
         XCTAssertEqual(P2PFriends.lobbyTopics(titleID: "01008F6008C5E000", version: "3.0.1").count, 2)
     }
 
     func testAGameKnownOnlyFromAFriendsPresenceUsesWhatItLearned() {
         OnlineTitles.learn("0100BBBB00000000", ids: ["0100CCCC00000000"])
-        XCTAssertEqual(P2PFriends.hostKey(titleID: "0100BBBB00000000"), "0100CCCC00000000")
-        XCTAssertEqual(P2PFriends.hostKey(titleID: "0100DDDD00000000"), "0100DDDD00000000", "no ids: the title id")
+        XCTAssertEqual(P2PFriends.lobbyKeys(titleID: "0100BBBB00000000"), ["0100BBBB00000000", "0100CCCC00000000"])
     }
 
     func testTheTopicHoldsTheGameItsVersionAndTheBridge() {
