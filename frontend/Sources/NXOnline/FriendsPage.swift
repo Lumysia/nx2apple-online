@@ -85,7 +85,7 @@ package struct FriendsPage: View {
         } else if navigation.chat == OnlineRoom.chatConversation {
             if let room = p2p.room { RoomChatThread(friends: friends, p2p: p2p, room: room).id(room.code) } else { placeholder }
         } else if let person = navigation.chat {
-            ChatThread(friends: friends, person: person, games: games).id(person)
+            ChatThread(friends: friends, person: person).id(person)
         } else {
             placeholder
         }

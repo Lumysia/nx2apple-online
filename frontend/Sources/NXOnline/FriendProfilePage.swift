@@ -13,7 +13,6 @@ struct FriendProfilePage: View {
     @State private var renaming = false
     @State private var nameDraft = ""
     @State private var asking: FriendAction?
-    @State private var invited = false
 
     init(friends: OnlineFriends, target: OnlineNavigation.Profile) {
         _friends = ObservedObject(wrappedValue: friends)
@@ -26,7 +25,6 @@ struct FriendProfilePage: View {
         friend ?? (friends.list.requests + friends.list.sent + friends.blocked).first { $0.id == target.person } ?? target.fallback
     }
     private var locale: Locale { Locale(identifier: loc.lang.locales.first ?? loc.lang.code) }
-    private var myRoom: OnlineRoom? { p2p.invitableRoom }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.l) {
@@ -112,24 +110,12 @@ struct FriendProfilePage: View {
                     .disabled(p2p.roomBusy)
                     .padTarget("profile.join", scope: "main", enabled: !p2p.roomBusy) { join(room) }
             }
-            if friend != nil {
-                let person = player.id
-                Button(loc.t(invited ? "friends.profile.invited" : "friends.profile.invite")) { invite(person) }
-                    .buttonStyle(LauncherSecondaryButtonStyle())
-                    .disabled(myRoom == nil || invited)
-                    .help(myRoom == nil ? loc.t("friends.profile.inviteNoRoom") : "")
-                    .padTarget("profile.invite", scope: "main", enabled: myRoom != nil && !invited) { invite(person) }
-            }
+            if friend != nil { PlayTogetherMenu(p2p: p2p, conversation: player.id) }
         }
     }
 
     private func join(_ room: String) {
         Task { await OnlineLinks.join(room, friends: p2p) }
-    }
-
-    private func invite(_ person: String) {
-        guard myRoom != nil else { return }
-        Task { if await p2p.sendInvite(to: person) { invited = true } }
     }
 
     private func details(_ friend: Person) -> some View {
