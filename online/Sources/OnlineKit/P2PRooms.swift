@@ -327,6 +327,7 @@ extension P2PFriends {
 
     func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
         var environment = bridge.environment
+        if let person = bridge.person { environment["DM_NSA_ID"] = VlanBridge.networkAccountID(person: person, devices: devices) }
         if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
         let key = me?.key.p2p ?? name
         let animal: String = {

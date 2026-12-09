@@ -79,17 +79,25 @@ final class VlanBridge: @unchecked Sendable {
         var environment = ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
                            "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path,
                            "DM_ROOM_SERVER": VlanAddress.text(VlanAddress.roomServer), "DM_ROOM_NAT": VlanAddress.text(VlanAddress.natCheck), "DM_ROOM_NAT_ALT": VlanAddress.text(VlanAddress.natCheckSecondary)]
-        let mine = room.slot()
-        if let person = room.members().first(where: { $0.slot == mine })?.person {
-            environment["DM_NSA_ID"] = Self.networkAccountID(person: person)
-        }
         return environment
     }
 
-    static func networkAccountID(person: String) -> String {
+    var person: String? {
+        let mine = room.slot()
+        return room.members().first(where: { $0.slot == mine })?.person
+    }
+
+    static func networkAccountID(person: String, device: String? = nil) -> String {
+        let text = device.map { person + ":" + $0 } ?? person
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in person.utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
         return String(format: "%016llx", hash == 0 ? 1 : hash)
+    }
+
+    static func networkAccountID(person: String, devices: [OnlineDevice]) -> String {
+        let first = devices.min { ($0.added, $0.device) < ($1.added, $1.device) }
+        guard let this = devices.first(where: \.this), this.device != first?.device else { return networkAccountID(person: person) }
+        return networkAccountID(person: person, device: this.device)
     }
 
     init(room: BurrowRoom, titleID: String, hosting: Bool) throws {

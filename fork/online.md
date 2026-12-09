@@ -278,7 +278,7 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 ## `online/Sources/OnlineKit/VlanBridge.swift`
 
 - **protocolVersion**: The bridge's wire format between devices. Players only meet in a public lobby when theirs match (P2PFriends.lobbyTopic); raise it with any change the other side must understand.
-- **networkAccountID**: The network service account id a game sees in a room: the player's, the same on each of their devices (a Nintendo Account linked on several consoles), different between players. 64-bit FNV-1a of the Burrow person id, never 0.
+- **networkAccountID**: The network service account id a game sees in a room, 64-bit FNV-1a, never 0. The player's first device (earliest added) uses the Burrow person id, the one friend lists carry. Each other device hashes `person:device`, so two devices of one player in the same room are two accounts to the game and to the room server, and each keeps its id between rooms.
 
 ## `online/Tests/OnlineKitTests/OnlineRoomTests.swift`
 

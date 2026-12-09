@@ -98,6 +98,20 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNotNil(UInt64(one, radix: 16))
     }
 
+    func testEachDeviceOfOnePlayerHasItsOwnNetworkAccount() {
+        let laptop = OnlineDevice(device: "device-a", label: "Laptop", added: 10, this: false, keeper: true)
+        let tablet = OnlineDevice(device: "device-b", label: "Tablet", added: 20, this: false, keeper: false)
+        var onLaptop = [laptop, tablet]; onLaptop[0].this = true
+        var onTablet = [laptop, tablet]; onTablet[1].this = true
+        let first = VlanBridge.networkAccountID(person: "person-a", devices: onLaptop)
+        let second = VlanBridge.networkAccountID(person: "person-a", devices: onTablet)
+        XCTAssertEqual(first, VlanBridge.networkAccountID(person: "person-a"))
+        XCTAssertNotEqual(second, first)
+        XCTAssertEqual(second, VlanBridge.networkAccountID(person: "person-a", devices: Array(onTablet.reversed())))
+        XCTAssertNotEqual(second, VlanBridge.networkAccountID(person: "person-b", devices: onTablet))
+        XCTAssertEqual(VlanBridge.networkAccountID(person: "person-a", devices: []), first)
+    }
+
     func testTheLocalPlayTableIsValidAndWrittenOnce() throws {
         let table = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(LocalPlayTable.json.utf8)) as? [String: Any])
         XCTAssertFalse((table["version"] as? String ?? "").isEmpty)
