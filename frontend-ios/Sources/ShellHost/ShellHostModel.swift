@@ -387,6 +387,7 @@ public struct ShellHostConfig: Sendable {
             startBackupScan()
         }
         details = entries.map(detail(for:))
+        publishOnlineLibrary()
         rebuildActivityLog()
     }
 

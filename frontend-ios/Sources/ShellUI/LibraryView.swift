@@ -209,7 +209,6 @@ public struct LibraryView: View {
         .environment(\.shellNativeBars, true)
         .environment(\.onlineGames, onlineGames)
         .environment(\.onlineFocus, onlineFocusLink)
-        .task(id: games.map { $0.game.id + $0.game.version }) { connectOnlineLibrary() }
         .environment(\.shellFocus, focus)
         .environment(\.shellFocusRefresh, focusRefresh)
         .coordinateSpace(name: "shell")
