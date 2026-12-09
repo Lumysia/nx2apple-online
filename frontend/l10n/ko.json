@@ -3476,6 +3476,8 @@
   "online.friends.unblock": "차단 해제",
   "online.friends.unfavorite": "즐겨찾기에서 제거",
   "online.friends.waiting": "답을 기다리는 중",
+  "online.heat.note": "Mac이 뜨거워요. 식을 때까지 게임이 느려질 수 있어요.",
+  "online.heat.short": "Mac 과열",
   "online.invite.ended": "방이 닫혔어요",
   "online.invite.game": "게임",
   "online.invite.hosted": "방장: %@",

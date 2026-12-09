@@ -932,6 +932,7 @@ def rules(fork):
           '                heroSecondary($0, symbol: "person.2.fill", id: "hero.together", enabled: true, help: loc.t("online.rooms.title"), action: $1)\n'
           '            }\n'
           '            .onAppear { playLinksHere() }\n'
+          '            HeatWarning()\n'
           '        }\n'
           '    }\n\n'
           '    private func playLinksHere() {\n'

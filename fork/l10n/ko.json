@@ -155,6 +155,8 @@
   "online.mail.badAddress": "me@example.org처럼 전체 주소를 입력하세요.",
   "online.mail.badHost": "서버 이름이 아니에요. mail.example.org처럼 입력하세요.",
   "online.mail.badPort": "포트는 1부터 65535까지의 숫자예요.",
+  "online.heat.short": "Mac 과열",
+  "online.heat.note": "Mac이 뜨거워요. 식을 때까지 게임이 느려질 수 있어요.",
   "online.rooms.leave": "방 나가기",
   "online.friends.accept": "수락",
   "online.friends.add": "친구 추가",

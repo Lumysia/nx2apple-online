@@ -3477,6 +3477,8 @@
   "online.friends.unblock": "Freigeben",
   "online.friends.unfavorite": "Aus Favoriten entfernen",
   "online.friends.waiting": "Wartet auf Antwort",
+  "online.heat.note": "Der Mac ist heiß: Spiele laufen eventuell langsamer, bis er abgekühlt ist.",
+  "online.heat.short": "Mac ist heiß",
   "online.invite.ended": "Raum geschlossen",
   "online.invite.game": "Ein Spiel",
   "online.invite.hosted": "Gastgeber: %@",
