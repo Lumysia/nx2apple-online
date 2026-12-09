@@ -60,7 +60,7 @@ struct OpenRoomForm: View {
         }
     }
 
-    private var canOpen: Bool { !busy && (!isPublic || version != nil) }
+    private var canOpen: Bool { !busy && !p2p.roomBusy && (!isPublic || version != nil) }
 
     private func open() {
         guard canOpen else { return }

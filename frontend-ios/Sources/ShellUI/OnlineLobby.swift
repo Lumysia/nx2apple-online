@@ -68,10 +68,10 @@ struct LobbySection: View {
             Text(verbatim: "\(listing.players)/\(listing.places)").font(.callout).monospacedDigit().foregroundStyle(.secondary)
             Button(listing.full ? ShellStrings.text("Full") : ShellStrings.text("Join")) { join(listing) }
                 .buttonStyle(.borderedProminent)
-                .disabled(listing.full || busy)
+                .disabled(listing.full || p2p.roomBusy)
                 .accessibilityLabel(ShellStrings.text("Join \(listing.host)'s room"))
                 .accessibilityIdentifier("lobby.join.\(listing.id)")
-                .shellTarget("onl.lobby.join.\(listing.id)", enabled: !listing.full && !busy, radius: ShellFocusTarget.capsule) { join(listing) }
+                .shellTarget("onl.lobby.join.\(listing.id)", enabled: !listing.full && !p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(listing) }
         }
     }
 
@@ -142,7 +142,7 @@ struct OpenRoomForm: View {
         }
     }
 
-    private var canOpen: Bool { !busy && (!isPublic || version != nil) }
+    private var canOpen: Bool { !busy && !p2p.roomBusy && (!isPublic || version != nil) }
 
     private func open() {
         guard canOpen else { return }
