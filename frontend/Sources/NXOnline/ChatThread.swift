@@ -501,12 +501,13 @@ struct ChatBubble: View {
                 .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
                 .background(message.mine ? DS.Color.accent : DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
         }
-        if !message.mine, let room = ChatInvite.room(in: message.text), p2p.room?.link != room {
+        if !message.mine, let room = ChatInvite.room(in: message.text), !p2p.inRoom(link: room) {
             Button { Task { await OnlineLinks.join(room, friends: p2p) } } label: {
                 Label(loc.t("friends.chat.joinRoom"), systemImage: "person.2.fill")
             }
             .buttonStyle(LauncherSecondaryButtonStyle())
-            .padTarget("chat.invite." + message.id, scope: "main") { Task { await OnlineLinks.join(room, friends: p2p) } }
+            .disabled(p2p.roomBusy)
+            .padTarget("chat.invite." + message.id, scope: "main", enabled: !p2p.roomBusy) { Task { await OnlineLinks.join(room, friends: p2p) } }
         }
     }
 

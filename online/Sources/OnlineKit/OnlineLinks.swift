@@ -67,6 +67,7 @@ public enum OnlineLinks {
                 pendingRefresh.append(titleID)
             }
         default:
+            note("link ignored: nothing handles \(url.host ?? "an empty link")")
             return false
         }
         return true

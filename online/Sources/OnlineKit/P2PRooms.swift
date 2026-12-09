@@ -155,8 +155,13 @@ extension P2PFriends {
         return room
     }
 
+    public func inRoom(link: String) -> Bool {
+        guard let room, let read = OnlineRoom.read(link) else { return false }
+        return room.titleID == read.titleID && room.code == read.code
+    }
+
     public func joinableRoom(of player: OnlinePlayer) -> String? {
-        guard let link = player.presence.room, !link.isEmpty, link.uppercased() != room?.link.uppercased() else { return nil }
+        guard let link = player.presence.room, !link.isEmpty, !inRoom(link: link) else { return nil }
         return link
     }
 

@@ -454,7 +454,7 @@ struct ChatBubble: View {
                     .contentShape(.contextMenuPreview, Self.corner)
                     #endif
                     .contextMenu { menu }
-                if let link = roomLink, !message.mine, link.uppercased() != p2p.room?.link.uppercased() {
+                if let link = roomLink, !message.mine, !p2p.inRoom(link: link) {
                     Button { Task { await OnlineLinks.join(link, friends: p2p) } } label: {
                         Label(ShellStrings.text("Join"), systemImage: "shareplay")
                     }
