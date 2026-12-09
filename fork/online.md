@@ -167,7 +167,6 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **region**: The relay's region code from its host name ("use1"), nil when direct or unknown.
 - **regionLabel**: A short place name for the relay region ("EU"), the code itself when it is not one of n0's.
 - **id**: One row per slot: one person can be in a room from two devices.
-- **gameOnlineInRoom**: A game in this room is connected to the room's game server: leaving or closing the room now ends its online play with an error.
 - **roomKeepFor**: How long a room outlives an app that ended without leaving it (a crash, iOS stopping the app).
 - **leaveRoomForQuit**: The player quit the app on purpose: their part of the room ends now (a host closes it for everyone, a member leaves), and the next start has no room. Waits briefly so the others hear it before the process ends.
 - **mine**: Two devices of one player in one room: each says which it is ("Livia (iPhone)"); friends never see a suffix otherwise.
@@ -229,3 +228,9 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **make**: A new, empty suite. `label` starts its file name, to tell the suites apart.
 - **suite**: A new, empty suite and its name, for a test that passes the name on (`removePersistentDomain(forName:)` takes it).
 - **folder**: The folder of this process's suites, removed at exit.
+
+## `online/Sources/OnlineKit/RunningGames.swift`
+
+- **RunningGames**: The games running on this device as the app knows them (Mac: game apps by their `DMTitleID`; iPhone: the shell's running game), and how to quit one the way the player would.
+- **gameInRoom**: The open room's game while it runs: leaving or closing the room then asks first, never quitting it silently.
+- **leaveRoom(_:)**: `.quit` ends the game the way its own quit does; `.keepPlayingOffline` sends the engine VLAN kind 4 (`offline`) so it plays on as a console without a network, then the room ends.
