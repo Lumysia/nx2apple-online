@@ -20,19 +20,29 @@ import XCTest
         window.rootViewController = UIHostingController(rootView: view.environment(\.onlineFocus, link))
         window.makeKeyAndVisible()
         self.window = window
-        settle()
     }
 
-    private func settle(_ seconds: TimeInterval = 0.8) {
-        RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+    private func waitUntil(_ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(20)
+        while !condition() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
     }
 
     private func ids(_ scopes: OnlineFocusScopes) -> Set<String> { Set(scopes.targets.map(\.id)) }
 
     private func open(_ id: String, in scopes: OnlineFocusScopes) throws {
+        waitUntil { ids(scopes).contains(id) }
         let target = try XCTUnwrap(scopes.targets.first { $0.id == id }, "\(id) is not on screen: \(ids(scopes).sorted())")
         target.activate()
-        settle()
+    }
+
+    private func onlineSettingsAreShown(in scopes: OnlineFocusScopes) -> Bool {
+        let shown = ids(scopes)
+        return scopes.fallback == "onl.settings.done"
+            && shown.isSuperset(of: ["onl.settings.readReceipts", "onl.settings.network"])
+            && shown.contains(where: { $0.hasPrefix("onl.relays.") })
+            && shown.contains(where: { $0.hasPrefix("onl.boards.") })
     }
 
     func testMyProfileKeepsTheProfileThingsAndOpensOnlineSettingsFromItsLastRow() throws {
@@ -40,12 +50,14 @@ import XCTest
         let players = [ShellPlayerProfile(id: ShellPlayerProfile.defaultID, slot: 1, name: "")]
         host(OnlineMyProfileView(players: players, activeSlot: 1, onSelect: { _ in }, onEdit: { _ in }, onAdd: {}), scopes: scopes)
 
-        XCTAssertTrue(ids(scopes).isSuperset(of: ["onl.profile.done", "onl.profile.add", "onl.profile.ask", "onl.profile.onlineSettings"]),
-                      "\(ids(scopes).sorted())")
+        let profileThings: Set<String> = ["onl.profile.done", "onl.profile.add", "onl.profile.ask", "onl.profile.onlineSettings"]
+        waitUntil { ids(scopes).isSuperset(of: profileThings) }
+        XCTAssertTrue(ids(scopes).isSuperset(of: profileThings), "\(ids(scopes).sorted())")
         let rows = scopes.targets.filter { $0.id.hasPrefix("onl.profile.") && $0.id != "onl.profile.done" }
         XCTAssertEqual(rows.max { $0.frame.minY < $1.frame.minY }?.id, "onl.profile.onlineSettings")
 
         try open("onl.profile.onlineSettings", in: scopes)
+        waitUntil { onlineSettingsAreShown(in: scopes) }
         XCTAssertEqual(scopes.fallback, "onl.settings.done")
         XCTAssertTrue(ids(scopes).isSuperset(of: ["onl.settings.done", "onl.settings.readReceipts", "onl.settings.network"]),
                       "\(ids(scopes).sorted())")
@@ -57,9 +69,11 @@ import XCTest
         let scopes = OnlineFocusScopes()
         host(OnlineFriendsView(), scopes: scopes)
 
+        waitUntil { ids(scopes).isSuperset(of: ["onl.friends.done", "onl.settings.open"]) }
         XCTAssertTrue(ids(scopes).isSuperset(of: ["onl.friends.done", "onl.settings.open"]), "\(ids(scopes).sorted())")
 
         try open("onl.settings.open", in: scopes)
+        waitUntil { onlineSettingsAreShown(in: scopes) }
         XCTAssertEqual(scopes.fallback, "onl.settings.done")
         XCTAssertTrue(ids(scopes).contains("onl.settings.network"), "\(ids(scopes).sorted())")
     }
@@ -68,7 +82,9 @@ import XCTest
         let scopes = OnlineFocusScopes()
         host(OnlineFriendsView(), scopes: scopes)
         try open("onl.settings.open", in: scopes)
+        waitUntil { onlineSettingsAreShown(in: scopes) }
         try open("onl.settings.done", in: scopes)
+        waitUntil { scopes.fallback == "onl.friends.done" }
         XCTAssertEqual(scopes.fallback, "onl.friends.done")
     }
 }
