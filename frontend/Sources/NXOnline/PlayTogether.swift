@@ -112,10 +112,11 @@ package struct PlayTogetherPanel: View {
                 height = next.height
             }
         }
-        .confirmationDialog(loc.t("online.rooms.endOnline"), isPresented: $endingOnline) {
-            Button(p2p.room?.hosting == true ? loc.t("online.rooms.close") : loc.t("online.rooms.leave"), role: .destructive) { p2p.leaveRoom() }
+        .confirmationDialog(loc.t("online.rooms.gameRunning"), isPresented: $endingOnline) {
+            Button(loc.t("online.rooms.quitGame"), role: .destructive) { p2p.leaveRoom(.quit) }
+            Button(loc.t("online.rooms.keepOffline")) { p2p.leaveRoom(.keepPlayingOffline) }
         } message: {
-            Text(loc.t("online.rooms.endOnlineNote"))
+            Text(loc.t("online.rooms.gameRunningNote"))
         }
         .task { await p2p.open() }
         .buttonStyle(LauncherSecondaryButtonStyle())
@@ -167,7 +168,7 @@ package struct PlayTogetherPanel: View {
     }
 
     private func leave() {
-        if p2p.gameOnlineInRoom { endingOnline = true } else { p2p.leaveRoom() }
+        if p2p.gameInRoom != nil { endingOnline = true } else { p2p.leaveRoom() }
     }
 
     private func goOnline() {

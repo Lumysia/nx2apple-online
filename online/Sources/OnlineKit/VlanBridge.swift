@@ -42,6 +42,7 @@ enum VlanHeader {
     static let connect: UInt8 = 1
     static let hello: UInt8 = 2
     static let log: UInt8 = 3
+    static let offline: UInt8 = 4
 
     static func make(_ kind: UInt8, address: UInt32, port: UInt16, localPort: UInt16) -> [UInt8] {
         [UInt8(ascii: "N"), UInt8(ascii: "V"), kind, 0]
@@ -262,6 +263,14 @@ final class VlanBridge: @unchecked Sendable {
                                                servers: (VlanAddress.natCheck, VlanAddress.natCheckSecondary)) else { return false }
         send(VlanHeader.make(VlanHeader.data, address: answer.address, port: answer.port, localPort: 0) + answer.reply, to: port)
         return true
+    }
+
+    /// Tells the game the network is gone (`VlanHeader.offline`): it plays on as a console without one.
+    func goOffline() {
+        queue.sync {
+            guard inbox != 0 else { return }
+            send(VlanHeader.make(VlanHeader.offline, address: 0, port: 0, localPort: 0), to: inbox)
+        }
     }
 
     private func tell(_ line: String) {
