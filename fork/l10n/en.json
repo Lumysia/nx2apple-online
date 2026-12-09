@@ -638,5 +638,7 @@
   "online.rooms.version.joinNote": "Games on different versions may not connect.",
   "online.rooms.playOwned": "Play %@",
   "online.rooms.needsGame": "This room plays %@, which is not in your library.",
-  "online.rooms.needsAGame": "This room plays a game that is not in your library."
+  "online.rooms.needsAGame": "This room plays a game that is not in your library.",
+  "ios.ui.online.chat.screenshots": "Recent screenshots",
+  "ios.ui.online.chat.noScreenshots": "No screenshots yet. Take one in a game and it shows up here."
 }

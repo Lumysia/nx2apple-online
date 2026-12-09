@@ -638,5 +638,7 @@
   "online.rooms.version.joinNote": "Versioni diverse del gioco potrebbero non collegarsi.",
   "online.rooms.playOwned": "Gioca a %@",
   "online.rooms.needsGame": "Questa stanza gioca a %@, che non è nella tua libreria.",
-  "online.rooms.needsAGame": "Questa stanza gioca a un gioco che non è nella tua libreria."
+  "online.rooms.needsAGame": "Questa stanza gioca a un gioco che non è nella tua libreria.",
+  "ios.ui.online.chat.screenshots": "Schermate recenti",
+  "ios.ui.online.chat.noScreenshots": "Ancora nessuna schermata. Scattane una in un gioco e comparirà qui."
 }

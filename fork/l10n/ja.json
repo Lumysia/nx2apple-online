@@ -638,5 +638,7 @@
   "online.rooms.version.joinNote": "バージョンが違うと接続できないことがあります。",
   "online.rooms.playOwned": "%@ を遊ぶ",
   "online.rooms.needsGame": "このルームは %@ を遊んでいますが、ライブラリにありません。",
-  "online.rooms.needsAGame": "このルームのゲームはライブラリにありません。"
+  "online.rooms.needsAGame": "このルームのゲームはライブラリにありません。",
+  "ios.ui.online.chat.screenshots": "最近のスクリーンショット",
+  "ios.ui.online.chat.noScreenshots": "スクリーンショットはまだありません。ゲーム中に撮るとここに表示されます。"
 }

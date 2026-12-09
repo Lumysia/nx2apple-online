@@ -638,5 +638,7 @@
   "online.rooms.version.joinNote": "Los juegos con versiones distintas pueden no conectarse.",
   "online.rooms.playOwned": "Jugar a %@",
   "online.rooms.needsGame": "Esta sala juega a %@, que no está en tu biblioteca.",
-  "online.rooms.needsAGame": "Esta sala juega a un juego que no está en tu biblioteca."
+  "online.rooms.needsAGame": "Esta sala juega a un juego que no está en tu biblioteca.",
+  "ios.ui.online.chat.screenshots": "Capturas recientes",
+  "ios.ui.online.chat.noScreenshots": "Aún no hay capturas. Haz una en un juego y aparecerá aquí."
 }
