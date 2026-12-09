@@ -4,6 +4,7 @@
 #   fork/local/local-build.sh --no-pull        build the checkout as it is
 #   fork/local/local-build.sh --install-built  no build: install the app already in .local/app (after a game held it back)
 #   fork/local/local-build.sh --gate-only      run the gate and build the app, install nothing
+#   fork/local/local-build.sh --build-only     run the gate and build the app into .local/app for a later --install-built
 # Settings: fork/local/build-env.sh (and the untracked .local/settings.sh it reads). One build at a time: run it through
 # fork/local/run-locked.sh, or fork/local/install-when.sh to wait for a PR and a closed game first.
 # A build that finishes while a game runs waits for the game to close, then installs.
@@ -11,11 +12,14 @@
 set -euo pipefail
 ROOT=${NXO_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}
 L="$ROOT/.local"
-# A pull may rewrite this file while it runs, and bash reads a script as it goes: run from a copy.
+# A pull may rewrite this file while it runs, and bash reads a script as it goes: run from a copy. An install runs outside the
+# build lock, beside a build: it has a copy of its own.
 if [ -z "${LOCAL_BUILD_COPY:-}" ]; then
     mkdir -p "$L"
-    cp "$0" "$L/local-build.run.sh"
-    LOCAL_BUILD_COPY=1 NXO_ROOT="$ROOT" exec bash "$L/local-build.run.sh" "$@"
+    copy="$L/local-build.run.sh"
+    case " $* " in *" --install-built "*) copy="$L/local-build.install.sh" ;; esac
+    cp "$0" "$copy"
+    LOCAL_BUILD_COPY=1 NXO_ROOT="$ROOT" exec bash "$copy" "$@"
 fi
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 # Shared Cargo target with a size cap, lean debug info, and a free-space floor (build-env.sh).
@@ -27,17 +31,18 @@ B="$L"
 export NX2APPLE_TRY_LOCAL_CACHE="$B/cache"
 # Temporary work stays on the internal disk: make resolves its real path, and Makefiles (zstd's) break on a path with a space.
 export TMPDIR="$L/tmp/"
-rm -rf "$L/tmp"
-mkdir -p "$L/tmp" "$B/cache"
-INSTALL_ONLY= NO_PULL= GATE_ONLY=
+INSTALL_ONLY= NO_PULL= GATE_ONLY= BUILD_ONLY=
 for arg in "$@"; do
     case $arg in
         --install-built) INSTALL_ONLY=1 ;;
         --no-pull) NO_PULL=1 ;;
         --gate-only) GATE_ONLY=1 ;;
+        --build-only) BUILD_ONLY=1 ;;
         *) echo "local-build: unknown argument $arg" >&2; exit 2 ;;
     esac
 done
+if [ -z "$INSTALL_ONLY" ]; then rm -rf "$L/tmp"; fi
+mkdir -p "$L/tmp" "$B/cache"
 
 APP="/Applications/NX2Apple Online.app"
 
@@ -98,14 +103,12 @@ json.dump(record, open(sys.argv[3], "w"), indent=1)
 PY
         fi
     fi
-    # What was installed lives in /Applications; the staging copy and the gate's build output go.
-    # The gate's derived data (gate-ios, gate-shell-dd) stays: the next gate builds only what changed.
-    if [ -n "${installed:-}" ]; then rm -rf "$B/app" "$B/gate-res"; fi
+    # What was installed lives in /Applications; the staging copy goes.
+    if [ -n "${installed:-}" ]; then rm -rf "$B/app"; fi
 }
 if [ -n "$INSTALL_ONLY" ]; then
     [ -d "$B/app/NX2Apple.app" ] || { echo "local-build: nothing built in $B/app" >&2; exit 1; }
     install_built
-    rm -rf "$L/tmp"
     exit 0
 fi
 
@@ -294,7 +297,13 @@ if [ -n "$GATE_ONLY" ]; then
 fi
 rm -rf "$B/app"
 mv "$B/app.new" "$B/app"
-rm -rf "$B/app/work"
+# The gate's build output goes with the build; its derived data (gate-ios, gate-shell-dd) stays, so the next gate builds only what changed.
+rm -rf "$B/app/work" "$B/gate-res"
+if [ -n "$BUILD_ONLY" ]; then
+    rm -rf "$L/tmp"
+    echo "local-build: built in $(( (SECONDS - start) / 60 )) min $(( (SECONDS - start) % 60 )) s, waits in $B/app for --install-built"
+    exit 0
+fi
 install_built
 rm -rf "$L/tmp"
 echo "local-build: done in $(( (SECONDS - start) / 60 )) min $(( (SECONDS - start) % 60 )) s: $B/app/NX2Apple.app"
