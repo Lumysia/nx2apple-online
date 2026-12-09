@@ -83,6 +83,7 @@ final class VlanBridge: @unchecked Sendable {
     private var announced: [UInt16: (to: UInt32, port: UInt16)] = [:]
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
     private var serverPort: UInt16 = 0
+    private var probes: Set<UInt16> = []
     private let relay: RoomRelay?
 
     var environment: [String: String] {
@@ -142,7 +143,26 @@ final class VlanBridge: @unchecked Sendable {
         ]
     }
 
+    var answers: Bool {
+        Self.answers(on: port) { local in queue.sync { _ = probes.insert(local) } }
+            && (serverPort == 0 || Self.answers(on: serverPort) { _ in })
+    }
+
+    static func answers(on target: UInt16, before: (UInt16) -> Void) -> Bool {
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return false }
+        defer { Darwin.close(fd) }
+        var local = loopback(0)
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        guard withSockaddr(&local, { bind(fd, $0, length) }) == 0,
+              withSockaddr(&local, { getsockname(fd, $0, &length) }) == 0 else { return false }
+        before(UInt16(bigEndian: local.sin_port))
+        var address = loopback(target)
+        return withSockaddr(&address, { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }) == 0
+    }
+
     func say(_ line: String) {
+        Task { @MainActor in OnlineLog.note("room", line) }
         queue.async {
             self.lines.append(line)
             if self.lines.count > 64 { self.lines.removeFirst(self.lines.count - 64) }
@@ -302,6 +322,10 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     private func outgoing(_ socket: VlanSocket, from peer: UInt16) async {
+        if queue.sync(execute: { probes.remove(peer) }) != nil {
+            socket.close()
+            return
+        }
         guard let target = await announcement(for: peer) else {
             say("room server: a game connection was never announced, dropped")
             socket.close()

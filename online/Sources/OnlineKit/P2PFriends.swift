@@ -399,6 +399,7 @@ public final class P2PFriends: ObservableObject {
     }
 
     func catchUp() {
+        keepBridgeAlive()
         guard let burrow else { return }
         Task {
             await burrow.catchUp()
