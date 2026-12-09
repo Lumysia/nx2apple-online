@@ -22,7 +22,6 @@ public final class P2PFriends: Friends {
     @Published public internal(set) var awaitingPlayer: String?
     @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
     @Published public internal(set) var lobby: [LobbyListing] = []
-    @Published public internal(set) var lobbyWatching = false
     @Published public internal(set) var lobbySearch: LobbySearch = .off
     var bridge: VlanBridge?
     var roomKeeper: Task<Void, Never>?
