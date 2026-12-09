@@ -27,7 +27,14 @@ public final class P2PFriends: Friends {
     var gameInbox: UInt16 = 0
     var gameMovePatience: Duration = .milliseconds(1500)
     var restartDeclinedFor: String?
+    var syncWatch: Task<Void, Never>?
+    var syncMessages = 0
+    var syncChats: Set<String> = []
+    var syncProgressSeen = false
+    var syncPatience: Duration = DeviceSync.patience
+    var syncQuiet: Duration = DeviceSync.quiet
     @Published public internal(set) var gameToRestartInRoom: String?
+    @Published public internal(set) var deviceSync: DeviceSync?
     var roomKeeper: Task<Void, Never>?
     var hostWatch: Task<Void, Never>?
     var linkPoller: Task<Void, Never>?
@@ -96,6 +103,7 @@ public final class P2PFriends: Friends {
         default: break
         }
         super.handle(event)
+        deviceSyncHeard(event)
     }
 
     public override func refresh() {

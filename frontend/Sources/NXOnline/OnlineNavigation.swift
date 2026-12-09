@@ -81,7 +81,7 @@ package struct OnlinePage: View {
         if mine {
             MyProfilePage()
         } else {
-            FriendsPage(games: games)
+            FriendsPage(games: games).modifier(DeviceSyncPresenter(p2p: .shared))
         }
     }
 }
