@@ -119,7 +119,7 @@ struct AddFriendView: View {
 
     static func animal(_ player: FoundPerson) -> String? {
         guard let chosen = player.preset?.lowercased() else { return nil }
-        return AvatarAnimals.names.first { $0.lowercased() == chosen }
+        return Look.animals.first { $0.name.lowercased() == chosen }?.name
     }
 
     private func go() {

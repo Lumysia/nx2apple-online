@@ -393,7 +393,7 @@ extension P2PFriends {
         let key = me?.id ?? name
         let animal: String = {
             if case .preset(let preset)? = avatar { return preset }
-            return look.preset(forKey: key)
+            return Look.animal(forKey: key)
         }()
         let mine = me?.id
         let twice = mine != nil && (room?.members.contains { $0.person == mine } ?? false)

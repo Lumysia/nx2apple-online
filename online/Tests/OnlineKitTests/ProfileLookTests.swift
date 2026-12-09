@@ -17,7 +17,7 @@ import BurrowModel
         let id = OnlineProfiles.defaultID
         XCTAssertEqual(profiles.lookKey(id), person)
         XCTAssertEqual(profiles.color(id), Look.color(forKey: person), "Friends, rooms, chat")
-        XCTAssertEqual(profiles.animal(id), AvatarAnimals.look.preset(forKey: person))
+        XCTAssertEqual(profiles.animal(id), Look.animal(forKey: person))
         let friend = Person(id: person, username: "Livia", color: Look.color(forKey: person))
         XCTAssertEqual(profiles.color(id), friend.color)
     }

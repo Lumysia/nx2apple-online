@@ -90,7 +90,7 @@ public final class OnlineProfiles: ObservableObject {
     }
 
     public func lookKey(_ id: String) -> String { (isOnline(id) ? profiles[id]?.person : nil) ?? id }
-    public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.look.preset(forKey: lookKey(id)) }
+    public func animal(_ id: String) -> String { profiles[id]?.animal ?? Look.animal(forKey: lookKey(id)) }
     public func color(_ id: String) -> String { profiles[id]?.color ?? Look.color(forKey: lookKey(id)) }
 
     public func chosenColor(_ id: String) -> String? { profiles[id]?.color }
