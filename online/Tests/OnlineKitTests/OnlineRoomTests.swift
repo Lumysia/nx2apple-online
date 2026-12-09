@@ -91,7 +91,7 @@ final class OnlineRoomTests: XCTestCase {
         let madeUp = AvatarAnimals.madeUpName()
         XCTAssertTrue(AvatarAnimals.names.contains(madeUp.preset))
         XCTAssertTrue(madeUp.name.hasSuffix(madeUp.preset), "the made-up name and the avatar show the same animal")
-        XCTAssertNotNil(AvatarAnimals.look.emoji(AvatarAnimals.look.preset(forKey: "anyone")))
+        XCTAssertNotNil(AvatarAnimals.look.emoji(Look.animal(forKey: "anyone")))
     }
 
     @MainActor func testSavesSyncByWhoPlaysNotBySlot() {
