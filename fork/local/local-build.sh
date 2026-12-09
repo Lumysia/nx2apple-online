@@ -244,14 +244,14 @@ gate_fail() {
 }
 
 gate_lane() {   # name, function...
-    local name=$1; shift
+    local lane=$1; shift
     (
-        trap 'rc=$?; [ "$rc" = 0 ] || gate_fail "$name"; exit "$rc"' EXIT
+        trap 'lane_rc=$?; [ "$lane_rc" = 0 ] || gate_fail "$lane"; exit "$lane_rc"' EXIT
         lane_start=$SECONDS
         "$@"
-        echo "local-build: gate: $name ok ($((SECONDS - lane_start)) s)"
+        echo "local-build: gate: $lane ok ($((SECONDS - lane_start)) s)"
     ) &
-    echo $! > "$GATE_DIR/$name.pid"
+    echo $! > "$GATE_DIR/$lane.pid"
 }
 
 # Gate: the Mac host, the Mac launcher's tests, the iOS shell and the app are lanes that run side by side, each compiling before it
