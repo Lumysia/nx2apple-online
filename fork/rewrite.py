@@ -572,6 +572,15 @@ def rules(fork):
         r('frontend-qt/nspb_qt/__main__.py', "app.setApplicationDisplayName('NX2Apple')", f"app.setApplicationDisplayName('{app}')"),
         Copy('frontend-qt/nspb_qt/assets/app_icon.png', 'fork/icon/windows/app_icon.png'),
         Copy('frontend-qt/nspb_qt/assets/app_icon.ico', 'fork/icon/windows/app_icon.ico'),
+        # tarfile stops reading at the end-of-archive blocks, but git may still be writing the last record's padding: a closed pipe killed it
+        # with SIGPIPE and the tree failed with "git archive failed: " and nothing after it. The pipe is read to its end, and a failure names how git ended.
+        r('tools/engine.py', "    proc.stdout.close()\n    if proc.wait(): raise Fail(f'git archive failed: {proc.stderr.read().decode(errors=\"replace\").strip()[-500:]}')\n",
+          "    while proc.stdout.read(1 << 16): pass\n"
+          "    proc.stdout.close()\n"
+          "    code = proc.wait()\n"
+          "    if code:\n"
+          "        how = f'was killed by signal {-code}' if code < 0 else f'exited {code}'\n"
+          "        raise Fail(f'git archive {how} in {eng}: {proc.stderr.read().decode(errors=\"replace\").strip()[-500:] or \"no message\"}')\n"),
         r('tools/build_shell_template.py', "        shutil.rmtree(built / 'Frameworks', ignore_errors=True)\n",
           "        for fw in (built / 'Frameworks').glob('*'):\n"
           "            if fw.name not in ('BurrowFFI.framework', 'RoomServerFFI.framework'):\n"
