@@ -2,6 +2,7 @@ import Foundation
 import BurrowKit
 import RoomServerKit
 import Darwin
+import BurrowModel
 
 public enum VlanAddress {
     static let network: UInt32 = 0x0A0D_0000
@@ -89,7 +90,7 @@ final class VlanBridge: @unchecked Sendable {
     private let relay: RoomRelay?
 
     var environment: [String: String] {
-        let files = LocalPlayTable.files(in: OnlineStores.appFolder())
+        let files = LocalPlayTable.files(in: AppFolders.data())
         var environment = ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
                            "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path,
                            "DM_ROOM_SERVER": VlanAddress.text(VlanAddress.roomServer), "DM_ROOM_NAT": VlanAddress.text(VlanAddress.natCheck), "DM_ROOM_NAT_ALT": VlanAddress.text(VlanAddress.natCheckSecondary)]
@@ -108,7 +109,7 @@ final class VlanBridge: @unchecked Sendable {
         return String(format: "%016llx", hash == 0 ? 1 : hash)
     }
 
-    static func networkAccountID(person: String, devices: [OnlineDevice]) -> String {
+    static func networkAccountID(person: String, devices: [OwnDevice]) -> String {
         let first = devices.min { ($0.added, $0.device) < ($1.added, $1.device) }
         guard let this = devices.first(where: \.this), this.device != first?.device else { return networkAccountID(person: person) }
         return networkAccountID(person: person, device: this.device)

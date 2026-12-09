@@ -4,6 +4,7 @@ import CoreImage.CIFilterBuiltins
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct PlayerSetupCard: View {
@@ -11,7 +12,7 @@ struct PlayerSetupCard: View {
     @EnvironmentObject private var loc: Localizer
     @State private var name = ""
     @State private var having = false
-    @State private var deviceName = P2PFriends.defaultDeviceName
+    @State private var deviceName = P2PFriends.deviceLabel
     @State private var phrase = ""
     @State private var choosingAvatar = false
     @ObservedObject private var profiles = OnlineProfiles.shared
@@ -49,7 +50,7 @@ struct PlayerSetupCard: View {
                         start
                     }
                 }
-                if let notice = p2p.notice, case .friends(let reason) = notice {
+                if let reason = p2p.notice?.reason {
                     DSRowMessageView(.warning(reason)).padding(.horizontal, DS.Space.m).padding(.bottom, DS.Space.m)
                 }
             }
@@ -101,7 +102,7 @@ struct PlayerSetupCard: View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
             Text(loc.t("friends.setup.linkNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            OnlineField(placeholder: P2PFriends.defaultDeviceName, text: $deviceName, label: loc.t("friends.setup.deviceName"), onSubmit: link)
+            OnlineField(placeholder: P2PFriends.deviceLabel, text: $deviceName, label: loc.t("friends.setup.deviceName"), onSubmit: link)
                 .frame(maxWidth: 260)
             Button(loc.t("friends.setup.link"), action: link)
                 .disabled(p2p.busy)
@@ -265,7 +266,7 @@ struct ThisDeviceCard: View {
         .sheet(isPresented: $adding) { AddDeviceSheet(p2p: p2p) { adding = false }.environmentObject(loc) }
     }
 
-    private func detail(_ device: OnlineDevice) -> String {
+    private func detail(_ device: OwnDevice) -> String {
         var parts: [String] = []
         if device.this { parts.append(loc.t("friends.devices.this")) }
         if device.keeper { parts.append(loc.t("friends.devices.keeper")) }
@@ -324,7 +325,7 @@ struct AddDeviceSheet: View {
                     .frame(maxWidth: 220)
                 Toggle(loc.t("friends.devices.asKeeper"), isOn: $asKeeper).toggleStyle(.checkbox)
                     .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
-                if let notice = p2p.notice, started, case .friends(let reason) = notice {
+                if started, let reason = p2p.notice?.reason {
                     DSRowMessageView(.warning(reason))
                 }
                 HStack(spacing: DS.Space.s) {

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct ChatThread: View {
@@ -40,7 +41,7 @@ struct ChatThread: View {
     }
 
     private var group: ChatGroup? { p2p.group(person) }
-    private var player: OnlinePlayer? { group == nil ? friends.player(person: person) : nil }
+    private var player: Person? { group == nil ? friends.person(person) : nil }
     private var name: String { group?.name ?? player?.displayName ?? loc.t("friends.chat.someone") }
     private var writable: Bool { group?.canWrite ?? true }
     private var messages: [ChatMessage] { p2p.messages(with: person) }
@@ -148,14 +149,14 @@ struct ChatThread: View {
             Button(action: openProfile) {
                 HStack(spacing: DS.Space.s) {
                     if let player {
-                        FriendAvatar(player, friends: friends, status: player.presence.status, size: 36)
+                        FriendAvatar(player, friends: friends, status: player.status, size: 36)
                     } else {
-                        FriendAvatar(url: nil, name: name, color: AvatarAnimals.color(forKey: person), size: 36)
+                        FriendAvatar(url: nil, name: name, color: Look.color(forKey: person), size: 36)
                     }
                     VStack(alignment: .leading, spacing: DS.Space.xxs) {
                         Text(name).font(DS.Font.headline).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                         if let player {
-                            Text(loc.presence(player.presence)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                            Text(loc.presence(player.playing)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
                         }
                     }
                 }
@@ -284,7 +285,7 @@ struct ChatThread: View {
     private func author(of message: ChatMessage) -> String {
         guard group != nil else { return name }
         if message.mine { return loc.t("friends.groups.you") }
-        return friends.player(person: message.author)?.displayName ?? loc.t("friends.chat.someone")
+        return friends.person(message.author)?.displayName ?? loc.t("friends.chat.someone")
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy, animated: Bool) {

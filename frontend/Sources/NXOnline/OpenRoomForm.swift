@@ -43,7 +43,7 @@ struct OpenRoomForm: View {
                 Text(String(format: loc.t("online.rooms.hostNote"), name)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if failed, case .friends(let reason) = p2p.notice {
+            if failed, let reason = p2p.notice?.reason {
                 DSRowMessageView(.warning(reason))
             }
             HStack(spacing: DS.Space.s) {

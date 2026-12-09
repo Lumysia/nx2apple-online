@@ -1,5 +1,6 @@
 import Darwin
 import XCTest
+import BurrowModel
 @testable import OnlineKit
 
 final class OnlineRoomTests: XCTestCase {
@@ -85,12 +86,12 @@ final class OnlineRoomTests: XCTestCase {
     }
 
     func testAvatarsComeFromTheKey() {
-        XCTAssertEqual(AvatarAnimals.color(forKey: "abc"), AvatarAnimals.color(forKey: "abc"))
-        XCTAssertNotEqual(AvatarAnimals.color(forKey: "abc"), AvatarAnimals.color(forKey: "abd"))
+        XCTAssertEqual(Look.color(forKey: "abc"), Look.color(forKey: "abc"))
+        XCTAssertNotEqual(Look.color(forKey: "abc"), Look.color(forKey: "abd"))
         let madeUp = AvatarAnimals.madeUpName()
-        XCTAssertTrue(AvatarAnimals.names.contains(madeUp.animal))
-        XCTAssertTrue(madeUp.name.hasSuffix(madeUp.animal), "the made-up name and the avatar show the same animal")
-        XCTAssertNotNil(AvatarAnimals.emoji(AvatarAnimals.animal(forKey: "anyone")))
+        XCTAssertTrue(AvatarAnimals.names.contains(madeUp.preset))
+        XCTAssertTrue(madeUp.name.hasSuffix(madeUp.preset), "the made-up name and the avatar show the same animal")
+        XCTAssertNotNil(AvatarAnimals.look.emoji(AvatarAnimals.look.preset(forKey: "anyone")))
     }
 
     @MainActor func testSavesSyncByWhoPlaysNotBySlot() {
@@ -130,8 +131,8 @@ final class OnlineRoomTests: XCTestCase {
     }
 
     func testEachDeviceOfOnePlayerHasItsOwnNetworkAccount() {
-        let laptop = OnlineDevice(device: "device-a", label: "Laptop", added: 10, this: false, keeper: true)
-        let tablet = OnlineDevice(device: "device-b", label: "Tablet", added: 20, this: false, keeper: false)
+        let laptop = OwnDevice(device: "device-a", label: "Laptop", added: 10, this: false, keeper: true)
+        let tablet = OwnDevice(device: "device-b", label: "Tablet", added: 20, this: false, keeper: false)
         var onLaptop = [laptop, tablet]; onLaptop[0].this = true
         var onTablet = [laptop, tablet]; onTablet[1].this = true
         let first = VlanBridge.networkAccountID(person: "person-a", devices: onLaptop)

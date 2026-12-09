@@ -12,13 +12,13 @@ let package = Package(
         .library(name: "ShellHost", targets: ["ShellHost"]),
         .executable(name: "ShellDemo", targets: ["ShellDemo"])
     ],
-    dependencies: [.package(path: "../online")],
+    dependencies: [.package(path: "../online"), .package(path: "../burrow/apple")],
     targets: [
-        .target(name: "ShellUI", dependencies: [.product(name: "OnlineKit", package: "online")], resources: [.process("Resources")]),
+        .target(name: "ShellUI", dependencies: [.product(name: "OnlineKit", package: "online"), .product(name: "BurrowModel", package: "apple")], resources: [.process("Resources")]),
         .target(name: "ShellControllers", dependencies: ["ShellUI"]),
         .target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "OnlineKit", package: "online")], resources: [.process("Resources")]),
         .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost"], resources: [.process("Resources")]),
-        .testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online")]),
+        .testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online"), .product(name: "BurrowModel", package: "apple")]),
         .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellUI", "ShellControllers"], resources: [.copy("Fixtures")]),
         .testTarget(name: "ShellControllersTests", dependencies: ["ShellControllers", "ShellUI"])
     ]

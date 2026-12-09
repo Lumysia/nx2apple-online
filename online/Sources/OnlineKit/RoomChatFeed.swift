@@ -1,3 +1,4 @@
+import BurrowModel
 import Foundation
 
 extension OnlineRoom {

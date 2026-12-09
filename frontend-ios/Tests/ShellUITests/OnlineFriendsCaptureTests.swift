@@ -1,4 +1,5 @@
 #if os(iOS)
+import BurrowModel
 import OnlineKit
 import SwiftUI
 import UIKit

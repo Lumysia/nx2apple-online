@@ -3,6 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 package struct MyProfilePage: View {
@@ -131,30 +132,30 @@ package struct MyProfilePage: View {
         CardGroup(loc.t("online.friends.blocked")) {
             rows(friends.blocked) { player in
                 Button(loc.t("online.friends.unblock")) { act(.unblock, player) }
-                    .padTarget("friends.unblock.\(player.key.tag)", scope: "main") { act(.unblock, player) }
+                    .padTarget("friends.unblock.\(player.id)", scope: "main") { act(.unblock, player) }
             }
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
     }
 
-    private func rows<Trailing: View>(_ players: [OnlinePlayer], detail: ((OnlinePlayer) -> String)? = nil,
-                                      @ViewBuilder trailing: @escaping (OnlinePlayer) -> Trailing) -> some View {
-        ForEach(Array(players.enumerated()), id: \.element.key) { index, player in
+    private func rows<Trailing: View>(_ players: [Person], detail: ((Person) -> String)? = nil,
+                                      @ViewBuilder trailing: @escaping (Person) -> Trailing) -> some View {
+        ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
             if index > 0 { CardDivider() }
             row(player, detail: detail?(player) ?? player.friendCode, code: detail == nil) { trailing(player) }
         }
     }
 
-    private func row<Trailing: View>(_ player: OnlinePlayer, detail: String, code: Bool = false, open: Bool? = nil,
+    private func row<Trailing: View>(_ player: Person, detail: String, code: Bool = false, open: Bool? = nil,
                                      @ViewBuilder trailing: @escaping () -> Trailing) -> some View {
         HStack(spacing: 0) {
-            FriendAvatar(player, friends: friends, status: player.presence.status)
+            FriendAvatar(player, friends: friends, status: player.status)
                 .padding(.leading, DS.Space.m)
             PlayerRow(name: player.displayName, detail: detail, code: code, open: open, trailing: trailing)
         }
     }
 
-    private func act(_ action: FriendAction, _ player: OnlinePlayer) {
+    private func act(_ action: FriendAction, _ player: Person) {
         Task { await friends.perform(action, on: player) }
     }
 }

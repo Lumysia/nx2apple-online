@@ -1,17 +1,8 @@
-public enum OnlineNotice: Equatable, Sendable {
-    case unreachable
-    case notAnInvite
-    case ownInvite
-    case codeNotFound
-    case notACode
-    case alreadyFriends
-    case noRoom
-    case roomClosed
-    case needsPlayer
-    case roomBack
-    case friends(String)
-}
+import BurrowModel
 
-public enum FriendAction: String, CaseIterable, Sendable {
-    case accept, decline, remove, block, unblock
+extension Notice {
+    public static let noRoom = Notice("noRoom")
+    public static let roomClosed = Notice("roomClosed")
+    public static let needsPlayer = Notice("needsPlayer")
+    public static let roomBack = Notice("roomBack")
 }

@@ -1,6 +1,6 @@
 import Combine
 import Foundation
-import BurrowKit
+import BurrowModel
 
 @MainActor
 public final class OnlineFriends: ObservableObject {
@@ -10,11 +10,11 @@ public final class OnlineFriends: ObservableObject {
     public static let shared = OnlineFriends()
     #endif
 
-    public var me: OnlinePlayer? { p2p.me }
+    public var me: Person? { p2p.me }
     public var invite: String { p2p.invite }
     public var list: FriendList { p2p.list }
-    public var blocked: [OnlinePlayer] { p2p.blocked }
-    public var notice: OnlineNotice? { p2p.notice }
+    public var blocked: [Person] { p2p.blocked }
+    public var notice: Notice? { p2p.notice }
     @Published public private(set) var loading = false
 
     public let p2p: P2PFriends
@@ -27,14 +27,13 @@ public final class OnlineFriends: ObservableObject {
         watch()
     }
 
-    public convenience init(showing me: OnlinePlayer, invite: String, list: FriendList, blocked: [OnlinePlayer] = []) {
-        self.init(showing: P2PFriends(showing: me, list: list), me: me, invite: invite, blocked: blocked)
+    public convenience init(showing me: Person, invite: String, list: FriendList, blocked: [Person] = []) {
+        self.init(showing: P2PFriends(showing: me, list: list, blocked: blocked, invite: invite))
     }
 
-    init(showing p2p: P2PFriends, me: OnlinePlayer, invite: String, blocked: [OnlinePlayer] = []) {
+    init(showing p2p: P2PFriends) {
         self.p2p = p2p
         live = false
-        p2p.showSample(me: me, invite: invite, blocked: blocked)
         watch()
     }
 
@@ -42,9 +41,9 @@ public final class OnlineFriends: ObservableObject {
         watching = p2p.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
 
-    public func player(person: String) -> OnlinePlayer? { p2p.player(person: person) }
+    public func person(_ id: String) -> Person? { p2p.person(id) }
 
-    public func avatarURL(_ player: OnlinePlayer) -> URL? { p2p.picture(of: player.avatar) }
+    public func avatarURL(_ player: Person) -> URL? { p2p.picture(of: player.avatar) }
 
     public func reload() async {
         guard live, !loading else {
@@ -61,12 +60,12 @@ public final class OnlineFriends: ObservableObject {
         return await p2p.sendRequest(invite: address)
     }
 
-    public func perform(_ action: FriendAction, on player: OnlinePlayer) async {
+    public func perform(_ action: FriendAction, on player: Person) async {
         guard live else { return }
         await p2p.perform(action, on: player)
     }
 
-    public func setFavorite(_ favorite: Bool, for player: OnlinePlayer) async {
+    public func setFavorite(_ favorite: Bool, for player: Person) async {
         guard live else { return }
         p2p.setFavorite(favorite, for: player)
     }

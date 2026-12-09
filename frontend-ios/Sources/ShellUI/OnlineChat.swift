@@ -1,5 +1,6 @@
 import AVFoundation
 import AVKit
+import BurrowModel
 import CoreTransferable
 import ImageIO
 import OnlineKit
@@ -40,7 +41,7 @@ struct OnlineChatView: View {
     }
 
     private var group: ChatGroup? { p2p.group(conversation) }
-    private var player: OnlinePlayer? { friends.player(person: conversation) }
+    private var player: Person? { friends.person(conversation) }
     private var title: String { group?.name ?? player?.displayName ?? ShellStrings.text("Someone") }
     private var messages: [ChatMessage] { p2p.messages(with: conversation) }
     private var canWrite: Bool { group?.canWrite ?? true }
@@ -137,8 +138,8 @@ struct OnlineChatView: View {
         }
     }
 
-    private func author(of message: ChatMessage) -> OnlinePlayer? {
-        message.mine ? nil : friends.player(person: message.author.isEmpty ? conversation : message.author)
+    private func author(of message: ChatMessage) -> Person? {
+        message.mine ? nil : friends.person(message.author.isEmpty ? conversation : message.author)
     }
 
     private func showsAuthor(_ message: ChatMessage, after previous: ChatMessage?, newDay: Bool) -> Bool {
@@ -153,14 +154,14 @@ struct OnlineChatView: View {
                 if let group {
                     GroupPicture(key: group.id, size: 32)
                 } else {
-                    FriendPicture(player: player, friends: friends, size: 32, status: player?.presence.status)
+                    FriendPicture(player: player, friends: friends, size: 32, status: player?.status)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     if let group {
                         Text(ShellStrings.text("\(String(group.members)) members")).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     } else if let player {
-                        Text(player.statusText).font(.caption2).foregroundStyle(player.presence.status.textColor).lineLimit(1)
+                        Text(player.statusText).font(.caption2).foregroundStyle(player.status.textColor).lineLimit(1)
                     }
                 }
             }
@@ -192,7 +193,7 @@ struct OnlineChatView: View {
             if let group {
                 GroupPicture(key: group.id, size: 84)
             } else {
-                FriendPicture(player: player, friends: friends, size: 84, status: player?.presence.status)
+                FriendPicture(player: player, friends: friends, size: 84, status: player?.status)
             }
             Text(title).font(.title3.weight(.semibold))
             Text(ShellStrings.text("No messages yet. Say hello to \(title)."))
@@ -441,7 +442,7 @@ extension ChatMessage.Delivery {
 
 struct ChatBubble: View {
     let message: ChatMessage
-    let author: OnlinePlayer?
+    let author: Person?
     let showsAuthor: Bool
     let conversation: String
     @ObservedObject var friends: OnlineFriends
@@ -500,7 +501,7 @@ struct ChatBubble: View {
             } else {
                 ForEach(message.attachments) { attachment in
                     ChatAttachmentView(attachment: attachment, person: message.author.isEmpty ? conversation : message.author, sender: sender,
-                                       senderAway: author?.presence.status == .offline && !message.mine, p2p: p2p, open: open)
+                                       senderAway: author?.status == .offline && !message.mine, p2p: p2p, open: open)
                 }
                 if !message.text.isEmpty {
                     Text(message.text)

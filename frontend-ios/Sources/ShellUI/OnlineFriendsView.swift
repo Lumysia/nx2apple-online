@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -63,7 +64,7 @@ struct OnlineFriendsView: View {
         case .conversation(let conversation):
             OnlineChatView(conversation: conversation, friends: friends, leave: { route = nil })
         case .profile(let person):
-            if let player = friends.player(person: person) { FriendProfileView(friend: player, friends: friends) }
+            if let player = friends.person(person) { FriendProfileView(friend: player, friends: friends) }
         case .addFriend:
             AddFriendView(friends: friends)
         case .blocked:

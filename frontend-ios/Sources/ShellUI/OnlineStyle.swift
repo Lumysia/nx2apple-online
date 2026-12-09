@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -90,7 +91,7 @@ struct GroupPicture: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(profileHex: AvatarAnimals.color(forKey: key)) ?? ShellPalette.muted.opacity(0.35))
+            Circle().fill(Color(profileHex: Look.color(forKey: key)) ?? ShellPalette.muted.opacity(0.35))
             Image(systemName: "person.3.fill")
                 .font(.system(size: size * 0.38, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.92))

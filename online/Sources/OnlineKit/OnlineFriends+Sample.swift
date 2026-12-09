@@ -1,3 +1,4 @@
+import BurrowModel
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -7,9 +8,9 @@ extension OnlineFriends {
         let kart = OnlinePresence(status: .playing, titleID: "0400C3F00006E000", game: "Mario Kart World",
                                   room: "nx2a-online://room/0400C3F00006E000/K7P4-QX2M-9TDA")
         func own(_ id: String, _ name: String, _ code: String, _ animal: String? = nil, presence: OnlinePresence = .offline,
-                 favorite: Bool = false, seen hoursAgo: Double? = nil) -> OnlinePlayer {
-            var player = OnlinePlayer(key: .p2p(id), username: name, friendCode: code, color: AvatarAnimals.color(forKey: id), presence: presence,
-                                      favorite: favorite, avatar: animal.map(OnlineAvatar.animal))
+                 favorite: Bool = false, seen hoursAgo: Double? = nil) -> Person {
+            var player = Person(id: id, username: name, friendCode: code, color: Look.color(forKey: id), presence: presence.burrow,
+                                favorite: favorite, avatar: animal.map(Avatar.preset))
             player.lastSeen = hoursAgo.map { Date().addingTimeInterval(-$0 * 3600) }
             return player
         }
@@ -24,11 +25,11 @@ extension OnlineFriends {
             requests: [own("haru", "Haru", "CGMP-ECER-1Z6E-PBEX", "Penguin")],
             sent: [own("noa", "Noa", "T1EW-9B1X-HN8M-XKDZ", "Owl")])
         let p2p = P2PFriends(showing: me, list: list,
-                             devices: [OnlineDevice(device: "phone", label: "iPhone", added: 1_796_000_000, this: true, keeper: true, color: "#E8618C"),
-                                       OnlineDevice(device: "mac", label: "MacBook Pro", added: 1_796_400_000, this: false, keeper: false,
-                                                    color: "#4C8DF6")])
+                             devices: [OwnDevice(device: "phone", label: "iPhone", added: 1_796_000_000, this: true, keeper: true, color: "#E8618C"),
+                                       OwnDevice(device: "mac", label: "MacBook Pro", added: 1_796_400_000, this: false, keeper: false, color: "#4C8DF6")],
+                             blocked: [own("spam", "spam", "E0BV-DX5D-PE3Y-6YPH")], invite: "nx2a-online://friend/sakura")
         p2p.showSampleChats()
-        return OnlineFriends(showing: p2p, me: me, invite: "nx2a-online://friend/sakura", blocked: [own("spam", "spam", "E0BV-DX5D-PE3Y-6YPH")])
+        return OnlineFriends(showing: p2p)
     }
 }
 
@@ -45,7 +46,7 @@ extension P2PFriends {
         }
         let picture = ChatAttachment(hash: [0x51, 0x01], size: 482_113, name: "livery.png", mime: "image/png")
         let notes = ChatAttachment(hash: [0x51, 0x02], size: 184_320, name: "race-notes.pdf", mime: "application/pdf")
-        try? FileManager.default.createDirectory(at: chatFiles, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: localFile(for: picture).deletingLastPathComponent(), withIntermediateDirectories: true)
         SamplePicture.write(to: localFile(for: picture))
         let mio = [
             say(1, "mio", 95, "Are you around tonight?"),
@@ -64,14 +65,12 @@ extension P2PFriends {
             say(5, "kaito", 11, "Always"),
         ]
         let group = Self.sampleGroup
-        chats = ["mio": mio, "kaito": kaito, group.conversation: friday]
-        groups = [group]
-        chatList = [
+        showSample(chats: ["mio": mio, "kaito": kaito, group.conversation: friday], conversations: [
             ChatConversation(person: "mio", unread: 2, last: mio.last, muted: false),
             ChatConversation(person: "kaito", unread: 1, last: kaito.last, muted: false),
             ChatConversation(person: group.conversation, unread: 3, last: friday.last, muted: false),
             ChatConversation(person: "stranger", unread: 0, last: say(1, "stranger", 3000, "Thanks for the game"), muted: false),
-        ]
+        ], groups: [group])
     }
 
     public static let sampleMembers = [
@@ -104,8 +103,8 @@ enum SamplePicture {
 
 extension P2PFriends {
     public static func sample(hosting: Bool?) -> P2PFriends {
-        let friends = P2PFriends(showing: OnlinePlayer(key: .p2p("sakura"), username: "Sakura", name: "Sunny Otter",
-                                                       color: AvatarAnimals.color(forKey: "sakura"), avatar: .animal("Otter")))
+        let friends = P2PFriends(showing: Person(id: "sakura", username: "Sakura", name: "Sunny Otter",
+                                                       color: Look.color(forKey: "sakura"), avatar: .preset("Otter")))
         if let hosting {
             let members = hosting
                 ? [RoomMember(person: "kaito", name: "Kaito", host: false, connected: true, slot: 1), RoomMember(person: "haru", name: "Haru", host: false, connected: false, slot: 2)]
@@ -131,17 +130,15 @@ extension P2PFriends {
     public static func sampleSetup() -> P2PFriends { P2PFriends(showing: nil, phase: .needsSetup) }
 
     public static func sampleLinking(words: Bool) -> P2PFriends {
-        let friends = P2PFriends(showing: nil, phase: .needsSetup)
-        friends.showSample(linking: Linking(code: "7KQ4-M2XD", link: "nx2a-online://link/7kq4m2xd/sample",
-                                            words: words ? ["harbor", "violet", "pencil", "summit"] : []))
-        return friends
+        P2PFriends(showing: nil, phase: .needsSetup, linking: Linking(code: "7KQ4-M2XD", link: "nx2a-online://link/7kq4m2xd/sample",
+                                                                     words: words ? ["harbor", "violet", "pencil", "summit"] : []))
     }
 
     public static func sampleDevices() -> P2PFriends {
-        P2PFriends(showing: OnlinePlayer(key: .p2p("sakura"), username: "Sakura", name: "Sunny Otter", color: AvatarAnimals.color(forKey: "sakura"),
-                                         avatar: .animal("Otter")),
-                   devices: [OnlineDevice(device: "mac", label: "MacBook Pro", added: 1_796_000_000, this: true, keeper: true),
-                             OnlineDevice(device: "phone", label: "iPhone", added: 1_796_400_000, this: false, keeper: false)],
+        P2PFriends(showing: Person(id: "sakura", username: "Sakura", name: "Sunny Otter", color: Look.color(forKey: "sakura"),
+                                         avatar: .preset("Otter")),
+                   devices: [OwnDevice(device: "mac", label: "MacBook Pro", added: 1_796_000_000, this: true, keeper: true),
+                             OwnDevice(device: "phone", label: "iPhone", added: 1_796_400_000, this: false, keeper: false)],
                    recoveryPhrase: "maple orbit candle velvet ridge harbor lantern pocket meadow silver thistle anchor "
                        + "cobalt willow ember prairie quartz saddle tunnel violet whisper zephyr acorn breeze")
     }

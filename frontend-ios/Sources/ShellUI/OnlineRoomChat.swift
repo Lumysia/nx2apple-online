@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -56,7 +57,7 @@ struct RoomChatListRow: View {
             .shellTarget("onl.friends.room") { selection = .room }
             HStack(spacing: -6) {
                 ForEach(room.everyone) { member in
-                    FriendPicture(player: p2p.player(for: member), friends: .shared, size: 26)
+                    FriendPicture(player: p2p.person(for: member), friends: .shared, size: 26)
                         .opacity(member.connected ? 1 : 0.5)
                 }
                 Spacer(minLength: 12)
@@ -154,7 +155,7 @@ struct RoomChatPage: View {
         .onlineTitle(ShellStrings.text("Room chat"))
     }
 
-    private func author(of message: ChatMessage, in room: OnlineRoom) -> OnlinePlayer? {
-        room.everyone.first { $0.person == message.author }.map { p2p.player(for: $0) } ?? friends.player(person: message.author)
+    private func author(of message: ChatMessage, in room: OnlineRoom) -> Person? {
+        room.everyone.first { $0.person == message.author }.map { p2p.person(for: $0) } ?? friends.person(message.author)
     }
 }

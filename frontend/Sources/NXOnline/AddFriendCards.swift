@@ -3,6 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct AddFriendCards: View {
@@ -10,7 +11,7 @@ struct AddFriendCards: View {
     @EnvironmentObject private var loc: Localizer
     @State private var code = ""
     @State private var looking = false
-    @State private var found: FoundPlayer?
+    @State private var found: FoundPerson?
     @State private var sent: String?
 
     var body: some View {
@@ -63,13 +64,13 @@ struct AddFriendCards: View {
         }
     }
 
-    private func foundRow(_ player: FoundPlayer) -> some View {
+    private func foundRow(_ player: FoundPerson) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             Text(loc.t("friends.add.foundNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: DS.Space.s) {
                 FriendAvatar(url: nil, name: player.name, color: player.color,
-                             emoji: player.animal.flatMap(AvatarAnimals.emoji), size: 40)
+                             emoji: player.preset.flatMap { AvatarAnimals.look.emoji($0) }, size: 40)
                 Text(player.name).font(DS.Font.bodyStrong).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                 Spacer(minLength: DS.Space.s)
                 Button(loc.t("online.friends.cancel")) { found = nil }
@@ -95,14 +96,14 @@ struct AddFriendCards: View {
         }
         looking = true
         Task {
-            let player = await friends.p2p.findPlayer(code: text)
+            let player = await friends.p2p.findPerson(code: text)
             looking = false
             guard entered == text else { return }
             found = player
         }
     }
 
-    private func request(_ player: FoundPlayer) {
+    private func request(_ player: FoundPerson) {
         Task {
             guard await friends.p2p.sendRequest(to: player) else { return }
             code = ""

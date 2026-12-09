@@ -52,7 +52,7 @@ import XCTest
         extraArguments = ["--samples", "--online-sample"]
         launch("library")
         app.buttons["friends.open"].tap()
-        let mio = app.buttons["friends.friend.pmio"]
+        let mio = app.buttons["friends.friend.mio"]
         XCTAssertTrue(mio.waitForExistence(timeout: 10))
         mio.tap()
         let mine = app.staticTexts["Yes, I will open a room at nine"]

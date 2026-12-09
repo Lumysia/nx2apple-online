@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -136,8 +137,8 @@ struct OnlineMyProfileView: View {
         CopyFeedback.shared.flash("profile.copyCode")
     }
 
-    private var myStatus: OnlinePresence.Status {
-        presence.visibility == .offline ? .offline : friends.me?.presence.status == .playing ? .playing : .online
+    private var myStatus: Person.Status {
+        presence.visibility == .offline ? .offline : friends.me?.status == .playing ? .playing : .online
     }
 
     private var nameField: some View {

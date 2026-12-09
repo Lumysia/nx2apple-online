@@ -1,6 +1,7 @@
 import CoreGraphics
 import ImageIO
 import XCTest
+import BurrowModel
 @testable import OnlineKit
 
 @MainActor final class ProfileShareTests: XCTestCase {

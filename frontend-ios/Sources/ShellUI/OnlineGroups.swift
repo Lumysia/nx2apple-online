@@ -1,30 +1,30 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
 struct FriendPickerRows: View {
-    let candidates: [OnlinePlayer]
+    let candidates: [Person]
     @Binding var picked: Set<String>
     @ObservedObject var friends: OnlineFriends
 
     var body: some View {
         ForEach(candidates) { player in
-            if let person = player.key.p2p {
-                let chosen = picked.contains(person)
-                Button { toggle(person) } label: {
-                    HStack(spacing: 12) {
-                        FriendPicture(player: player, friends: friends, size: 36)
-                        Text(player.displayName).foregroundStyle(.primary).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
-                            .font(.title3).foregroundStyle(chosen ? ShellPalette.cream : Color.secondary)
-                    }
-                    .contentShape(Rectangle())
+            let person = player.id
+            let chosen = picked.contains(person)
+            Button { toggle(person) } label: {
+                HStack(spacing: 12) {
+                    FriendPicture(player: player, friends: friends, size: 36)
+                    Text(player.displayName).foregroundStyle(.primary).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
+                        .font(.title3).foregroundStyle(chosen ? ShellPalette.cream : Color.secondary)
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(chosen ? .isSelected : [])
-                .accessibilityIdentifier("group.pick.\(player.key.tag)")
-                .shellTarget("onl.group.pick.\(player.key.tag)") { toggle(person) }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
+            .accessibilityIdentifier("group.pick.\(player.id)")
+            .shellTarget("onl.group.pick.\(player.id)") { toggle(person) }
         }
     }
 
@@ -124,7 +124,7 @@ struct AddToGroupSheet: View {
         self.finished = finished
     }
 
-    private var candidates: [OnlinePlayer] { friends.list.sortedFriends.filter { !present.contains($0.key.p2p ?? "") } }
+    private var candidates: [Person] { friends.list.sortedFriends.filter { !present.contains($0.id) } }
 
     var body: some View {
         NavigationStack {
@@ -188,7 +188,7 @@ struct GroupInfoView: View {
     }
 
     private var group: ChatGroup? { p2p.group(conversation) }
-    private var mine: String? { p2p.me?.key.p2p }
+    private var mine: String? { p2p.me?.id }
 
     var body: some View {
         Form {
@@ -278,10 +278,10 @@ struct GroupInfoView: View {
 
     private func memberRow(_ member: ChatGroupMember, group: ChatGroup) -> some View {
         let itsMe = member.person == mine
-        let player = itsMe ? friends.me : friends.player(person: member.person)
+        let player = itsMe ? friends.me : friends.person(member.person)
         return HStack(spacing: 12) {
             if itsMe {
-                MyPicture(size: 40, status: player?.presence.status)
+                MyPicture(size: 40, status: player?.status)
             } else {
                 FriendPicture(player: player, friends: friends, size: 40)
             }
@@ -329,7 +329,7 @@ struct GroupInfoView: View {
     }
 
     private var removeQuestion: String {
-        let name = removing.flatMap { friends.player(person: $0.person)?.displayName } ?? ShellStrings.text("Someone")
+        let name = removing.flatMap { friends.person($0.person)?.displayName } ?? ShellStrings.text("Someone")
         return ShellStrings.text("Remove \(name) from \(group?.name ?? "")?")
     }
 
