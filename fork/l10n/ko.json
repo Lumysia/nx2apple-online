@@ -836,5 +836,7 @@
   "ios.ui.online.pkarr.title": "Pkarr 릴레이",
   "ios.ui.online.pkarr.note": "Pkarr 릴레이는 DHT와 함께 이 기기에 연결할 수 있는 곳을 알려, 친구와 방이 더 빨리 찾게 해요. 변경 사항은 이 기기에만 바로 적용돼요.",
   "ios.ui.online.pkarr.none": "Pkarr 릴레이가 없어요. 이 기기는 DHT로만 찾을 수 있어요.",
-  "ios.ui.online.pkarr.notAddress": "Pkarr 릴레이 주소는 https://로 시작해요"
+  "ios.ui.online.pkarr.notAddress": "Pkarr 릴레이 주소는 https://로 시작해요",
+  "ios.ui.online.chats.groupNotHere": "아직 이 기기에 없는 그룹",
+  "ios.ui.online.chats.stranger": "친구 아님 · %@"
 }

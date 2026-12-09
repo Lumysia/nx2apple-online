@@ -2085,6 +2085,8 @@
   "ios.ui.online.chat.unreadable": "Några gick inte att läsa.",
   "ios.ui.online.chat.waiting": "Väntar på att %@ ska komma online",
   "ios.ui.online.chat.yesterday": "I går",
+  "ios.ui.online.chats.groupNotHere": "En grupp som inte finns på den här enheten än",
+  "ios.ui.online.chats.stranger": "Inte en vän · %@",
   "ios.ui.online.devices.add": "Lägg till enhet",
   "ios.ui.online.devices.addSteps": "Öppna Vänner på den andra enheten, välj Jag har redan en och skriv in koden som visas där här.",
   "ios.ui.online.devices.addTitle": "Lägg till en enhet",

@@ -836,5 +836,7 @@
   "ios.ui.online.pkarr.title": "Pkarr 中继",
   "ios.ui.online.pkarr.note": "Pkarr 中继和 DHT 一起发布这台设备的联系地址，让好友和房间更快找到它。修改立即生效，只作用于这台设备。",
   "ios.ui.online.pkarr.none": "没有 Pkarr 中继，只通过 DHT 找到这台设备。",
-  "ios.ui.online.pkarr.notAddress": "Pkarr 中继地址以 https:// 开头"
+  "ios.ui.online.pkarr.notAddress": "Pkarr 中继地址以 https:// 开头",
+  "ios.ui.online.chats.groupNotHere": "尚未同步到这台设备的群组",
+  "ios.ui.online.chats.stranger": "非好友 · %@"
 }

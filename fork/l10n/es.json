@@ -836,5 +836,7 @@
   "ios.ui.online.pkarr.title": "Relés Pkarr",
   "ios.ui.online.pkarr.note": "Los relés Pkarr publican, junto a la DHT, dónde se puede encontrar este dispositivo, para que amigos y salas lo encuentren antes. Los cambios se aplican al momento, solo en este dispositivo.",
   "ios.ui.online.pkarr.none": "Sin relés Pkarr. Este dispositivo solo se encuentra a través de la DHT.",
-  "ios.ui.online.pkarr.notAddress": "La dirección de un relé Pkarr empieza por https://"
+  "ios.ui.online.pkarr.notAddress": "La dirección de un relé Pkarr empieza por https://",
+  "ios.ui.online.chats.groupNotHere": "Un grupo que aún no está en este dispositivo",
+  "ios.ui.online.chats.stranger": "No es tu amigo · %@"
 }

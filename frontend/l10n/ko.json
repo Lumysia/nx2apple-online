@@ -2085,6 +2085,8 @@
   "ios.ui.online.chat.unreadable": "일부를 읽을 수 없었어요.",
   "ios.ui.online.chat.waiting": "%@ 님이 온라인이 되길 기다리는 중",
   "ios.ui.online.chat.yesterday": "어제",
+  "ios.ui.online.chats.groupNotHere": "아직 이 기기에 없는 그룹",
+  "ios.ui.online.chats.stranger": "친구 아님 · %@",
   "ios.ui.online.devices.add": "기기 추가",
   "ios.ui.online.devices.addSteps": "다른 기기에서 친구를 열고 이미 있어요를 고른 뒤, 거기 표시된 코드를 여기에 입력하세요.",
   "ios.ui.online.devices.addTitle": "기기 추가",

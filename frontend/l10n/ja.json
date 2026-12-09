@@ -2084,6 +2084,8 @@
   "ios.ui.online.chat.unreadable": "一部を読み込めませんでした。",
   "ios.ui.online.chat.waiting": "%@ がオンラインになるのを待っています",
   "ios.ui.online.chat.yesterday": "昨日",
+  "ios.ui.online.chats.groupNotHere": "まだこのデバイスにないグループ",
+  "ios.ui.online.chats.stranger": "フレンドではありません · %@",
   "ios.ui.online.devices.add": "デバイスを追加",
   "ios.ui.online.devices.addSteps": "もう一方のデバイスでフレンドを開き、すでに持っているを選んで、表示されたコードをここに入力してください。",
   "ios.ui.online.devices.addTitle": "デバイスを追加",

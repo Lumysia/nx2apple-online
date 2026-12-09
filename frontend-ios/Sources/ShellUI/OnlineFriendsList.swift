@@ -123,7 +123,7 @@ struct FriendsListView: View {
                 NavigationLink(value: FriendsRoute.conversation(chat.person)) {
                     HStack(spacing: 12) {
                         FriendPicture(player: player, friends: friends, size: 44)
-                        Text(player?.displayName ?? ShellStrings.text("Someone")).font(.body.weight(chat.unread > 0 ? .semibold : .regular)).lineLimit(1)
+                        Text(p2p.chatName(chat.person)).font(.body.weight(chat.unread > 0 ? .semibold : .regular)).lineLimit(1)
                         Spacer(minLength: 8)
                         CountBadge(count: chat.unread)
                     }

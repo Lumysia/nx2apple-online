@@ -43,7 +43,7 @@ struct OnlineChatView: View {
     private var group: ChatGroup? { p2p.group(conversation) }
     private var player: Person? { friends.person(conversation) }
     private var saved: Bool { p2p.isSavedMessages(conversation) }
-    private var title: String { saved ? ShellStrings.text("Saved messages") : group?.name ?? player?.displayName ?? ShellStrings.text("Someone") }
+    private var title: String { p2p.chatName(conversation) }
     private var messages: [ChatMessage] { p2p.messages(with: conversation) }
     private var canWrite: Bool { group?.canWrite ?? true }
     private var canSend: Bool { canWrite && !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -455,7 +455,7 @@ struct ChatBubble: View {
 
     private var invite: RoomInvite? { RoomInvite.read(message.text) }
 
-    private var sender: String { author?.displayName ?? ShellStrings.text("Someone") }
+    private var sender: String { author?.displayName ?? p2p.chatName(message.author.isEmpty ? conversation : message.author) }
 
     var body: some View {
         HStack(spacing: 0) {
