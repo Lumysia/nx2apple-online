@@ -77,9 +77,17 @@ public enum AvatarAnimals {
         return plan
     }
 
+    nonisolated(unsafe) public static var word: (String) -> String = { $0 }
+    nonisolated(unsafe) public static var namePattern: () -> String = { "%1$@ %2$@" }
+
+    public static func displayName(_ animal: String) -> String { word(animal) }
+
     public static func madeUpName() -> (name: String, animal: String) {
-        let animal = names.randomElement()!
-        return ("\(adjectives.randomElement()!) \(animal)", animal)
+        madeUpName(adjective: adjectives.randomElement()!, animal: names.randomElement()!)
+    }
+
+    static func madeUpName(adjective: String, animal: String) -> (name: String, animal: String) {
+        (String(format: namePattern(), word(adjective), word(animal)), animal)
     }
 
     private static let adjectives = ["Sunny", "Lucky", "Brave", "Cosy", "Swift", "Merry", "Clever", "Gentle", "Bouncy", "Sleepy", "Jolly", "Mighty"]

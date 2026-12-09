@@ -18,6 +18,8 @@ public final class ProfileSwitch: ObservableObject {
     init(profiles: OnlineProfiles = .shared) { self.profiles = profiles }
 
     public func start(settings: ShellSettingsStore, defaultName: String, rename: @escaping (Int, String) -> Bool = { _, _ in false }) {
+        AvatarAnimals.word = { ShellStrings.setting($0) }
+        AvatarAnimals.namePattern = { ShellStrings.setting("%1$@ %2$@") }
         guard !attached, NSClassFromString("XCTestCase") == nil, settings.defaults === UserDefaults.standard else { return }
         attached = true
         profiles.renamePlayer = { [weak settings] id, name in
