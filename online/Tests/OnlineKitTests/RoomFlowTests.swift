@@ -129,11 +129,13 @@ import XCTest
     }
 
     func testAnOpenedRoomStartsTheGameThroughTheLauncher() throws {
-        let saved = (OnlineLinks.play, OnlineLibrary.lookup)
-        defer { OnlineLinks.play = saved.0; OnlineLibrary.lookup = saved.1 }
+        let saved = (OnlineLinks.play, OnlineLibrary.lookup, OnlineLibrary.all)
+        defer { OnlineLinks.play = saved.0; OnlineLibrary.lookup = saved.1; OnlineLibrary.all = saved.2 }
         var started: [String] = []
         OnlineLinks.play = { started.append($0) }
-        OnlineLibrary.lookup = { $0 == "01008F6008C5E000" ? OnlineGameInfo(titleID: $0, name: "Pokémon Violet") : nil }
+        let violet = OnlineGameInfo(titleID: "01008F6008C5E000", name: "Pokémon Violet", communicationIDs: ["01008F6008C5E000", "0100A3D008C5C000"])
+        OnlineLibrary.lookup = { $0 == violet.titleID ? violet : nil }
+        OnlineLibrary.all = { [violet] }
         let p2p = P2PFriends(showing: me())
         p2p.room = OnlineRoom(titleID: "0100A3D008C5C000", code: "K7P4", hosting: true, players: 1)
         let room = try XCTUnwrap(p2p.room)

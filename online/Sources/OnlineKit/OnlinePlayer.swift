@@ -22,7 +22,8 @@ public struct OnlinePresence: Equatable, Sendable {
     @MainActor public static func playing(_ titleID: String, game: String = "") -> OnlinePresence {
         let known = OnlineLibrary.game(titleID)
         let name = game.isEmpty ? known?.name ?? "" : game
-        return OnlinePresence(status: .playing, titleID: titleID.uppercased(), game: name, version: known?.version ?? "")
+        return OnlinePresence(status: .playing, titleID: titleID.uppercased(), game: name, version: known?.version ?? "",
+                              communicationIDs: known?.communicationIDs ?? [])
     }
 
     public static let offline = OnlinePresence(status: .offline)

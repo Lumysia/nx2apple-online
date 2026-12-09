@@ -529,7 +529,7 @@ public final class P2PFriends: ObservableObject {
             switch presence.status {
             case .offline: .offline
             case .online: .online
-            case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: PresenceGame.encode(name: presence.game, version: presence.version),
+            case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: PresenceGame.encode(name: presence.game, version: presence.version, ids: presence.communicationIDs),
                                     room: room.flatMap { $0.hosting && $0.isFor(presence.titleID) ? $0.link : nil })
             }
         }
@@ -638,8 +638,10 @@ public final class P2PFriends: ObservableObject {
                                            color: $0.color) }
         ringThisDevice()
         ownRoomOffers = known.compactMap { device in
-            guard !device.this, case .playing(_, let sent, let room?) = device.presence else { return nil }
-            return OpenRoomOffer(link: room, host: device.label, ownDevice: true, version: PresenceGame.decode(sent).version)
+            guard !device.this, case .playing(let titleID, let sent, let room?) = device.presence else { return nil }
+            let game = PresenceGame.decode(sent)
+            OnlineTitles.learn(String(format: "%016llX", titleID), ids: game.ids)
+            return OpenRoomOffer(link: room, host: device.label, ownDevice: true, version: game.version)
         }
         me = mine.map { player($0.person, name: $0.profile?.name ?? "", profile: $0.profile, presence: lastShared ?? OnlinePresence(status: .online)) }
         if speaksForCurrent, let me { adoptIdentity(me) }
@@ -670,7 +672,9 @@ public final class P2PFriends: ObservableObject {
         case .online: return OnlinePresence(status: .online)
         case .playing(let titleID, let sent, let room):
             let game = PresenceGame.decode(sent)
-            return OnlinePresence(status: .playing, titleID: String(format: "%016llX", titleID), game: game.name, version: game.version, room: room)
+            let id = String(format: "%016llX", titleID)
+            OnlineTitles.learn(id, ids: game.ids)
+            return OnlinePresence(status: .playing, titleID: id, game: game.name, version: game.version, communicationIDs: game.ids, room: room)
         case .offline: return .offline
         }
     }
