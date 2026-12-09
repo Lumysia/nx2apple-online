@@ -344,7 +344,6 @@ extension P2PFriends {
     func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
         var environment = bridge.environment
         if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
-        #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
         let key = me?.key.p2p ?? name
         let animal: String = {
             if case .animal(let animal)? = avatar { return animal }
@@ -357,7 +356,6 @@ extension P2PFriends {
         environment.merge(RoomProfile.environment(name: name, device: device, picture: picture(of: avatar), animal: animal,
                                                   color: me?.color ?? AvatarAnimals.color(forKey: key), ring: devices.first(where: \.this)?.color,
                                                   in: OnlineStores.appFolder())) { _, profile in profile }
-        #endif
         return environment
     }
 

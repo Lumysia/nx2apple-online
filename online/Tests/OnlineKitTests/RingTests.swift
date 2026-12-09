@@ -1,4 +1,3 @@
-#if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
 import CoreGraphics
 import ImageIO
 import XCTest
@@ -42,4 +41,3 @@ final class RingTests: XCTestCase {
         XCTAssertEqual(AvatarAnimals.rings(filling: [("mac", 10, "#123456")]), [:])
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
 import CoreGraphics
 import CoreText
 import Foundation
@@ -95,4 +94,3 @@ public enum RoomProfile {
                        blue: CGFloat(value & 0xff) / 255, alpha: 1)
     }
 }
-#endif
