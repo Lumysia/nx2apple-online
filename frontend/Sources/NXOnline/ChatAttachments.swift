@@ -7,6 +7,7 @@ import Quartz
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct ChatAttachmentView: View {

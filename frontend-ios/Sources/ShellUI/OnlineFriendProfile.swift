@@ -1,8 +1,9 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
 struct FriendProfileView: View {
-    let friend: OnlinePlayer
+    let friend: Person
     @ObservedObject var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
     var messages = true
@@ -12,32 +13,32 @@ struct FriendProfileView: View {
     @State private var invited = false
     @FocusState private var naming: Bool
 
-    init(friend: OnlinePlayer, friends: OnlineFriends = .shared, messages: Bool = true) {
+    init(friend: Person, friends: OnlineFriends = .shared, messages: Bool = true) {
         self.friend = friend
         self.friends = friends
         p2p = friends.p2p
         self.messages = messages
     }
 
-    private var current: OnlinePlayer {
-        (friends.list.friends + friends.list.requests + friends.list.sent + friends.blocked).first { $0.key == friend.key } ?? friend
+    private var current: Person {
+        (friends.list.friends + friends.list.requests + friends.list.sent + friends.blocked).first { $0.id == friend.id } ?? friend
     }
-    private var isFriend: Bool { friends.list.friends.contains { $0.key == friend.key } }
+    private var isFriend: Bool { friends.list.friends.contains { $0.id == friend.id } }
     private var canInvite: Bool {
-        guard isFriend, current.key.p2p != nil, let room = p2p.room, !room.isPublic, !room.link.isEmpty else { return false }
-        return !room.members.contains { $0.person == current.key.p2p }
+        guard isFriend, let room = p2p.room, !room.isPublic, !room.link.isEmpty else { return false }
+        return !room.members.contains { $0.person == current.id }
     }
 
     var body: some View {
         Form {
             Section {
                 VStack(spacing: 8) {
-                    FriendPicture(player: current, friends: friends, size: 104, status: current.presence.status)
+                    FriendPicture(player: current, friends: friends, size: 104, status: current.status)
                     Text(current.displayName).font(.title2.weight(.bold)).multilineTextAlignment(.center)
                     if !current.nickname.isEmpty {
                         Text(ShellStrings.text("Goes by \(current.ownName)")).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(current.statusText).font(.subheadline).foregroundStyle(current.presence.status.textColor)
+                    Text(current.statusText).font(.subheadline).foregroundStyle(current.status.textColor)
                     if !current.friendCode.isEmpty {
                         Text(verbatim: "\(ShellStrings.text("Friend code")) \(current.friendCode)")
                             .font(.footnote).monospacedDigit().foregroundStyle(.secondary).textSelection(.enabled)
@@ -60,7 +61,7 @@ struct FriendProfileView: View {
                 .listRowBackground(Color.clear)
             }
 
-            if isFriend, current.key.p2p != nil {
+            if isFriend {
                 Section {
                     TextField(current.ownName, text: $nickname)
                         .focused($naming)
@@ -76,9 +77,9 @@ struct FriendProfileView: View {
 
             if isFriend {
                 Section {
-                    if messages, let person = current.key.p2p {
+                    if messages {
                         NavigationLink {
-                            OnlineChatView(conversation: person, friends: friends)
+                            OnlineChatView(conversation: current.id, friends: friends)
                         } label: {
                             Label(ShellStrings.text("Message"), systemImage: "bubble.left").labelStyle(SettingsRowLabelStyle())
                         }
@@ -109,15 +110,13 @@ struct FriendProfileView: View {
                     }
                     .accessibilityIdentifier("profile.favorite")
                     .shellTarget("onl.profile.favorite") { Task { await friends.setFavorite(!current.favorite, for: current) } }
-                    if current.key.p2p != nil {
-                        Button { Task { await p2p.setMuted(!current.muted, for: current) } } label: {
-                            Label(current.muted ? ShellStrings.text("Unmute") : ShellStrings.text("Mute"),
-                                  systemImage: current.muted ? "bell" : "bell.slash")
-                                .labelStyle(SettingsRowLabelStyle())
-                        }
-                        .accessibilityIdentifier("friends.mute")
-                        .shellTarget("onl.friends.mute") { Task { await p2p.setMuted(!current.muted, for: current) } }
+                    Button { Task { await p2p.setMuted(!current.muted, for: current) } } label: {
+                        Label(current.muted ? ShellStrings.text("Unmute") : ShellStrings.text("Mute"),
+                              systemImage: current.muted ? "bell" : "bell.slash")
+                            .labelStyle(SettingsRowLabelStyle())
                     }
+                    .accessibilityIdentifier("friends.mute")
+                    .shellTarget("onl.friends.mute") { Task { await p2p.setMuted(!current.muted, for: current) } }
                 }
                 Section {
                     Button(role: .destructive) { asking = .block } label: {
@@ -161,13 +160,13 @@ struct FriendProfileView: View {
     }
 
     private func saveNickname() {
-        guard isFriend, current.key.p2p != nil, nickname.trimmingCharacters(in: .whitespacesAndNewlines) != current.nickname else { return }
+        guard isFriend, nickname.trimmingCharacters(in: .whitespacesAndNewlines) != current.nickname else { return }
         p2p.setNickname(nickname, for: current)
     }
 
     private func invite() {
-        guard let room = p2p.room, let person = current.key.p2p else { return }
+        guard let room = p2p.room else { return }
         let text = ShellStrings.text("Come play with me: \(room.link)")
-        Task { invited = await p2p.send(text, to: person) }
+        Task { invited = await p2p.send(text, to: current.id) }
     }
 }

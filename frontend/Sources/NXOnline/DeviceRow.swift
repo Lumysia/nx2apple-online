@@ -3,11 +3,12 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct DeviceRow: View {
     @ObservedObject var p2p: P2PFriends
-    let device: OnlineDevice
+    let device: OwnDevice
     let detail: String
     @EnvironmentObject private var loc: Localizer
     @State private var renaming = false

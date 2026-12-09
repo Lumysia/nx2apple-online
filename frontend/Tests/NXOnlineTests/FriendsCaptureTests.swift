@@ -5,6 +5,7 @@ import AppKit
 @testable import NXLauncher
 @testable import NXModel
 @testable import NXOnline
+import BurrowModel
 import OnlineKit
 
 @MainActor final class FriendsCaptureTests: XCTestCase {
@@ -85,7 +86,7 @@ import OnlineKit
                 ForEach([48, 32, 28] as [CGFloat], id: \.self) { size in
                     HStack(spacing: 10) {
                         ForEach(Array(AvatarAnimals.names.enumerated()), id: \.offset) { index, animal in
-                            FriendAvatar(url: nil, name: animal, color: AvatarAnimals.color(forKey: "player-\(index)"), emoji: AvatarAnimals.emoji(animal),
+                            FriendAvatar(url: nil, name: animal, color: Look.color(forKey: "player-\(index)"), emoji: AvatarAnimals.look.emoji(animal),
                                          status: index % 3 == 0 ? .playing : index % 3 == 1 ? .online : nil, size: size)
                         }
                     }

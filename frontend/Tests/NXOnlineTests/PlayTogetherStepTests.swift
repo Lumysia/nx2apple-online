@@ -1,5 +1,6 @@
 import XCTest
 @testable import NXOnline
+import BurrowModel
 @testable import OnlineKit
 
 @MainActor final class PlayTogetherStepTests: XCTestCase {

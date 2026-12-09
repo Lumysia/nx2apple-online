@@ -2,6 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 package struct RelaysCards: View {
@@ -14,8 +15,8 @@ package struct RelaysCards: View {
 }
 
 struct RelayListCard: View {
-    let kind: OnlineRelays.Kind
-    @ObservedObject private var relays = OnlineRelays.shared
+    let kind: Relays.Kind
+    @ObservedObject private var relays = Relays.shared
     @ObservedObject private var p2p = P2PFriends.shared
     @EnvironmentObject private var loc: Localizer
     @State private var draft = ""
@@ -49,7 +50,7 @@ struct RelayListCard: View {
                         .launcherRowControls()
                 }
                 message
-                if changed, case .friends(let reason)? = p2p.notice {
+                if changed, let reason = p2p.notice?.reason {
                     DSRowMessageView(.warning(reason))
                 }
                 if !relays.usesDefaults(kind) {

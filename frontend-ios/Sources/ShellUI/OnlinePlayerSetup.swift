@@ -1,4 +1,5 @@
 import CoreImage.CIFilterBuiltins
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -66,7 +67,7 @@ struct PlayerSetupSection: View {
     @State private var name = ""
     @State private var choosingAvatar = false
     @State private var having = false
-    @State private var deviceName = P2PFriends.defaultDeviceName
+    @State private var deviceName = P2PFriends.deviceLabel
     @State private var phrase = ""
 
     var body: some View {
@@ -94,7 +95,7 @@ struct PlayerSetupSection: View {
                     start
                 }
             }
-            if case .friends(let reason)? = p2p.notice {
+            if let reason = p2p.notice?.reason {
                 Text(reason).font(.footnote).foregroundStyle(.secondary)
             }
         } header: {
@@ -280,7 +281,7 @@ struct DevicesSection: View {
     @ObservedObject var p2p: P2PFriends
     @State private var adding = false
     @State private var removing: String?
-    @State private var renaming: OnlineDevice?
+    @State private var renaming: OwnDevice?
     @State private var newName = ""
     @State private var ringing: String?
 
@@ -356,7 +357,7 @@ struct DevicesSection: View {
         return ShellStrings.text("Remove \(label) from your player?")
     }
 
-    private func detail(_ device: OnlineDevice) -> String {
+    private func detail(_ device: OwnDevice) -> String {
         var parts: [String] = []
         if device.this { parts.append(ShellStrings.text("This device")) }
         if device.keeper { parts.append(ShellStrings.text("Keeper")) }

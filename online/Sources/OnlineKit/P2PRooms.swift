@@ -1,5 +1,6 @@
 import Foundation
 import BurrowKit
+import BurrowModel
 
 public struct OnlineRoom: Equatable, Sendable {
     public var titleID: String
@@ -166,8 +167,8 @@ extension P2PFriends {
         return room.titleID == read.titleID && room.code == read.code
     }
 
-    public func joinableRoom(of player: OnlinePlayer) -> String? {
-        guard let link = player.presence.room, !link.isEmpty, !inRoom(link: link) else { return nil }
+    public func joinableRoom(of player: Person) -> String? {
+        guard let link = player.playing.room, !link.isEmpty, !inRoom(link: link) else { return nil }
         return link
     }
 
@@ -181,13 +182,11 @@ extension P2PFriends {
         return await body()
     }
 
-    func roomFailed(_ notice: OnlineNotice, _ line: String) -> Bool {
+    func roomFailed(_ notice: Notice, _ line: String) -> Bool {
         self.notice = notice
         OnlineLog.note("rooms", line)
         return false
     }
-
-    var notOpenReason: String { offline ? "this profile plays offline" : "the online player is not open (\(phase))" }
 
     @discardableResult
     public func reopenEndedRoom() async -> Bool {
@@ -386,17 +385,17 @@ extension P2PFriends {
         var environment = bridge.environment
         if let person = bridge.person { environment["DM_NSA_ID"] = VlanBridge.networkAccountID(person: person, devices: devices) }
         if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
-        let key = me?.key.p2p ?? name
+        let key = me?.id ?? name
         let animal: String = {
-            if case .animal(let animal)? = avatar { return animal }
-            return AvatarAnimals.animal(forKey: key)
+            if case .preset(let preset)? = avatar { return preset }
+            return look.preset(forKey: key)
         }()
-        let mine = me?.key.p2p
+        let mine = me?.id
         let twice = mine != nil && (room?.members.contains { $0.person == mine } ?? false)
         let device = twice ? devices.first(where: \.this)?.label : nil
         environment.merge(RoomProfile.environment(name: name, device: device, picture: picture(of: avatar), animal: animal,
-                                                  color: me?.color ?? AvatarAnimals.color(forKey: key), ring: devices.first(where: \.this)?.color,
-                                                  in: OnlineStores.appFolder())) { _, profile in profile }
+                                                  color: me?.color ?? Look.color(forKey: key), ring: devices.first(where: \.this)?.color,
+                                                  in: AppFolders.data())) { _, profile in profile }
         return environment
     }
 
@@ -485,7 +484,7 @@ extension P2PFriends {
     @discardableResult
     func writeGameFriends() -> URL? {
         let inRoom = Set(room?.everyone.map(\.person) ?? [])
-        return GameFriends.write(list.friends, inRoom: inRoom, in: OnlineStores.appFolder())
+        return GameFriends.write(list.friends, inRoom: inRoom, in: AppFolders.data())
     }
 
     private func withMembers(of opened: BurrowRoom) -> OnlineRoom? {
@@ -622,17 +621,10 @@ extension P2PFriends {
 }
 
 extension P2PFriends {
-    public func player(person: String) -> OnlinePlayer? {
-        if let known = (list.friends + list.requests + list.sent + blocked).first(where: { $0.key.p2p == person }) { return known }
-        return me?.key.p2p == person ? me : nil
-    }
-
-    public func player(for member: RoomMember) -> OnlinePlayer {
-        var player = self.player(person: member.person)
-            ?? OnlinePlayer(key: .p2p(member.person), username: member.name, friendCode: (try? personFriendCode(id: member.person)) ?? "",
-                            color: AvatarAnimals.color(forKey: member.person))
-        player.presence = member.connected ? OnlinePresence(status: .online) : .offline
-        return player
+    public func person(for member: RoomMember) -> Person {
+        var person = self.person(member.person) ?? stranger(member.person, name: member.name)
+        person.presence = member.connected ? .online : .offline
+        return person
     }
 }
 
@@ -656,8 +648,8 @@ extension P2PFriends {
         let id = titleID.uppercased()
         let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
             guard let link = joinableRoom(of: friend),
-                  OnlineTitles.playTogether(OnlineRoom.read(link)?.titleID ?? friend.presence.titleID, id) else { return nil }
-            return OpenRoomOffer(link: link, host: friend.displayName, ownDevice: false, version: friend.presence.version)
+                  OnlineTitles.playTogether(OnlineRoom.read(link)?.titleID ?? friend.playing.titleID, id) else { return nil }
+            return OpenRoomOffer(link: link, host: friend.displayName, ownDevice: false, version: friend.playing.version)
         }
         return ownRoomOffers.filter { OnlineTitles.playTogether(OnlineRoom.read($0.link)?.titleID ?? "", id) && $0.link != room?.link } + friends
     }

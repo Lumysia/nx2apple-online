@@ -649,14 +649,14 @@ def rules(fork):
         r('AGENTS.md', AGENTS_FIRST, '\n\n' + AGENTS_FORK.format(repo=repo, upstream=upstream) + AGENTS_FIRST.lstrip('\n')),
         r('AGENTS.md', '- **Language and text.** Everything is in English', AGENTS_QUICK + '- **Language and text.** Everything is in English'),
         r('.gitignore', '/engine/\n', '/engine/\n/burrow/\n/nxroomserver/\n'),
-        r('frontend/Package.swift', '    platforms: [.macOS(.v13)],\n', '    platforms: [.macOS(.v13)],\n    dependencies: [.package(path: "../online")],\n'),
+        r('frontend/Package.swift', '    platforms: [.macOS(.v13)],\n', '    platforms: [.macOS(.v13)],\n    dependencies: [.package(path: "../online"), .package(path: "../burrow/apple")],\n'),
         r('frontend/Package.swift', '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore"],',
-          '        .target(name: "NXOnline", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "OnlineKit", package: "online")], path: "Sources/NXOnline",\n'
+          '        .target(name: "NXOnline", dependencies: ["NXLauncher", "NXModel", "NXCore", .product(name: "OnlineKit", package: "online"), .product(name: "BurrowModel", package: "apple")], path: "Sources/NXOnline",\n'
           '                swiftSettings: [.enableUpcomingFeature("IsolatedDefaultValues")]),\n'
-          '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore", "NXOnline"],'),
+          '        .executableTarget(name: "NX2Apple", dependencies: ["NXLauncher", "NXModel", "NXCore", "NXOnline", .product(name: "BurrowModel", package: "apple")],'),
         r('frontend/Package.swift', '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"])',
           '        .testTarget(name: "NX2AppleTests", dependencies: ["NX2Apple", "NXLauncher", "NXModel", "NXCore"]),\n'
-          '        .testTarget(name: "NXOnlineTests", dependencies: ["NXOnline", "NXLauncher", "NXModel", "NXCore"])'),
+          '        .testTarget(name: "NXOnlineTests", dependencies: ["NXOnline", "NXLauncher", "NXModel", "NXCore", .product(name: "BurrowModel", package: "apple")])'),
         r('frontend/Sources/NX2Apple/SettingsPage.swift', '        if let players { PlayersCard(players: players) }\n', ''),
         # the Friends tab: Library | Builds | Friends in the top bar, the pending requests as a badge (NXOnline/FriendsPage.swift)
         r('frontend/Sources/NX2Apple/LauncherPage.swift', '    case library, builds, settings\n', '    case library, builds, friends, profile, settings\n'),
@@ -816,7 +816,7 @@ def rules(fork):
           '        if !m.running && (!stagingQueue || startNow) && m.canStartBuildOrQueue {\n            m.startBuildOrQueue()\n            if startNow { OnlineLinkHandler.note("refresh link: build of \\(game.titleID) started") }\n        } else if startNow {\n            let why = m.running ? "a build is running" : !m.canStartBuildOrQueue ? "the build cannot start (tools, repo or a device missing)" : "queued"\n            OnlineLinkHandler.note("refresh link: \\(game.titleID) queued, not started: \\(why)")\n        }\n    }'),
         r('frontend/ARCHITECTURE.md', '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n',
           '| `NXLauncher` | views | `NXModel`, `NXCore`, SwiftUI, AppKit |\n'
-          '| `NXOnline` | NX2Apple Online\'s views: online play and friends (fork/README.md) | `NXLauncher`, `NXModel`, `NXCore`, OnlineKit, SwiftUI, AppKit |\n'),
+          '| `NXOnline` | NX2Apple Online\'s views: online play and friends (fork/README.md) | `NXLauncher`, `NXModel`, `NXCore`, OnlineKit, BurrowModel, SwiftUI, AppKit |\n'),
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift',
           '                        self.openGame(latest, environment: environment.merging(choice) { $1 }, gameID: gameID, generation: generation)\n',
@@ -849,12 +849,12 @@ def rules(fork):
           'rsync -a --exclude .build --exclude .swiftpm frontend-ios/ "$app/Contents/Resources/frontend-ios/" && rsync -a --exclude .build --exclude .swiftpm online/ "$app/Contents/Resources/online/"'
           ' && rsync -a --exclude .build --exclude .swiftpm burrow/apple/ "$app/Contents/Resources/burrow/apple/"'
           ' && rsync -a --exclude .build --exclude .swiftpm nxroomserver/RoomServerKit/ "$app/Contents/Resources/nxroomserver/RoomServerKit/"'),
-        r('frontend-ios/Package.swift', '    ],\n    targets: [\n', '    ],\n    dependencies: [.package(path: "../online")],\n    targets: [\n'),
-        r('frontend-ios/Package.swift', '.target(name: "ShellUI", resources:', '.target(name: "ShellUI", dependencies: [.product(name: "OnlineKit", package: "online")], resources:'),
+        r('frontend-ios/Package.swift', '    ],\n    targets: [\n', '    ],\n    dependencies: [.package(path: "../online"), .package(path: "../burrow/apple")],\n    targets: [\n'),
+        r('frontend-ios/Package.swift', '.target(name: "ShellUI", resources:', '.target(name: "ShellUI", dependencies: [.product(name: "OnlineKit", package: "online"), .product(name: "BurrowModel", package: "apple")], resources:'),
         r('frontend-ios/Package.swift', '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"],',
           '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "OnlineKit", package: "online")],'),
         r('frontend-ios/Package.swift', '.testTarget(name: "ShellUITests", dependencies: ["ShellUI"]),',
-          '.testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online")]),'),
+          '.testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online"), .product(name: "BurrowModel", package: "apple")]),'),
         r('frontend-ios/Sources/ShellUI/GameDetailView.swift', '        if askHomeScreen != nil || actions.supportsHomeScreen {\n',
           '        RoomGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, play: { actions.onPlay(detail.id) })\n'
           '        if askHomeScreen != nil || actions.supportsHomeScreen {\n'),

@@ -1,5 +1,6 @@
 import Foundation
 import BurrowKit
+import BurrowModel
 
 public struct LobbyListing: Equatable, Sendable, Identifiable {
     public var id: String
@@ -82,7 +83,7 @@ extension P2PFriends {
             }
         } catch {
             stopWatchingLobby()
-            notice = .friends(Self.reason(error))
+            notice = .failed(Self.reason(error))
         }
     }
 
@@ -119,7 +120,7 @@ extension P2PFriends {
                 notice = nil
                 return true
             } catch {
-                return roomFailed(.friends(Self.reason(error)), "open public \(titleID): \(Self.reason(error))")
+                return roomFailed(.failed(Self.reason(error)), "open public \(titleID): \(Self.reason(error))")
             }
         }
     }
@@ -155,7 +156,7 @@ extension P2PFriends {
             let read = LobbyPayload.read(listing.payload)
             let entry = LobbyListing(id: listing.id, places: Int(listing.places), free: Int(listing.free), host: read?.host ?? "",
                                      game: read?.game ?? "", note: read?.note ?? "",
-                                     updated: Date(timeIntervalSince1970: TimeInterval(listing.updated) / ChatMessage.timeScale(listing.updated)))
+                                     updated: Date(stamp: listing.updated))
             var list = lobby.filter { $0.id != listing.id }
             list.append(entry)
             lobby = Self.sortedLobby(list)

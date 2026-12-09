@@ -45,7 +45,7 @@ When `tools/engine.py check` names a fork patch that does not apply after the me
 
 ### Relays
 
-`online-server.json` in `~/Library/Application Support/io.github.lumysia.nx2apple-online/` on the Mac, or the app's folder in Files on iPhone and iPad (read in `P2PRelays` in `online/Sources/OnlineKit/` and used by `P2PFriends.swift`), names iroh relays of your own:
+`online-server.json` in `~/Library/Application Support/io.github.lumysia.nx2apple-online/` on the Mac, or the app's folder in Files on iPhone and iPad (`Relays.shared` in `online/Sources/OnlineKit/OnlineRelays.swift`, Burrow's `BurrowModel` reads it), names iroh relays of your own:
 
 ```json
 {"relays": ["https://relay.example"]}

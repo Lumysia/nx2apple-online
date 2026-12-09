@@ -2,6 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct RoomChatThread: View {
@@ -66,8 +67,8 @@ struct RoomChatThread: View {
     }
 
     private var needed: String {
-        let host = friends.list.friends.first { $0.presence.room == room.link }
-        let name = host.map { OnlineLibrary.name(of: $0.presence) } ?? ""
+        let host = friends.list.friends.first { $0.playing.room == room.link }
+        let name = host.map { OnlineLibrary.name(of: $0.playing) } ?? ""
         return name.isEmpty ? loc.t("online.rooms.needsAGame") : String(format: loc.t("online.rooms.needsGame"), name)
     }
 
@@ -95,7 +96,7 @@ struct RoomChatThread: View {
 
     private func name(of author: String) -> String {
         room.everyone.first { $0.person == author }.map { $0.name.isEmpty ? "…" : $0.name }
-            ?? friends.player(person: author)?.displayName ?? author
+            ?? friends.person(author)?.displayName ?? author
     }
 
     private func scrollToEnd(_ proxy: ScrollViewProxy, animated: Bool) {

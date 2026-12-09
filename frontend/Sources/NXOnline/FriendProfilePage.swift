@@ -2,6 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct FriendProfilePage: View {
@@ -20,9 +21,9 @@ struct FriendProfilePage: View {
         self.target = target
     }
 
-    private var friend: OnlinePlayer? { friends.list.friends.first { $0.key == target.key } }
-    private var player: OnlinePlayer? {
-        friend ?? (friends.list.requests + friends.list.sent + friends.blocked).first { $0.key == target.key } ?? target.fallback
+    private var friend: Person? { friends.list.friends.first { $0.id == target.person } }
+    private var player: Person? {
+        friend ?? (friends.list.requests + friends.list.sent + friends.blocked).first { $0.id == target.person } ?? target.fallback
     }
     private var locale: Locale { Locale(identifier: loc.lang.locales.first ?? loc.lang.code) }
     private var myRoom: OnlineRoom? { p2p.invitableRoom }
@@ -45,22 +46,22 @@ struct FriendProfilePage: View {
 
     private func back() { OnlineNavigation.shared.closeProfile() }
 
-    private func header(_ player: OnlinePlayer) -> some View {
+    private func header(_ player: Person) -> some View {
         HStack(alignment: .center, spacing: DS.Space.l) {
-            FriendAvatar(player, friends: friends, status: player.presence.status, size: 96)
+            FriendAvatar(player, friends: friends, status: player.status, size: 96)
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 Text(player.displayName).font(DS.Font.title).foregroundStyle(DS.Color.textPrimary).lineLimit(2)
-                Text(loc.presence(player.presence)).font(DS.Font.body).foregroundStyle(DS.Color.textSecondary)
+                Text(loc.presence(player.playing)).font(DS.Font.body).foregroundStyle(DS.Color.textSecondary)
                 if !player.friendCode.isEmpty {
                     Text("\(loc.t("online.friends.code")) \(player.friendCode)").font(DS.Font.callout).monospacedDigit()
                         .foregroundStyle(DS.Color.textTertiary).textSelection(.enabled)
                 }
-                if friend != nil, player.key.p2p != nil { calledName(player) }
+                if friend != nil { calledName(player) }
             }
         }
     }
 
-    @ViewBuilder private func calledName(_ player: OnlinePlayer) -> some View {
+    @ViewBuilder private func calledName(_ player: Person) -> some View {
         if renaming {
             HStack(spacing: DS.Space.s) {
                 OnlineField(placeholder: player.displayName, text: $nameDraft, label: loc.t("friends.profile.calledLabel"), onSubmit: { rename(player) })
@@ -83,21 +84,22 @@ struct FriendProfilePage: View {
         }
     }
 
-    private func startRename(_ player: OnlinePlayer) {
+    private func startRename(_ player: Person) {
         nameDraft = player.username.isEmpty ? player.displayName : player.username
         renaming = true
     }
 
-    private func rename(_ player: OnlinePlayer) {
+    private func rename(_ player: Person) {
         let name = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         renaming = false
         guard !name.isEmpty, name != player.username else { return }
         Task { await p2p.renameFriend(player, to: name) }
     }
 
-    private func actions(_ player: OnlinePlayer) -> some View {
+    private func actions(_ player: Person) -> some View {
         HStack(spacing: DS.Space.s) {
-            if let person = player.key.p2p, friend != nil {
+            if friend != nil {
+                let person = player.id
                 Button { OnlineNavigation.shared.openChat(with: person) } label: {
                     LauncherHeroActionLabel(title: loc.t("friends.chat.message"), symbol: "bubble.left.fill")
                 }
@@ -110,7 +112,8 @@ struct FriendProfilePage: View {
                     .disabled(p2p.roomBusy)
                     .padTarget("profile.join", scope: "main", enabled: !p2p.roomBusy) { join(room) }
             }
-            if let person = player.key.p2p, friend != nil {
+            if friend != nil {
+                let person = player.id
                 Button(loc.t(invited ? "friends.profile.invited" : "friends.profile.invite")) { invite(person) }
                     .buttonStyle(LauncherSecondaryButtonStyle())
                     .disabled(myRoom == nil || invited)
@@ -129,7 +132,7 @@ struct FriendProfilePage: View {
         Task { if await p2p.send(room.link, to: person) { invited = true } }
     }
 
-    private func details(_ friend: OnlinePlayer) -> some View {
+    private func details(_ friend: Person) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.l) {
             if let since = friend.since {
                 CardGroup("") {
@@ -140,7 +143,7 @@ struct FriendProfilePage: View {
         }
     }
 
-    private func manage(_ friend: OnlinePlayer) -> some View {
+    private func manage(_ friend: Person) -> some View {
         CardGroup(loc.t("friends.profile.manage")) {
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 if let asking {
@@ -157,12 +160,10 @@ struct FriendProfilePage: View {
                             Task { await friends.setFavorite(!friend.favorite, for: friend) }
                         }
                         .padTarget("profile.favorite", scope: "main") { Task { await friends.setFavorite(!friend.favorite, for: friend) } }
-                        if friend.key.p2p != nil {
-                            Button(loc.t(friend.muted ? "friends.unmute" : "friends.mute")) {
-                                Task { await p2p.setMuted(!friend.muted, for: friend) }
-                            }
-                            .padTarget("profile.mute", scope: "main") { Task { await p2p.setMuted(!friend.muted, for: friend) } }
+                        Button(loc.t(friend.muted ? "friends.unmute" : "friends.mute")) {
+                            Task { await p2p.setMuted(!friend.muted, for: friend) }
                         }
+                        .padTarget("profile.mute", scope: "main") { Task { await p2p.setMuted(!friend.muted, for: friend) } }
                         Spacer(minLength: DS.Space.s)
                         Button(loc.t("online.friends.block")) { asking = .block }
                             .padTarget("profile.block", scope: "main") { asking = .block }
@@ -176,7 +177,7 @@ struct FriendProfilePage: View {
         .buttonStyle(LauncherSecondaryButtonStyle())
     }
 
-    private func act(_ action: FriendAction, _ friend: OnlinePlayer) {
+    private func act(_ action: FriendAction, _ friend: Person) {
         asking = nil
         Task {
             await friends.perform(action, on: friend)

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct AvatarChooser: View {
@@ -21,7 +22,7 @@ struct AvatarChooser: View {
                 ForEach(AvatarAnimals.names, id: \.self) { animal in
                     let chosen = profiles.picture(profiles.current) == nil && profiles.animal(profiles.current) == animal
                     Button { choose(animal) } label: {
-                        FriendAvatar(url: nil, name: AvatarAnimals.displayName(animal), color: color, emoji: AvatarAnimals.emoji(animal), size: 40)
+                        FriendAvatar(url: nil, name: AvatarAnimals.displayName(animal), color: color, emoji: AvatarAnimals.look.emoji(animal), size: 40)
                             .padding(2)
                             .overlay(Circle().strokeBorder(chosen ? LauncherPalette.cream : .clear, lineWidth: 2))
                     }

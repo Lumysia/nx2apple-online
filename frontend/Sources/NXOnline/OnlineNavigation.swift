@@ -2,6 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 extension Notification.Name {
@@ -21,8 +22,8 @@ package struct OnlineGame: Equatable, Hashable {
 @MainActor
 package final class OnlineNavigation: ObservableObject {
     package struct Profile: Equatable {
-        var key: PlayerKey
-        var fallback: OnlinePlayer?
+        var person: String
+        var fallback: Person?
     }
 
     package static let shared = OnlineNavigation()
@@ -51,10 +52,10 @@ package final class OnlineNavigation: ObservableObject {
         NotificationCenter.default.post(name: .openFriendsTab, object: nil)
     }
 
-    func openProfile(_ player: OnlinePlayer) {
+    func openProfile(_ player: Person) {
         settings = false
         groupPage = nil
-        profile = Profile(key: player.key, fallback: player)
+        profile = Profile(person: player.id, fallback: player)
         NotificationCenter.default.post(name: .openFriendsTab, object: nil)
     }
 

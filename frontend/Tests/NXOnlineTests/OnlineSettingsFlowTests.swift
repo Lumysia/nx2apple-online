@@ -1,5 +1,6 @@
 import XCTest
 @testable import NXOnline
+import BurrowModel
 import OnlineKit
 
 @MainActor final class OnlineSettingsFlowTests: XCTestCase {
@@ -14,7 +15,7 @@ import OnlineKit
         navigation.openChat(with: "mio")
         XCTAssertFalse(navigation.settings, "opening a chat leaves the settings")
         navigation.openSettings()
-        navigation.openProfile(OnlinePlayer(key: .p2p("mio"), username: "Mio"))
+        navigation.openProfile(Person(id: "mio", username: "Mio"))
         XCTAssertFalse(navigation.settings, "opening a profile leaves the settings")
     }
 }

@@ -3,6 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 package struct PlayTogether<Label: View>: View {
@@ -241,11 +242,11 @@ package struct PlayTogetherPanel: View {
             ForEach(room.everyone) { member in
                 let mine = room.isMe(member)
                 HStack(spacing: DS.Space.s) {
-                    let known = p2p.player(person: member.person)
-                    Button { OnlineNavigation.shared.openProfile(p2p.player(for: member)) } label: {
+                    let known = p2p.person(member.person)
+                    Button { OnlineNavigation.shared.openProfile(p2p.person(for: member)) } label: {
                         HStack(spacing: DS.Space.s) {
-                            FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: known?.color ?? AvatarAnimals.color(forKey: member.person),
-                                         emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.emoji(AvatarAnimals.animal(forKey: member.person)),
+                            FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: known?.color ?? Look.color(forKey: member.person),
+                                         emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.look.emoji(AvatarAnimals.look.preset(forKey: member.person)),
                                          status: member.connected ? .online : .offline, size: 28)
                             Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                         }
@@ -254,7 +255,7 @@ package struct PlayTogetherPanel: View {
                     .buttonStyle(.plain).launcherHover(enabled: !mine)
                     .disabled(mine)
                     .help(mine ? "" : loc.t("friends.profile.open"))
-                    .padTarget("rooms.member.\(member.slot)", scope: "main", enabled: !mine) { OnlineNavigation.shared.openProfile(p2p.player(for: member)) }
+                    .padTarget("rooms.member.\(member.slot)", scope: "main", enabled: !mine) { OnlineNavigation.shared.openProfile(p2p.person(for: member)) }
                     if member.host { badge(loc.t("online.rooms.hostBadge")) }
                     if mine { badge(loc.t("online.rooms.you")) }
                     Spacer(minLength: DS.Space.s)

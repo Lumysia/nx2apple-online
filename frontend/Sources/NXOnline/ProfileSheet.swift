@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct ProfileSheet: View {
@@ -191,7 +192,7 @@ struct ProfileEditor: View {
         return AccountUsersRegistry.isValidNickname(trimmed) ? loc.t("profiles.nameTaken") : loc.t("players.nameInvalid")
     }
     private var colorKey: String { editing.map { profiles.lookKey($0.id) } ?? PlayerProfile.slug(for: trimmed, taken: Set(players.profiles.map(\.id))) }
-    private var color: String { editing.map { profiles.color($0.id) } ?? AvatarAnimals.color(forKey: colorKey) }
+    private var color: String { editing.map { profiles.color($0.id) } ?? Look.color(forKey: colorKey) }
     private var wasOnline: Bool { editing.map { profiles.isOnline($0.id) } ?? false }
     private var onlineMessage: DSRowMessage? {
         guard editing != nil else { return nil }

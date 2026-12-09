@@ -2,6 +2,7 @@ import SwiftUI
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct GroupAvatar: View {
@@ -10,7 +11,7 @@ struct GroupAvatar: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(profileHex: AvatarAnimals.color(forKey: group.id)) ?? DS.Color.surfaceRaised)
+            Circle().fill(Color(profileHex: Look.color(forKey: group.id)) ?? DS.Color.surfaceRaised)
             Image(systemName: "person.3.fill").font(.system(size: size * 0.32, weight: .semibold)).foregroundStyle(Color.white.opacity(0.92))
         }
         .frame(width: size, height: size)
@@ -31,14 +32,14 @@ extension Localizer {
 }
 
 struct FriendChecklist: View {
-    let players: [OnlinePlayer]
+    let players: [Person]
     @Binding var chosen: Set<String>
     let friends: OnlineFriends
     let scope: String
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(players.enumerated()), id: \.element.key) { index, player in
+            ForEach(Array(players.enumerated()), id: \.element.id) { index, player in
                 if index > 0 { CardDivider() }
                 row(player)
             }
@@ -46,12 +47,12 @@ struct FriendChecklist: View {
         .friendsPanel()
     }
 
-    private func row(_ player: OnlinePlayer) -> some View {
-        let id = player.key.p2p ?? ""
+    private func row(_ player: Person) -> some View {
+        let id = player.id
         let on = chosen.contains(id)
         return Button { toggle(id) } label: {
             HStack(spacing: DS.Space.s) {
-                FriendAvatar(player, friends: friends, status: player.presence.status, size: 28)
+                FriendAvatar(player, friends: friends, status: player.status, size: 28)
                 Text(player.displayName).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                 Spacer(minLength: DS.Space.s)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 18))
@@ -84,9 +85,8 @@ struct NewGroupSheet: View {
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var valid: Bool { !trimmed.isEmpty && !chosen.isEmpty && !working }
-    private var candidates: [OnlinePlayer] {
-        friends.list.friends.filter { $0.key.p2p != nil }
-            .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+    private var candidates: [Person] {
+        friends.list.friends.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
 
     var body: some View {
@@ -150,10 +150,10 @@ struct GroupPage: View {
         _members = State(initialValue: members ?? [])
     }
 
-    private var me: String? { p2p.me?.key.p2p }
-    private var candidates: [OnlinePlayer] {
+    private var me: String? { p2p.me?.id }
+    private var candidates: [Person] {
         let inside = Set(members.map(\.person))
-        return friends.list.friends.filter { $0.key.p2p.map { !inside.contains($0) } ?? false }
+        return friends.list.friends.filter { !inside.contains($0.id) }
             .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
 
@@ -232,17 +232,17 @@ struct GroupPage: View {
     }
 
     private func memberRow(_ member: ChatGroupMember) -> some View {
-        let player = friends.player(person: member.person)
+        let player = friends.person(member.person)
         let mine = member.person == me
         let name = mine ? loc.t("friends.groups.you") : player?.displayName ?? loc.t("friends.chat.someone")
         return HStack(spacing: 0) {
             Group {
                 if let player {
-                    FriendAvatar(player, friends: friends, status: player.presence.status)
+                    FriendAvatar(player, friends: friends, status: player.status)
                 } else if mine, let me = p2p.me {
                     FriendAvatar(me, friends: friends)
                 } else {
-                    FriendAvatar(url: nil, name: name, color: AvatarAnimals.color(forKey: member.person))
+                    FriendAvatar(url: nil, name: name, color: Look.color(forKey: member.person))
                 }
             }
             .padding(.leading, DS.Space.m)

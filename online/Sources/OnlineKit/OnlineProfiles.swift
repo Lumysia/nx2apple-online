@@ -1,3 +1,4 @@
+import BurrowModel
 import Foundation
 
 @MainActor
@@ -40,7 +41,7 @@ public final class OnlineProfiles: ObservableObject {
     private static let listKey = "profiles.online", currentKey = "profiles.current", askKey = "profiles.askAtLaunch"
     private static let catFaceKey = "profiles.lynxIsCat"
 
-    public init(defaults: UserDefaults = .standard, root: URL = OnlineStores.appFolder(), p2p: P2PFriends = .shared) {
+    public init(defaults: UserDefaults = .standard, root: URL = AppFolders.data(), p2p: P2PFriends = .shared) {
         self.defaults = defaults
         self.root = root
         self.p2p = p2p
@@ -89,14 +90,14 @@ public final class OnlineProfiles: ObservableObject {
     }
 
     public func lookKey(_ id: String) -> String { (isOnline(id) ? profiles[id]?.person : nil) ?? id }
-    public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.animal(forKey: lookKey(id)) }
-    public func color(_ id: String) -> String { profiles[id]?.color ?? AvatarAnimals.color(forKey: lookKey(id)) }
+    public func animal(_ id: String) -> String { profiles[id]?.animal ?? AvatarAnimals.look.preset(forKey: lookKey(id)) }
+    public func color(_ id: String) -> String { profiles[id]?.color ?? Look.color(forKey: lookKey(id)) }
 
     public func chosenColor(_ id: String) -> String? { profiles[id]?.color }
 
     public func setColor(_ id: String, _ color: String?) {
         var profile = profiles[id] ?? Profile(mode: mode(id))
-        profile.color = AvatarAnimals.background(color)
+        profile.color = Look.background(color)
         profiles[id] = profile
         save()
     }
@@ -234,11 +235,11 @@ public final class OnlineProfiles: ObservableObject {
             profiles[id] = profile
             save()
             if picture == nil, AvatarAnimals.choseCatFace(animal) {
-                Task { await p2p.setAvatar(animal: "Cat") }
+                Task { await p2p.setAvatar(preset: "Cat") }
                 return
             }
         }
-        if profiles[id]?.color != AvatarAnimals.background(color) { setColor(id, color) }
+        if profiles[id]?.color != Look.background(color) { setColor(id, color) }
         if let picture {
             if self.picture(id).flatMap({ try? Data(contentsOf: $0) }) != picture { setPicture(id, jpeg: picture) }
         } else if let animal {
@@ -272,7 +273,7 @@ public final class OnlineProfiles: ObservableObject {
         if let url = picture(id), let data = try? Data(contentsOf: url), let small = AvatarSquare.jpeg(data) {
             _ = await p2p.setPicture(small)
         } else {
-            await p2p.setAvatar(animal: animal(id))
+            await p2p.setAvatar(preset: animal(id))
         }
         if let color = chosenColor(id) { await p2p.setAvatarColor(color) }
     }

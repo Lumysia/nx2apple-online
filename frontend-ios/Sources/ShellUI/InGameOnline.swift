@@ -1,4 +1,5 @@
 #if os(iOS)
+import BurrowModel
 import Combine
 import GameController
 import OnlineKit
@@ -159,7 +160,7 @@ import UIKit
     }
 
     private func title(of chat: ChatConversation, author: String) -> String {
-        let sender = friends.player(person: author)?.displayName ?? ShellStrings.text("Someone")
+        let sender = friends.person(author)?.displayName ?? ShellStrings.text("Someone")
         guard let group = friends.p2p.groups.first(where: { $0.conversation == chat.person }) else { return sender }
         return "\(sender) · \(group.name)"
     }

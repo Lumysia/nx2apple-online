@@ -1,3 +1,4 @@
+import BurrowModel
 import Foundation
 import NXCore
 import OnlineKit
@@ -13,7 +14,7 @@ final class OnlineCommunicationIDs {
     private let file: URL
     private static let queue = DispatchQueue(label: "nx2apple.communication-ids", qos: .utility)
 
-    init(file: URL = OnlineStores.appFolder().appendingPathComponent("communication-ids.json")) {
+    init(file: URL = AppFolders.data().appendingPathComponent("communication-ids.json")) {
         self.file = file
         ids = (try? JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: file))) ?? [:]
     }

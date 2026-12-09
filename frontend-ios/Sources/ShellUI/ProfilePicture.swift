@@ -1,3 +1,4 @@
+import BurrowModel
 import ImageIO
 import OnlineKit
 import SwiftUI
@@ -14,7 +15,7 @@ struct ProfilePicture: View {
             if let image {
                 Image(decorative: image, scale: 1).resizable().scaledToFill()
             } else {
-                Text(AvatarAnimals.emoji(animal) ?? "🙂").font(.system(size: size * 0.56))
+                Text(AvatarAnimals.look.emoji(animal) ?? "🙂").font(.system(size: size * 0.56))
             }
         }
         .frame(width: size, height: size)
@@ -66,7 +67,7 @@ struct ProfileToolbarLabel: View {
 
     var body: some View {
         profiles.face(id, size: 30)
-            .statusDot(connected ? OnlinePresence.Status.online.dotColor : nil, diameter: 10, avatar: 30)
+            .statusDot(connected ? Person.Status.online.dotColor : nil, diameter: 10, avatar: 30)
             .frame(minWidth: 30, minHeight: 30)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(ShellStrings.text("Playing as \(profiles.shownName(id, launcher: name))"))

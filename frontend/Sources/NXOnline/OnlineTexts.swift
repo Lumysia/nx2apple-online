@@ -3,10 +3,11 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 extension Localizer {
-    func online(_ notice: OnlineNotice) -> String {
+    func online(_ notice: Notice) -> String {
         switch notice {
         case .unreachable: return t("online.error.unreachable")
         case .notAnInvite: return t("online.friends.error.notAnInvite")
@@ -18,7 +19,7 @@ extension Localizer {
         case .roomClosed: return t("online.error.roomClosed")
         case .needsPlayer: return t("online.error.needsPlayer")
         case .roomBack: return t("online.error.roomBack")
-        case .friends(let reason): return reason
+        default: return notice.reason ?? notice.kind
         }
     }
 

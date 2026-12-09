@@ -3,6 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 package struct FriendsPage: View {
@@ -76,7 +77,7 @@ package struct FriendsPage: View {
         } else if !p2p.ready {
             LauncherPageScroll(memoryKey: "friends.setup") { PlayerSetupCard(p2p: p2p) }
         } else if let target = navigation.profile {
-            LauncherPageScroll(memoryKey: "friends.profile") { FriendProfilePage(friends: friends, target: target).id(target.key) }
+            LauncherPageScroll(memoryKey: "friends.profile") { FriendProfilePage(friends: friends, target: target).id(target.person) }
         } else if let conversation = navigation.groupPage, let group = p2p.group(conversation) {
             LauncherPageScroll(memoryKey: "friends.group") { GroupPage(friends: friends, group: group, navigation: navigation).id(group.id) }
         } else if navigation.adding || (navigation.chat == nil && friends.list.friends.isEmpty) {
@@ -100,29 +101,29 @@ package struct FriendsPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func matches(_ player: OnlinePlayer) -> Bool {
+    private func matches(_ player: Person) -> Bool {
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return words.isEmpty || player.displayName.localizedCaseInsensitiveContains(words) || player.ownName.localizedCaseInsensitiveContains(words)
     }
 
     private var directory: FriendsDirectory { p2p.directory }
-    private var online: [OnlinePlayer] { directory.online.filter(matches) }
-    private var offline: [OnlinePlayer] { directory.offline.filter(matches) }
-    private var waiting: [OnlinePlayer] { (directory.requests + friends.list.sent).filter(matches) }
+    private var online: [Person] { directory.online.filter(matches) }
+    private var offline: [Person] { directory.offline.filter(matches) }
+    private var waiting: [Person] { (directory.requests + friends.list.sent).filter(matches) }
     private var groups: [ChatGroup] {
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return directory.groups.filter { words.isEmpty || $0.name.localizedCaseInsensitiveContains(words) }
     }
 
     private var strangers: [String] {
-        let known = Set((friends.list.friends + friends.list.requests + friends.list.sent).compactMap(\.key.p2p))
+        let known = Set((friends.list.friends + friends.list.requests + friends.list.sent).map(\.id))
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return p2p.chatList.map(\.person).filter { !known.contains($0) && p2p.group($0) == nil }
             .filter { words.isEmpty || name(of: $0).localizedCaseInsensitiveContains(words) }
     }
 
     private func name(of person: String) -> String {
-        friends.player(person: person)?.displayName ?? loc.t("friends.chat.someone")
+        friends.person(person)?.displayName ?? loc.t("friends.chat.someone")
     }
 
     private var list: some View {
@@ -142,15 +143,15 @@ package struct FriendsPage: View {
                         }
                         if !waiting.isEmpty {
                             section(loc.t("online.friends.requests"), count: friends.list.requests.count)
-                            ForEach(waiting, id: \.key) { requestRow($0) }
+                            ForEach(waiting) { requestRow($0) }
                         }
                         if !online.isEmpty {
                             section(loc.t("online.friends.online"), count: online.count)
-                            ForEach(online, id: \.key) { friendRow($0) }
+                            ForEach(online) { friendRow($0) }
                         }
                         if !offline.isEmpty {
                             section(loc.t("online.friends.offline"), count: offline.count)
-                            ForEach(offline, id: \.key) { friendRow($0) }
+                            ForEach(offline) { friendRow($0) }
                         }
                         section(loc.t("friends.groups.title"), count: groups.count) {
                             Button(action: newGroup) { Image(systemName: "plus") }
@@ -219,14 +220,14 @@ package struct FriendsPage: View {
             .contentShape(Rectangle())
     }
 
-    private func friendRow(_ friend: OnlinePlayer) -> some View {
-        let person = friend.key.p2p ?? ""
+    private func friendRow(_ friend: Person) -> some View {
+        let person = friend.id
         let unread = p2p.unread(from: person)
         let selected = navigation.chat == person && navigation.profile == nil && navigation.groupPage == nil && !navigation.adding
         let open = { open(person) }
         return Button(action: open) {
             rowShell(selected: selected) {
-                FriendAvatar(friend, friends: friends, status: friend.presence.status, size: 36)
+                FriendAvatar(friend, friends: friends, status: friend.status, size: 36)
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     HStack(spacing: DS.Space.xxs) {
                         Text(friend.displayName).font(unread > 0 ? DS.Font.bodyStrong : DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
@@ -238,7 +239,7 @@ package struct FriendsPage: View {
                         }
                     }
                     Text(status(of: friend)).font(DS.Font.footnote)
-                        .foregroundStyle(friend.presence.status == .playing ? DS.Color.statusSuccess : DS.Color.textSecondary).lineLimit(1)
+                        .foregroundStyle(friend.status == .playing ? DS.Color.statusSuccess : DS.Color.textSecondary).lineLimit(1)
                 }
                 Spacer(minLength: DS.Space.xxs)
                 CountBadge(count: unread)
@@ -253,21 +254,21 @@ package struct FriendsPage: View {
             }
         }
         .accessibilityLabel(friend.displayName)
-        .accessibilityValue(unread > 0 ? String(format: loc.t("friends.chat.unread"), String(unread)) : loc.presence(friend.presence))
+        .accessibilityValue(unread > 0 ? String(format: loc.t("friends.chat.unread"), String(unread)) : loc.presence(friend.playing))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .padTarget("friends.friend.\(friend.key.tag)", scope: "main", radius: DS.Radius.chip, activate: open)
+        .padTarget("friends.friend.\(friend.id)", scope: "main", radius: DS.Radius.chip, activate: open)
     }
 
-    private func status(of friend: OnlinePlayer) -> String {
-        guard friend.presence.status == .offline, let seen = friend.lastSeen else { return loc.presence(friend.presence) }
+    private func status(of friend: Person) -> String {
+        guard friend.status == .offline, let seen = friend.lastSeen else { return loc.presence(friend.playing) }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: loc.lang.locales.first ?? loc.lang.code)
         formatter.unitsStyle = .full
         return String(format: loc.t("friends.list.lastSeen"), formatter.localizedString(for: seen, relativeTo: Date()))
     }
 
-    private func requestRow(_ player: OnlinePlayer) -> some View {
-        let incoming = friends.list.requests.contains { $0.key == player.key }
+    private func requestRow(_ player: Person) -> some View {
+        let incoming = friends.list.requests.contains { $0.id == player.id }
         return rowShell(selected: false) {
             FriendAvatar(player, friends: friends, status: nil, size: 36)
             VStack(alignment: .leading, spacing: DS.Space.xxs) {
@@ -280,11 +281,11 @@ package struct FriendsPage: View {
                 Button { act(.decline, player) } label: { Image(systemName: "xmark") }
                     .buttonStyle(LauncherIconButtonStyle(size: 28))
                     .help(loc.t("online.friends.decline")).accessibilityLabel(loc.t("online.friends.decline"))
-                    .padTarget("friends.decline.\(player.key.tag)", scope: "main") { act(.decline, player) }
+                    .padTarget("friends.decline.\(player.id)", scope: "main") { act(.decline, player) }
                 Button { act(.accept, player) } label: { Image(systemName: "checkmark") }
                     .buttonStyle(LauncherIconButtonStyle(size: 28, selected: true))
                     .help(loc.t("online.friends.accept")).accessibilityLabel(loc.t("online.friends.accept"))
-                    .padTarget("friends.accept.\(player.key.tag)", scope: "main") { act(.accept, player) }
+                    .padTarget("friends.accept.\(player.id)", scope: "main") { act(.accept, player) }
             }
         }
     }
@@ -295,7 +296,7 @@ package struct FriendsPage: View {
         let open = { open(person) }
         return Button(action: open) {
             rowShell(selected: selected) {
-                FriendAvatar(url: nil, name: name(of: person), color: AvatarAnimals.color(forKey: person), size: 36)
+                FriendAvatar(url: nil, name: name(of: person), color: Look.color(forKey: person), size: 36)
                 Text(name(of: person)).font(unread > 0 ? DS.Font.bodyStrong : DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                 Spacer(minLength: DS.Space.xxs)
                 CountBadge(count: unread)
@@ -364,7 +365,7 @@ package struct FriendsPage: View {
         navigation.chat = person
     }
 
-    private func act(_ action: FriendAction, _ player: OnlinePlayer) {
+    private func act(_ action: FriendAction, _ player: Person) {
         Task { await friends.perform(action, on: player) }
     }
 }

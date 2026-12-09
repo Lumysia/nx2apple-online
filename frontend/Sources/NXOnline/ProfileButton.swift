@@ -17,7 +17,7 @@ struct ProfilePicture: View {
             if let image {
                 Image(nsImage: image).resizable().scaledToFill()
             } else {
-                Text(AvatarAnimals.emoji(animal) ?? "🙂").font(.system(size: size * 0.56))
+                Text(AvatarAnimals.look.emoji(animal) ?? "🙂").font(.system(size: size * 0.56))
             }
         }
         .frame(width: size, height: size)

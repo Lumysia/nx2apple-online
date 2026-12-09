@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -57,7 +58,7 @@ struct RoomControls: View {
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var link = ""
     @State private var opening = false
-    @State private var showing: OnlinePlayer?
+    @State private var showing: Person?
 
     var body: some View {
         controls.onChange(of: p2p.room?.code) { _, _ in opening = false }
@@ -82,9 +83,9 @@ struct RoomControls: View {
                 }
                 ForEach(room.everyone) { member in
                     let mine = room.isMe(member)
-                    Button { if !mine { showing = p2p.player(for: member) } } label: {
+                    Button { if !mine { showing = p2p.person(for: member) } } label: {
                         HStack(spacing: 10) {
-                            FriendPicture(player: p2p.player(for: member), friends: .shared, size: 28)
+                            FriendPicture(player: p2p.person(for: member), friends: .shared, size: 28)
                             Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
                             if member.host { RoomBadge(text: ShellStrings.text("Host")) }
                             if mine { RoomBadge(text: ShellStrings.text("You")) }
@@ -102,7 +103,7 @@ struct RoomControls: View {
                     .buttonStyle(.borderless)
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("room.member.\(member.slot)")
-                    .shellTarget("onl.room.member.\(member.slot)", enabled: !mine) { showing = p2p.player(for: member) }
+                    .shellTarget("onl.room.member.\(member.slot)", enabled: !mine) { showing = p2p.person(for: member) }
                 }
                 RoomChatRow(room: room)
                 if room.hosting, !room.isPublic {
@@ -207,7 +208,7 @@ struct RoomControls: View {
     }
 }
 
-extension OnlineNotice {
+extension Notice {
     var text: String {
         switch self {
         case .notAnInvite: return ShellStrings.text("This is not an invite link. Ask your friend for theirs.")
@@ -220,7 +221,7 @@ extension OnlineNotice {
         case .roomClosed: return ShellStrings.text("The host closed the room.")
         case .needsPlayer: return ShellStrings.text("Make your player first. As soon as it is ready you join the room and the game starts.")
         case .roomBack: return ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")
-        case .friends(let reason): return reason
+        default: return reason ?? kind
         }
     }
 }

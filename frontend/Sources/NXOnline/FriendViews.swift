@@ -3,6 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowModel
 import OnlineKit
 
 struct FriendAvatar: View {
@@ -10,14 +11,14 @@ struct FriendAvatar: View {
     let name: String
     let color: String?
     var emoji: String?
-    var status: OnlinePresence.Status?
+    var status: Person.Status?
     var size: CGFloat = 32
 
-    init(_ player: OnlinePlayer, friends: OnlineFriends, status: OnlinePresence.Status? = nil, size: CGFloat = 32) {
+    init(_ player: Person, friends: OnlineFriends, status: Person.Status? = nil, size: CGFloat = 32) {
         self.init(url: friends.avatarURL(player), name: player.displayName, color: player.color, emoji: player.avatarEmoji, status: status, size: size)
     }
 
-    init(url: URL?, name: String, color: String?, emoji: String? = nil, status: OnlinePresence.Status? = nil, size: CGFloat = 32) {
+    init(url: URL?, name: String, color: String?, emoji: String? = nil, status: Person.Status? = nil, size: CGFloat = 32) {
         self.url = url
         self.name = name
         self.color = color
@@ -47,10 +48,10 @@ struct FriendAvatar: View {
 }
 
 extension OnlinePresenceFeed.Visibility {
-    var status: OnlinePresence.Status { self == .offline ? .offline : self == .online ? .online : .playing }
+    var status: Person.Status { self == .offline ? .offline : self == .online ? .online : .playing }
 }
 
-extension OnlinePresence.Status {
+extension Person.Status {
     var tone: Color { self == .playing ? DS.Color.statusSuccess : DS.Color.statusInfo }
 }
 

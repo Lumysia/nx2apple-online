@@ -1,11 +1,12 @@
 import Foundation
 import XCTest
+import BurrowModel
 @testable import OnlineKit
 
 @MainActor
 final class PresenceFeedTests: XCTestCase {
     private func p2p() -> P2PFriends {
-        P2PFriends(showing: OnlinePlayer(key: .p2p("lia"), username: "Lia"))
+        P2PFriends(showing: Person(id: "lia", username: "Lia"))
     }
 
     private func defaults() -> UserDefaults { TestDefaults.make("presence") }

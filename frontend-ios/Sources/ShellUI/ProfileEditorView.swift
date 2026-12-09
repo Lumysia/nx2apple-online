@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import PhotosUI
 import SwiftUI
@@ -51,7 +52,7 @@ struct ProfileEditorView: View {
             Form {
                 Section {
                     VStack(spacing: 14) {
-                        ProfilePicture(image: photoImage, animal: animal, color: AvatarAnimals.color(forKey: colorKey), size: 104)
+                        ProfilePicture(image: photoImage, animal: animal, color: Look.color(forKey: colorKey), size: 104)
                             .frame(maxWidth: .infinity)
                         TextField(ShellStrings.text("Your name"), text: $name)
                             .font(.title3.weight(.semibold))
@@ -75,7 +76,7 @@ struct ProfileEditorView: View {
                         ForEach(AvatarAnimals.names, id: \.self) { option in
                             let chosen = photo == nil && animal == option
                             Button { choose(option) } label: {
-                                ProfilePicture(image: nil, animal: option, color: AvatarAnimals.color(forKey: colorKey), size: 42)
+                                ProfilePicture(image: nil, animal: option, color: Look.color(forKey: colorKey), size: 42)
                                     .padding(3)
                                     .overlay(Circle().strokeBorder(chosen ? ShellPalette.cream : .clear, lineWidth: 2.5))
                             }

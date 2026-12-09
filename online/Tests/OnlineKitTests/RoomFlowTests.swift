@@ -1,5 +1,6 @@
 import Combine
 import XCTest
+import BurrowModel
 @testable import OnlineKit
 
 @MainActor final class RoomFlowTests: XCTestCase {
@@ -9,13 +10,13 @@ import XCTest
         OnlineLog.clear()
     }
 
-    private func friend(_ person: String, name: String, room: String? = nil, titleID: String = "0400C3F00006E000") -> OnlinePlayer {
-        OnlinePlayer(key: .p2p(person), username: name, name: name,
-                     presence: room == nil ? OnlinePresence(status: .online) : OnlinePresence(status: .playing, titleID: titleID, game: "Pokémon Violet", room: room))
+    private func friend(_ person: String, name: String, room: String? = nil, titleID: String = "0400C3F00006E000") -> Person {
+        Person(id: person, username: name, name: name,
+                     presence: room == nil ? .online : OnlinePresence(status: .playing, titleID: titleID, game: "Pokémon Violet", room: room).burrow)
     }
 
-    private func me() -> OnlinePlayer {
-        OnlinePlayer(key: .p2p("sakura"), username: "Sakura", name: "Sunny Otter", color: "#AABBCC", avatar: .animal("Otter"))
+    private func me() -> Person {
+        Person(id: "sakura", username: "Sakura", name: "Sunny Otter", color: "#AABBCC", avatar: .preset("Otter"))
     }
 
     func testTheRoomForAGameIsReadTheSameWayEverywhere() throws {
@@ -115,8 +116,8 @@ import XCTest
 
     func testEveryBadgeCountsRequestsChatsAndTheRoomChat() throws {
         let p2p = P2PFriends(showing: me(), list: FriendList(friends: [friend("mio", name: "Mio")], requests: [friend("kai", name: "Kai")]))
-        p2p.chatList = [ChatConversation(person: "mio", unread: 2, last: nil, muted: false, readBy: [:]),
-                        ChatConversation(person: "spam", unread: 5, last: nil, muted: true, readBy: [:])]
+        p2p.showSample(chats: [:], conversations: [ChatConversation(person: "mio", unread: 2, last: nil, muted: false, readBy: [:]),
+                                                   ChatConversation(person: "spam", unread: 5, last: nil, muted: true, readBy: [:])])
         let seen = RoomChatSeen()
         XCTAssertEqual(p2p.attentionCount(seen), 3, "one request, two unread messages, muted chats never count")
         let room = try XCTUnwrap(P2PFriends.sample(hosting: false).room)
@@ -161,25 +162,25 @@ import XCTest
         p2p.room = P2PFriends.sample(hosting: true).room
         let room = try XCTUnwrap(p2p.room)
         let mine = try XCTUnwrap(room.me)
-        let shown = p2p.player(for: mine)
+        let shown = p2p.person(for: mine)
         XCTAssertEqual(shown.color, "#AABBCC")
-        XCTAssertEqual(shown.avatar, .animal("Otter"))
-        XCTAssertEqual(p2p.player(person: "kaito")?.displayName, "Kaito")
-        XCTAssertNil(p2p.player(person: "stranger"))
-        let stranger = p2p.player(for: RoomMember(person: "stranger", name: "Nao", host: false, connected: true, slot: 5))
+        XCTAssertEqual(shown.avatar, .preset("Otter"))
+        XCTAssertEqual(p2p.person("kaito")?.displayName, "Kaito")
+        XCTAssertNil(p2p.person("stranger"))
+        let stranger = p2p.person(for: RoomMember(person: "stranger", name: "Nao", host: false, connected: true, slot: 5))
         XCTAssertEqual(stranger.ownName, "Nao")
     }
 
     func testFriendsReadsThePlayerWithoutACopy() {
-        let p2p = P2PFriends(showing: me(), list: FriendList(friends: [friend("mio", name: "Mio")]))
-        let friends = OnlineFriends(showing: p2p, me: me(), invite: "nx2a-online://friend/x", blocked: [])
+        let p2p = P2PFriends(showing: me(), list: FriendList(friends: [friend("mio", name: "Mio")]), invite: "nx2a-online://friend/x")
+        let friends = OnlineFriends(showing: p2p)
         var changed = 0
         let watch = friends.objectWillChange.sink { _ in changed += 1 }
         p2p.notice = .roomClosed
         XCTAssertEqual(friends.notice, .roomClosed, "no run loop turn between the player and the friends list")
         XCTAssertEqual(friends.list.friends.map(\.displayName), ["Mio"])
         XCTAssertEqual(friends.invite, "nx2a-online://friend/x")
-        XCTAssertEqual(friends.player(person: "sakura")?.name, "Sunny Otter")
+        XCTAssertEqual(friends.person("sakura")?.name, "Sunny Otter")
         XCTAssertGreaterThan(changed, 0)
         watch.cancel()
     }

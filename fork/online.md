@@ -1,6 +1,6 @@
 # How the online code works
 
-What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online screens) does that its names alone do not say. The code carries no comments ([AGENTS.md](../AGENTS.md)); this is where the reasons live, by file and declaration.
+What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online screens) does that its names alone do not say. The code carries no comments ([AGENTS.md](../AGENTS.md)); this is where the reasons live, by file and declaration. Friends, chats, groups, own devices, profiles and relays are Burrow's `BurrowModel` (`P2PFriends` is its `Friends` with rooms added); their reasons are in Burrow's [docs/model.md](https://github.com/Lumysia/burrow/blob/main/docs/model.md).
 
 ## `frontend-ios/Sources/ShellUI/OnlinePlayerSetup.swift`
 
@@ -66,15 +66,10 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 
 ## `online/Sources/OnlineKit/OnlineAvatar.swift`
 
-- **`if case .animal(let name) = avatar { return AvatarAnimals.emoji(name) `**: unknown: nil, the initial shows
-- **animalField**: The profile field (Burrow 0.33: the app keeps its own fields) with the player's animal, as the picker names it ("Otter").
-- **init**: A picture when the profile has one, else the animal of its fields; nil when it has neither (a friend on Burrow 0.32 or older, or another app): the apps then draw their own fallback.
+- **AvatarAnimals**: NX2Apple Online's look for BurrowModel (`look`): the animals the picker offers, their emoji, the backgrounds and rings, made-up names, and the profile fields under `nx2a.` its saved data already uses.
 - **known**: Animals other Burrow apps may set that the picker does not offer: shown as themselves, never as another animal. (`all` stays as it is: a player without a chosen animal gets one from it by key, and that must not change.)
-- **emoji**: The animal's emoji, matched without regard to case ("cat" from a command line is Cat). Nil for a name no list has: the apps then show the player's initial, never a different animal.
 - **choseCatFace**: Lynx used to be drawn as 🐱, which is Cat's face now: a player who chose Lynx then chose that face, and is moved to Cat once (`OnlineProfiles`, which also sets it on the player friends see).
 - **rings**: The ring colours of a player's devices (each device has its own, chosen at linking, changeable in the device list).
-- **ring**: A ring for a new device: the first one no other device wears, else the least worn.
-- **rings**: Rings for the devices that have none (linked before rings), oldest first, each the least worn so far. Every device works out the same plan from the same list, so the keeper can fill in all of them and any device its own.
 
 ## `online/Sources/OnlineKit/OnlineLaunch.swift`
 
@@ -100,16 +95,12 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 
 ## `online/Sources/OnlineKit/OnlineNotice.swift`
 
-- **codeNotFound**: No player has the friend code that was looked up.
-- **notACode**: What was typed cannot be a friend code (16 letters and digits).
-- **alreadyFriends**: The friend code belongs to someone who already is a friend.
+- **Notice**: The room notices, next to BurrowModel's own.
 
 ## `online/Sources/OnlineKit/OnlinePlayer.swift`
 
+- **OnlinePresence**: A game as it travels in Burrow's presence (title id, name and version from the player's library, its local communication ids, a hosted room), read from a person with `playing`.
 - **playing**: Playing this game, with the name and version the player's library has for it.
-- **nickname**: The name this player gave the friend, shown instead of the friend's own (Burrow friends only).
-- **lastSeen**: When one of the friend's devices was last connected to this one (now while connected); nil if never.
-- **ownName**: The name the player goes by themselves.
 
 ## `online/Sources/OnlineKit/OnlinePresenceFeed.swift`
 
@@ -138,92 +129,26 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 
 ## `online/Sources/OnlineKit/OnlineRelays.swift`
 
-- **OnlineRelays**: The relays (iroh, for connections that cannot go direct) and boards (Nostr, where records are posted) this device uses. One list per device, not per profile: what is reachable depends on the network the device is on. Nil means Burrow's defaults, so a device that never changed them follows Burrow's own list as it changes.
-- **address**: The address as it will be saved, or nil when it is not one: relays are https URLs, boards wss URLs.
-- **canRemove**: The last relay stays: without one, players behind strict networks (mainland China among them) cannot be reached. Boards may all go, since friends and rooms also work through the DHT.
-- **read**: A list with an entry that is no https relay or wss board is ignored as a whole, and Burrow's defaults are used.
+- **shared**: This device's relays and boards, in `online-server.json` in the app's folder.
 
 ## `online/Sources/OnlineKit/OnlineTitles.swift`
 
 - **OnlineTitles**: Games that are one game online: the two versions of a pair play in the same rooms (Scarlet with Violet), so a room for one is a room for the other.
 - **isFor**: This room is for that game: the same title, or its pair.
 
-## `online/Sources/OnlineKit/P2PChat.swift`
+## `online/Sources/OnlineKit/GameScreenshots.swift`
 
-- **ChatAttachment**: A picture or file sent in a chat. Kept as plain values so the apps never hold Burrow's record; `file(for:)` fetches it.
-- **retracted**: Deleted for everyone by its author: shown in place as deleted, with no text or files.
-- **canChange**: What the player may do to it: only their own messages change for everyone, and not once deleted.
-- **inOrder**: A conversation reads in sent order: a message another device fills in later still goes where it was sent.
-- **timeScale**: Burrow stamps in milliseconds; a seconds stamp (older entries) reads as is.
-- **ChatTransfer**: A received file on its way to this device. Burrow keeps what arrived, so a paused transfer goes on from there.
-- **readers**: Who has read `message` (the player's own): the friend in a chat, members in a group.
-- **P2PFriends**: Direct messages with friends, through Burrow's inbox: text and pictures (a game's screenshots), unread counts for the apps' badges. One open chat at a time is marked read as messages arrive.
-- **chatPictureLimit**: Pictures bigger than this are not sent (Burrow carries them, but a chat is no file transfer).
-- **openChat**: The chat on screen: its latest messages are read in and marked read, and new ones are marked read as they come.
-- **@discardableResult**: Sends any files, of any size (up to 16 in one message), with an optional caption. Burrow reads each file where it is and works out its type from its first bytes; the other side fetches it as a stream to disk.
-- **file**: The attachment as a local file when it is here; otherwise its download starts (or goes on) and this returns nil: `chatTransfers` shows how far it is. In a group, `person` is the message's author.
-- **download**: Fetches a received attachment to disk as a stream, with progress. `person` is who sent it: in a group, the message's author. Interrupted (the sender went away, the app closed), it is kept as paused and goes on by itself when the sender is back or the app opens again.
-- **away**: The sender is away (or the link dropped): paused, and it goes on when they are back.
-- **cancelDownload**: Stops a download for good (what arrived is dropped by Burrow in time); the chip offers to fetch it again.
-- **resumeDownloads**: Paused downloads from `person` go on (they are back), or all of them (the app opened).
-- **chatWork**: Sending says what went wrong in `chatError` (shown in the chat), not in the Friends notice.
-- **readReceipts**: Whether this device tells friends how far the player read, and shows how far they did (both or neither).
-- **chatRead**: Someone read further: another of the player's devices (the unread counts move) or a friend or member (ticks).
-- **deleteForEveryone**: Deletes one of the player's own messages for everyone (whoever already got it may have kept a copy).
-- **clearConversation**: Empties the conversation on all of this player's devices; new messages still come in.
-- **chatHistoryChanged**: Another of the player's devices filled in this conversation: its order is rewritten, so what is shown is read again.
-- **chatDelivered**: A friend's or, since Burrow 0.26, a group's devices hold these of the player's messages (conversation id as `person`).
 - **GameScreenshots**: The games' own screenshots on the Mac (front_mac.m saves them under ~/Pictures/nxnative/<title id>), newest first, for the chat's picture picker.
-
-## `online/Sources/OnlineKit/P2PFriendCode.swift`
-
-- **FoundPlayer**: A player found by their friend code: shown before the request goes out, so the player can see who it reaches.
-- **animal**: The animal they chose (the "nx2a.animal" field, as the picker names it); nil when they show a picture or set none.
-- **color**: The background behind their avatar: the one they chose, else the one derived from them.
-- **findPlayer**: Looks a friend code up, as typed ("xxxx xxxx...", any case, with or without dashes). Nil, with `notice` saying why, when it cannot be a code (.notACode), nobody has it (.codeNotFound), it is the player's own (.ownInvite), they are already friends (.alreadyFriends), or nobody could be asked (.unreachable).
-- **friendCode**: A typed friend code in its written form "XXXX-XXXX-XXXX-XXXX" (Crockford base32: I and L read as 1, O as 0), or nil when it cannot be one.
-- **@discardableResult**: Sends a friend request to a player found by code.
 
 ## `online/Sources/OnlineKit/P2PFriends.swift`
 
-- **`if presence != .offline { resumeDownloads(from: person) }`**: a paused file from them goes on
-- **lastSeen**: When this device last saw it (unix seconds, 0 never); now while connected.
-- **color**: The device's ring colour ("#RRGGBB"): around the player's picture in games played from it.
-- **confirmed**: This side said the words match; the link finishes when the other side says so too.
-- **justLinked**: A device was just linked (on this side): the apps say so until the player moves on.
+- **P2PFriends**: BurrowModel's `Friends` with what NX2Apple Online adds: rooms, public lobbies, the game a player plays, and the room's network bridge.
 - **awaitingPlayer**: A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
-- **holdRoomInBackground**: While a room is open, ask iOS for background time so the node and the relay keep running through a short app switch. When it runs out iOS suspends the app: an unexpected end, so the room is kept for ten minutes, for a host and for a member.
-- **profileApplied = true**: The first open follows the profile that plays (OnlineProfiles); the default profile keeps the folder above.
-- **NotificationCenter.default.addObserver(forName: NSApplicatio**: Quitting the app is leaving the room on purpose (a crash or a forced end keeps it for a while instead).
-- **NotificationCenter.default.addObserver(forName: UIApplicatio**: A short switch to another app keeps the room: iOS gives the app some background time while a room is open.
-- **linkThisDevice**: Links this device to a player made on another device; `name` is what this device is called in the player's list (the device's own default, numbered if taken, when empty).
-- **adoptIdentity**: The profile that plays takes this player's name and picture (one record, OnlineProfiles.adoptOnline).
-- **catchUp**: Back in front: Burrow redials friends and the player's devices and fetches what came meanwhile, so the lists are current at a glance.
-- **setting**: The player's settings Burrow keeps and syncs to all of their devices (0.33, newest change wins; keys `nx2a.<name>`). Nil before Burrow is open or when never set.
-- **localSettings**: Settings without Burrow, for samples and tests (nil: Burrow's).
-- **settingsObservers**: Called when Burrow opens and whenever another of the player's devices changed a setting (`BurrowEvent.synced`).
-- **nicknameNote**: Burrow notes on a friend (0.33: kept with the friend and synced to all of the player's devices, newest change wins).
-- **nicknamesKey**: Where this device kept nicknames and favourites before they were notes; moved into notes once (`moveMarksToNotes`).
-- **notesToMove**: The notes the old lists become: only for friends, and never over a note another device already set.
-- **moveMarksToNotes**: Nicknames and favourites this device kept for itself before Burrow 0.33 become notes, so the player's other devices get them too. A note another device already has wins; the old lists go once moved.
-- **share**: Shares what the player is doing. The player's own devices always get `presence` (rooms included, so another device can offer Join); friends get `friends` when given (the visibility setting), else the same.
-- **rebind**: Closes this identity and opens another (a profile switch): its own data folder and keychain service. Nothing of the old identity stays on screen; the room, if any, is left.
-- **speaksForCurrent**: Only the identity of the profile that plays speaks for it (a switch changes the profile before this identity closes).
-- **ownRoomOffers = known.compactMap { device in**: Another of the player's devices hosting a room says so in its presence (Burrow 0.7 hands it to the person's own devices).
-- **deviceLabel**: A device's own default name: the Mac's computer name; on iPhone and iPad the model ("iPhone"), since iOS gives an app the name the owner chose only with an entitlement.
-- **seen**: When another device was last seen by this one: connected now (within the last minute), at a time, or never.
-- **placeholderLabel**: The label a keeper gives a device it adds; the device names itself as soon as it runs (nameThisDevice).
-- **ringThisDevice**: This device names itself in the player's list when it still has the keeper's placeholder (or none): the name chosen while linking, else its default, numbered if another device has it. Devices linked before rings get one (`AvatarAnimals.rings(filling:)`): the keeper fills in every device, any other its own.
-
-## `online/Sources/OnlineKit/P2PGroups.swift`
-
-- **ChatGroup**: A group chat. Its messages, unread count and files go through the same chat calls as a friend's, with `conversation` in place of the person.
-- **role**: The player's own role; nil once they left or were removed.
-- **FriendsDirectory**: What the Friends page lists: requests, friends online then offline, then groups. Every row opens its conversation.
-- **init**: Playing before merely online; within each, the latest conversation first, then by name.
-- **loadGroups**: Reads the groups again (at open, and when Burrow says one changed).
-- **@discardableResult**: A new group of friends (`people` are their person ids), with the player as its admin.
-- **deliver**: A message to a friend or to a group, by its conversation id.
+- **prepare**: The first open follows the profile that plays (OnlineProfiles); the default profile keeps the app's folder.
+- **refresh**: Another of the player's devices hosting a room says so in its presence (`ownRoomOffers`); every game seen in presence teaches OnlineTitles its local communication ids. Only the identity of the profile that plays speaks for it: the profile takes its player's name and picture (OnlineProfiles.adoptOnline).
+- **share**: Shares what the player is doing, with the room it hosts for that game. The player's own devices always get `presence`; friends get `friends` when given (the visibility setting), else the same.
+- **watchApp**: Quitting the app is leaving the room on purpose (a crash or a forced end keeps it for a while instead). On iPhone and iPad a short switch to another app keeps the room: iOS gives the app some background time while a room is open (`holdRoomInBackground`); when it runs out iOS suspends the app, an unexpected end, so the room is kept for ten minutes, for a host and for a member.
+- **notesToMove**: Nicknames and favourites this device kept for itself before they were notes become notes once (`moveMarksToNotes`): only for friends, and never over a note another device already set.
 
 ## `online/Sources/OnlineKit/P2PLobby.swift`
 
@@ -231,14 +156,6 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **P2PFriends**: Public lobbies: rooms anyone playing the same game (same version, same local play bridge) can find and join, on top of Burrow's public listings. A lobby is watched while it is on screen.
 - **lobbyTopic**: The lobby's topic: players only meet others who run the same game version over the same bridge.
 - **sortedLobby**: Rooms with places first, then the most players (a game is about to start), then the newest.
-
-## `online/Sources/OnlineKit/P2PNetworkCheck.swift`
-
-- **P2PFriends**: Burrow's view of the network (relays, boards, addresses, the path to each device) as plain text the player can read and copy to whoever helps them. Takes up to about eight seconds.
-
-## `online/Sources/OnlineKit/P2PRelaySettings.swift`
-
-- **addRelay**: Adds a relay or board after checking it answers (unless `anyway`), then uses it at once.
 
 ## `online/Sources/OnlineKit/P2PRooms.swift`
 

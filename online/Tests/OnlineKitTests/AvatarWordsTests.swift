@@ -10,7 +10,7 @@ final class AvatarWordsTests: XCTestCase {
         AvatarAnimals.namePattern = { "%1$@%2$@" }
         let made = AvatarAnimals.madeUpName(adjective: "Lucky", animal: "Otter")
         XCTAssertEqual(made.name, "幸运水獭")
-        XCTAssertEqual(made.animal, "Otter", "the stored animal stays the English key")
+        XCTAssertEqual(made.preset, "Otter", "the stored animal stays the English key")
         XCTAssertEqual(AvatarAnimals.displayName("Otter"), "水獭")
         AvatarAnimals.word = { ["Lucky": "Felice", "Otter": "Lontra"][$0] ?? $0 }
         AvatarAnimals.namePattern = { "%2$@ %1$@" }

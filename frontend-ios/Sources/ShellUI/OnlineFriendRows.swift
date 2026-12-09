@@ -1,8 +1,9 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
 struct FriendLine<Trailing: View>: View {
-    let player: OnlinePlayer
+    let player: Person
     let detail: String
     var detailColor: Color = .secondary
     var code = false
@@ -12,7 +13,7 @@ struct FriendLine<Trailing: View>: View {
     let friends: OnlineFriends
     let trailing: Trailing
 
-    init(player: OnlinePlayer, detail: String, detailColor: Color = .secondary, code: Bool = false, emphasized: Bool = false,
+    init(player: Person, detail: String, detailColor: Color = .secondary, code: Bool = false, emphasized: Bool = false,
          starred: Bool = false, detailLines: Int = 1, friends: OnlineFriends, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         self.player = player
         self.detail = detail
@@ -45,21 +46,21 @@ struct FriendLine<Trailing: View>: View {
 }
 
 struct FriendRow: View {
-    let player: OnlinePlayer
+    let player: Person
     @ObservedObject var friends: OnlineFriends
     let unread: Int
 
     private var room: String? { friends.p2p.joinableRoom(of: player) }
 
     var body: some View {
-        FriendLine(player: player, detail: player.statusText, detailColor: player.presence.status.textColor, emphasized: unread > 0,
+        FriendLine(player: player, detail: player.statusText, detailColor: player.status.textColor, emphasized: unread > 0,
                    starred: player.favorite, detailLines: 2, friends: friends) {
             if let room {
                 Button(ShellStrings.text("Join")) { join(room) }
                     .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
                     .disabled(friends.p2p.roomBusy)
-                    .accessibilityIdentifier("friends.join.\(player.key.tag)")
-                    .shellTarget("onl.friends.join.\(player.key.tag)", enabled: !friends.p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(room) }
+                    .accessibilityIdentifier("friends.join.\(player.id)")
+                    .shellTarget("onl.friends.join.\(player.id)", enabled: !friends.p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(room) }
             }
             if player.muted { Image(systemName: "bell.slash.fill").font(.caption).foregroundStyle(.secondary) }
             CountBadge(count: unread)
@@ -93,7 +94,7 @@ struct GroupRow: View {
 }
 
 struct RequestButtons: View {
-    let player: OnlinePlayer
+    let player: Person
     let friends: OnlineFriends
     let iconOnly: Bool
 
@@ -104,8 +105,8 @@ struct RequestButtons: View {
             }
             .buttonStyle(.bordered)
             .accessibilityLabel(ShellStrings.text("Decline"))
-            .accessibilityIdentifier("friends.decline.\(player.key.tag)")
-            .shellTarget("onl.friends.decline.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
+            .accessibilityIdentifier("friends.decline.\(player.id)")
+            .shellTarget("onl.friends.decline.\(player.id)", radius: ShellFocusTarget.capsule) {
                 Task { await friends.perform(.decline, on: player) }
             }
             Button { Task { await friends.perform(.accept, on: player) } } label: {
@@ -113,8 +114,8 @@ struct RequestButtons: View {
             }
             .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black)
             .accessibilityLabel(ShellStrings.text("Accept"))
-            .accessibilityIdentifier("friends.accept.\(player.key.tag)")
-            .shellTarget("onl.friends.accept.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
+            .accessibilityIdentifier("friends.accept.\(player.id)")
+            .shellTarget("onl.friends.accept.\(player.id)", radius: ShellFocusTarget.capsule) {
                 Task { await friends.perform(.accept, on: player) }
             }
         }
@@ -135,10 +136,10 @@ struct RequestLabelStyle: LabelStyle {
 }
 
 struct FriendPicture: View {
-    let player: OnlinePlayer?
+    let player: Person?
     let friends: OnlineFriends
     let size: CGFloat
-    var status: OnlinePresence.Status?
+    var status: Person.Status?
 
     var body: some View {
         ZStack {
@@ -156,14 +157,14 @@ struct FriendPicture: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .statusDot((status ?? player?.presence.status)?.dotColor, diameter: size * 0.3, avatar: size)
+        .statusDot((status ?? player?.status)?.dotColor, diameter: size * 0.3, avatar: size)
         .accessibilityHidden(true)
     }
 }
 
 struct MyPicture: View {
     let size: CGFloat
-    var status: OnlinePresence.Status?
+    var status: Person.Status?
     @ObservedObject private var profiles = OnlineProfiles.shared
 
     var body: some View {
@@ -171,7 +172,7 @@ struct MyPicture: View {
     }
 }
 
-extension OnlinePresence.Status {
+extension Person.Status {
     var dotColor: Color? {
         switch self {
         case .offline: nil
@@ -195,9 +196,9 @@ extension OnlinePresence {
     }
 }
 
-extension OnlinePlayer {
+extension Person {
     @MainActor var statusText: String {
-        guard presence.status == .offline, let lastSeen, Date().timeIntervalSince(lastSeen) > 60 else { return presence.text }
+        guard status == .offline, let lastSeen, Date().timeIntervalSince(lastSeen) > 60 else { return playing.text }
         return ShellStrings.text("Last online \(lastSeen.formatted(.relative(presentation: .named)))")
     }
 }
@@ -210,12 +211,12 @@ extension Color {
 }
 
 extension OnlinePresenceFeed.Visibility {
-    var status: OnlinePresence.Status { self == .offline ? .offline : self == .online ? .online : .playing }
+    var status: Person.Status { self == .offline ? .offline : self == .online ? .online : .playing }
 }
 
 extension OnlineFriends {
     func strangers() -> [ChatConversation] {
-        let known = Set((list.friends + list.requests + list.sent + blocked).compactMap(\.key.p2p))
+        let known = Set((list.friends + list.requests + list.sent + blocked).map(\.id))
         return p2p.chatList.filter { !known.contains($0.person) && p2p.group($0.person) == nil }
     }
 }

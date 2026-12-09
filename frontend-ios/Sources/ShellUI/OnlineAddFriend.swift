@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -5,13 +6,13 @@ struct AddFriendView: View {
     @ObservedObject var friends: OnlineFriends
     @State private var code = ""
     @State private var looking = false
-    @State private var found: (code: String, player: FoundPlayer)?
+    @State private var found: (code: String, player: FoundPerson)?
     @State private var sentTo: String?
 
     private var typed: String { code.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isLink: Bool { typed.contains("://") }
     private var canGo: Bool { !typed.isEmpty && !looking }
-    private var shown: FoundPlayer? { found.flatMap { $0.code == typed ? $0.player : nil } }
+    private var shown: FoundPerson? { found.flatMap { $0.code == typed ? $0.player : nil } }
 
     var body: some View {
         Form {
@@ -85,7 +86,7 @@ struct AddFriendView: View {
     }
 
     @ViewBuilder
-    private func foundRow(_ player: FoundPlayer) -> some View {
+    private func foundRow(_ player: FoundPerson) -> some View {
         HStack(spacing: 12) {
             picture(player)
             Text(player.name).font(.headline).lineLimit(1)
@@ -103,8 +104,8 @@ struct AddFriendView: View {
     }
 
     @ViewBuilder
-    private func picture(_ player: FoundPlayer) -> some View {
-        let color = AvatarAnimals.color(forKey: player.person)
+    private func picture(_ player: FoundPerson) -> some View {
+        let color = Look.color(forKey: player.person)
         if let animal = Self.animal(player) {
             ProfilePicture(image: nil, animal: animal, color: color, size: 44)
         } else {
@@ -116,8 +117,8 @@ struct AddFriendView: View {
         }
     }
 
-    static func animal(_ player: FoundPlayer) -> String? {
-        guard let chosen = player.animal?.lowercased() else { return nil }
+    static func animal(_ player: FoundPerson) -> String? {
+        guard let chosen = player.preset?.lowercased() else { return nil }
         return AvatarAnimals.names.first { $0.lowercased() == chosen }
     }
 
@@ -132,13 +133,13 @@ struct AddFriendView: View {
         looking = true
         found = nil
         Task {
-            let player = await friends.p2p.findPlayer(code: text)
+            let player = await friends.p2p.findPerson(code: text)
             looking = false
             found = player.map { (text, $0) }
         }
     }
 
-    private func send(_ player: FoundPlayer) {
+    private func send(_ player: FoundPerson) {
         Task {
             guard await friends.p2p.sendRequest(to: player) else { return }
             found = nil
@@ -165,8 +166,8 @@ struct BlockedPlayersView: View {
                     FriendLine(player: player, detail: player.friendCode, code: true, friends: friends) {
                         Button(ShellStrings.text("Unblock")) { Task { await friends.perform(.unblock, on: player) } }
                             .buttonStyle(.bordered).controlSize(.small)
-                            .accessibilityIdentifier("friends.unblock.\(player.key.tag)")
-                            .shellTarget("onl.friends.unblock.\(player.key.tag)", radius: ShellFocusTarget.capsule) {
+                            .accessibilityIdentifier("friends.unblock.\(player.id)")
+                            .shellTarget("onl.friends.unblock.\(player.id)", radius: ShellFocusTarget.capsule) {
                                 Task { await friends.perform(.unblock, on: player) }
                             }
                     }

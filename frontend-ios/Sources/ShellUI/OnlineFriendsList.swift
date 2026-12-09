@@ -1,3 +1,4 @@
+import BurrowModel
 import OnlineKit
 import SwiftUI
 
@@ -61,7 +62,7 @@ struct FriendsListView: View {
         }
     }
 
-    private func requestsSection(_ requests: [OnlinePlayer]) -> some View {
+    private func requestsSection(_ requests: [Person]) -> some View {
         Section(ShellStrings.text("Friend requests")) {
             ForEach(requests) { player in
                 FriendLine(player: player, detail: ShellStrings.text("Wants to be friends"), detailLines: 2, friends: friends) {
@@ -75,20 +76,19 @@ struct FriendsListView: View {
         }
     }
 
-    private func friendsSection(_ title: String, _ players: [OnlinePlayer]) -> some View {
+    private func friendsSection(_ title: String, _ players: [Person]) -> some View {
         Section {
             ForEach(players) { player in
-                if let person = player.key.p2p {
-                    NavigationLink(value: FriendsRoute.conversation(person)) {
-                        FriendRow(player: player, friends: friends, unread: p2p.unread(from: person))
-                    }
-                    .contextMenu {
-                        Button { selection = .profile(person) } label: { Label(ShellStrings.text("Profile"), systemImage: "person.crop.circle") }
-                    }
-                    .onlineRow(selected: selection == .conversation(person) || selection == .profile(person))
-                    .accessibilityIdentifier("friends.friend.\(player.key.tag)")
-                    .shellTarget("onl.friends.friend.\(player.key.tag)") { selection = .conversation(person) }
+                let person = player.id
+                NavigationLink(value: FriendsRoute.conversation(person)) {
+                    FriendRow(player: player, friends: friends, unread: p2p.unread(from: person))
                 }
+                .contextMenu {
+                    Button { selection = .profile(person) } label: { Label(ShellStrings.text("Profile"), systemImage: "person.crop.circle") }
+                }
+                .onlineRow(selected: selection == .conversation(person) || selection == .profile(person))
+                .accessibilityIdentifier("friends.friend.\(player.id)")
+                .shellTarget("onl.friends.friend.\(player.id)") { selection = .conversation(person) }
             }
         } header: {
             CountedHeader(title: title, count: players.count)
@@ -98,7 +98,7 @@ struct FriendsListView: View {
     private var othersSection: some View {
         Section(ShellStrings.text("Other chats")) {
             ForEach(friends.strangers()) { chat in
-                let player = friends.player(person: chat.person)
+                let player = friends.person(chat.person)
                 NavigationLink(value: FriendsRoute.conversation(chat.person)) {
                     HStack(spacing: 12) {
                         FriendPicture(player: player, friends: friends, size: 44)

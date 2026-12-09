@@ -53,7 +53,7 @@ public enum RoomProfile {
             context.interpolationQuality = .high
             context.draw(image, in: CGRect(x: (CGFloat(side) - drawn.width) / 2, y: (CGFloat(side) - drawn.height) / 2,
                                            width: drawn.width, height: drawn.height))
-        } else if let emoji = AvatarAnimals.emoji(animal) {
+        } else if let emoji = AvatarAnimals.look.emoji(animal) {
             let font = CTFontCreateWithName("Apple Color Emoji" as CFString, 168, nil)
             let text = NSAttributedString(string: emoji, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
             let line = CTLineCreateWithAttributedString(text)
