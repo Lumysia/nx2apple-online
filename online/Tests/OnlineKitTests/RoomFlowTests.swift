@@ -128,6 +128,22 @@ import XCTest
         XCTAssertEqual(p2p.attentionCount(seen), 3)
     }
 
+    func testAnOpenedRoomStartsTheGameThroughTheLauncher() throws {
+        let saved = (OnlineLinks.play, OnlineLibrary.lookup)
+        defer { OnlineLinks.play = saved.0; OnlineLibrary.lookup = saved.1 }
+        var started: [String] = []
+        OnlineLinks.play = { started.append($0) }
+        OnlineLibrary.lookup = { $0 == "01008F6008C5E000" ? OnlineGameInfo(titleID: $0, name: "Pokémon Violet") : nil }
+        let p2p = P2PFriends(showing: me())
+        p2p.room = OnlineRoom(titleID: "0100A3D008C5C000", code: "K7P4", hosting: true, players: 1)
+        let room = try XCTUnwrap(p2p.room)
+        XCTAssertTrue(room.isFor("01008F6008C5E000"))
+        XCTAssertTrue(OnlineLinks.playRoom(room))
+        XCTAssertEqual(started, ["01008F6008C5E000"], "the room's game, or the owned game of its pair, starts in the room")
+        OnlineLinks.play = nil
+        XCTAssertFalse(OnlineLinks.playRoom(room))
+    }
+
     func testOwnRowInARoomShowsThePlayersOwnLook() throws {
         let p2p = P2PFriends(showing: me(), list: FriendList(friends: [friend("kaito", name: "Kaito")]))
         p2p.room = P2PFriends.sample(hosting: true).room

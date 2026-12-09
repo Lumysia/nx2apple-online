@@ -145,7 +145,7 @@ struct RoomControls: View {
                     HStack {
                         if let url = URL(string: room.link) {
                             ShareLink(item: url) { Label(ShellStrings.text("Share link"), systemImage: "square.and.arrow.up") }
-                                .buttonStyle(.borderedProminent).accessibilityIdentifier("room.share")
+                                .onlinePrimaryButton().accessibilityIdentifier("room.share")
                         }
                         CopyButton(id: "room.copy", title: ShellStrings.text("Copy link"), copiedTitle: ShellStrings.text("Copied")) { copy(room) }
                             .buttonStyle(.bordered).accessibilityIdentifier("room.copy")
@@ -204,7 +204,7 @@ struct RoomControls: View {
                 HStack {
                     Text(offer.ownDevice ? ShellStrings.text("Your \(offer.host) is hosting this game.") : ShellStrings.text("\(offer.host) is hosting this game."))
                     Spacer()
-                    Button(ShellStrings.text("Join")) { join(offer.link) }.buttonStyle(.borderedProminent).disabled(p2p.roomBusy)
+                    Button(ShellStrings.text("Join")) { join(offer.link) }.onlinePrimaryButton().disabled(p2p.roomBusy)
                         .accessibilityIdentifier("room.offer")
                         .shellTarget("onl.room.offer.\(offer.id)", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(offer.link) }
                 }
@@ -231,7 +231,7 @@ struct RoomControls: View {
     private func opened(_ room: OnlineRoom) {
         opening = false
         if !room.isPublic { copy(room) }
-        play?()
+        if let play { play() } else { OnlineLinks.playRoom(room) }
     }
 
     private func join() { join(link) }

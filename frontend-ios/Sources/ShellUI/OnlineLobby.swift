@@ -67,7 +67,7 @@ struct LobbySection: View {
             Spacer(minLength: 8)
             Text(verbatim: "\(listing.players)/\(listing.places)").font(.callout).monospacedDigit().foregroundStyle(.secondary)
             Button(listing.full ? ShellStrings.text("Full") : ShellStrings.text("Join")) { join(listing) }
-                .buttonStyle(.borderedProminent)
+                .onlinePrimaryButton()
                 .disabled(listing.full || p2p.roomBusy)
                 .accessibilityLabel(ShellStrings.text("Join \(listing.host)'s room"))
                 .accessibilityIdentifier("lobby.join.\(listing.id)")
@@ -134,7 +134,7 @@ struct OpenRoomForm: View {
                 Button(action: open) {
                     if busy { ProgressView() } else { Label(ShellStrings.text("Open and play"), systemImage: isPublic ? "globe" : "person.2.fill") }
                 }
-                .buttonStyle(.borderedProminent)
+                .onlinePrimaryButton()
                 .disabled(!canOpen)
                 .accessibilityIdentifier("room.host")
                 .shellTarget("onl.room.form.open", enabled: canOpen, radius: ShellFocusTarget.capsule, action: open)

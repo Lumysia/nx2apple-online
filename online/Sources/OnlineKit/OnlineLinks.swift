@@ -22,11 +22,19 @@ public enum OnlineLinks {
             note("room link: not joined (\(friends.notice.map { "\($0)" } ?? "no notice"))")
             return
         }
+        playRoom(room)
+    }
+
+    @discardableResult
+    public static func playRoom(_ room: OnlineRoom) -> Bool {
         guard let play else {
-            note("room link: joined \(room.titleID), no launcher to start the game yet")
-            return
+            note("room: \(room.titleID) is open, no launcher to start the game yet")
+            return false
         }
-        play(OnlineLibrary.owned(for: room.titleID)?.titleID ?? room.titleID)
+        let titleID = OnlineLibrary.owned(for: room.titleID)?.titleID ?? room.titleID
+        note("room: starting \(titleID) in the room for \(room.titleID)")
+        play(titleID)
+        return true
     }
 
     @discardableResult

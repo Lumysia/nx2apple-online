@@ -17,8 +17,8 @@ struct PlaySheet: View {
                 if p2p.phase == .needsSetup && !p2p.offline {
                     PlayerSetupSection(p2p: p2p)
                 } else {
-                    Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: start) } footer: { RoomFooter(titleID: titleID) }
-                    if !inRoom { LobbySection(p2p: p2p, titleID: titleID, name: name, version: LobbyVersion.usable(version), play: start) }
+                    Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom) } footer: { RoomFooter(titleID: titleID) }
+                    if !inRoom { LobbySection(p2p: p2p, titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom) }
                 }
                 if !inRoom {
                     Section {
@@ -44,6 +44,15 @@ struct PlaySheet: View {
     private func start() {
         dismiss()
         play()
+    }
+
+    private func startInRoom() {
+        guard let room = p2p.room, room.isFor(titleID) else { return start() }
+        dismiss()
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            OnlineLinks.playRoom(room)
+        }
     }
 }
 
