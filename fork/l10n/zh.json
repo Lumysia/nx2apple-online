@@ -155,6 +155,8 @@
   "online.mail.badAddress": "请输入完整的地址，比如 me@example.org。",
   "online.mail.badHost": "这不是服务器名称。请输入像 mail.example.org 这样的名称。",
   "online.mail.badPort": "端口是 1 到 65535 之间的数字。",
+  "online.heat.short": "Mac 过热",
+  "online.heat.note": "Mac 温度过高：在它降温之前，游戏可能会变慢。",
   "online.rooms.leave": "离开房间",
   "online.friends.accept": "接受",
   "online.friends.add": "添加好友",

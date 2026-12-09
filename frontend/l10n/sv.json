@@ -3476,6 +3476,8 @@
   "online.friends.unblock": "Avblockera",
   "online.friends.unfavorite": "Ta bort från favoriter",
   "online.friends.waiting": "Väntar på svar",
+  "online.heat.note": "Macen är varm: spel kan gå långsammare tills den har svalnat.",
+  "online.heat.short": "Macen är varm",
   "online.invite.ended": "Rummet är stängt",
   "online.invite.game": "Ett spel",
   "online.invite.hosted": "Värd: %@",

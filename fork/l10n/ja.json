@@ -155,6 +155,8 @@
   "online.mail.badAddress": "me@example.org のように、アドレス全体を入力してください。",
   "online.mail.badHost": "サーバー名ではありません。mail.example.org のように入力してください。",
   "online.mail.badPort": "ポートは 1〜65535 の数字です。",
+  "online.heat.short": "Mac が高温",
+  "online.heat.note": "Mac が高温です。冷えるまでゲームの動作が遅くなることがあります。",
   "online.rooms.leave": "ルームを抜ける",
   "online.friends.accept": "承認",
   "online.friends.add": "フレンドを追加",

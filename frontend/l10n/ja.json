@@ -3475,6 +3475,8 @@
   "online.friends.unblock": "ブロック解除",
   "online.friends.unfavorite": "お気に入りから外す",
   "online.friends.waiting": "返事を待っています",
+  "online.heat.note": "Mac が高温です。冷えるまでゲームの動作が遅くなることがあります。",
+  "online.heat.short": "Mac が高温",
   "online.invite.ended": "ルームは閉じました",
   "online.invite.game": "ゲーム",
   "online.invite.hosted": "ホスト: %@",

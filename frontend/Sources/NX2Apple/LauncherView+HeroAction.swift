@@ -164,6 +164,7 @@ extension LauncherView {
                 heroSecondary($0, symbol: "person.2.fill", id: "hero.together", enabled: true, help: loc.t("online.rooms.title"), action: $1)
             }
             .onAppear { playLinksHere() }
+            HeatWarning()
         }
     }
 
