@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Daily follow-up of NX2Apple: merge upstream main, keep the fork's rules applied, report what blocks.
+"""Daily follow-up of NX2Apple's final releases: merge a new one, keep the fork's rules applied, report what blocks.
 
-  python3 fork/sync.py merge [--upstream-ref REF]   merge REF (default upstream/main) into HEAD; prints changed=yes|no|conflict|stale
-  python3 fork/sync.py release-plan                 what the scheduled run should release (prints key=value lines)
+  python3 fork/sync.py merge --upstream-ref REF     merge REF (an NX2Apple final tag) into HEAD; prints changed=yes|no|conflict|stale
+  python3 fork/sync.py upstream-final               NX2Apple's newest final release and whether main still has to follow it
   python3 fork/sync.py next-rc VERSION              the next free vVERSION-rcN tag
   python3 fork/sync.py issue BODY_FILE              open or update the one fork-sync issue, print its link
   python3 fork/sync.py close-issue URL              close the fork-sync issue after a green run
@@ -86,7 +86,10 @@ def reset_revision(before_version):
 
 
 def cmd_merge(args):
-    ref = args[args.index('--upstream-ref') + 1] if '--upstream-ref' in args else 'upstream/main'
+    if '--upstream-ref' not in args:
+        print('merge needs --upstream-ref: the fork follows NX2Apple only at its final release tags', file=sys.stderr)
+        return 2
+    ref = args[args.index('--upstream-ref') + 1]
     if git('merge-base', '--is-ancestor', ref, 'HEAD', check=False).returncode == 0:
         out(changed='no')
         return 0
@@ -111,15 +114,9 @@ def cmd_merge(args):
         return 1
     git('add', '-u')
     git('add', '--', *{rule.path for rule in rewrite.rules(rewrite.load(ROOT)) if isinstance(rule, rewrite.Copy)})
-    git('commit', '--no-edit', '-m', f'fork: merge NX2Apple {sha[:12]}')
+    git('commit', '--no-edit', '-m', f'fork: merge NX2Apple {ref.rsplit("/", 1)[-1]} ({sha[:12]})')
     out(changed='yes', upstream=sha)
     return 0
-
-
-def releases(repo):
-    r = gh('api', f'repos/{repo}/releases?per_page=100', '--jq', '.[] | [.tag_name, .prerelease, .draft] | @tsv', check=False)
-    rows = [l.split('\t') for l in r.stdout.splitlines() if l.strip()]
-    return {t: (p == 'true', d == 'true') for t, p, d in rows}
 
 
 def upstream_latest(repo):
@@ -127,32 +124,25 @@ def upstream_latest(repo):
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
-def version_tuple(v):
-    return tuple(int(x) for x in v.split('.'))
-
-
-def release_plan(latest, base, revision, finals, skipped=()):
-    m = FINAL.match(latest)
-    if not m:
-        return {'release': 'none', 'reason': 'upstream has no final release'}
-    upstream = m.group(1)
+def final_plan(latest, followed, skipped=()):
+    """What the scheduled run does with NX2Apple's newest release: follow a final tag main does not have yet, nothing else."""
+    if not FINAL.match(latest):
+        return {'follow': 'no', 'reason': f'NX2Apple has no final release ({latest or "none"})'}
     if latest in skipped:
-        return {'release': 'none', 'reason': f'{latest} is skipped (fork.json skipped_releases)'}
-    followed = [t for t in finals if re.fullmatch(re.escape(f'v{upstream}.') + r'[1-9][0-9]*', t)]
+        return {'follow': 'no', 'reason': f'{latest} is skipped (fork.json skipped_releases)'}
     if followed:
-        return {'release': 'none', 'reason': f'{latest} is followed by {followed[0]}'}
-    if upstream == base:
-        return {'release': 'final', 'version': f'{base}.{revision}', 'upstream_tag': latest}
-    if version_tuple(upstream) < version_tuple(base):
-        return {'release': 'missed', 'reason': f'upstream released {latest} but main is already at {base}'}
-    return {'release': 'none', 'reason': f'upstream released {latest}, main is still at {base}'}
+        return {'follow': 'no', 'reason': f'main already has {latest}'}
+    return {'follow': 'yes', 'tag': latest}
 
 
-def cmd_release_plan(_args):
+def cmd_upstream_final(_args):
     data = fork()
-    finals = [t for t, (pre, draft) in releases(data['repository']).items() if not pre and not draft]
-    out(**release_plan(upstream_latest(data['upstream']), rewrite.upstream_version(), data['revision'], finals,
-                       data.get('skipped_releases', [])))
+    latest = upstream_latest(data['upstream'])
+    followed = False
+    if FINAL.match(latest):
+        git('fetch', '--no-tags', 'upstream', f'refs/tags/{latest}:refs/tags/upstream/{latest}', check=False)
+        followed = git('merge-base', '--is-ancestor', f'refs/tags/upstream/{latest}', 'HEAD', check=False).returncode == 0
+    out(**final_plan(latest, followed, data.get('skipped_releases', [])))
     return 0
 
 
@@ -215,7 +205,7 @@ def cmd_workflows(_args):
     return 0
 
 
-COMMANDS = {'merge': cmd_merge, 'release-plan': cmd_release_plan, 'next-rc': cmd_next_rc, 'issue': cmd_issue,
+COMMANDS = {'merge': cmd_merge, 'upstream-final': cmd_upstream_final, 'next-rc': cmd_next_rc, 'issue': cmd_issue,
             'close-issue': cmd_close_issue, 'workflows': cmd_workflows}
 
 
