@@ -10,7 +10,7 @@ struct GameLaunchActions: View {
     var expands = false
     var alignment: Alignment = .leading
     var transitionDuration: Double = 0.3
-    @ObservedObject var heat: DeviceHeat = .shared
+    @ObservedObject private var heat = DeviceHeat.shared
     @State private var divisionInsets = EdgeInsets()
     /// Supplied when the parent coordinates actions across its adaptive layouts.
     var glassNamespace: Namespace.ID? = nil
