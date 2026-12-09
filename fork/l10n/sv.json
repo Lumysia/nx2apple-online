@@ -406,7 +406,6 @@
   "ios.ui.online.lobby.noVersion": "Offentliga rum är avstängda för det här spelet eftersom versionen är okänd. Rum med länk fungerar fortfarande.",
   "ios.ui.online.lobby.title": "Offentliga rum",
   "ios.ui.online.lobby.note": "Rum som alla som spelar version %@ av spelet kan gå med i.",
-  "ios.ui.online.lobby.empty": "Inga offentliga rum just nu.",
   "ios.ui.online.lobby.looking": "Letar efter rum …",
   "ios.ui.online.lobby.full": "Fullt",
   "ios.ui.online.lobby.joinFor": "Gå med i %@s rum",
@@ -710,5 +709,11 @@
   "online.rooms.ended": "Rummet avslutades medan värden var borta.",
   "ios.ui.online.rooms.ended": "Rummet avslutades medan värden var borta.",
   "online.rooms.reopen": "Öppna ett nytt rum",
-  "ios.ui.online.rooms.reopen": "Öppna ett nytt rum"
+  "ios.ui.online.rooms.reopen": "Öppna ett nytt rum",
+  "ios.ui.online.lobby.browse": "Bläddra bland öppna rum",
+  "ios.ui.online.lobby.found": "Hittade rum: %@",
+  "ios.ui.online.lobby.nothingYet": "Inget hittat än. Nya rum dyker upp här så länge fönstret är öppet.",
+  "ios.ui.online.rooms.version.same": "Samma version som din",
+  "ios.ui.online.rooms.version.differs": "%@ · du %@",
+  "ios.ui.online.rooms.version.differsLong": "Deras version är %@, din är %@."
 }

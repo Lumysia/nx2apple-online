@@ -406,7 +406,6 @@
   "ios.ui.online.lobby.noVersion": "このゲームはバージョンが分からないため、公開ルームは使えません。リンクで参加するルームはそのまま使えます。",
   "ios.ui.online.lobby.title": "公開ルーム",
   "ios.ui.online.lobby.note": "このゲームのバージョン %@ を遊んでいる人ならだれでも参加できるルームです。",
-  "ios.ui.online.lobby.empty": "いま公開ルームはありません。",
   "ios.ui.online.lobby.looking": "ルームを探しています…",
   "ios.ui.online.lobby.full": "満員",
   "ios.ui.online.lobby.joinFor": "%@ のルームに参加",
@@ -710,5 +709,11 @@
   "online.rooms.ended": "ホストの不在中にルームが終了しました。",
   "ios.ui.online.rooms.ended": "ホストの不在中にルームが終了しました。",
   "online.rooms.reopen": "新しいルームを開く",
-  "ios.ui.online.rooms.reopen": "新しいルームを開く"
+  "ios.ui.online.rooms.reopen": "新しいルームを開く",
+  "ios.ui.online.lobby.browse": "公開ルームを探す",
+  "ios.ui.online.lobby.found": "見つかったルーム：%@",
+  "ios.ui.online.lobby.nothingYet": "まだ見つかりません。このウィンドウを開いている間、新しいルームはここに表示されます。",
+  "ios.ui.online.rooms.version.same": "あなたと同じバージョン",
+  "ios.ui.online.rooms.version.differs": "%@ · あなた %@",
+  "ios.ui.online.rooms.version.differsLong": "相手のバージョンは %@、あなたは %@ です。"
 }

@@ -406,7 +406,6 @@
   "ios.ui.online.lobby.noVersion": "Öffentliche Räume sind für dieses Spiel aus, weil seine Version unbekannt ist. Räume mit Link gehen weiterhin.",
   "ios.ui.online.lobby.title": "Öffentliche Räume",
   "ios.ui.online.lobby.note": "Räume, denen alle beitreten können, die Version %@ dieses Spiels spielen.",
-  "ios.ui.online.lobby.empty": "Gerade keine öffentlichen Räume.",
   "ios.ui.online.lobby.looking": "Räume werden gesucht …",
   "ios.ui.online.lobby.full": "Voll",
   "ios.ui.online.lobby.joinFor": "Dem Raum von %@ beitreten",
@@ -710,5 +709,11 @@
   "online.rooms.ended": "Der Raum wurde beendet, während der Gastgeber weg war.",
   "ios.ui.online.rooms.ended": "Der Raum wurde beendet, während der Gastgeber weg war.",
   "online.rooms.reopen": "Neuen Raum öffnen",
-  "ios.ui.online.rooms.reopen": "Neuen Raum öffnen"
+  "ios.ui.online.rooms.reopen": "Neuen Raum öffnen",
+  "ios.ui.online.lobby.browse": "Öffentliche Räume ansehen",
+  "ios.ui.online.lobby.found": "Gefundene Räume: %@",
+  "ios.ui.online.lobby.nothingYet": "Noch nichts gefunden. Neue Räume erscheinen hier, solange dieses Fenster offen ist.",
+  "ios.ui.online.rooms.version.same": "Gleiche Version wie deine",
+  "ios.ui.online.rooms.version.differs": "%@ · du %@",
+  "ios.ui.online.rooms.version.differsLong": "Die Version dort ist %@, deine ist %@."
 }

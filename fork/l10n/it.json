@@ -406,7 +406,6 @@
   "ios.ui.online.lobby.noVersion": "Le stanze pubbliche non sono disponibili per questo gioco perché la sua versione è sconosciuta. Le stanze con link funzionano comunque.",
   "ios.ui.online.lobby.title": "Stanze pubbliche",
   "ios.ui.online.lobby.note": "Stanze in cui può entrare chiunque giochi alla versione %@ di questo gioco.",
-  "ios.ui.online.lobby.empty": "Nessuna stanza pubblica al momento.",
   "ios.ui.online.lobby.looking": "Ricerca di stanze…",
   "ios.ui.online.lobby.full": "Piena",
   "ios.ui.online.lobby.joinFor": "Entra nella stanza di %@",
@@ -710,5 +709,11 @@
   "online.rooms.ended": "La stanza è finita mentre chi ospita era assente.",
   "ios.ui.online.rooms.ended": "La stanza è finita mentre chi ospita era assente.",
   "online.rooms.reopen": "Apri una nuova stanza",
-  "ios.ui.online.rooms.reopen": "Apri una nuova stanza"
+  "ios.ui.online.rooms.reopen": "Apri una nuova stanza",
+  "ios.ui.online.lobby.browse": "Sfoglia le stanze pubbliche",
+  "ios.ui.online.lobby.found": "Stanze trovate: %@",
+  "ios.ui.online.lobby.nothingYet": "Ancora niente. Le nuove stanze compaiono qui finché questa finestra resta aperta.",
+  "ios.ui.online.rooms.version.same": "Stessa versione della tua",
+  "ios.ui.online.rooms.version.differs": "%@ · tu %@",
+  "ios.ui.online.rooms.version.differsLong": "La sua versione è %@, la tua è %@."
 }
