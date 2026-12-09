@@ -156,7 +156,7 @@ extension P2PFriends {
             let read = LobbyPayload.read(listing.payload)
             let entry = LobbyListing(id: listing.id, places: Int(listing.places), free: Int(listing.free), host: read?.host ?? "",
                                      game: read?.game ?? "", note: read?.note ?? "",
-                                     updated: Date(timeIntervalSince1970: TimeInterval(listing.updated) / ChatMessage.timeScale(listing.updated)))
+                                     updated: Date(stamp: listing.updated))
             var list = lobby.filter { $0.id != listing.id }
             list.append(entry)
             lobby = Self.sortedLobby(list)
