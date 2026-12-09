@@ -124,7 +124,7 @@ jobs:
           git push -f origin "HEAD:refs/heads/$branch"
           { echo "branch=$branch"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
           gh workflow run tests.yml --ref "$branch"
-          gh workflow run fork-checks.yml --ref "$branch" -f captures=false
+          gh workflow run fork-checks.yml --ref "$branch"
           if [ "$KIND" = rc ]; then
             tag=$(python3 fork/sync.py next-rc "$VERSION")
             git tag "$tag" "$sha"

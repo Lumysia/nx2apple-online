@@ -6,11 +6,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      captures:
-        description: 'draw the online views in every language for review (the daily sync skips them)'
-        type: boolean
-        default: false
 
 concurrency:
   group: fork-checks-${{ github.event.pull_request.number || github.ref }}
