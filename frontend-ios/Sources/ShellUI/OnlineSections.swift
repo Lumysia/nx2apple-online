@@ -72,9 +72,9 @@ struct RoomFooter: View {
     @ObservedObject var p2p: P2PFriends = .shared
 
     var body: some View {
-        if let room = p2p.room, room.titleID == titleID.uppercased(), room.isPublic {
+        if let room = p2p.room, room.isFor(titleID), room.isPublic {
             EmptyView()
-        } else if let room = p2p.room, room.titleID == titleID.uppercased(), room.hosting {
+        } else if let room = p2p.room, room.isFor(titleID), room.hosting {
             Text(ShellStrings.text("Friends tap the link, or Join on your row in their friends list."))
         } else {
             Text(ShellStrings.text("Open a room and send the link: friends tap it to play with you."))
@@ -95,7 +95,7 @@ struct RoomControls: View {
     @State private var endingOnline = false
 
     var body: some View {
-        if let room = p2p.room, room.titleID == titleID.uppercased() {
+        if let room = p2p.room, room.isFor(titleID) {
             VStack(alignment: .leading, spacing: 10) {
                 if room.isPublic {
                     HStack(spacing: 6) {

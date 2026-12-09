@@ -9,7 +9,7 @@ struct PlaySheet: View {
     @ObservedObject private var p2p: P2PFriends = .shared
     @Environment(\.dismiss) private var dismiss
 
-    private var inRoom: Bool { p2p.room?.titleID == titleID.uppercased() }
+    private var inRoom: Bool { p2p.room?.isFor(titleID) ?? false }
 
     var body: some View {
         NavigationStack {
@@ -55,7 +55,7 @@ struct PlayOfflineButton: View {
     @ObservedObject private var p2p: P2PFriends = .shared
 
     var body: some View {
-        if p2p.room?.titleID != titleID.uppercased() {
+        if !(p2p.room?.isFor(titleID) ?? false) {
             Button(action: play) {
                 Label(ShellStrings.text("Play offline"), systemImage: "wifi.slash")
                     .lineLimit(1)
@@ -72,5 +72,5 @@ struct PlayOfflineButton: View {
 }
 
 enum OnlinePlayStart {
-    @MainActor static func needsSheet(titleID: String) -> Bool { P2PFriends.shared.room?.titleID != titleID.uppercased() }
+    @MainActor static func needsSheet(titleID: String) -> Bool { !(P2PFriends.shared.room?.isFor(titleID) ?? false) }
 }

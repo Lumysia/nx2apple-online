@@ -183,12 +183,12 @@ extension OnlinePresence.Status {
 }
 
 extension OnlinePresence {
-    var text: String {
+    @MainActor var text: String {
         switch status {
         case .offline: return ShellStrings.text("Offline")
         case .online: return ShellStrings.text("Online")
         case .playing:
-            let name = game.isEmpty ? titleID : game
+            let name = OnlineLibrary.name(of: self)
             let line = name.isEmpty ? ShellStrings.text("Playing a game") : ShellStrings.text("Playing \(name)")
             return detail.isEmpty ? line : "\(line) · \(detail)"
         }
@@ -196,7 +196,7 @@ extension OnlinePresence {
 }
 
 extension OnlinePlayer {
-    var statusText: String {
+    @MainActor var statusText: String {
         guard presence.status == .offline, let lastSeen, Date().timeIntervalSince(lastSeen) > 60 else { return presence.text }
         return ShellStrings.text("Last online \(lastSeen.formatted(.relative(presentation: .named)))")
     }

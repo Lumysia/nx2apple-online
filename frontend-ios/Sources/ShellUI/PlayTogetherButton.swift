@@ -12,7 +12,7 @@ struct PlayTogetherButton: View {
     @ObservedObject private var p2p: P2PFriends = .shared
     @State private var open = false
 
-    private var inRoom: OnlineRoom? { p2p.room.flatMap { $0.titleID == titleID.uppercased() ? $0 : nil } }
+    private var inRoom: OnlineRoom? { p2p.room.flatMap { $0.isFor(titleID) ? $0 : nil } }
     private var offers: Int { inRoom == nil ? p2p.roomOffers(titleID: titleID).count : 0 }
 
     var body: some View {

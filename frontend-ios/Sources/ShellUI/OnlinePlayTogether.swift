@@ -86,7 +86,7 @@ struct PlayTogetherInviteSheet: View {
     }
 
     private func roomName(_ room: OnlineRoom) -> String {
-        games.first { $0.titleID == room.titleID.uppercased() }?.name ?? room.titleID
+        OnlineLibrary.owned(for: room.titleID)?.name ?? games.first { room.isFor($0.titleID) }?.name ?? room.titleID
     }
 
     private func open(_ game: OnlineGame) {
