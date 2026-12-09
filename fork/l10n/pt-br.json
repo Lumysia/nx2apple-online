@@ -719,5 +719,7 @@
   "ios.ui.online.rooms.gameRunning": "O jogo ainda está aberto",
   "ios.ui.online.rooms.gameRunningNote": "Sair da sala encerra o jogo online. Salve antes se o jogo pedir e depois feche-o ou continue jogando offline.",
   "ios.ui.online.rooms.quitGame": "Sair do jogo",
-  "ios.ui.online.rooms.keepOffline": "Continuar jogando offline"
+  "ios.ui.online.rooms.keepOffline": "Continuar jogando offline",
+  "ios.ui.online.saved.title": "Mensagens salvas",
+  "ios.ui.online.saved.note": "Notas e arquivos para você, em todos os seus dispositivos."
 }

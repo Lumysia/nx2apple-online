@@ -719,5 +719,7 @@
   "ios.ui.online.rooms.gameRunning": "Spelet är fortfarande igång",
   "ios.ui.online.rooms.gameRunningNote": "När du lämnar rummet slutar onlinespelet. Spara först om spelet ber om det, och avsluta sedan eller fortsätt spela offline.",
   "ios.ui.online.rooms.quitGame": "Avsluta spelet",
-  "ios.ui.online.rooms.keepOffline": "Fortsätt spela offline"
+  "ios.ui.online.rooms.keepOffline": "Fortsätt spela offline",
+  "ios.ui.online.saved.title": "Sparade meddelanden",
+  "ios.ui.online.saved.note": "Anteckningar och filer till dig själv, på alla dina enheter."
 }

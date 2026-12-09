@@ -2309,6 +2309,8 @@
   "ios.ui.online.rooms.version.same": "Same version as yours",
   "ios.ui.online.rooms.waiting": "Waiting for friends to join…",
   "ios.ui.online.rooms.you": "You",
+  "ios.ui.online.saved.note": "Notes and files for yourself, on all your devices.",
+  "ios.ui.online.saved.title": "Saved messages",
   "ios.ui.online.settings.chats": "Chats",
   "ios.ui.online.settings.readReceipts": "Read receipts",
   "ios.ui.online.settings.readReceiptsNote": "Friends see when you read their messages, and you see when they read yours. Off for one, off for both.",

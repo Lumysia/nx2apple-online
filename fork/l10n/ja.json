@@ -719,5 +719,7 @@
   "ios.ui.online.rooms.gameRunning": "ゲームはまだ起動しています",
   "ios.ui.online.rooms.gameRunningNote": "ルームを出るとオンラインプレイは終わります。必要ならゲーム内で先にセーブしてから、ゲームを終了するかオフラインで続けてください。",
   "ios.ui.online.rooms.quitGame": "ゲームを終了",
-  "ios.ui.online.rooms.keepOffline": "オフラインで続ける"
+  "ios.ui.online.rooms.keepOffline": "オフラインで続ける",
+  "ios.ui.online.saved.title": "保存したメッセージ",
+  "ios.ui.online.saved.note": "自分用のメモとファイル。すべてのデバイスで使えます。"
 }

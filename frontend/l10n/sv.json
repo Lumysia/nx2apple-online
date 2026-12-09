@@ -2310,6 +2310,8 @@
   "ios.ui.online.rooms.version.same": "Samma version som din",
   "ios.ui.online.rooms.waiting": "Väntar på dina vänner…",
   "ios.ui.online.rooms.you": "Du",
+  "ios.ui.online.saved.note": "Anteckningar och filer till dig själv, på alla dina enheter.",
+  "ios.ui.online.saved.title": "Sparade meddelanden",
   "ios.ui.online.settings.chats": "Chattar",
   "ios.ui.online.settings.readReceipts": "Läskvitton",
   "ios.ui.online.settings.readReceiptsNote": "Vänner ser när du läst deras meddelanden och du ser när de läst dina. Av för en är av för båda.",

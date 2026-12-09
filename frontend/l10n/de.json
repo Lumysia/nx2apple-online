@@ -2311,6 +2311,8 @@
   "ios.ui.online.rooms.version.same": "Gleiche Version wie deine",
   "ios.ui.online.rooms.waiting": "Warte auf deine Freunde…",
   "ios.ui.online.rooms.you": "Du",
+  "ios.ui.online.saved.note": "Notizen und Dateien für dich selbst, auf all deinen Geräten.",
+  "ios.ui.online.saved.title": "Gespeicherte Nachrichten",
   "ios.ui.online.settings.chats": "Chats",
   "ios.ui.online.settings.readReceipts": "Lesebestätigungen",
   "ios.ui.online.settings.readReceiptsNote": "Freunde sehen, wann du ihre Nachrichten gelesen hast, und du siehst es bei ihnen. Aus bei einem heißt aus bei beiden.",
