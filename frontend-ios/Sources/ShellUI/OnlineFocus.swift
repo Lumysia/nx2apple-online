@@ -46,10 +46,19 @@ private struct OnlineFocusKey: EnvironmentKey {
     static var defaultValue: OnlineFocusLink? { nil }
 }
 
+private struct CloseOnlineSheetKey: EnvironmentKey {
+    static var defaultValue: @MainActor () -> Void { {} }
+}
+
 extension EnvironmentValues {
     var onlineFocus: OnlineFocusLink? {
         get { self[OnlineFocusKey.self] }
         set { self[OnlineFocusKey.self] = newValue }
+    }
+
+    var closeOnlineSheet: @MainActor () -> Void {
+        get { self[CloseOnlineSheetKey.self] }
+        set { self[CloseOnlineSheetKey.self] = newValue }
     }
 }
 
@@ -60,7 +69,6 @@ struct OnlineFocusScope: ViewModifier {
     @Environment(\.onlineFocus) private var link
     @Environment(\.shellFocus) private var focus
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isPresented) private var isPresented
     @State private var owner = UUID()
     @State private var seen = FocusTargetBuffer()
 
@@ -76,15 +84,18 @@ struct OnlineFocusScope: ViewModifier {
                     link?.scopes.update(owner, targets: seen.values)
                 }
                 .onDisappear { link?.scopes.close(owner) }
-                .onChange(of: isPresented) { _, presented in
-                    if !presented { link?.scopes.close(owner) }
-                }
                 .onChange(of: focus.id) { _, id in
                     guard focus.visible, let id, id.hasPrefix(FocusLayer.online.prefix) else { return }
                     proxy.scrollTo(id)
                 }
                 .modifier(ShellKeyboardNavigation(active: link != nil) { link?.handle($0) })
+                .environment(\.closeOnlineSheet, close)
         }
+    }
+
+    private func close() {
+        link?.scopes.close(owner)
+        dismiss()
     }
 }
 

@@ -30,7 +30,7 @@ import XCTest
                 return nil
             })), Self.screen),
             ("network-none", AnyView(NetworkCheckView(check: { nil })), Self.screen),
-            ("settings-online", AnyView(OnlineSettingsView {}), Self.screen),
+            ("settings-online", AnyView(OnlineSettingsView()), Self.screen),
             ("conversation-editing", AnyView(NavigationStack {
                 OnlineChatView(conversation: "mio", friends: sample, editing: sample.p2p.messages(with: "mio").first { $0.edited != nil })
             }.onlineSheet("onl.chat.send")), Self.screen),

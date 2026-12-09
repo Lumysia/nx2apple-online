@@ -3,7 +3,6 @@ import OnlineKit
 import SwiftUI
 
 struct OnlineSettingsView: View {
-    let close: () -> Void
     @ObservedObject private var p2p = P2PFriends.shared
     @State private var readReceipts = true
     @State private var checkingNetwork = false
@@ -35,15 +34,13 @@ struct OnlineSettingsView: View {
             .onlineTitle(ShellStrings.text("Online settings"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(ShellStrings.text("Done"), action: close)
-                        .accessibilityIdentifier("onlineSettings.done")
-                        .shellTarget("onl.settings.done", radius: ShellFocusTarget.capsule, action: close)
+                    OnlineSheetDoneButton(id: "onl.settings.done").accessibilityIdentifier("onlineSettings.done")
                 }
             }
             .task { readReceipts = await p2p.readReceipts() }
             .sheet(isPresented: $checkingNetwork) { NetworkCheckView() }
         }
-        .onlineSheet("onl.settings.done", back: close)
+        .onlineSheet("onl.settings.done")
         .presentationSizing(.page)
     }
 
@@ -62,7 +59,7 @@ struct OnlineSettingsButton: View {
         }
         .accessibilityIdentifier("onlineSettings.open")
         .shellTarget("onl.settings.open", radius: ShellFocusTarget.capsule) { open = true }
-        .sheet(isPresented: $open) { OnlineSettingsView { open = false } }
+        .sheet(isPresented: $open) { OnlineSettingsView() }
     }
 }
 
@@ -76,7 +73,7 @@ struct OnlineSettingsSection: View {
             }
             .accessibilityIdentifier("profile.onlineSettings")
             .shellTarget("onl.profile.onlineSettings") { open = true }
-            .sheet(isPresented: $open) { OnlineSettingsView { open = false } }
+            .sheet(isPresented: $open) { OnlineSettingsView() }
         }
     }
 }
@@ -189,4 +186,14 @@ struct RelayListSection: View {
     private func remove(_ url: String) { Task { await p2p.removeRelay(url, kind) } }
 
     private func restore() { Task { await p2p.restoreRelays(kind) } }
+}
+
+struct OnlineSheetDoneButton: View {
+    let id: String
+    @Environment(\.closeOnlineSheet) private var close
+
+    var body: some View {
+        Button(ShellStrings.text("Done")) { close() }
+            .shellTarget(id, radius: ShellFocusTarget.capsule) { close() }
+    }
 }
