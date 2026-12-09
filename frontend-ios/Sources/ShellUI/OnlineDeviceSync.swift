@@ -14,14 +14,7 @@ struct DeviceSyncCover: View {
                 .multilineTextAlignment(.center)
             detail(sync)
             Spacer()
-            Button(action: goOn) {
-                Text(sync == .unreachable ? ShellStrings.text("Continue") : ShellStrings.text("Continue without waiting"))
-                    .frame(maxWidth: .infinity)
-            }
-            .onlinePrimaryButton()
-            .controlSize(.large)
-            .accessibilityIdentifier("sync.continue")
-            .shellTarget("onl.sync.continue", radius: ShellFocusTarget.capsule, action: goOn)
+            DeviceSyncContinue(p2p: p2p, unreachable: sync == .unreachable)
         }
         .padding(32)
         .frame(maxWidth: 520)
@@ -57,7 +50,28 @@ struct DeviceSyncCover: View {
         }
     }
 
-    private func goOn() { p2p.continueWithoutWaiting() }
+}
+
+private struct DeviceSyncContinue: View {
+    @ObservedObject var p2p: P2PFriends
+    let unreachable: Bool
+    @Environment(\.closeOnlineSheet) private var close
+
+    var body: some View {
+        Button(action: goOn) {
+            Text(unreachable ? ShellStrings.text("Continue") : ShellStrings.text("Continue without waiting"))
+                .frame(maxWidth: .infinity)
+        }
+        .onlinePrimaryButton()
+        .controlSize(.large)
+        .accessibilityIdentifier("sync.continue")
+        .shellTarget("onl.sync.continue", radius: ShellFocusTarget.capsule, action: goOn)
+    }
+
+    private func goOn() {
+        p2p.continueWithoutWaiting()
+        close()
+    }
 }
 
 extension View {
