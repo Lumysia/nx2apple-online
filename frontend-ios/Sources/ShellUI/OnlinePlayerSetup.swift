@@ -314,9 +314,7 @@ struct DevicesSection: View {
                     }
                     Spacer(minLength: 8)
                     Menu {
-                        if p2p.canRename(device) {
-                            Button { newName = device.label; renaming = device } label: { Label(ShellStrings.text("Rename"), systemImage: "pencil") }
-                        }
+                        Button { newName = device.label; renaming = device } label: { Label(ShellStrings.text("Rename"), systemImage: "pencil") }
                         Button { ringing = device.device } label: { Label(ShellStrings.text("Ring color"), systemImage: "circle.dashed") }
                         if p2p.keeper, !device.this {
                             Button(role: .destructive) { removing = device.device } label: { Label(ShellStrings.text("Remove"), systemImage: "trash") }

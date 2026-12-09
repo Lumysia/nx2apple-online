@@ -43,7 +43,6 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
     public var text: String
     public var attachments: [ChatAttachment]
     public var delivered: Bool
-    /// When its author last changed the text; nil if never.
     public var edited: Date?
     /// Deleted for everyone by its author: shown in place as deleted, with no text or files.
     public var retracted: Bool
@@ -99,7 +98,6 @@ public struct ChatConversation: Equatable, Sendable, Identifiable {
     public var unread: Int
     public var last: ChatMessage?
     public var muted: Bool
-    /// How far each other person in the conversation has read (a message's seq), when they share it.
     public var readBy: [String: UInt64]
 
     public init(person: String, unread: Int, last: ChatMessage?, muted: Bool, readBy: [String: UInt64] = [:]) {
@@ -123,14 +121,12 @@ extension P2PFriends {
     /// Pictures bigger than this are not sent (Burrow carries them, but a chat is no file transfer).
     public static let chatPictureLimit: UInt64 = 25 * 1024 * 1024
 
-    /// Unread messages over all chats that are not muted: the badge on Friends.
     public var unreadMessages: Int { chatList.filter { !$0.muted }.reduce(0) { $0 + $1.unread } }
 
     public func unread(from person: String) -> Int { chatList.first { $0.person == person }?.unread ?? 0 }
 
     public func messages(with person: String) -> [ChatMessage] { chats[person] ?? [] }
 
-    /// Reads the chat list again (at open, and after each message).
     public func loadConversations() async {
         guard let burrow else { return }
         guard let list = try? await burrow.conversations() else { return }
@@ -158,7 +154,6 @@ extension P2PFriends {
 
     public func hasEarlier(with person: String) -> Bool { chatHasEarlier[person] ?? false }
 
-    /// The page before the oldest message shown.
     public func loadEarlier(with person: String) async {
         guard let burrow = opened("loadEarlier"), let oldest = chats[person]?.map(\.seq).min() else { return }
         guard let entries = try? await burrow.messages(person: person, before: oldest, limit: Self.chatPage) else { return }
@@ -180,7 +175,6 @@ extension P2PFriends {
         return sent
     }
 
-    /// Sends a picture (a screenshot) with an optional caption: `send(files:)` with one file.
     @discardableResult
     public func send(picture file: URL, caption: String = "", to person: String) async -> Bool {
         await send(files: [file], caption: caption, to: person)
@@ -205,7 +199,6 @@ extension P2PFriends {
         return sent
     }
 
-    /// Where a received attachment lives once fetched.
     public func localFile(for attachment: ChatAttachment) -> URL {
         chatFiles.appendingPathComponent(attachment.id).appendingPathExtension(Self.fileExtension(attachment))
     }
@@ -328,7 +321,6 @@ extension P2PFriends {
         }
     }
 
-    /// Who has read one of the player's own messages in `conversation`.
     public func readers(of message: ChatMessage, in conversation: String) -> [String] {
         chatList.first { $0.person == conversation }?.readers(of: message) ?? []
     }
@@ -350,7 +342,6 @@ extension P2PFriends {
         Task { await loadConversations() }
     }
 
-    /// Changes the text of one of the player's own messages for everyone in the conversation.
     @discardableResult
     public func edit(_ message: ChatMessage, to text: String, in conversation: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -375,7 +366,6 @@ extension P2PFriends {
         await loadConversations()
     }
 
-    /// Removes messages from this player's devices only.
     public func deleteForMe(_ messages: [ChatMessage], in conversation: String) async {
         let ids = messages.compactMap { Self.bytes(hex: $0.id) }
         guard let burrow = opened("deleteForMe"), !ids.isEmpty else { return }
@@ -495,7 +485,6 @@ extension P2PFriends {
     }
 }
 
-/// Burrow's progress callback for one transfer.
 final class TransferProgress: BurrowProgress, @unchecked Sendable {
     private let report: @Sendable (UInt64, UInt64) -> Void
     init(_ report: @escaping @Sendable (UInt64, UInt64) -> Void) { self.report = report }

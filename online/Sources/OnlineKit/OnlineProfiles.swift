@@ -13,12 +13,9 @@ public final class OnlineProfiles: ObservableObject {
 
     public struct Profile: Codable, Equatable, Sendable {
         public var mode: Mode
-        /// The online player's person id, once known (the save sync names files after it).
         public var person: String? = nil
         public var name: String? = nil
-        /// The profile's animal when it has no picture.
         public var animal: String? = nil
-        /// The background chosen for the avatar, nil for the one derived from the player.
         public var color: String? = nil
         /// Edited while another profile played: the online player takes it when the profile next plays.
         public var pendingName: String? = nil
@@ -31,14 +28,12 @@ public final class OnlineProfiles: ObservableObject {
     public var renamePlayer: ((_ id: String, _ name: String) -> Void)?
 
     public static let shared = OnlineProfiles()
-    /// The upstream stores' id of the default profile (slot 1) on the Mac and the iPhone.
     public static let defaultID = "default"
 
     @Published public private(set) var current: String
     @Published public private(set) var profiles: [String: Profile]
     @Published public var askAtLaunch: Bool { didSet { defaults.set(askAtLaunch, forKey: Self.askKey) } }
 
-    /// A profile of the launcher's own list (id, user slot 1...8, shown name), as the launcher last reported it.
     public struct Known: Equatable, Sendable {
         public let id: String, slot: Int, name: String
         public init(id: String, slot: Int, name: String) { self.id = id; self.slot = slot; self.name = name }
@@ -90,12 +85,10 @@ public final class OnlineProfiles: ObservableObject {
     public func isOnline(_ id: String) -> Bool { mode(id) == .online }
     public var currentIsOnline: Bool { isOnline(current) }
 
-    /// The profile's own folder: its online identity's data and its picture. The default profile's is the app folder itself.
     public func folder(_ id: String) -> URL {
         id == Self.defaultID ? root : root.appendingPathComponent("profiles", isDirectory: true).appendingPathComponent(Self.safe(id), isDirectory: true)
     }
 
-    /// The keychain service of the profile's identity (nil: the one used before profiles).
     public func service(_ id: String) -> String? {
         id == Self.defaultID ? nil : "\(Bundle.main.bundleIdentifier ?? "nx2a-online").burrow.\(Self.safe(id))"
     }
@@ -127,7 +120,6 @@ public final class OnlineProfiles: ObservableObject {
 
     // MARK: Changing
 
-    /// Plays as `id` from now on: its online identity replaces the current one (a local-only profile closes it).
     public func switchTo(_ id: String) async {
         guard id != current else { return }
         current = id
@@ -135,7 +127,6 @@ public final class OnlineProfiles: ObservableObject {
         await bindIdentity()
     }
 
-    /// Opens the current profile's identity (at launch, and after a switch). Local-only profiles open none.
     public func bindIdentity() async {
         let previous = binding
         let task = Task { @MainActor [weak self] in
@@ -148,7 +139,6 @@ public final class OnlineProfiles: ObservableObject {
         await task.value
     }
 
-    /// Makes a new profile's record (the launcher made the profile in its own store first).
     public func add(_ id: String, mode: Mode, animal: String? = nil, picture: Data? = nil) {
         profiles[id] = Profile(mode: mode, person: nil, animal: animal)
         save()
@@ -173,7 +163,6 @@ public final class OnlineProfiles: ObservableObject {
         save()
     }
 
-    /// Lets a local-only profile play online: the Friends page then offers to make its player or link it from another device.
     public func goOnline(_ id: String) async {
         var profile = profiles[id] ?? Profile(mode: .online)
         profile.mode = .online
@@ -194,7 +183,6 @@ public final class OnlineProfiles: ObservableObject {
         if id == current { await bindIdentity() }
     }
 
-    /// The launcher removed a profile: its record, picture and identity folder go too (this device leaves its player first).
     public func remove(_ id: String) async {
         guard id != Self.defaultID else { return }
         if id == current { await switchTo(Self.defaultID) }
@@ -203,7 +191,6 @@ public final class OnlineProfiles: ObservableObject {
         try? FileManager.default.removeItem(at: folder(id))
     }
 
-    /// Remembers who the current profile is online once its player is ready (called by the apps when P2PFriends is ready).
     public func noteCurrentPerson(_ person: String?) {
         guard let person, isOnline(current), profiles[current]?.person != person else { return }
         var profile = profiles[current] ?? Profile(mode: .online)
@@ -233,7 +220,6 @@ public final class OnlineProfiles: ObservableObject {
         }
     }
 
-    /// The profile manager changed an online profile's picture while another profile plays: shared when it next plays.
     public func pictureChangedLater(_ id: String) {
         guard isOnline(id), id != current || !p2p.ready else { return }
         var profile = profiles[id] ?? Profile(mode: .online)

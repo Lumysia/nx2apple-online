@@ -190,8 +190,7 @@ extension OnlinePresence {
         case .online: return ShellStrings.text("Online")
         case .playing:
             let name = OnlineLibrary.name(of: self)
-            let line = name.isEmpty ? ShellStrings.text("Playing a game") : ShellStrings.text("Playing \(name)")
-            return detail.isEmpty ? line : "\(line) · \(detail)"
+            return name.isEmpty ? ShellStrings.text("Playing a game") : ShellStrings.text("Playing \(name)")
         }
     }
 }

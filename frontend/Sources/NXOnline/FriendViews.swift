@@ -61,19 +61,6 @@ extension Color {
     }
 }
 
-extension Localizer {
-    func presence(_ presence: OnlinePresence) -> String {
-        switch presence.status {
-        case .offline: return t("online.friends.offline")
-        case .online: return t("online.friends.online")
-        case .playing:
-            let game = OnlineLibrary.name(of: presence)
-            let line = game.isEmpty ? t("online.friends.playingGame") : String(format: t("online.friends.playing"), game)
-            return presence.detail.isEmpty ? line : "\(line) · \(presence.detail)"
-        }
-    }
-}
-
 struct PlayerRow<Trailing: View>: View {
     let name: String
     let detail: String
