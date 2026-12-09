@@ -790,5 +790,12 @@
   "online.error.theyNeedUpdate": "The other player's app needs an update. You both need the latest version.",
   "ios.ui.online.error.theyNeedUpdate": "The other player's app needs an update. You both need the latest version.",
   "online.error.weNeedUpdate": "This app needs an update to play with them. You both need the latest version.",
-  "ios.ui.online.error.weNeedUpdate": "This app needs an update to play with them. You both need the latest version."
+  "ios.ui.online.error.weNeedUpdate": "This app needs an update to play with them. You both need the latest version.",
+  "ios.ui.online.sync.title": "Syncing from your other devices",
+  "ios.ui.online.sync.count": "%@ of %@ messages",
+  "ios.ui.online.sync.soFar": "%@ messages in %@ chats so far",
+  "ios.ui.online.sync.skip": "Continue without waiting",
+  "ios.ui.online.sync.unreachable": "Your other devices aren’t reachable",
+  "ios.ui.online.sync.unreachableNote": "Your chats arrive as soon as one of your other devices is online. You can start playing now.",
+  "ios.ui.online.sync.continue": "Continue"
 }

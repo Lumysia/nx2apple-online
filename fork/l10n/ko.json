@@ -790,5 +790,12 @@
   "online.error.theyNeedUpdate": "상대방 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요.",
   "ios.ui.online.error.theyNeedUpdate": "상대방 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요.",
   "online.error.weNeedUpdate": "함께 하려면 이 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요.",
-  "ios.ui.online.error.weNeedUpdate": "함께 하려면 이 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요."
+  "ios.ui.online.error.weNeedUpdate": "함께 하려면 이 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요.",
+  "ios.ui.online.sync.title": "다른 기기에서 동기화하는 중",
+  "ios.ui.online.sync.count": "메시지 %@ / %@개",
+  "ios.ui.online.sync.soFar": "지금까지 메시지 %@개 (채팅 %@개)",
+  "ios.ui.online.sync.skip": "기다리지 않고 계속",
+  "ios.ui.online.sync.unreachable": "다른 기기에 연결할 수 없어요",
+  "ios.ui.online.sync.unreachableNote": "다른 기기 중 하나가 온라인이 되면 채팅이 도착해요. 지금 바로 플레이할 수 있어요.",
+  "ios.ui.online.sync.continue": "계속"
 }

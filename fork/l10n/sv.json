@@ -790,5 +790,12 @@
   "online.error.theyNeedUpdate": "Den andra spelarens app behöver uppdateras. Ni behöver båda den senaste versionen.",
   "ios.ui.online.error.theyNeedUpdate": "Den andra spelarens app behöver uppdateras. Ni behöver båda den senaste versionen.",
   "online.error.weNeedUpdate": "Den här appen behöver uppdateras för att spela med dem. Ni behöver båda den senaste versionen.",
-  "ios.ui.online.error.weNeedUpdate": "Den här appen behöver uppdateras för att spela med dem. Ni behöver båda den senaste versionen."
+  "ios.ui.online.error.weNeedUpdate": "Den här appen behöver uppdateras för att spela med dem. Ni behöver båda den senaste versionen.",
+  "ios.ui.online.sync.title": "Synkar från dina andra enheter",
+  "ios.ui.online.sync.count": "%@ av %@ meddelanden",
+  "ios.ui.online.sync.soFar": "%@ meddelanden i %@ chattar hittills",
+  "ios.ui.online.sync.skip": "Fortsätt utan att vänta",
+  "ios.ui.online.sync.unreachable": "Dina andra enheter går inte att nå",
+  "ios.ui.online.sync.unreachableNote": "Dina chattar kommer så fort någon av dina andra enheter är online. Du kan börja spela redan nu.",
+  "ios.ui.online.sync.continue": "Fortsätt"
 }

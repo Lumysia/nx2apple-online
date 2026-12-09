@@ -138,10 +138,10 @@ struct PlayerSetupSection: View {
             .foregroundStyle(.secondary)
         TextField(ShellStrings.text("This device's name"), text: $deviceName)
             .accessibilityIdentifier("friends.setup.deviceName")
-        Button(ShellStrings.text("Link from another device")) { Task { await p2p.linkThisDevice(name: deviceName) } }
+        Button(ShellStrings.text("Link from another device")) { Task { await p2p.linkThisDeviceAndSync(name: deviceName) } }
             .disabled(p2p.busy)
             .accessibilityIdentifier("friends.setup.link")
-            .shellTarget("onl.friends.setup.link", enabled: !p2p.busy) { Task { await p2p.linkThisDevice(name: deviceName) } }
+            .shellTarget("onl.friends.setup.link", enabled: !p2p.busy) { Task { await p2p.linkThisDeviceAndSync(name: deviceName) } }
         Text(ShellStrings.text("No other device left? Type the 24 words of your recovery key."))
             .foregroundStyle(.secondary)
         TextField(ShellStrings.text("24 words"), text: $phrase, axis: .vertical)

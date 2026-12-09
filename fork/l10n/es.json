@@ -790,5 +790,12 @@
   "online.error.theyNeedUpdate": "La app del otro jugador necesita una actualización. Ambos necesitáis la última versión.",
   "ios.ui.online.error.theyNeedUpdate": "La app del otro jugador necesita una actualización. Ambos necesitáis la última versión.",
   "online.error.weNeedUpdate": "Esta app necesita una actualización para jugar con esa persona. Ambos necesitáis la última versión.",
-  "ios.ui.online.error.weNeedUpdate": "Esta app necesita una actualización para jugar con esa persona. Ambos necesitáis la última versión."
+  "ios.ui.online.error.weNeedUpdate": "Esta app necesita una actualización para jugar con esa persona. Ambos necesitáis la última versión.",
+  "ios.ui.online.sync.title": "Sincronizando desde tus otros dispositivos",
+  "ios.ui.online.sync.count": "%@ de %@ mensajes",
+  "ios.ui.online.sync.soFar": "%@ mensajes en %@ chats hasta ahora",
+  "ios.ui.online.sync.skip": "Continuar sin esperar",
+  "ios.ui.online.sync.unreachable": "Tus otros dispositivos no están disponibles",
+  "ios.ui.online.sync.unreachableNote": "Tus chats llegarán en cuanto uno de tus otros dispositivos esté en línea. Ya puedes empezar a jugar.",
+  "ios.ui.online.sync.continue": "Continuar"
 }

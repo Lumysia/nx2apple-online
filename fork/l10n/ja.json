@@ -790,5 +790,12 @@
   "online.error.theyNeedUpdate": "相手のアプリにアップデートが必要です。両方とも最新版にしてください。",
   "ios.ui.online.error.theyNeedUpdate": "相手のアプリにアップデートが必要です。両方とも最新版にしてください。",
   "online.error.weNeedUpdate": "一緒に遊ぶにはこのアプリのアップデートが必要です。両方とも最新版にしてください。",
-  "ios.ui.online.error.weNeedUpdate": "一緒に遊ぶにはこのアプリのアップデートが必要です。両方とも最新版にしてください。"
+  "ios.ui.online.error.weNeedUpdate": "一緒に遊ぶにはこのアプリのアップデートが必要です。両方とも最新版にしてください。",
+  "ios.ui.online.sync.title": "ほかのデバイスから同期しています",
+  "ios.ui.online.sync.count": "%@ / %@ 件のメッセージ",
+  "ios.ui.online.sync.soFar": "これまでに %@ 件のメッセージ（%@ 件のチャット）",
+  "ios.ui.online.sync.skip": "待たずに続ける",
+  "ios.ui.online.sync.unreachable": "ほかのデバイスに接続できません",
+  "ios.ui.online.sync.unreachableNote": "ほかのデバイスのどれかがオンラインになるとチャットが届きます。今すぐ遊び始められます。",
+  "ios.ui.online.sync.continue": "続ける"
 }
