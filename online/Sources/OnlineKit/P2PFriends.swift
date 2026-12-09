@@ -23,6 +23,7 @@ public final class P2PFriends: Friends {
     @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
     @Published public internal(set) var lobby: [LobbyListing] = []
     @Published public internal(set) var lobbyWatching = false
+    @Published public internal(set) var lobbySearch: LobbySearch = .off
     var bridge: VlanBridge?
     var roomKeeper: Task<Void, Never>?
     var hostWatch: Task<Void, Never>?
@@ -30,8 +31,13 @@ public final class P2PFriends: Friends {
     var openedRoom: BurrowRoom?
     var roomOpener: any RoomOpener = BurrowRoomOpener()
     var publicEvents: Task<Void, Never>?
-    var lobbyWatches: [BurrowLobbyWatch] = []
+    var lobbyBoards: any LobbyBoards = BurrowLobbyBoards()
+    var lobbyFeeds: [LobbyFeed] = []
     var lobbyPumps: [Task<Void, Never>] = []
+    var lobbyRound = 0
+    var lobbyQuery: LobbyQuery?
+    var lobbyWaited = false
+    var lobbyPatience: Duration = LobbySearch.patience
     var lobbyTickets: [String: BurrowListing] = [:]
     var lastShared: OnlinePresence?
     var lastSharedWithFriends: OnlinePresence?

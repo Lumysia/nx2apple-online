@@ -16,6 +16,8 @@ import XCTest
             p2p.room = OnlineRoom(titleID: read.titleID, code: read.code, hosting: false, players: 1)
             return true
         }
+
+        func joinPublic(_ listing: LobbyListing, titleID: String, on p2p: P2PFriends) async -> Bool { false }
     }
 
     private let guest = OnlineRoom(titleID: "01008F6008C5E000", code: "EWE6-NEHA-GJ4C", hosting: false, players: 1)

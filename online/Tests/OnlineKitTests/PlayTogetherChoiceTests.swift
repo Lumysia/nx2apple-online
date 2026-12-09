@@ -9,6 +9,8 @@ import XCTest
         }
 
         func join(_ link: String, on p2p: P2PFriends) async -> Bool { false }
+
+        func joinPublic(_ listing: LobbyListing, titleID: String, on p2p: P2PFriends) async -> Bool { false }
     }
 
     override func tearDown() async throws {

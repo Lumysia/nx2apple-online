@@ -10,6 +10,6 @@ let package = Package(
         .target(name: "OnlineKit", dependencies: [.product(name: "BurrowKit", package: "apple"), .product(name: "BurrowModel", package: "apple"),
                                             .product(name: "RoomServerKit", package: "RoomServerKit")],
                 swiftSettings: [.enableUpcomingFeature("IsolatedDefaultValues")]),
-        .testTarget(name: "OnlineKitTests", dependencies: ["OnlineKit", .product(name: "BurrowModel", package: "apple")])
+        .testTarget(name: "OnlineKitTests", dependencies: ["OnlineKit", .product(name: "BurrowKit", package: "apple"), .product(name: "BurrowModel", package: "apple")])
     ]
 )

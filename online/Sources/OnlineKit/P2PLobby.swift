@@ -9,15 +9,17 @@ public struct LobbyListing: Equatable, Sendable, Identifiable {
     public var host: String
     public var game: String
     public var note: String
+    public var version: String
     public var updated: Date
 
-    public init(id: String, places: Int, free: Int, host: String, game: String = "", note: String = "", updated: Date = Date()) {
+    public init(id: String, places: Int, free: Int, host: String, game: String = "", note: String = "", version: String = "", updated: Date = Date()) {
         self.id = id
         self.places = places
         self.free = free
         self.host = host
         self.game = game
         self.note = note
+        self.version = version
         self.updated = updated
     }
 
@@ -65,36 +67,77 @@ extension P2PFriends {
     }
 
     /// Watches the lobby under every key of the game; a room is listed under all of its game's keys and shows once.
+    /// `lobbySearch` says how the search goes until `stopWatchingLobby`.
     public func watchLobby(titleID: String, version: String) async {
         stopWatchingLobby()
-        await open()
-        guard let burrow else { notice = .unreachable; return }
+        let query = LobbyQuery(titleID: titleID, version: version)
+        lobbyQuery = query
+        lobbySearch = .searching
+        let round = lobbyRound
+        let feeds: [LobbyFeed]?
         do {
-            let watches = try Self.lobbyTopics(titleID: titleID, version: version).map { try burrow.publicWatch(topic: $0) }
-            lobbyWatches = watches
-            lobbyWatching = true
-            lobbyPumps = watches.map { watch in
-                Task { [weak self] in
-                    while let change = await watch.next() {
-                        guard let self, self.lobbyWatches.contains(where: { $0 === watch }) else { return }
-                        self.lobbyChanged(change)
-                    }
-                }
-            }
+            feeds = try await lobbyBoards.watch(Self.lobbyTopics(titleID: titleID, version: version), on: self)
         } catch {
+            guard round == lobbyRound else { return }
             stopWatchingLobby()
             notice = .failed(Self.reason(error))
+            return
         }
+        guard round == lobbyRound else { feeds?.forEach { $0.close() }; return }
+        guard let feeds else {
+            stopWatchingLobby()
+            notice = .unreachable
+            return
+        }
+        lobbyFeeds = feeds
+        lobbyWatching = true
+        lobbyPumps = feeds.map { feed in
+            Task { [weak self] in
+                while let change = await feed.next() {
+                    guard let self, self.lobbyRound == round else { return }
+                    self.lobbyChanged(change, version: version)
+                }
+            }
+        }
+        let patience = lobbyPatience
+        lobbyPumps.append(Task { [weak self] in
+            try? await Task.sleep(for: patience)
+            guard let self, !Task.isCancelled, self.lobbyRound == round else { return }
+            self.lobbyWaited = true
+            self.updateLobbySearch()
+        })
+    }
+
+    /// Starts the search for the watched game again, from an empty list.
+    public func refreshLobby() async {
+        guard let lobbyQuery else { return }
+        await watchLobby(titleID: lobbyQuery.titleID, version: lobbyQuery.version)
     }
 
     public func stopWatchingLobby() {
+        lobbyRound += 1
         lobbyPumps.forEach { $0.cancel() }
         lobbyPumps = []
-        lobbyWatches.forEach { $0.close() }
-        lobbyWatches = []
+        lobbyFeeds.forEach { $0.close() }
+        lobbyFeeds = []
         lobbyWatching = false
+        lobbyWaited = false
+        lobbyQuery = nil
         lobby = []
         lobbyTickets = [:]
+        lobbySearch = .off
+    }
+
+    /// Joins a listed room and, once in it, starts the game (`play`).
+    @discardableResult
+    public func joinPublic(_ listing: LobbyListing, titleID: String, play: (OnlineRoom) -> Void) async -> Bool {
+        guard await roomOpener.joinPublic(listing, titleID: titleID, on: self), let room, room.isFor(titleID) else { return false }
+        play(room)
+        return true
+    }
+
+    func updateLobbySearch() {
+        lobbySearch = LobbySearch.of(watching: lobbyQuery != nil, rooms: lobby.count, waited: lobbyWaited)
     }
 
     @discardableResult
@@ -149,14 +192,14 @@ extension P2PFriends {
         }
     }
 
-    func lobbyChanged(_ change: BurrowLobbyChange) {
+    func lobbyChanged(_ change: BurrowLobbyChange, version: String) {
         switch change {
         case .listed(let listing):
             lobbyTickets[listing.id] = listing
             let read = LobbyPayload.read(listing.payload)
             let entry = LobbyListing(id: listing.id, places: Int(listing.places), free: Int(listing.free), host: read?.host ?? "",
                                      game: read?.game ?? "", note: read?.note ?? "",
-                                     updated: Date(stamp: listing.updated))
+                                     version: version, updated: Date(stamp: listing.updated))
             var list = lobby.filter { $0.id != listing.id }
             list.append(entry)
             lobby = Self.sortedLobby(list)
@@ -164,6 +207,7 @@ extension P2PFriends {
             lobbyTickets[id] = nil
             lobby.removeAll { $0.id == id }
         }
+        updateLobbySearch()
     }
 
     nonisolated static func sortedLobby(_ list: [LobbyListing]) -> [LobbyListing] {

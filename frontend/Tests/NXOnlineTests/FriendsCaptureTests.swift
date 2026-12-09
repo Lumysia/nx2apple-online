@@ -45,7 +45,7 @@ import OnlineKit
                 try card.write(to: folder.appendingPathComponent("online-pointer-\(lang.code).png"))
             }
             for (state, hosting) in [("start", nil), ("hosting", true), ("joined", false)] as [(String, Bool?)] {
-                let panel = PlayTogetherPanel(titleID: "0400C3F00006E000", name: "Mario Kart World", p2p: .sample(hosting: hosting), play: {})
+                let panel = PlayTogetherPanel(titleID: "0400C3F00006E000", name: "Mario Kart World", p2p: .sample(hosting: hosting), play: {}, browse: {})
                 let png = try XCTUnwrap(Self.png(CardPage { panel.background(DS.Color.surface).clipShape(RoundedRectangle(cornerRadius: 12)) },
                                                  loc: loc, size: Self.panelSize), lang.code)
                 XCTAssertGreaterThan(png.count, 5_000, "Play together (\(state)) draws in \(lang.code)")

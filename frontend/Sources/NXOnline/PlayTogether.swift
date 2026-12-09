@@ -10,7 +10,9 @@ package struct PlayTogether<Label: View>: View {
     @ObservedObject private var p2p: P2PFriends
     @ObservedObject private var seen = RoomChatSeen.shared
     @EnvironmentObject private var loc: Localizer
+    @EnvironmentObject private var pad: PadFocus
     @State private var open = false
+    @State private var browsing = false
     private let titleID: String
     private let name: String
     private let version: String?
@@ -46,13 +48,26 @@ package struct PlayTogether<Label: View>: View {
                 }
             }
             .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-                PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: play)
+                PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: play, browse: browse)
             }
+            .sheet(isPresented: $browsing) {
+                if let version = LobbyVersion.usable(version) {
+                    PublicRoomsSheet(p2p: p2p, titleID: titleID, version: version, joined: { browsing = false; play() }, close: { browsing = false })
+                        .environmentObject(loc)
+                        .environmentObject(pad)
+                }
+            }
+            .onChange(of: browsing) { value in pad.scope = value ? "publicrooms" : "main" }
             .onReceive(PlayRequests.shared.$titleID) { asked in
                 guard asked == titleID.uppercased() else { return }
                 PlayRequests.shared.answered()
                 open = true
             }
+    }
+
+    private func browse() {
+        open = false
+        browsing = true
     }
 }
 
@@ -69,13 +84,16 @@ package struct PlayTogetherPanel: View {
     let name: String
     let version: String?
     let play: () -> Void
+    let browse: () -> Void
 
-    @MainActor package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void) {
+    @MainActor package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void,
+                            browse: @escaping () -> Void) {
         self.titleID = titleID
         self.name = name
         self.version = LobbyVersion.usable(version)
         self.p2p = p2p
         self.play = play
+        self.browse = browse
     }
 
     package var body: some View {
@@ -198,7 +216,7 @@ package struct PlayTogetherPanel: View {
                     .padTarget("rooms.join", scope: "main", enabled: !p2p.roomBusy, activate: join)
             }
             Divider().padding(.vertical, DS.Space.xs)
-            LobbySection(p2p: p2p, titleID: titleID, name: name, version: version, play: play)
+            PublicRoomsEntry(version: version, browse: browse)
         }
     }
 
