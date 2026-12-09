@@ -1,3 +1,4 @@
+import BurrowKit
 import BurrowModel
 import CoreGraphics
 import Foundation
@@ -8,17 +9,18 @@ extension OnlineFriends {
         let kart = OnlinePresence(status: .active, titleID: "0400C3F00006E000", game: "Mario Kart World",
                                   room: "nx2a-online://room/0400C3F00006E000/K7P4-QX2M-9TDA")
         func own(_ id: String, _ name: String, _ code: String, _ animal: String? = nil, presence: OnlinePresence = .offline,
-                 favorite: Bool = false, seen hoursAgo: Double? = nil) -> Person {
+                 favorite: Bool = false, seen hoursAgo: Double? = nil, compat: Compat? = .compatible) -> Person {
             var player = Person(id: id, username: name, friendCode: code, color: Look.color(forKey: id), presence: presence.burrow,
                                 favorite: favorite, avatar: animal.map(Avatar.preset))
             player.lastSeen = hoursAgo.map { Date().addingTimeInterval(-$0 * 3600) }
+            player.compat = compat
             return player
         }
         let me = own("sakura", "Sakura", "BWRS-N02S-C1XV-GMT4", "Otter", presence: OnlinePresence(status: .online))
         let list = FriendList(
             friends: [
                 own("mio", "Mio", "BA7G-T6AS-H0PG-CEM5", "Fox", presence: kart, favorite: true),
-                own("kaito", "Kaito", "NYJR-1G8M-SG4W-ZV4B", "Panda", presence: OnlinePresence(status: .online)),
+                own("kaito", "Kaito", "NYJR-1G8M-SG4W-ZV4B", "Panda", presence: OnlinePresence(status: .online), compat: .theyNeedUpdate),
                 own("rin", "rin", "NYZ6-BW4M-XCAS-J83C", seen: 3),
                 own("yuki", "Yuki", "ATXM-5TN3-JX90-RY0P", "Cat", seen: 52)
             ],

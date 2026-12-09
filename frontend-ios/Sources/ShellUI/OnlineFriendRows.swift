@@ -1,3 +1,4 @@
+import BurrowKit
 import BurrowModel
 import OnlineKit
 import SwiftUI
@@ -196,8 +197,19 @@ extension OnlinePresence {
     }
 }
 
+extension Compat {
+    @MainActor var text: String {
+        self == .weNeedUpdate ? ShellStrings.text("Update this app to play") : ShellStrings.text("Their app needs an update")
+    }
+
+    @MainActor func text(with name: String) -> String {
+        self == .weNeedUpdate ? ShellStrings.text("Update this app to play with \(name)") : ShellStrings.text("\(name)'s app needs an update to play together")
+    }
+}
+
 extension Person {
     @MainActor var statusText: String {
+        if let compat, compat != .compatible { return compat.text }
         guard status == .offline, let lastSeen, Date().timeIntervalSince(lastSeen) > 60 else { return playing.text }
         return ShellStrings.text("Last online \(lastSeen.formatted(.relative(presentation: .named)))")
     }

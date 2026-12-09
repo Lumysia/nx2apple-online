@@ -727,5 +727,17 @@
   "ios.ui.online.rooms.quitGame": "게임 종료",
   "ios.ui.online.rooms.keepOffline": "오프라인으로 계속하기",
   "ios.ui.online.saved.title": "저장한 메시지",
-  "ios.ui.online.saved.note": "나를 위한 메모와 파일, 모든 기기에서."
+  "ios.ui.online.saved.note": "나를 위한 메모와 파일, 모든 기기에서.",
+  "online.update.they": "함께 하려면 %@의 앱을 업데이트해야 해요",
+  "ios.ui.online.update.they": "함께 하려면 %@의 앱을 업데이트해야 해요",
+  "online.update.we": "%@와 함께 하려면 이 앱을 업데이트하세요",
+  "ios.ui.online.update.we": "%@와 함께 하려면 이 앱을 업데이트하세요",
+  "online.update.theyShort": "상대 앱을 업데이트해야 해요",
+  "ios.ui.online.update.theyShort": "상대 앱을 업데이트해야 해요",
+  "online.update.weShort": "함께 하려면 이 앱을 업데이트하세요",
+  "ios.ui.online.update.weShort": "함께 하려면 이 앱을 업데이트하세요",
+  "online.error.theyNeedUpdate": "상대방 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요.",
+  "ios.ui.online.error.theyNeedUpdate": "상대방 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요.",
+  "online.error.weNeedUpdate": "함께 하려면 이 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요.",
+  "ios.ui.online.error.weNeedUpdate": "함께 하려면 이 앱을 업데이트해야 해요. 둘 다 최신 버전이 필요해요."
 }

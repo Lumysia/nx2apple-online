@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import NXLauncher
 import NXModel
+import BurrowKit
 import BurrowModel
 import OnlineKit
 
@@ -13,7 +14,12 @@ struct RoomInviteCard: View {
     @EnvironmentObject private var loc: Localizer
 
     private var state: RoomInvite.State { p2p.state(of: invite) }
-    private var ended: Bool { state == .ended }
+    private var ended: Bool {
+        switch state {
+        case .ended, .update: true
+        case .open, .joined: false
+        }
+    }
 
     private var game: String {
         let name = OnlineLibrary.name(of: invite.game)
@@ -30,6 +36,7 @@ struct RoomInviteCard: View {
         case .open: String(format: loc.t("online.invite.hosted"), host)
         case .joined: loc.t("online.invite.joined")
         case .ended: loc.t("online.invite.ended")
+        case .update(let compat): loc.update(compat, with: host)
         }
     }
 

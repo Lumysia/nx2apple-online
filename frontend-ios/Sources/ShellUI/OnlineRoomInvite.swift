@@ -1,3 +1,4 @@
+import BurrowKit
 import BurrowModel
 import ImageIO
 import OnlineKit
@@ -12,6 +13,13 @@ struct OnlineRoomInvite: View {
     private static let corner = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
     private var state: RoomInvite.State { p2p.state(of: invite) }
+
+    private var dimmed: Bool {
+        switch state {
+        case .ended, .update: true
+        case .open, .joined: false
+        }
+    }
 
     private var game: String {
         let name = OnlineLibrary.name(of: invite.game)
@@ -28,6 +36,7 @@ struct OnlineRoomInvite: View {
         case .open: ShellStrings.text("Hosted by \(host)")
         case .joined: ShellStrings.text("You are in this room")
         case .ended: ShellStrings.text("Room closed")
+        case .update(let compat): compat.text(with: host)
         }
     }
 
@@ -50,7 +59,7 @@ struct OnlineRoomInvite: View {
         .padding(10)
         .frame(width: 300, alignment: .leading)
         .background(Color.white.opacity(0.1), in: Self.corner)
-        .opacity(state == .ended ? 0.55 : 1)
+        .opacity(dimmed ? 0.55 : 1)
         .accessibilityIdentifier("chat.invite")
     }
 

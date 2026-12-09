@@ -727,5 +727,17 @@
   "ios.ui.online.rooms.quitGame": "Quitter le jeu",
   "ios.ui.online.rooms.keepOffline": "Continuer hors ligne",
   "ios.ui.online.saved.title": "Messages enregistrés",
-  "ios.ui.online.saved.note": "Des notes et des fichiers pour vous, sur tous vos appareils."
+  "ios.ui.online.saved.note": "Des notes et des fichiers pour vous, sur tous vos appareils.",
+  "online.update.they": "L'app de %@ doit être mise à jour pour jouer ensemble",
+  "ios.ui.online.update.they": "L'app de %@ doit être mise à jour pour jouer ensemble",
+  "online.update.we": "Mets à jour cette app pour jouer avec %@",
+  "ios.ui.online.update.we": "Mets à jour cette app pour jouer avec %@",
+  "online.update.theyShort": "Son app doit être mise à jour",
+  "ios.ui.online.update.theyShort": "Son app doit être mise à jour",
+  "online.update.weShort": "Mets à jour cette app pour jouer",
+  "ios.ui.online.update.weShort": "Mets à jour cette app pour jouer",
+  "online.error.theyNeedUpdate": "L'app de l'autre joueur doit être mise à jour. Il vous faut la dernière version à tous les deux.",
+  "ios.ui.online.error.theyNeedUpdate": "L'app de l'autre joueur doit être mise à jour. Il vous faut la dernière version à tous les deux.",
+  "online.error.weNeedUpdate": "Cette app doit être mise à jour pour jouer avec cette personne. Il vous faut la dernière version à tous les deux.",
+  "ios.ui.online.error.weNeedUpdate": "Cette app doit être mise à jour pour jouer avec cette personne. Il vous faut la dernière version à tous les deux."
 }

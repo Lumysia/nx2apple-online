@@ -1,4 +1,5 @@
 import XCTest
+import BurrowKit
 import BurrowModel
 @testable import OnlineKit
 
@@ -67,5 +68,17 @@ import BurrowModel
         p2p.leaveRoom()
         XCTAssertTrue(p2p.sentInvites.isEmpty)
         XCTAssertEqual(friends().state(of: invite()), .open(players: 1), "the room goes on for the others")
+    }
+
+    func testAFriendOnAnotherWireVersionIsShownAsNeedingTheUpdateNotAsJoinable() {
+        var host = Person(id: "sakura", username: "Sakura", presence: OnlinePresence(status: .active, titleID: game, room: invite().link).burrow)
+        host.compat = .theyNeedUpdate
+        let p2p = P2PFriends(showing: nil, list: FriendList(friends: [host]))
+        XCTAssertEqual(p2p.state(of: invite(players: 2)), .update(.theyNeedUpdate), "the card says who needs to update, no dead Join")
+        XCTAssertEqual(p2p.roomOffers(titleID: game).map(\.joinable), [false])
+        host.compat = .compatible
+        let current = P2PFriends(showing: nil, list: FriendList(friends: [host]))
+        XCTAssertEqual(current.state(of: invite(players: 2)), .open(players: 2))
+        XCTAssertEqual(current.roomOffers(titleID: game).map(\.joinable), [true])
     }
 }

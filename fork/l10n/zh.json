@@ -727,5 +727,17 @@
   "ios.ui.online.rooms.quitGame": "退出游戏",
   "ios.ui.online.rooms.keepOffline": "继续离线玩",
   "ios.ui.online.saved.title": "收藏的消息",
-  "ios.ui.online.saved.note": "给自己的笔记和文件，所有设备上都能看到。"
+  "ios.ui.online.saved.note": "给自己的笔记和文件，所有设备上都能看到。",
+  "online.update.they": "%@ 的 App 需要更新才能一起玩",
+  "ios.ui.online.update.they": "%@ 的 App 需要更新才能一起玩",
+  "online.update.we": "更新这个 App 才能和 %@ 一起玩",
+  "ios.ui.online.update.we": "更新这个 App 才能和 %@ 一起玩",
+  "online.update.theyShort": "对方的 App 需要更新",
+  "ios.ui.online.update.theyShort": "对方的 App 需要更新",
+  "online.update.weShort": "更新这个 App 才能一起玩",
+  "ios.ui.online.update.weShort": "更新这个 App 才能一起玩",
+  "online.error.theyNeedUpdate": "对方的 App 需要更新。你们都需要最新版本。",
+  "ios.ui.online.error.theyNeedUpdate": "对方的 App 需要更新。你们都需要最新版本。",
+  "online.error.weNeedUpdate": "这个 App 需要更新才能和对方一起玩。你们都需要最新版本。",
+  "ios.ui.online.error.weNeedUpdate": "这个 App 需要更新才能和对方一起玩。你们都需要最新版本。"
 }
