@@ -87,7 +87,7 @@ import OnlineKit
                     HStack(spacing: 10) {
                         ForEach(Array(AvatarAnimals.names.enumerated()), id: \.offset) { index, animal in
                             FriendAvatar(url: nil, name: animal, color: Look.color(forKey: "player-\(index)"), emoji: AvatarAnimals.look.emoji(animal),
-                                         status: index % 3 == 0 ? .playing : index % 3 == 1 ? .online : nil, size: size)
+                                         status: index % 3 == 0 ? .active : index % 3 == 1 ? .online : nil, size: size)
                         }
                     }
                 }

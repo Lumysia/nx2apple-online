@@ -22,9 +22,9 @@ import XCTest
 
     func testAFriendsGameIsNamedFromTheLibraryElseWhatTheySentNeverTheId() {
         OnlineLibrary.lookup = { $0 == "0100A3D008C5C000" ? OnlineGameInfo(titleID: $0, name: "宝可梦 朱", version: "3.0.1") : nil }
-        XCTAssertEqual(OnlineLibrary.name(of: OnlinePresence(status: .playing, titleID: "0100a3d008c5c000", game: "Pokémon Scarlet")), "宝可梦 朱")
-        XCTAssertEqual(OnlineLibrary.name(of: OnlinePresence(status: .playing, titleID: "0100000000010000", game: "Other")), "Other")
-        XCTAssertEqual(OnlineLibrary.name(of: OnlinePresence(status: .playing, titleID: "0100000000010000")), "")
+        XCTAssertEqual(OnlineLibrary.name(of: OnlinePresence(status: .active, titleID: "0100a3d008c5c000", game: "Pokémon Scarlet")), "宝可梦 朱")
+        XCTAssertEqual(OnlineLibrary.name(of: OnlinePresence(status: .active, titleID: "0100000000010000", game: "Other")), "Other")
+        XCTAssertEqual(OnlineLibrary.name(of: OnlinePresence(status: .active, titleID: "0100000000010000")), "")
         XCTAssertEqual(OnlinePresence.playing("0100a3d008c5c000").game, "宝可梦 朱")
         XCTAssertEqual(OnlinePresence.playing("0100a3d008c5c000").version, "3.0.1")
     }
@@ -74,5 +74,14 @@ import XCTest
         XCTAssertEqual(read.version, "1.0.0")
         XCTAssertEqual(read.ids, ["0100111100001000"])
         XCTAssertEqual(PresenceGame.decode(PresenceGame.encode(name: "Kart", version: "")).ids, [])
+    }
+
+    func testAGameTravelsInPresenceAsTheAppsOwnBytes() throws {
+        let game = OnlinePresence(status: .active, titleID: "0100A3D008C5C000", game: "Pokémon Scarlet", version: "3.0.1",
+                                  communicationIDs: ["0100A3D008C5C000", "01008F6008C5E000"], room: "nx2a-online://room/0100A3D008C5C000/K7P4-QX2M-9TDA")
+        XCTAssertEqual(OnlinePresence(game.burrow), game)
+        guard case .active(let activity, _) = game.burrow else { return XCTFail("a game is an activity") }
+        XCTAssertLessThan(activity.count, 1024 - 64, "fits Burrow's limit with the room")
+        XCTAssertEqual(OnlinePresence(.active(activity: Data(), room: nil)).titleID, "", "an empty activity is no title")
     }
 }

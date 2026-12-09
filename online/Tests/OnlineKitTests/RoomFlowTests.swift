@@ -12,7 +12,7 @@ import BurrowModel
 
     private func friend(_ person: String, name: String, room: String? = nil, titleID: String = "0400C3F00006E000") -> Person {
         Person(id: person, username: name, name: name,
-                     presence: room == nil ? .online : OnlinePresence(status: .playing, titleID: titleID, game: "Pokémon Violet", room: room).burrow)
+                     presence: room == nil ? .online : OnlinePresence(status: .active, titleID: titleID, game: "Pokémon Violet", room: room).burrow)
     }
 
     private func me() -> Person {

@@ -239,7 +239,7 @@ package struct FriendsPage: View {
                         }
                     }
                     Text(status(of: friend)).font(DS.Font.footnote)
-                        .foregroundStyle(friend.status == .playing ? DS.Color.statusSuccess : DS.Color.textSecondary).lineLimit(1)
+                        .foregroundStyle(friend.status == .active ? DS.Color.statusSuccess : DS.Color.textSecondary).lineLimit(1)
                 }
                 Spacer(minLength: DS.Space.xxs)
                 CountBadge(count: unread)

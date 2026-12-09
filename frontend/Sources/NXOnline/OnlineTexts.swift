@@ -27,7 +27,7 @@ extension Localizer {
         switch presence.status {
         case .offline: return t("online.friends.offline")
         case .online: return t("online.friends.online")
-        case .playing:
+        case .active:
             let game = OnlineLibrary.name(of: presence)
             return game.isEmpty ? t("online.friends.playingGame") : String(format: t("online.friends.playing"), game)
         }

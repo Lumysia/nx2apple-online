@@ -99,7 +99,7 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 
 ## `online/Sources/OnlineKit/OnlinePlayer.swift`
 
-- **OnlinePresence**: A game as it travels in Burrow's presence (title id, name and version from the player's library, its local communication ids, a hosted room), read from a person with `playing`.
+- **OnlinePresence**: A game as it travels in Burrow's presence (title id, name and version from the player's library, its local communication ids, a hosted room), read from a person with `playing`. Burrow knows nothing of games: the game is the presence's activity, the app's own bytes (`PresenceGame.join`: the title id, then the name, version and ids), at most 1 KiB with the room.
 - **playing**: Playing this game, with the name and version the player's library has for it.
 
 ## `online/Sources/OnlineKit/OnlinePresenceFeed.swift`

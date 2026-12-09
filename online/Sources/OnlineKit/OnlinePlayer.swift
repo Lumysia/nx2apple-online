@@ -24,10 +24,10 @@ public struct OnlinePresence: Equatable, Sendable {
         switch presence {
         case .offline: self.init(status: .offline)
         case .online: self.init(status: .online)
-        case .playing(let titleID, let sent, let room):
+        case .active(let activity, let room):
+            let (titleID, sent) = PresenceGame.split(String(decoding: activity, as: UTF8.self))
             let game = PresenceGame.decode(sent)
-            self.init(status: .playing, titleID: String(format: "%016llX", titleID), game: game.name, version: game.version,
-                      communicationIDs: game.ids, room: room)
+            self.init(status: .active, titleID: titleID, game: game.name, version: game.version, communicationIDs: game.ids, room: room)
         }
     }
 
@@ -35,15 +35,15 @@ public struct OnlinePresence: Equatable, Sendable {
         switch status {
         case .offline: .offline
         case .online: .online
-        case .playing: .playing(titleId: UInt64(titleID, radix: 16) ?? 0, game: PresenceGame.encode(name: game, version: version, ids: communicationIDs),
-                                room: room)
+        case .active: .active(activity: Data(PresenceGame.join(titleID, PresenceGame.encode(name: game, version: version, ids: communicationIDs)).utf8),
+                              room: room)
         }
     }
 
     @MainActor public static func playing(_ titleID: String, game: String = "") -> OnlinePresence {
         let known = OnlineLibrary.game(titleID)
         let name = game.isEmpty ? known?.name ?? "" : game
-        return OnlinePresence(status: .playing, titleID: titleID.uppercased(), game: name, version: known?.version ?? "",
+        return OnlinePresence(status: .active, titleID: titleID.uppercased(), game: name, version: known?.version ?? "",
                               communicationIDs: known?.communicationIDs ?? [])
     }
 
