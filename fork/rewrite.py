@@ -1011,6 +1011,8 @@ def rules(fork):
           '        InGameOnline.shared.gameDidStart()\n'),
         r('frontend-ios/Shell/App/ShellApp.swift', '    @MainActor @objc static func gameDidEnd() {\n',
           '    @MainActor @objc static func gameDidEnd() {\n        InGameOnline.shared.gameDidEnd()\n'),
+        r('frontend-ios/Shell/App/ShellGlue.h', '#define DM_GLUE_FOCUS_REQUEST_QUIT 4\n',
+          '#define DM_GLUE_FOCUS_REQUEST_QUIT 4\n#define DM_GLUE_FOCUS_HOLD_INPUT 5\n#define DM_GLUE_FOCUS_RELEASE_INPUT 6\n'),
         r('frontend-ios/Shell/App/ShellEngine.h', 'void dm_shell_present_game(void);\n',
           'void dm_shell_present_game(void);\nvoid dm_shell_set_game_input(int on);\n'),
         r('frontend-ios/Shell/App/ShellMain.m', 'void dm_shell_present_game(void) {\n',
