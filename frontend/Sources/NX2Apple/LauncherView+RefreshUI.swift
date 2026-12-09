@@ -2,6 +2,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
+import NXOnline
 
 /// Single-game and batch refresh UI controls, platform action labels, and seed/ROM guidance for LauncherView.
 extension LauncherView {
@@ -215,12 +216,18 @@ extension LauncherView {
         return nil
     }
 
-    func triggerSingleRefresh(_ game: LibraryGame, targets: Set<String>? = nil) {
+    /// `startNow`: a refresh link, which means build now: a queue that was only staged starts too, and each way it does not
+    /// start is logged (OnlineLinks.note).
+    func triggerSingleRefresh(_ game: LibraryGame, targets: Set<String>? = nil, startNow: Bool = false) {
         guard !stores.build.running else {
+            if startNow { OnlineLinkHandler.note("refresh link: a build is running, \(game.titleID) not started") }
             page = .builds; buildEditorOpen = true
             return
         }
-        guard toolsAge.singleRefreshProbingGameID == nil else { return }
+        guard toolsAge.singleRefreshProbingGameID == nil else {
+            if startNow { OnlineLinkHandler.note("refresh link: another refresh is checking its files, \(game.titleID) not started") }
+            return
+        }
         let normalizedTargets = targets.map { Set($0.map(BuildTarget.normalized)) }
         let wantsIOS = normalizedTargets?.contains(BuildTarget.ios) ?? true
         let assessment = toolsAge.assessments[game.id]
@@ -282,7 +289,7 @@ extension LauncherView {
             }
             return
         }
-        enqueueSingleGameRefresh(game, assessment: assessment, externalIOSImgPath: nil, targets: normalizedTargets)
+        enqueueSingleGameRefresh(game, assessment: assessment, externalIOSImgPath: nil, targets: normalizedTargets, startNow: startNow)
     }
 
     func enqueueSingleGameRefresh(
@@ -291,7 +298,8 @@ extension LauncherView {
         externalIOSImgPath: String?,
         targets: Set<String>? = nil,
         externalMacImgPath: String? = nil,
-        allowTargetsWithoutExistingBuild: Bool = false
+        allowTargetsWithoutExistingBuild: Bool = false,
+        startNow: Bool = false
     ) {
         let ordered = RefreshQueueBuilder.singleGameEntries(
             for: game,
@@ -304,6 +312,7 @@ extension LauncherView {
             allowTargetsWithoutExistingBuild: allowTargetsWithoutExistingBuild
         )
         guard !ordered.isEmpty else {
+            if startNow { OnlineLinkHandler.note("refresh link: nothing to refresh from for \(game.titleID), the build editor opens instead") }
             enqueueRebuildOrConfigure(game)
             return
         }
@@ -314,8 +323,12 @@ extension LauncherView {
         }
         stores.queue.enqueue(ordered)
         page = .builds; buildEditorOpen = false; editingBuildResult = false; buildStep = 0
-        if !m.running && !stagingQueue && m.canStartBuildOrQueue {
+        if !m.running && (!stagingQueue || startNow) && m.canStartBuildOrQueue {
             m.startBuildOrQueue()
+            if startNow { OnlineLinkHandler.note("refresh link: build of \(game.titleID) started") }
+        } else if startNow {
+            let why = m.running ? "a build is running" : !m.canStartBuildOrQueue ? "the build cannot start (tools, repo or a device missing)" : "queued"
+            OnlineLinkHandler.note("refresh link: \(game.titleID) queued, not started: \(why)")
         }
     }
 
