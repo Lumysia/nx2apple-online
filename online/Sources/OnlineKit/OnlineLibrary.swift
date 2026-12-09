@@ -60,6 +60,13 @@ enum PresenceGame {
         return parts.joined(separator: String(separator))
     }
 
+    static func join(_ titleID: String, _ game: String) -> String { titleID.uppercased() + String(separator) + game }
+
+    static func split(_ text: String) -> (titleID: String, game: String) {
+        let parts = text.split(separator: separator, maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        return (parts[0].uppercased(), parts.count > 1 ? parts[1] : "")
+    }
+
     static func decode(_ text: String) -> (name: String, version: String, ids: [String]) {
         let parts = text.split(separator: separator, omittingEmptySubsequences: false).map(String.init)
         let ids = parts.count > 2 ? parts[2].split(separator: ",").map(String.init) : []

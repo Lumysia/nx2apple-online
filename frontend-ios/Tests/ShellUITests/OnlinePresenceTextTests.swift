@@ -7,8 +7,8 @@ import Testing
         let saved = OnlineLibrary.lookup
         defer { OnlineLibrary.lookup = saved }
         OnlineLibrary.lookup = { _ in nil }
-        let presence = OnlinePresence(status: .playing, titleID: "01008F6008C5E000", game: "Pokémon Violet", version: "3.0.1")
+        let presence = OnlinePresence(status: .active, titleID: "01008F6008C5E000", game: "Pokémon Violet", version: "3.0.1")
         #expect(presence.text.contains("Pokémon Violet"))
-        #expect(!OnlinePresence(status: .playing, titleID: "01008F6008C5E000").text.contains("01008F6008C5E000"))
+        #expect(!OnlinePresence(status: .active, titleID: "01008F6008C5E000").text.contains("01008F6008C5E000"))
     }
 }

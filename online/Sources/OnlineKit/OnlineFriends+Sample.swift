@@ -5,7 +5,7 @@ import ImageIO
 
 extension OnlineFriends {
     public static func sample() -> OnlineFriends {
-        let kart = OnlinePresence(status: .playing, titleID: "0400C3F00006E000", game: "Mario Kart World",
+        let kart = OnlinePresence(status: .active, titleID: "0400C3F00006E000", game: "Mario Kart World",
                                   room: "nx2a-online://room/0400C3F00006E000/K7P4-QX2M-9TDA")
         func own(_ id: String, _ name: String, _ code: String, _ animal: String? = nil, presence: OnlinePresence = .offline,
                  favorite: Bool = false, seen hoursAgo: Double? = nil) -> Person {

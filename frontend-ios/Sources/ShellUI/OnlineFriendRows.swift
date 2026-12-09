@@ -177,11 +177,11 @@ extension Person.Status {
         switch self {
         case .offline: nil
         case .online: .blue
-        case .playing: ShellPalette.ready
+        case .active: ShellPalette.ready
         }
     }
 
-    var textColor: Color { self == .playing ? ShellPalette.ready : .secondary }
+    var textColor: Color { self == .active ? ShellPalette.ready : .secondary }
 }
 
 extension OnlinePresence {
@@ -189,7 +189,7 @@ extension OnlinePresence {
         switch status {
         case .offline: return ShellStrings.text("Offline")
         case .online: return ShellStrings.text("Online")
-        case .playing:
+        case .active:
             let name = OnlineLibrary.name(of: self)
             return name.isEmpty ? ShellStrings.text("Playing a game") : ShellStrings.text("Playing \(name)")
         }
@@ -211,7 +211,7 @@ extension Color {
 }
 
 extension OnlinePresenceFeed.Visibility {
-    var status: Person.Status { self == .offline ? .offline : self == .online ? .online : .playing }
+    var status: Person.Status { self == .offline ? .offline : self == .online ? .online : .active }
 }
 
 extension OnlineFriends {

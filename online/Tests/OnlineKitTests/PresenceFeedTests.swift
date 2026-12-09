@@ -19,7 +19,7 @@ final class PresenceFeedTests: XCTestCase {
         XCTAssertNil(friends.lastShared, "a game that never ran shows nothing")
         feed.playing("0100000000010000") { true }
         try await Task.sleep(nanoseconds: 500_000_000)
-        XCTAssertEqual(friends.lastShared, OnlinePresence(status: .playing, titleID: "0100000000010000"))
+        XCTAssertEqual(friends.lastShared, OnlinePresence(status: .active, titleID: "0100000000010000"))
     }
 
     func testAfterAGameThePlayerIsOnlineNotOffline() async throws {
@@ -28,7 +28,7 @@ final class PresenceFeedTests: XCTestCase {
         var running = true
         feed.playing("0100000000010000") { running }
         try await Task.sleep(nanoseconds: 300_000_000)
-        XCTAssertEqual(friends.lastShared?.status, .playing)
+        XCTAssertEqual(friends.lastShared?.status, .active)
         running = false
         try await Task.sleep(nanoseconds: 800_000_000)
         XCTAssertEqual(friends.lastShared, OnlinePresence(status: .online), "quitting a game is not leaving")
@@ -51,11 +51,11 @@ final class PresenceFeedTests: XCTestCase {
         XCTAssertEqual(feed.visibility, .playing, "friends see the game by default")
         feed.playing("0100000000010000") { true }
         try await Task.sleep(nanoseconds: 500_000_000)
-        XCTAssertEqual(friends.lastSharedWithFriends?.status, .playing)
+        XCTAssertEqual(friends.lastSharedWithFriends?.status, .active)
         feed.visibility = .online
         try await Task.sleep(nanoseconds: 300_000_000)
         XCTAssertEqual(friends.lastSharedWithFriends, OnlinePresence(status: .online), "online hides the game")
-        XCTAssertEqual(friends.lastShared?.status, .playing, "the player's own devices still see the game")
+        XCTAssertEqual(friends.lastShared?.status, .active, "the player's own devices still see the game")
         feed.visibility = .offline
         try await Task.sleep(nanoseconds: 300_000_000)
         XCTAssertEqual(friends.lastSharedWithFriends, .offline)

@@ -99,7 +99,7 @@ public final class P2PFriends: Friends {
         }
         for presence in devices.map(\.presence) + list.friends.map(\.presence) {
             let game = OnlinePresence(presence)
-            if game.status == .playing { OnlineTitles.learn(game.titleID, ids: game.communicationIDs) }
+            if game.status == .active { OnlineTitles.learn(game.titleID, ids: game.communicationIDs) }
         }
         let profiles = OnlineProfiles.shared
         guard self === P2PFriends.shared, folder == profiles.folder(profiles.current) else { return }

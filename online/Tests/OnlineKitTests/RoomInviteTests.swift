@@ -7,7 +7,7 @@ import BurrowModel
     private let code = "K7P4-QX2M-9TDA"
 
     private func invite(players: Int = 1, ended: Bool = false) -> RoomInvite {
-        RoomInvite(titleID: game, code: code, game: OnlinePresence(status: .playing, titleID: game, game: "Kart & Friends", version: "1.2.0", communicationIDs: ["0400C3F00006E000"]),
+        RoomInvite(titleID: game, code: code, game: OnlinePresence(status: .active, titleID: game, game: "Kart & Friends", version: "1.2.0", communicationIDs: ["0400C3F00006E000"]),
                    host: "sakura", hostName: "Sakura", players: players, ended: ended)
     }
 
@@ -37,7 +37,7 @@ import BurrowModel
     func testAnInviteFromBeforeIsOpenOnlyWhileSomeoneOffersItsRoom() throws {
         let link = invite().link
         let old = try XCTUnwrap(RoomInvite.read("Come play with me: \(link)"))
-        let hosting = Person(id: "mio", username: "Mio", presence: OnlinePresence(status: .playing, titleID: game, room: link).burrow)
+        let hosting = Person(id: "mio", username: "Mio", presence: OnlinePresence(status: .active, titleID: game, room: link).burrow)
         XCTAssertEqual(P2PFriends(showing: nil, list: FriendList(friends: [hosting])).state(of: old), .open(players: 0))
         XCTAssertEqual(P2PFriends(showing: nil, list: FriendList(friends: [Person(id: "mio", username: "Mio", presence: .online)])).state(of: old), .ended)
     }

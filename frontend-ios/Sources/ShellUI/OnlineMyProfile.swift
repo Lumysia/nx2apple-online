@@ -138,7 +138,7 @@ struct OnlineMyProfileView: View {
     }
 
     private var myStatus: Person.Status {
-        presence.visibility == .offline ? .offline : friends.me?.status == .playing ? .playing : .online
+        presence.visibility == .offline ? .offline : friends.me?.status == .active ? .active : .online
     }
 
     private var nameField: some View {

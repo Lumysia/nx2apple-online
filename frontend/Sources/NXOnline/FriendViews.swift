@@ -48,11 +48,11 @@ struct FriendAvatar: View {
 }
 
 extension OnlinePresenceFeed.Visibility {
-    var status: Person.Status { self == .offline ? .offline : self == .online ? .online : .playing }
+    var status: Person.Status { self == .offline ? .offline : self == .online ? .online : .active }
 }
 
 extension Person.Status {
-    var tone: Color { self == .playing ? DS.Color.statusSuccess : DS.Color.statusInfo }
+    var tone: Color { self == .active ? DS.Color.statusSuccess : DS.Color.statusInfo }
 }
 
 extension Color {

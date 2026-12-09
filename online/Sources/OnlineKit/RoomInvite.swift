@@ -36,7 +36,7 @@ public struct RoomInvite: Equatable, Sendable {
         let fields = Dictionary(token.split(separator: "?", maxSplits: 1).dropFirst().first.map(query) ?? [], uniquingKeysWith: { first, _ in first })
         let sent = PresenceGame.decode(fields["game"] ?? "")
         return RoomInvite(titleID: room.titleID, code: room.code,
-                          game: OnlinePresence(status: .playing, titleID: room.titleID, game: sent.name, version: sent.version, communicationIDs: sent.ids),
+                          game: OnlinePresence(status: .active, titleID: room.titleID, game: sent.name, version: sent.version, communicationIDs: sent.ids),
                           host: fields["host"] ?? "", hostName: fields["name"] ?? "", players: Int(fields["players"] ?? "") ?? 0, ended: fields["ended"] == "1")
     }
 
