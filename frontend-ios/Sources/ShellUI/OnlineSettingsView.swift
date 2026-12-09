@@ -27,8 +27,8 @@ struct OnlineSettingsView: View {
                     .accessibilityIdentifier("onlineSettings.network")
                     .shellTarget("onl.settings.network") { checkingNetwork = true }
                 }
-                RelayListSection(kind: .relay)
-                RelayListSection(kind: .board)
+                ForEach(Relays.Kind.allCases, id: \.self) { RelayListSection(kind: $0) }
+                EmailSettingsSections(p2p: p2p)
             }
             .onlineForm()
             .onlineTitle(ShellStrings.text("Online settings"))
@@ -86,15 +86,14 @@ struct RelayListSection: View {
     @State private var checking = false
     @State private var outcome: RelayAdded?
 
-    private var name: String { kind == .relay ? "relays" : "boards" }
+    private var name: String { kind.focusName }
     private var canAdd: Bool { !checking && !draft.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         let list = relays.list(kind)
         Section {
             if list.isEmpty {
-                Text(kind == .relay ? ShellStrings.text("No relays. Only direct connections work.")
-                                    : ShellStrings.text("No boards. Players are found through the DHT only."))
+                Text(kind.none)
                     .foregroundStyle(.secondary)
             }
             ForEach(list, id: \.self) { url in row(url) }
@@ -103,7 +102,7 @@ struct RelayListSection: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
-                TextField(String(kind == .relay ? "https://relay.example.org" : "wss://relay.example.org"), text: $draft)
+                TextField(kind.placeholder, text: $draft)
                     .font(.body.monospaced())
                     .autocorrectionDisabled()
                     #if os(iOS)
@@ -127,11 +126,9 @@ struct RelayListSection: View {
                     .shellTarget("onl.\(name).restore", action: restore)
             }
         } header: {
-            Text(kind == .relay ? ShellStrings.text("Relays") : ShellStrings.text("Boards"))
+            Text(kind.title)
         } footer: {
-            Text(kind == .relay
-                 ? ShellStrings.text("Connections that cannot go direct pass through a relay. Add one that works where you are, or remove one that doesn't. Changes apply at once, on this device only.")
-                 : ShellStrings.text("Boards are Nostr relays where players find each other and leave messages. Friends and rooms also work without them, through the DHT. Changes apply at once, on this device only."))
+            Text(kind.note)
         }
         .onChange(of: draft) { _, _ in outcome = nil }
     }
@@ -156,7 +153,7 @@ struct RelayListSection: View {
     @ViewBuilder private var message: some View {
         switch outcome {
         case .notAnAddress?:
-            Text(kind == .relay ? ShellStrings.text("A relay address starts with https://") : ShellStrings.text("A board address starts with wss://"))
+            Text(kind.notAddress)
                 .font(.footnote).foregroundStyle(.orange)
         case .already?:
             Text(ShellStrings.text("This one is already in the list.")).font(.footnote).foregroundStyle(.secondary)
@@ -195,5 +192,54 @@ struct OnlineSheetDoneButton: View {
     var body: some View {
         Button(ShellStrings.text("Done")) { close() }
             .shellTarget(id, radius: ShellFocusTarget.capsule) { close() }
+    }
+}
+
+private extension Relays.Kind {
+    var focusName: String {
+        switch self {
+        case .relay: "relays"
+        case .board: "boards"
+        case .pkarr: "pkarr"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .relay: ShellStrings.text("Relays")
+        case .board: ShellStrings.text("Boards")
+        case .pkarr: ShellStrings.text("Pkarr relays")
+        }
+    }
+
+    var none: String {
+        switch self {
+        case .relay: ShellStrings.text("No relays. Only direct connections work.")
+        case .board: ShellStrings.text("No boards. Players are found through the DHT only.")
+        case .pkarr: ShellStrings.text("No Pkarr relays. This device is found through the DHT only.")
+        }
+    }
+
+    var note: String {
+        switch self {
+        case .relay: ShellStrings.text("Connections that cannot go direct pass through a relay. Add one that works where you are, or remove one that doesn't. Changes apply at once, on this device only.")
+        case .board: ShellStrings.text("Boards are Nostr relays where players find each other and leave messages. Friends and rooms also work without them, through the DHT. Changes apply at once, on this device only.")
+        case .pkarr: ShellStrings.text("Pkarr relays publish where this device can be reached, next to the DHT, so friends and rooms find it faster. Changes apply at once, on this device only.")
+        }
+    }
+
+    var notAddress: String {
+        switch self {
+        case .relay: ShellStrings.text("A relay address starts with https://")
+        case .board: ShellStrings.text("A board address starts with wss://")
+        case .pkarr: ShellStrings.text("A Pkarr relay address starts with https://")
+        }
+    }
+
+    var placeholder: String {
+        switch self {
+        case .relay, .pkarr: "https://relay.example.org"
+        case .board: "wss://relay.example.org"
+        }
     }
 }
