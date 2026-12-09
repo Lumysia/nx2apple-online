@@ -1,3 +1,4 @@
+import Darwin
 import XCTest
 @testable import OnlineKit
 
@@ -33,6 +34,36 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNil(VlanAddress.slot(of: 0x0A0D_FFFF), "the broadcast address is no one")
         XCTAssertNil(VlanAddress.slot(of: 0x0A0E_0001), "outside the virtual LAN")
         XCTAssertTrue(VlanAddress.isBroadcast(0xFFFF_FFFF))
+        for reserved in [VlanAddress.roomServer, VlanAddress.natCheck, VlanAddress.natCheckSecondary] {
+            XCTAssertNil(VlanAddress.slot(of: reserved), "\(VlanAddress.text(reserved)) is no member")
+        }
+        XCTAssertFalse((0..<UInt16(32)).map(VlanAddress.of).contains(VlanAddress.roomServer))
+    }
+
+    func testTheRoomServerIsWhereverTheHostIs() {
+        XCTAssertEqual(RoomServerRoute.of(serving: true, members: [(slot: 0, host: false), (slot: 1, host: true)]), .here)
+        XCTAssertEqual(RoomServerRoute.of(serving: false, members: [(slot: 0, host: false), (slot: 3, host: true)]), .host(slot: 3))
+        XCTAssertEqual(RoomServerRoute.of(serving: false, members: [(slot: 0, host: true), (slot: 1, host: false)]), .host(slot: 0))
+        XCTAssertEqual(RoomServerRoute.of(serving: false, members: [(slot: 0, host: false), (slot: 1, host: false)]), .nobody)
+    }
+
+    func testABridgeProbeTellsALiveListenerFromAClosedOne() throws {
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        XCTAssertGreaterThanOrEqual(fd, 0)
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = UInt32(0x7F00_0001).bigEndian
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, length) == 0 && Darwin.listen(fd, 4) == 0 && Darwin.getsockname(fd, $0, &length) == 0 }
+        }
+        XCTAssertTrue(bound)
+        let port = UInt16(bigEndian: address.sin_port)
+        var marked: UInt16 = 0
+        XCTAssertTrue(VlanBridge.answers(on: port) { marked = $0 })
+        XCTAssertNotEqual(marked, 0, "the probe names its own port first, so the bridge can drop it quietly")
+        Darwin.close(fd)
+        XCTAssertFalse(VlanBridge.answers(on: port) { _ in }, "a socket the system closed no longer answers")
     }
 
     func testTheEngineHeaderReadsBack() throws {

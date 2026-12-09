@@ -289,7 +289,7 @@ extension P2PFriends {
 
     public func roomLaunch(titleID: String) async -> RoomLaunch {
         if let room, room.isFor(titleID) {
-            guard let bridge else {
+            guard let bridge = keepBridgeAlive() else {
                 OnlineLog.note("rooms", "start \(titleID): in the room but its network bridge is gone")
                 return .lost
             }
@@ -307,7 +307,22 @@ extension P2PFriends {
 
     public func roomEnvironment(titleID: String) -> [String: String]? {
         guard let room, room.isFor(titleID) else { return nil }
-        return bridge.map(gameEnvironment)
+        return keepBridgeAlive().map(gameEnvironment)
+    }
+
+    @discardableResult
+    func keepBridgeAlive() -> VlanBridge? {
+        guard let bridge, let opened = openedRoom, let room else { return bridge }
+        if bridge.answers { return bridge }
+        OnlineLog.note("rooms", "the room's network bridge stopped answering (the system closed its sockets), opening it again")
+        bridge.close()
+        do {
+            self.bridge = try VlanBridge(room: opened, titleID: room.titleID, hosting: room.hosting)
+        } catch {
+            self.bridge = nil
+            OnlineLog.note("rooms", "the room's network bridge could not open again: \(Self.reason(error))")
+        }
+        return self.bridge
     }
 
     private static let roomKey = "p2p.room"

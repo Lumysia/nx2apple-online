@@ -6,14 +6,14 @@ import Darwin
 public enum VlanAddress {
     static let network: UInt32 = 0x0A0D_0000
     static let broadcast: UInt32 = 0x0A0D_FFFF
-    static let roomServer: UInt32 = network | 1
+    static let roomServer: UInt32 = 0x0A0D_FFFC
     static let natCheck: UInt32 = 0x0A0D_FFFD
     static let natCheckSecondary: UInt32 = 0x0A0D_FFFE
 
     public static func of(slot: UInt16) -> UInt32 { network | (UInt32(slot) + 1) }
 
     public static func slot(of address: UInt32) -> UInt16? {
-        guard address & 0xFFFF_0000 == network, address != broadcast, address & 0xFFFF != 0 else { return nil }
+        guard address & 0xFFFF_0000 == network, address & 0xFFFF != 0, address & 0xFFFF < roomServer & 0xFFFF else { return nil }
         return UInt16(address & 0xFFFF - 1)
     }
 
@@ -21,6 +21,17 @@ public enum VlanAddress {
 
     public static func text(_ address: UInt32) -> String {
         [24, 16, 8, 0].map { String(address >> UInt32($0) & 0xFF) }.joined(separator: ".")
+    }
+}
+
+enum RoomServerRoute: Equatable {
+    case here
+    case host(slot: UInt16)
+    case nobody
+
+    static func of(serving: Bool, members: [(slot: UInt16, host: Bool)]) -> Self {
+        if serving { return .here }
+        return members.first(where: \.host).map { .host(slot: $0.slot) } ?? .nobody
     }
 }
 
@@ -72,6 +83,7 @@ final class VlanBridge: @unchecked Sendable {
     private var announced: [UInt16: (to: UInt32, port: UInt16)] = [:]
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
     private var serverPort: UInt16 = 0
+    private var probes: Set<UInt16> = []
     private let relay: RoomRelay?
 
     var environment: [String: String] {
@@ -131,7 +143,26 @@ final class VlanBridge: @unchecked Sendable {
         ]
     }
 
+    var answers: Bool {
+        Self.answers(on: port) { local in queue.sync { _ = probes.insert(local) } }
+            && (serverPort == 0 || Self.answers(on: serverPort) { _ in })
+    }
+
+    static func answers(on target: UInt16, before: (UInt16) -> Void) -> Bool {
+        let fd = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return false }
+        defer { Darwin.close(fd) }
+        var local = loopback(0)
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        guard withSockaddr(&local, { bind(fd, $0, length) }) == 0,
+              withSockaddr(&local, { getsockname(fd, $0, &length) }) == 0 else { return false }
+        before(UInt16(bigEndian: local.sin_port))
+        var address = loopback(target)
+        return withSockaddr(&address, { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }) == 0
+    }
+
     func say(_ line: String) {
+        Task { @MainActor in OnlineLog.note("room", line) }
         queue.async {
             self.lines.append(line)
             if self.lines.count > 64 { self.lines.removeFirst(self.lines.count - 64) }
@@ -196,6 +227,9 @@ final class VlanBridge: @unchecked Sendable {
                 let target: UInt16
                 if VlanAddress.isBroadcast(header.address) {
                     target = roomEveryone()
+                } else if header.address == VlanAddress.roomServer {
+                    guard case .host(let slot) = roomServerRoute else { continue }
+                    target = slot
                 } else if header.address != address, let slot = VlanAddress.slot(of: header.address) {
                     target = slot
                 } else {
@@ -288,9 +322,17 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     private func outgoing(_ socket: VlanSocket, from peer: UInt16) async {
+        if queue.sync(execute: { probes.remove(peer) }) != nil {
+            socket.close()
+            return
+        }
         guard let target = await announcement(for: peer) else {
             say("room server: a game connection was never announced, dropped")
             socket.close()
+            return
+        }
+        if target.to == VlanAddress.roomServer {
+            await toRoomServer(socket, port: target.port, from: peer)
             return
         }
         if target.to == address {
@@ -309,10 +351,34 @@ final class VlanBridge: @unchecked Sendable {
             socket.close()
             return
         }
-        if target.to == VlanAddress.roomServer && target.port == RoomServer.gamePort {
+        await Self.pump(socket, stream)
+    }
+
+    private var roomServerRoute: RoomServerRoute {
+        RoomServerRoute.of(serving: serverPort != 0, members: room.members().map { (slot: $0.slot, host: $0.host) })
+    }
+
+    private func toRoomServer(_ socket: VlanSocket, port: UInt16, from peer: UInt16) async {
+        switch roomServerRoute {
+        case .here:
+            guard let server = server(for: port) else {
+                say("room server: nothing on port \(port), connection dropped")
+                socket.close()
+                return
+            }
+            say("room server: a game on this device connects")
+            await online { await Self.splice(socket, server) }
+        case .host(let slot):
+            guard let stream = try? await room.openStream(to: slot),
+                  (try? await stream.send(data: Data(VlanFrame.make(toPort: port, fromPort: peer)))) != nil else {
+                say("room server: the host (slot \(slot)) is not reachable, connection dropped")
+                socket.close()
+                return
+            }
             await online { await Self.pump(socket, stream) }
-        } else {
-            await Self.pump(socket, stream)
+        case .nobody:
+            say("room server: the room has no host now, connection dropped")
+            socket.close()
         }
     }
 
