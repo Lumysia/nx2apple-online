@@ -727,5 +727,17 @@
   "ios.ui.online.rooms.quitGame": "Spiel beenden",
   "ios.ui.online.rooms.keepOffline": "Offline weiterspielen",
   "ios.ui.online.saved.title": "Gespeicherte Nachrichten",
-  "ios.ui.online.saved.note": "Notizen und Dateien für dich selbst, auf all deinen Geräten."
+  "ios.ui.online.saved.note": "Notizen und Dateien für dich selbst, auf all deinen Geräten.",
+  "online.update.they": "Die App von %@ braucht ein Update, damit ihr zusammen spielen könnt",
+  "ios.ui.online.update.they": "Die App von %@ braucht ein Update, damit ihr zusammen spielen könnt",
+  "online.update.we": "Aktualisiere diese App, um mit %@ zu spielen",
+  "ios.ui.online.update.we": "Aktualisiere diese App, um mit %@ zu spielen",
+  "online.update.theyShort": "Ihre App braucht ein Update",
+  "ios.ui.online.update.theyShort": "Ihre App braucht ein Update",
+  "online.update.weShort": "Aktualisiere diese App zum Spielen",
+  "ios.ui.online.update.weShort": "Aktualisiere diese App zum Spielen",
+  "online.error.theyNeedUpdate": "Die App der anderen Person braucht ein Update. Ihr braucht beide die neueste Version.",
+  "ios.ui.online.error.theyNeedUpdate": "Die App der anderen Person braucht ein Update. Ihr braucht beide die neueste Version.",
+  "online.error.weNeedUpdate": "Diese App braucht ein Update, um mit ihnen zu spielen. Ihr braucht beide die neueste Version.",
+  "ios.ui.online.error.weNeedUpdate": "Diese App braucht ein Update, um mit ihnen zu spielen. Ihr braucht beide die neueste Version."
 }

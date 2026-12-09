@@ -7,7 +7,7 @@ import OnlineKit
 
 @MainActor final class OnlineNoticeTests: XCTestCase {
     func testEveryNoticeHasItsText() {
-        let notices: [Notice] = [.unreachable, .notAnInvite, .ownInvite, .noRoom, .roomClosed, .needsPlayer, .roomBack]
+        let notices: [Notice] = [.unreachable, .notAnInvite, .ownInvite, .noRoom, .roomClosed, .needsPlayer, .roomBack, .theyNeedUpdate, .weNeedUpdate]
         for lang in Lang.all {
             let loc = Localizer(lang)
             for notice in notices {

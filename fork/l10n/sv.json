@@ -727,5 +727,17 @@
   "ios.ui.online.rooms.quitGame": "Avsluta spelet",
   "ios.ui.online.rooms.keepOffline": "Fortsätt spela offline",
   "ios.ui.online.saved.title": "Sparade meddelanden",
-  "ios.ui.online.saved.note": "Anteckningar och filer till dig själv, på alla dina enheter."
+  "ios.ui.online.saved.note": "Anteckningar och filer till dig själv, på alla dina enheter.",
+  "online.update.they": "%@s app behöver uppdateras för att ni ska kunna spela ihop",
+  "ios.ui.online.update.they": "%@s app behöver uppdateras för att ni ska kunna spela ihop",
+  "online.update.we": "Uppdatera appen för att spela med %@",
+  "ios.ui.online.update.we": "Uppdatera appen för att spela med %@",
+  "online.update.theyShort": "Deras app behöver uppdateras",
+  "ios.ui.online.update.theyShort": "Deras app behöver uppdateras",
+  "online.update.weShort": "Uppdatera appen för att spela",
+  "ios.ui.online.update.weShort": "Uppdatera appen för att spela",
+  "online.error.theyNeedUpdate": "Den andra spelarens app behöver uppdateras. Ni behöver båda den senaste versionen.",
+  "ios.ui.online.error.theyNeedUpdate": "Den andra spelarens app behöver uppdateras. Ni behöver båda den senaste versionen.",
+  "online.error.weNeedUpdate": "Den här appen behöver uppdateras för att spela med dem. Ni behöver båda den senaste versionen.",
+  "ios.ui.online.error.weNeedUpdate": "Den här appen behöver uppdateras för att spela med dem. Ni behöver båda den senaste versionen."
 }

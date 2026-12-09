@@ -1,3 +1,4 @@
+import BurrowKit
 import BurrowModel
 import OnlineKit
 import SwiftUI
@@ -174,9 +175,13 @@ struct RoomControls: View {
                 HStack {
                     Text(offer.ownDevice ? ShellStrings.text("Your \(offer.host) is hosting this game.") : ShellStrings.text("\(offer.host) is hosting this game."))
                     Spacer()
-                    Button(ShellStrings.text("Join")) { join(offer.link) }.onlinePrimaryButton().disabled(p2p.roomBusy)
-                        .accessibilityIdentifier("room.offer")
-                        .shellTarget("onl.room.offer.\(offer.id)", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(offer.link) }
+                    if let compat = offer.compat, !offer.joinable {
+                        Text(compat.text(with: offer.host)).font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("room.offer.update")
+                    } else {
+                        Button(ShellStrings.text("Join")) { join(offer.link) }.onlinePrimaryButton().disabled(p2p.roomBusy)
+                            .accessibilityIdentifier("room.offer")
+                            .shellTarget("onl.room.offer.\(offer.id)", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(offer.link) }
+                    }
                 }
             }
             if opening {
@@ -238,6 +243,8 @@ extension Notice {
         case .roomClosed: return ShellStrings.text("The host closed the room.")
         case .needsPlayer: return ShellStrings.text("Make your player first. As soon as it is ready you join the room and the game starts.")
         case .roomBack: return ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")
+        case .theyNeedUpdate: return ShellStrings.text("The other player's app needs an update. You both need the latest version.")
+        case .weNeedUpdate: return ShellStrings.text("This app needs an update to play with them. You both need the latest version.")
         default: return reason ?? kind
         }
     }

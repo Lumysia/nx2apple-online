@@ -1,4 +1,5 @@
 import Foundation
+import BurrowKit
 import BurrowModel
 
 public struct RoomInvite: Equatable, Sendable {
@@ -6,6 +7,7 @@ public struct RoomInvite: Equatable, Sendable {
         case open(players: Int)
         case joined
         case ended
+        case update(Compat)
     }
 
     public var titleID: String
@@ -64,6 +66,7 @@ extension P2PFriends {
     public func state(of invite: RoomInvite) -> RoomInvite.State {
         if inRoom(link: invite.link) { return .joined }
         if invite.ended { return .ended }
+        if let compat = person(invite.host)?.compat, compat != .compatible { return .update(compat) }
         if invite.sentByHost || advertises(invite.link) { return .open(players: invite.players) }
         return .ended
     }

@@ -3,6 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowKit
 import BurrowModel
 import OnlineKit
 
@@ -268,6 +269,7 @@ package struct FriendsPage: View {
     }
 
     private func status(of friend: Person) -> String {
+        if let compat = friend.compat, compat != .compatible { return loc.update(compat) }
         guard friend.status == .offline, let seen = friend.lastSeen else { return loc.presence(friend.playing) }
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: loc.lang.locales.first ?? loc.lang.code)

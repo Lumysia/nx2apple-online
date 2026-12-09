@@ -190,7 +190,7 @@ extension P2PFriends {
                 notice = nil
                 return true
             } catch {
-                return roomFailed(.noRoom, "join public \(titleID): \(Self.reason(error))")
+                return roomFailed(Self.notice(error, otherwise: .noRoom), "join public \(titleID): \(Self.reason(error))")
             }
         }
     }

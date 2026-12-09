@@ -188,6 +188,7 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 
 ## `online/Sources/OnlineKit/RoomInvite.swift`
 
+- **update**: A friend whose app speaks another Burrow wire version (`Person.compat`, from the handshake) shows who needs the update on the card, the room list and the friend row, never a Join that cannot work; a refused join says the same (`Notice.theyNeedUpdate` / `.weNeedUpdate`).
 - **RoomInvite**: A room invite in a chat is one message whose text is the room link plus the game (as presence carries it), the host and how many are in. Its sender keeps it current by editing it (Burrow edits reach everyone, also people who are away): the player count as people come and go, ended when the room ends. Presence cannot say this, since it hides the room whenever the host shows friends less than their game. A pasted invite still opens the room (`OnlineRoom.read` ignores the query).
 - **state**: In the room, open, or ended. An invite from before carries no host: it is open only while a friend or another own device still offers its room.
 - **sendInvite**: Remembers the message (`p2p.invites`) so the edits can find it, also after a restart while the room is kept.

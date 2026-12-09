@@ -727,5 +727,17 @@
   "ios.ui.online.rooms.quitGame": "ゲームを終了",
   "ios.ui.online.rooms.keepOffline": "オフラインで続ける",
   "ios.ui.online.saved.title": "保存したメッセージ",
-  "ios.ui.online.saved.note": "自分用のメモとファイル。すべてのデバイスで使えます。"
+  "ios.ui.online.saved.note": "自分用のメモとファイル。すべてのデバイスで使えます。",
+  "online.update.they": "一緒に遊ぶには%@のアプリのアップデートが必要です",
+  "ios.ui.online.update.they": "一緒に遊ぶには%@のアプリのアップデートが必要です",
+  "online.update.we": "%@と遊ぶにはこのアプリをアップデートしてください",
+  "ios.ui.online.update.we": "%@と遊ぶにはこのアプリをアップデートしてください",
+  "online.update.theyShort": "相手のアプリにアップデートが必要です",
+  "ios.ui.online.update.theyShort": "相手のアプリにアップデートが必要です",
+  "online.update.weShort": "遊ぶにはこのアプリをアップデートしてください",
+  "ios.ui.online.update.weShort": "遊ぶにはこのアプリをアップデートしてください",
+  "online.error.theyNeedUpdate": "相手のアプリにアップデートが必要です。両方とも最新版にしてください。",
+  "ios.ui.online.error.theyNeedUpdate": "相手のアプリにアップデートが必要です。両方とも最新版にしてください。",
+  "online.error.weNeedUpdate": "一緒に遊ぶにはこのアプリのアップデートが必要です。両方とも最新版にしてください。",
+  "ios.ui.online.error.weNeedUpdate": "一緒に遊ぶにはこのアプリのアップデートが必要です。両方とも最新版にしてください。"
 }

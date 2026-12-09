@@ -3,6 +3,7 @@ import AppKit
 import NXCore
 import NXLauncher
 import NXModel
+import BurrowKit
 import BurrowModel
 import OnlineKit
 
@@ -187,9 +188,14 @@ package struct PlayTogetherPanel: View {
                         RoomVersionLabel(match: OnlineLibrary.versionMatch(titleID: titleID, theirs: offer.version))
                     }
                     Spacer(minLength: DS.Space.s)
-                    Button(loc.t("online.rooms.friendJoin")) { join(offer.link) }
-                        .disabled(p2p.roomBusy)
-                        .padTarget("rooms.offer.\(offer.link)", scope: "main", enabled: !p2p.roomBusy) { join(offer.link) }
+                    if let compat = offer.compat, !offer.joinable {
+                        Text(loc.update(compat, with: offer.host)).font(DS.Font.footnote).foregroundStyle(DS.Color.statusWarning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Button(loc.t("online.rooms.friendJoin")) { join(offer.link) }
+                            .disabled(p2p.roomBusy)
+                            .padTarget("rooms.offer.\(offer.link)", scope: "main", enabled: !p2p.roomBusy) { join(offer.link) }
+                    }
                 }
             }
             if p2p.roomOffers(titleID: titleID).contains(where: {
