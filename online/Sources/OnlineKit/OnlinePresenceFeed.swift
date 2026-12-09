@@ -19,7 +19,7 @@ public final class OnlinePresenceFeed: ObservableObject {
         didSet {
             defaults.set(visibility.rawValue, forKey: Self.visibilityKey)
             p2p.setSetting(Self.visibilitySetting, visibility.rawValue)
-            if let running = current { Task { await send(OnlinePresence(status: .playing, titleID: running), friends: presence(running)) } }
+            if let running = current { Task { await send(.playing(running), friends: presence(running)) } }
         }
     }
 
@@ -62,19 +62,23 @@ public final class OnlinePresenceFeed: ObservableObject {
             guard await Self.wait(seconds: startWait, until: running) else { return }
             current = key
             repeat {
-                await send(OnlinePresence(status: .playing, titleID: key), friends: presence(key))
+                await send(.playing(key), friends: presence(key))
                 try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
             } while !Task.isCancelled && running()
             guard !Task.isCancelled else { return }
             current = nil
-            // The game ended, the player did not leave: online again (offline only if they chose to appear so).
-            await send(visibility == .offline ? .offline : OnlinePresence(status: .online))
+            // A room the player still hosts stays on offer to friends; otherwise online again (offline only if chosen).
+            if let room = p2p.room, room.hosting, room.titleID == key {
+                await send(.playing(key), friends: presence(key))
+            } else {
+                await send(visibility == .offline ? .offline : OnlinePresence(status: .online))
+            }
         }
     }
 
     func presence(_ titleID: String) -> OnlinePresence {
         switch visibility {
-        case .playing: return OnlinePresence(status: .playing, titleID: titleID)
+        case .playing: return .playing(titleID)
         case .online: return OnlinePresence(status: .online)
         case .offline: return .offline
         }

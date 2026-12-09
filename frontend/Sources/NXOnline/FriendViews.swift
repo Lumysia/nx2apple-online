@@ -67,7 +67,7 @@ extension Localizer {
         case .offline: return t("online.friends.offline")
         case .online: return t("online.friends.online")
         case .playing:
-            let game = presence.game.isEmpty ? presence.titleID : presence.game
+            let game = OnlineLibrary.name(of: presence)
             let line = game.isEmpty ? t("online.friends.playingGame") : String(format: t("online.friends.playing"), game)
             return presence.detail.isEmpty ? line : "\(line) · \(presence.detail)"
         }

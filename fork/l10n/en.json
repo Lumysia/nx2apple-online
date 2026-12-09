@@ -631,5 +631,9 @@
   "online.playOffline": "Play offline",
   "rooms.createPlayer": "Create my player",
   "ios.ui.online.room.chat.title": "Room chat",
-  "ios.ui.online.room.chat.empty": "No messages yet. Say hi to the room."
+  "ios.ui.online.room.chat.empty": "No messages yet. Say hi to the room.",
+  "online.rooms.version.same": "Same version as yours",
+  "online.rooms.version.differs": "%@ · you %@",
+  "online.rooms.version.differsLong": "Their version is %@, yours is %@.",
+  "online.rooms.version.joinNote": "Games on different versions may not connect."
 }

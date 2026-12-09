@@ -145,8 +145,7 @@ extension P2PFriends {
             bridge?.say("opened the room \(code)")
             // The player's own devices always see the room (to offer Join); friends as the visibility setting says.
             let feed = OnlinePresenceFeed.shared
-            await share(OnlinePresence(status: .playing, titleID: titleID, game: game),
-                        friends: feed.visibility == .playing ? nil : feed.presence(titleID))
+            await share(.playing(titleID, game: game), friends: feed.visibility == .playing ? nil : feed.presence(titleID))
             return true
         } catch {
             notice = .unreachable
@@ -445,11 +444,14 @@ public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
     /// The friend's name, or the device's label for one of the player's own devices.
     public let host: String
     public let ownDevice: Bool
+    /// The version of the game the host plays, when its presence says.
+    public let version: String
 
-    public init(link: String, host: String, ownDevice: Bool) {
+    public init(link: String, host: String, ownDevice: Bool, version: String = "") {
         self.link = link
         self.host = host
         self.ownDevice = ownDevice
+        self.version = version
     }
 }
 
@@ -458,8 +460,9 @@ extension P2PFriends {
     public func roomOffers(titleID: String) -> [OpenRoomOffer] {
         let id = titleID.uppercased()
         let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
-            guard let link = friend.presence.room, friend.presence.titleID.uppercased() == id, link != room?.link else { return nil }
-            return OpenRoomOffer(link: link, host: friend.name, ownDevice: false)
+            guard let link = friend.presence.room, link != room?.link,
+                  (OnlineRoom.read(link)?.titleID ?? friend.presence.titleID.uppercased()) == id else { return nil }
+            return OpenRoomOffer(link: link, host: friend.name, ownDevice: false, version: friend.presence.version)
         }
         return ownRoomOffers.filter { OnlineRoom.read($0.link)?.titleID == id && $0.link != room?.link } + friends
     }

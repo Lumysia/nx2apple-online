@@ -107,7 +107,9 @@ extension P2PFriends {
             room.isPublic = true
             try attach(opened, room)
             bridge?.say("opened a public room for \(places) players")
-            await share(OnlinePresence(status: .playing, titleID: titleID, game: game), friends: nil)
+            var presence = OnlinePresence.playing(titleID, game: game)
+            presence.version = version
+            await share(presence, friends: nil)
             return true
         } catch {
             notice = .friends(Self.reason(error))

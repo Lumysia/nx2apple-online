@@ -631,5 +631,9 @@
   "online.playOffline": "Jugar sin conexión",
   "rooms.createPlayer": "Crear mi jugador",
   "ios.ui.online.room.chat.title": "Chat de la sala",
-  "ios.ui.online.room.chat.empty": "Aún no hay mensajes. Saluda a la sala."
+  "ios.ui.online.room.chat.empty": "Aún no hay mensajes. Saluda a la sala.",
+  "online.rooms.version.same": "La misma versión que la tuya",
+  "online.rooms.version.differs": "%@ · tú %@",
+  "online.rooms.version.differsLong": "Su versión es %@, la tuya es %@.",
+  "online.rooms.version.joinNote": "Los juegos con versiones distintas pueden no conectarse."
 }

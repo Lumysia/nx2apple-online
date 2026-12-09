@@ -782,6 +782,7 @@ def rules(fork):
         r('frontend/Sources/NX2Apple/LauncherView.swift', '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,',
           '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
           '        .onAppear(perform: answerRefreshLinks)\n'
+          '        .onAppear(perform: connectOnlineLibrary)\n'
           '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,'),
         r('frontend/Sources/NX2Apple/LauncherView+RefreshUI.swift',
           '    func openBatchRefresh() {\n        toolsAge.cancelSingleRefreshProbe()\n        batchRefreshOpen = true\n    }\n',

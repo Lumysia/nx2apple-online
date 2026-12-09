@@ -631,5 +631,9 @@
   "online.playOffline": "Jouer hors ligne",
   "rooms.createPlayer": "Créer mon joueur",
   "ios.ui.online.room.chat.title": "Discussion du salon",
-  "ios.ui.online.room.chat.empty": "Aucun message pour l'instant. Dites bonjour au salon."
+  "ios.ui.online.room.chat.empty": "Aucun message pour l'instant. Dites bonjour au salon.",
+  "online.rooms.version.same": "Même version que la vôtre",
+  "online.rooms.version.differs": "%@ · vous %@",
+  "online.rooms.version.differsLong": "Sa version est %@, la vôtre est %@.",
+  "online.rooms.version.joinNote": "Des versions différentes du jeu risquent de ne pas se connecter."
 }
