@@ -78,7 +78,7 @@ import BurrowModel
         XCTAssertEqual(p2p.notice, .unreachable)
         XCTAssertEqual(p2p.room, room, "a room that could not open does not cost the one the player is in")
         XCTAssertEqual(p2p.roomActivity, .idle)
-        XCTAssertTrue(OnlineLog.recent.contains { $0.hasPrefix("rooms: open 0100A3D008C5C000: the online player is not open") })
+        XCTAssertTrue(OnlineLog.recent.contains { $0.hasPrefix("rooms: open 0100A3D008C5C000: the circle is not open") })
     }
 
     func testAJoinWithoutAPlayerWaitsForTheSetup() async {
