@@ -777,6 +777,7 @@ def rules(fork):
           '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
           '        .onAppear(perform: answerRefreshLinks)\n'
           '        .onAppear(perform: connectOnlineLibrary)\n'
+          '        .restartInRoomPrompt()\n'
           '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,'),
         r('frontend/Sources/NX2Apple/LauncherView+RefreshUI.swift',
           '    func openBatchRefresh() {\n        toolsAge.cancelSingleRefreshProbe()\n        batchRefreshOpen = true\n    }\n',
