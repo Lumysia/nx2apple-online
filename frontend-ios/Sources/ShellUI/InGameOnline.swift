@@ -51,6 +51,8 @@ import UIKit
             .store(in: &watching)
         lastRoomLine = p2p.room?.lines.last?.id
         p2p.$room.receive(on: RunLoop.main).sink { [weak self] room in MainActor.assumeIsolated { self?.roomChanged(room) } }.store(in: &watching)
+        p2p.$gameToRestartInRoom.receive(on: RunLoop.main).sink { [weak self] title in MainActor.assumeIsolated { self?.restartAsked(title) } }
+            .store(in: &watching)
         homeTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.readHome() }
         }
@@ -153,6 +155,14 @@ import UIKit
         defer { lastRoomLine = last?.id }
         guard !panelOpen, let room, let line = last, line.id != lastRoomLine, line.slot != room.me?.slot else { return }
         window?.overlay.showToast(title: ShellStrings.text("Room chat"), text: RoomChatPreview.text(room)) { [weak self] in
+            self?.openPanel(route: .room)
+        }
+    }
+
+    private func restartAsked(_ title: String?) {
+        guard title != nil, !panelOpen else { return }
+        window?.overlay.showToast(title: ShellStrings.text("This game was started offline"),
+                                  text: ShellStrings.text("Save in the game, then restart it in the room?")) { [weak self] in
             self?.openPanel(route: .room)
         }
     }
