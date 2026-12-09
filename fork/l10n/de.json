@@ -838,5 +838,5 @@
   "ios.ui.online.pkarr.none": "Keine Pkarr-Relays. Dieses Gerät wird nur über den DHT gefunden.",
   "ios.ui.online.pkarr.notAddress": "Eine Pkarr-Relay-Adresse beginnt mit https://",
   "ios.ui.online.chats.groupNotHere": "Eine Gruppe, die noch nicht auf diesem Gerät ist",
-  "ios.ui.online.chats.stranger": "Kein Freund · %@"
+  "ios.ui.online.chats.stranger": "Nicht befreundet · %@"
 }

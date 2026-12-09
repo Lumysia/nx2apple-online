@@ -837,6 +837,6 @@
   "ios.ui.online.pkarr.note": "Pkarr リレーは DHT と並んで、このデバイスへの接続先を公開します。フレンドやルームがより早く見つけられます。変更はすぐに、このデバイスだけに反映されます。",
   "ios.ui.online.pkarr.none": "Pkarr リレーはありません。このデバイスは DHT だけで見つけられます。",
   "ios.ui.online.pkarr.notAddress": "Pkarr リレーのアドレスは https:// で始まります",
-  "ios.ui.online.chats.groupNotHere": "このデバイスにまだないグループ",
+  "ios.ui.online.chats.groupNotHere": "まだこのデバイスにないグループ",
   "ios.ui.online.chats.stranger": "フレンドではありません · %@"
 }

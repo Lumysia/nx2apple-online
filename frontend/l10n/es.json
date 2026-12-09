@@ -2086,7 +2086,7 @@
   "ios.ui.online.chat.waiting": "Esperando a que %@ se conecte",
   "ios.ui.online.chat.yesterday": "Ayer",
   "ios.ui.online.chats.groupNotHere": "Un grupo que aún no está en este dispositivo",
-  "ios.ui.online.chats.stranger": "No es un amigo · %@",
+  "ios.ui.online.chats.stranger": "No es tu amigo · %@",
   "ios.ui.online.devices.add": "Añadir dispositivo",
   "ios.ui.online.devices.addSteps": "En el otro dispositivo, abre Amigos, elige Ya tengo uno y escribe aquí el código que muestra.",
   "ios.ui.online.devices.addTitle": "Añadir un dispositivo",

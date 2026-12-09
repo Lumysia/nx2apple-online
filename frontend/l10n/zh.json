@@ -2085,7 +2085,7 @@
   "ios.ui.online.chat.unreadable": "有些内容无法读取。",
   "ios.ui.online.chat.waiting": "等待 %@ 上线",
   "ios.ui.online.chat.yesterday": "昨天",
-  "ios.ui.online.chats.groupNotHere": "这台设备上还没有的群组",
+  "ios.ui.online.chats.groupNotHere": "尚未同步到这台设备的群组",
   "ios.ui.online.chats.stranger": "非好友 · %@",
   "ios.ui.online.devices.add": "添加设备",
   "ios.ui.online.devices.addSteps": "在另一台设备上打开好友，选择我已经有一个，然后在这里输入它显示的代码。",
