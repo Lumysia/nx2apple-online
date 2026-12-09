@@ -1,0 +1,36 @@
+import Foundation
+
+/// What the room sheet asks for when the player opens a room: private, or public with its places and note.
+public struct RoomOpening: Equatable, Sendable {
+    public var titleID: String
+    public var game: String
+    public var version: String?
+    public var isPublic: Bool
+    public var places: Int
+    public var note: String
+
+    public init(titleID: String, game: String, version: String? = nil, isPublic: Bool = false, places: Int = RoomPlaces.usual, note: String = "") {
+        self.titleID = titleID
+        self.game = game
+        self.version = version
+        self.isPublic = isPublic
+        self.places = places
+        self.note = note
+    }
+}
+
+extension P2PFriends {
+    /// Opens the room and, once it is open, starts the game in it (`play`): the one way both apps open a room and play.
+    /// Nothing starts when the room did not open; `notice` says why.
+    @discardableResult
+    public func openRoom(_ opening: RoomOpening, play: (OnlineRoom) -> Void) async -> Bool {
+        let done = if opening.isPublic, let version = opening.version {
+            await hostPublicRoom(titleID: opening.titleID, version: version, game: opening.game, places: opening.places, note: opening.note)
+        } else {
+            await hostRoom(titleID: opening.titleID, game: opening.game)
+        }
+        guard done, let room, room.isFor(opening.titleID) else { return false }
+        play(room)
+        return true
+    }
+}
