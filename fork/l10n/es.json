@@ -701,7 +701,7 @@
   "online.invite.hosted": "Anfitrión: %@",
   "ios.ui.online.invite.hosted": "Anfitrión: %@",
   "online.invite.open": "Anfitrión: %1$@, %2$@ en la sala",
-  "ios.ui.online.invite.open": "Anfitrión: %1$@, %2$@ en la sala",
+  "ios.ui.online.invite.open": "Anfitrión: %@, %@ en la sala",
   "online.invite.joined": "Estás en esta sala",
   "ios.ui.online.invite.joined": "Estás en esta sala",
   "online.invite.ended": "Sala cerrada",

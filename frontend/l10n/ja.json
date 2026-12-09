@@ -2194,7 +2194,7 @@
   "ios.ui.online.invite.game": "ゲーム",
   "ios.ui.online.invite.hosted": "ホスト: %@",
   "ios.ui.online.invite.joined": "このルームに参加中",
-  "ios.ui.online.invite.open": "ホスト: %1$@、ルームに%2$@人",
+  "ios.ui.online.invite.open": "ホスト: %@、ルームに%@人",
   "ios.ui.online.link.codeNote": "このコードをもう一方のデバイスに入力するか、そちらで読み取ってください。",
   "ios.ui.online.link.confirming": "もう一方のデバイスの確認を待っています…",
   "ios.ui.online.link.different": "違います",

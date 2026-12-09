@@ -701,7 +701,7 @@
   "online.invite.hosted": "Hôte : %@",
   "ios.ui.online.invite.hosted": "Hôte : %@",
   "online.invite.open": "Hôte : %1$@, %2$@ dans le salon",
-  "ios.ui.online.invite.open": "Hôte : %1$@, %2$@ dans le salon",
+  "ios.ui.online.invite.open": "Hôte : %@, %@ dans le salon",
   "online.invite.joined": "Tu es dans ce salon",
   "ios.ui.online.invite.joined": "Tu es dans ce salon",
   "online.invite.ended": "Salon fermé",

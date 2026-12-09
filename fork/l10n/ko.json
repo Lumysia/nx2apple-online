@@ -701,7 +701,7 @@
   "online.invite.hosted": "방장: %@",
   "ios.ui.online.invite.hosted": "방장: %@",
   "online.invite.open": "방장: %1$@, 방에 %2$@명",
-  "ios.ui.online.invite.open": "방장: %1$@, 방에 %2$@명",
+  "ios.ui.online.invite.open": "방장: %@, 방에 %@명",
   "online.invite.joined": "이 방에 있어요",
   "ios.ui.online.invite.joined": "이 방에 있어요",
   "online.invite.ended": "방이 닫혔어요",

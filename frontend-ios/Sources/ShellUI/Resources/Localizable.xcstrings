@@ -24902,7 +24902,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gastgeber: %1$@, %2$@ im Raum"
+            "value": "Gastgeber: %@, %@ im Raum"
           }
         },
         "en": {
@@ -24914,49 +24914,49 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anfitrión: %1$@, %2$@ en la sala"
+            "value": "Anfitrión: %@, %@ en la sala"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hôte : %1$@, %2$@ dans le salon"
+            "value": "Hôte : %@, %@ dans le salon"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ospita %1$@, %2$@ nella stanza"
+            "value": "Ospita %@, %@ nella stanza"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ホスト: %1$@、ルームに%2$@人"
+            "value": "ホスト: %@、ルームに%@人"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "방장: %1$@, 방에 %2$@명"
+            "value": "방장: %@, 방에 %@명"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anfitrião: %1$@, %2$@ na sala"
+            "value": "Anfitrião: %@, %@ na sala"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Värd: %1$@, %2$@ i rummet"
+            "value": "Värd: %@, %@ i rummet"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "房主：%1$@，房间里有 %2$@ 人"
+            "value": "房主：%@，房间里有 %@ 人"
           }
         }
       }

@@ -2195,7 +2195,7 @@
   "ios.ui.online.invite.game": "一款游戏",
   "ios.ui.online.invite.hosted": "房主：%@",
   "ios.ui.online.invite.joined": "你在这个房间里",
-  "ios.ui.online.invite.open": "房主：%1$@，房间里有 %2$@ 人",
+  "ios.ui.online.invite.open": "房主：%@，房间里有 %@ 人",
   "ios.ui.online.link.codeNote": "在另一台设备上输入这个代码，或者用它扫一扫。",
   "ios.ui.online.link.confirming": "正在等待另一台设备确认…",
   "ios.ui.online.link.different": "不一样",
