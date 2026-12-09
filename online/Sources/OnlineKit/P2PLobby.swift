@@ -1,7 +1,6 @@
 import Foundation
 import BurrowKit
 
-/// One open public room in a game's lobby, as its host describes it.
 public struct LobbyListing: Equatable, Sendable, Identifiable {
     public var id: String
     public var places: Int
@@ -36,7 +35,6 @@ struct LobbyPayload: Codable, Equatable {
     static let limit = 700
     static let noteLimit = 120
 
-    /// The payload's bytes, the note shortened (never the name) until it fits.
     func encoded() -> Data {
         var payload = self
         payload.note = String(payload.note.prefix(Self.noteLimit))
@@ -60,7 +58,6 @@ extension P2PFriends {
         Data("nx2a-online:\(titleID.uppercased()):\(version):vlan\(VlanBridge.protocolVersion)".utf8)
     }
 
-    /// Starts listing the game's public rooms into `lobby` (and stops the one watched before).
     public func watchLobby(titleID: String, version: String) async {
         stopWatchingLobby()
         await open()
@@ -90,7 +87,6 @@ extension P2PFriends {
         lobbyTickets = [:]
     }
 
-    /// Opens a public room for the game, listed in its lobby with `places` places (the host's included).
     @discardableResult
     public func hostPublicRoom(titleID: String, version: String, game: String = "", places: Int, note: String = "") async -> Bool {
         let titleID = titleID.uppercased()

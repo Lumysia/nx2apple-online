@@ -41,10 +41,9 @@ struct DeviceRow: View {
                     Button(action: startRename) {
                         Text(device.label).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                     }
-                    .buttonStyle(.plain).launcherHover(enabled: p2p.canRename(device))
-                    .disabled(!p2p.canRename(device))
+                    .buttonStyle(.plain).launcherHover()
                     .help(loc.t("friends.devices.rename"))
-                    .padTarget(id + ".name", scope: "main", enabled: p2p.canRename(device), activate: startRename)
+                    .padTarget(id + ".name", scope: "main", activate: startRename)
                 }
                 if !detail.isEmpty {
                     Text(detail).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
@@ -64,7 +63,7 @@ struct DeviceRow: View {
                     .padTarget(id + ".remove", scope: "main") { removing = false; Task { await p2p.removeDevice(device.device) } }
             } else {
                 Menu {
-                    if p2p.canRename(device) { Button(loc.t("friends.devices.rename"), action: startRename) }
+                    Button(loc.t("friends.devices.rename"), action: startRename)
                     Button(loc.t("friends.devices.ring")) { coloring = true }
                     if canRemove {
                         Divider()
@@ -82,7 +81,6 @@ struct DeviceRow: View {
     }
 
     private func startRename() {
-        guard p2p.canRename(device) else { return }
         newName = device.label
         removing = false
         renaming = true

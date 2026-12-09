@@ -65,14 +65,11 @@ public final class P2PFriends: ObservableObject {
     /// A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the
     /// player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
     @Published public internal(set) var awaitingPlayer: String?
-    /// Rooms the player's other devices host, for roomOffers.
     @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
-    /// Chats (P2PChat.swift): the list with unread counts, the messages read in so far per person, the one on screen.
     @Published public internal(set) var chatList: [ChatConversation] = []
     @Published public internal(set) var chats: [String: [ChatMessage]] = [:]
     @Published public internal(set) var chatError: String?
     @Published public internal(set) var groups: [ChatGroup] = []
-    /// Received files on their way (P2PChat.swift), by attachment id.
     @Published public internal(set) var chatTransfers: [String: ChatTransfer] = [:]
     var chatDownloads: [String: Task<Void, Never>] = [:]
     var chatHasEarlier: [String: Bool] = [:]
@@ -86,7 +83,6 @@ public final class P2PFriends: ObservableObject {
     var ownPictureTried: Set<String> = []
     var ringsAsked: Set<String> = []
     var publicEvents: Task<Void, Never>?
-    /// The public lobby on screen (P2PLobby.swift).
     @Published public internal(set) var lobby: [LobbyListing] = []
     @Published public internal(set) var lobbyWatching = false
     var lobbyWatch: BurrowLobbyWatch?
@@ -100,7 +96,6 @@ public final class P2PFriends: ObservableObject {
     private lazy var linkUi = LinkUi(owner: self)
     private lazy var events = Events(owner: self)
     private(set) var folder: URL
-    /// The keychain service of this identity's secrets (one per profile).
     private(set) var service: String?
     let defaults: UserDefaults
     private let live: Bool
@@ -133,7 +128,6 @@ public final class P2PFriends: ObservableObject {
     public var name: String { me?.name ?? "" }
     public var avatar: OnlineAvatar? { me?.avatar }
 
-    /// The current profile plays local-only: no identity is opened.
     @Published public private(set) var offline = false
     private var profileApplied = false
     private var quitWatched = false
@@ -324,7 +318,6 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    /// An animal instead of a picture: the picture goes, the animal is kept in the profile's fields.
     public func setAvatar(animal: String) async {
         guard let burrow = opened("setAvatar"), AvatarAnimals.emoji(animal) != nil else { return }
         await work {
@@ -336,7 +329,6 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    /// Sets one of the app's own profile fields (`nx2a.<name>`); nil removes it. The name and the other fields stay.
     public func setProfileField(_ key: String, _ value: String?) async {
         guard let burrow = opened("setProfileField") else { return }
         await work {
@@ -359,7 +351,6 @@ public final class P2PFriends: ObservableObject {
         return done
     }
 
-    /// The player's own profile fields as Burrow has them, so a change to one keeps the others.
     private func ownFields(_ burrow: Burrow) -> [String: String] { (try? burrow.me())?.profile?.fields ?? [:] }
 
     public func picture(of avatar: OnlineAvatar?) -> URL? {
@@ -385,7 +376,6 @@ public final class P2PFriends: ObservableObject {
 
     static let colorField = "nx2a.color"
 
-    /// The background behind the avatar, one of `AvatarAnimals.backgrounds`, on every device and for every friend.
     public func setAvatarColor(_ color: String?) async {
         await setProfileField(Self.colorField, AvatarAnimals.background(color))
     }
@@ -466,7 +456,6 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    /// The name this player calls a friend (their own profile name stays theirs).
     public func renameFriend(_ friend: OnlinePlayer, to name: String) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let id = friend.key.p2p, !name.isEmpty, let burrow = opened("renameFriend") else { return }
@@ -506,7 +495,6 @@ public final class P2PFriends: ObservableObject {
     /// Where this device kept nicknames and favourites before they were notes; moved into notes once (`moveMarksToNotes`).
     static let nicknamesKey = "p2p.nicknames", favoritesKey = "p2p.favorites"
 
-    /// Calls a friend by a name of the player's own choosing, on all of the player's devices; an empty name goes back to theirs.
     public func setNickname(_ nickname: String, for friend: OnlinePlayer) {
         guard let id = friend.key.p2p, let burrow = opened("setNickname") else { return }
         let trimmed = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -534,7 +522,6 @@ public final class P2PFriends: ObservableObject {
         return notes
     }
 
-    /// What the player noted on a friend, on the friend as the apps show them.
     nonisolated static func apply(notes: [String: String], to player: inout OnlinePlayer) {
         player.favorite = notes[favoriteNote] == "1"
         player.nickname = notes[nicknameNote] ?? ""
@@ -770,11 +757,8 @@ public final class P2PFriends: ObservableObject {
         #endif
     }
 
-    /// The name offered for this device while linking it.
     public static var defaultDeviceName: String { deviceLabel }
 
-    /// Whether this device can rename `device`: any of the player's devices can rename any of them (Burrow 0.10).
-    public func canRename(_ device: OnlineDevice) -> Bool { true }
 
     public enum Seen: Equatable { case now, at(Date), never }
 
@@ -789,7 +773,6 @@ public final class P2PFriends: ObservableObject {
     static let placeholderLabel = "Device"
     static let wantedLabelKey = "p2p.wantedLabel"
 
-    /// `base`, or `base 2`, `base 3`... when another device already has it.
     public static func uniqueLabel(_ base: String, taken: [String]) -> String {
         let base = base.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? deviceLabel : base.trimmingCharacters(in: .whitespacesAndNewlines)
         let used = Set(taken.map { $0.lowercased() })
@@ -814,7 +797,6 @@ public final class P2PFriends: ObservableObject {
         }
     }
 
-    /// Any of the player's devices can change any device's ring.
     public func setRing(_ device: OnlineDevice, color: String) async {
         guard let burrow = opened("setRing") else { return }
         await work { try await burrow.setDeviceColor(device: device.device, color: color) }

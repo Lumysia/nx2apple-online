@@ -19,12 +19,10 @@ public struct OnlineRoom: Equatable, Sendable {
     }
 
     public var link: String { "nx2a-online://room/\(titleID.uppercased())/\(code)" }
-    /// This device's own row (its slot, its link to the host when a guest).
     public var me: RoomMember?
     /// The room's text chat in the host's order, the last lines before joining first. Gone with the room.
     public var lines: [RoomLine] = []
 
-    /// Everyone in the room including this device, the host first, then by slot.
     public var everyone: [RoomMember] {
         (members + (me.map { [$0] } ?? [])).sorted { ($0.host ? 0 : 1, $0.slot) < ($1.host ? 0 : 1, $1.slot) }
     }
@@ -69,7 +67,9 @@ public struct RoomLink: Equatable, Sendable {
 
     init(_ path: BurrowPath) { self.init(rttMs: path.rttMs, direct: path.direct, relay: path.relay) }
 
-    public var quality: Quality { rttMs < 60 ? .good : rttMs < 120 ? .ok : .poor }
+    static let goodBelowMs = 60.0, okBelowMs = 120.0
+
+    public var quality: Quality { rttMs < Self.goodBelowMs ? .good : rttMs < Self.okBelowMs ? .ok : .poor }
     public var milliseconds: Int { Int(rttMs.rounded()) }
 
     /// The relay's region code from its host name ("use1"), nil when direct or unknown.
@@ -92,7 +92,6 @@ public struct RoomLink: Equatable, Sendable {
     }
 }
 
-/// One line of a room's text chat.
 public struct RoomLine: Equatable, Sendable, Identifiable {
     public var id: Int
     public var slot: UInt16
@@ -117,7 +116,6 @@ public struct RoomMember: Equatable, Sendable, Identifiable {
     public var host: Bool
     public var connected: Bool
     public var slot: UInt16
-    /// This member's link to the host (nil for the host, or until measured).
     public var link: RoomLink?
 
     public init(person: String, name: String, host: Bool, connected: Bool, slot: UInt16 = 0) {
@@ -318,6 +316,9 @@ extension P2PFriends {
     private static let roomAliveKey = "p2p.roomAlive"
     /// How long a room outlives an app that ended without leaving it (a crash, iOS stopping the app).
     static let roomKeepFor: TimeInterval = 10 * 60
+    static let linkMeasureEvery: Duration = .seconds(3)
+    static let roomAliveEvery: Duration = .seconds(60)
+    static let roomRepublishEvery = 30
 
     /// The player quit the app on purpose: their part of the room ends now (a host closes it for everyone, a member leaves),
     /// and the next start has no room. Waits briefly so the others hear it before the process ends.
@@ -340,7 +341,6 @@ extension P2PFriends {
         }
     }
 
-    /// The bridge's environment plus the player's name and picture as the game's user profile (RoomProfile).
     func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
         var environment = bridge.environment
         if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
@@ -368,7 +368,7 @@ extension P2PFriends {
         linkPoller = Task { [weak self] in
             while !Task.isCancelled {
                 self?.measureLinks(opened)
-                try? await Task.sleep(nanoseconds: 3 * 1_000_000_000)
+                try? await Task.sleep(for: Self.linkMeasureEvery)
             }
         }
         if room.isPublic {
@@ -385,12 +385,12 @@ extension P2PFriends {
             roomKeeper = Task { [weak self] in
                 var minutes = 0
                 while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 60 * 1_000_000_000)
+                    try? await Task.sleep(for: Self.roomAliveEvery)
                     guard let self, let burrow = self.burrow, self.room?.hosting == true else { return }
                     // The room is alive: if the app ends without leaving (a crash, iOS stopping it), it is kept for roomKeepFor after this.
                     self.defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
                     minutes += 1
-                    if minutes % 30 == 0 { try? await burrow.node().publishRoom(topic: room.titleID, passphrase: room.code) }
+                    if minutes % Self.roomRepublishEvery == 0 { try? await burrow.node().publishRoom(topic: room.titleID, passphrase: room.code) }
                 }
             }
         }
@@ -472,7 +472,6 @@ extension P2PFriends {
     }
 
     static let roomLinesKept = 200
-    /// The longest line Burrow carries, in UTF-8 bytes.
     public static let roomLineLimit = 512
 
     /// Says a line in the room's chat; it shows when the host sends it back, in the same order for everyone.
@@ -537,10 +536,8 @@ extension P2PFriends {
 public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
     public var id: String { link }
     public let link: String
-    /// The friend's name, or the device's label for one of the player's own devices.
     public let host: String
     public let ownDevice: Bool
-    /// The version of the game the host plays, when its presence says.
     public let version: String
 
     public init(link: String, host: String, ownDevice: Bool, version: String = "") {

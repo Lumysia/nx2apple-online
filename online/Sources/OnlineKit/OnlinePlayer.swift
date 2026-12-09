@@ -9,15 +9,13 @@ public struct OnlinePresence: Equatable, Sendable {
     public var titleID: String
     public var game: String
     public var version: String
-    public var detail: String
     public var room: String?
 
-    public init(status: Status, titleID: String = "", game: String = "", version: String = "", detail: String = "", room: String? = nil) {
+    public init(status: Status, titleID: String = "", game: String = "", version: String = "", room: String? = nil) {
         self.status = status
         self.titleID = titleID
         self.game = game
         self.version = version
-        self.detail = detail
         self.room = room
     }
 
