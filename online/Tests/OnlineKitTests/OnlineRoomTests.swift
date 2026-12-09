@@ -33,6 +33,17 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNil(VlanAddress.slot(of: 0x0A0D_FFFF), "the broadcast address is no one")
         XCTAssertNil(VlanAddress.slot(of: 0x0A0E_0001), "outside the virtual LAN")
         XCTAssertTrue(VlanAddress.isBroadcast(0xFFFF_FFFF))
+        for reserved in [VlanAddress.roomServer, VlanAddress.natCheck, VlanAddress.natCheckSecondary] {
+            XCTAssertNil(VlanAddress.slot(of: reserved), "\(VlanAddress.text(reserved)) is no member")
+        }
+        XCTAssertFalse((0..<UInt16(32)).map(VlanAddress.of).contains(VlanAddress.roomServer))
+    }
+
+    func testTheRoomServerIsWhereverTheHostIs() {
+        XCTAssertEqual(RoomServerRoute.of(serving: true, members: [(slot: 0, host: false), (slot: 1, host: true)]), .here)
+        XCTAssertEqual(RoomServerRoute.of(serving: false, members: [(slot: 0, host: false), (slot: 3, host: true)]), .host(slot: 3))
+        XCTAssertEqual(RoomServerRoute.of(serving: false, members: [(slot: 0, host: true), (slot: 1, host: false)]), .host(slot: 0))
+        XCTAssertEqual(RoomServerRoute.of(serving: false, members: [(slot: 0, host: false), (slot: 1, host: false)]), .nobody)
     }
 
     func testTheEngineHeaderReadsBack() throws {
