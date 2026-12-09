@@ -37,8 +37,9 @@ struct ChatThread: View {
     }
 
     private var group: ChatGroup? { p2p.group(person) }
-    private var player: Person? { group == nil ? friends.person(person) : nil }
-    private var name: String { group?.name ?? player?.displayName ?? loc.t("friends.chat.someone") }
+    private var saved: Bool { p2p.isSavedMessages(person) }
+    private var player: Person? { group == nil && !saved ? friends.person(person) : nil }
+    private var name: String { saved ? loc.t("friends.saved.title") : group?.name ?? player?.displayName ?? loc.t("friends.chat.someone") }
     private var writable: Bool { group?.canWrite ?? true }
     private var messages: [ChatMessage] { p2p.messages(with: person) }
     private var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -71,7 +72,20 @@ struct ChatThread: View {
     }
 
     @ViewBuilder private var header: some View {
-        if let group { groupHeader(group) } else { personHeader }
+        if let group { groupHeader(group) } else if saved { savedHeader } else { personHeader }
+    }
+
+    private var savedHeader: some View {
+        HStack(spacing: DS.Space.s) {
+            if let me = p2p.me { FriendAvatar(me, friends: friends, size: 36) }
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                Text(name).font(DS.Font.headline).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                Text(loc.t("friends.saved.note")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+            }
+            Spacer(minLength: DS.Space.s)
+            moreMenu
+        }
+        .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
     }
 
     private func groupHeader(_ group: ChatGroup) -> some View {
@@ -217,7 +231,7 @@ struct ChatThread: View {
                             .frame(maxWidth: .infinity)
                     }
                     if messages.isEmpty {
-                        Text(String(format: loc.t("friends.chat.empty"), name))
+                        Text(saved ? loc.t("friends.saved.note") : String(format: loc.t("friends.chat.empty"), name))
                             .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(.top, DS.Space.xl)
                     }
@@ -228,7 +242,7 @@ struct ChatThread: View {
                         }
                         ChatBubble(message: message, person: group == nil ? person : message.author, sender: author(of: message),
                                    showsSender: group != nil && !message.mine && (index == 0 || messages[index - 1].author != message.author),
-                                   p2p: p2p, locale: locale, actions: actions(for: message)).id(message.id)
+                                   delivery: !saved, p2p: p2p, locale: locale, actions: actions(for: message)).id(message.id)
                     }
                 }
                 .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
@@ -416,6 +430,7 @@ struct ChatBubble: View {
     let person: String
     let sender: String
     var showsSender = false
+    var delivery = true
     let p2p: P2PFriends
     let locale: Locale
     var actions = Actions()
@@ -479,7 +494,7 @@ struct ChatBubble: View {
             if message.edited != nil && !message.retracted && RoomInvite.read(message.text) == nil {
                 Text(loc.t("friends.chat.edited")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
             }
-            if message.mine {
+            if message.mine && delivery {
                 Image(systemName: message.delivery.symbol)
                     .font(.system(size: 9, weight: .semibold)).foregroundStyle(DS.Color.textTertiary)
                     .help(loc.t(message.delivery.textKey))

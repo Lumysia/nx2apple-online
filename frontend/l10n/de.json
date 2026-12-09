@@ -1451,6 +1451,8 @@
   "friends.profile.rename": "Umbenennen",
   "friends.profile.since": "Befreundet seit",
   "friends.removed": "Dieses Gerät wurde aus deinem Spieler entfernt. Vergiss es unten, um neu anzufangen.",
+  "friends.saved.note": "Notizen und Dateien für dich, auf all deinen Geräten.",
+  "friends.saved.title": "Gespeicherte Nachrichten",
   "friends.setup.create": "Meinen Spieler erstellen",
   "friends.setup.deviceName": "Name dieses Geräts",
   "friends.setup.failed": "Die Freunde-Funktion konnte nicht gestartet werden: %@",

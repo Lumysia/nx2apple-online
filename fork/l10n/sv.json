@@ -320,6 +320,8 @@
   "ios.ui.online.profiles.offline.rooms": "Den här profilen spelar offline. Gå online för att spela i rum.",
   "ios.ui.online.profiles.goOnline": "Gå online",
   "friends.chat.close": "Stäng",
+  "friends.saved.title": "Sparade meddelanden",
+  "friends.saved.note": "Anteckningar och filer till dig själv, på alla dina enheter.",
   "friends.chat.delivered": "Levererat",
   "friends.chat.held": "På väg",
   "friends.chat.notDelivered": "Inte levererat än",

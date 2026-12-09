@@ -320,6 +320,8 @@
   "ios.ui.online.profiles.offline.rooms": "这个档案正在离线游玩。切换为在线后才能在房间里玩。",
   "ios.ui.online.profiles.goOnline": "切换为在线",
   "friends.chat.close": "关闭",
+  "friends.saved.title": "收藏的消息",
+  "friends.saved.note": "给自己的笔记和文件，在你所有设备上都能看到。",
   "friends.chat.delivered": "已送达",
   "friends.chat.held": "正在送达",
   "friends.chat.notDelivered": "尚未送达",

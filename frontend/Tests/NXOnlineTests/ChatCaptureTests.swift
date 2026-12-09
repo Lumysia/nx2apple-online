@@ -32,15 +32,20 @@ import BurrowModel
             ChatMessage(id: "4", seq: 4, author: "sakura", mine: true, sent: now.addingTimeInterval(-300), text: "Opening a room now"),
             ChatMessage(id: "5", seq: 5, author: "sakura", mine: true, sent: now.addingTimeInterval(-290), text: "nx2a-online://room/0400C3F00006E000/K7P4-QX2M-9TDA")
         ]
-        friends.p2p.showSample(chats: friends.p2p.chats.merging(["kart-chat": kartChat]) { $1 }, conversations: friends.p2p.chatList, groups: [kart])
+        let me = try XCTUnwrap(friends.p2p.savedMessages)
+        let note = ChatMessage(id: "6", seq: 1, author: me, mine: true, sent: now.addingTimeInterval(-120), text: "Raid den seed: 4471")
+        friends.p2p.showSample(chats: friends.p2p.chats.merging(["kart-chat": kartChat, me: [note]]) { $1 },
+                               conversations: friends.p2p.chatList + [ChatConversation(person: me, unread: 0, last: note, muted: false)], groups: [kart])
         let members = [ChatGroupMember(person: "sakura", role: .admin, friend: false), ChatGroupMember(person: "mio", role: .inviter, friend: true),
                        ChatGroupMember(person: "kaito", role: .member, friend: true), ChatGroupMember(person: "lumi", role: .reader, friend: false)]
         let grouping = OnlineNavigation()
         grouping.chat = "kart-chat"
+        let saving = OnlineNavigation()
+        saving.chat = me
         for lang in Lang.all {
             let loc = Localizer(lang)
             for size in Self.windowSizes {
-                for (state, navigation) in [("chat", chatting), ("add", adding), ("group", grouping)] {
+                for (state, navigation) in [("chat", chatting), ("add", adding), ("group", grouping), ("saved", saving)] {
                     let png = try XCTUnwrap(FriendsCaptureTests.png(FriendsPage(friends: friends, navigation: navigation, games: [OnlineGame(titleID: "0400C3F00006E000", name: "Mario Kart World")]), loc: loc, size: size), lang.code)
                     XCTAssertGreaterThan(png.count, 5_000, "Friends (\(state)) draws in \(lang.code)")
                     if let folder { try png.write(to: folder.appendingPathComponent("friends-\(state)-\(Int(size.width))-\(lang.code).png")) }

@@ -115,11 +115,16 @@ package struct FriendsPage: View {
         return directory.groups.filter { words.isEmpty || $0.name.localizedCaseInsensitiveContains(words) }
     }
 
-    private var strangers: [String] {
+    var strangers: [String] {
         let known = Set((friends.list.friends + friends.list.requests + friends.list.sent).map(\.id))
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        return p2p.chatList.map(\.person).filter { !known.contains($0) && p2p.group($0) == nil }
+        return p2p.chatList.map(\.person).filter { !known.contains($0) && p2p.group($0) == nil && !p2p.isSavedMessages($0) }
             .filter { words.isEmpty || name(of: $0).localizedCaseInsensitiveContains(words) }
+    }
+
+    private var showsSaved: Bool {
+        let words = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty || loc.t("friends.saved.title").localizedCaseInsensitiveContains(words)
     }
 
     private func name(of person: String) -> String {
@@ -138,8 +143,11 @@ package struct FriendsPage: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
+                        if let saved = p2p.savedMessages, showsSaved {
+                            savedRow(saved).padding(.top, DS.Space.xs)
+                        }
                         if let room = p2p.room, search.isEmpty {
-                            roomRow(room).padding(.top, DS.Space.xs)
+                            roomRow(room)
                         }
                         if !waiting.isEmpty {
                             section(loc.t("online.friends.requests"), count: friends.list.requests.count)
@@ -305,6 +313,37 @@ package struct FriendsPage: View {
         .buttonStyle(.plain)
         .accessibilityLabel(name(of: person))
         .padTarget("friends.chat.\(person)", scope: "main", radius: DS.Radius.chip, activate: open)
+    }
+
+    private func savedRow(_ saved: String) -> some View {
+        let selected = navigation.chat == saved && navigation.profile == nil && navigation.groupPage == nil && !navigation.adding
+        let last = p2p.chatList.first { $0.person == saved }?.last
+        let open = { open(saved) }
+        return Button(action: open) {
+            rowShell(selected: selected) {
+                ZStack {
+                    Circle().fill(DS.Color.accent)
+                    Image(systemName: "bookmark.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(DS.Color.accentOn)
+                }
+                .frame(width: 36, height: 36)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                    Text(loc.t("friends.saved.title")).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                    Text(last.map(preview) ?? loc.t("friends.saved.note")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                }
+                Spacer(minLength: DS.Space.xxs)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc.t("friends.saved.title"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .padTarget("friends.saved", scope: "main", radius: DS.Radius.chip, activate: open)
+    }
+
+    private func preview(_ message: ChatMessage) -> String {
+        if message.retracted { return loc.t("friends.chat.deleted") }
+        if !message.text.isEmpty { return message.text }
+        return message.attachments.first?.name ?? loc.t("friends.saved.note")
     }
 
     private func roomRow(_ room: OnlineRoom) -> some View {

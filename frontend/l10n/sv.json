@@ -1450,6 +1450,8 @@
   "friends.profile.rename": "Byt namn",
   "friends.profile.since": "Vänner sedan",
   "friends.removed": "Den här enheten har tagits bort från din spelare. Glöm den nedan för att börja om.",
+  "friends.saved.note": "Anteckningar och filer till dig själv, på alla dina enheter.",
+  "friends.saved.title": "Sparade meddelanden",
   "friends.setup.create": "Skapa min spelare",
   "friends.setup.deviceName": "Den här enhetens namn",
   "friends.setup.failed": "Vänner kunde inte startas: %@",
