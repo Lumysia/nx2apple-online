@@ -46,6 +46,9 @@ final class FrenchLocalizationTests: IsolatedDefaultsTestCase {
         "launch.opt.DM_STICK_DEADZONE_R.40", "launch.opt.DM_STICK_DEADZONE_R.50",
         "launch.opt.DM_PSO_WARM_MAX.3000", "launch.opt.DM_PSO_WARM_MAX.6000", "launch.opt.DM_PSO_WARM_MAX.12000",
         "launch.opt.DM_PSO_WARM_MAX.20000", "launch.opt.DM_PSO_WARM_MAX.30000",
+        // Online: Port, and the avatar words Koala, Panda and Brave, read the same in French.
+        "online.mail.port", "online.avatar.word.Koala", "online.avatar.word.Panda", "online.avatar.word.Brave",
+        "ios.ui.online.mail.port", "ios.ui.online.avatar.word.Koala", "ios.ui.online.avatar.word.Panda", "ios.ui.online.avatar.word.Brave",
     ]
 
     func testNothingIsLeftInEnglishButTheListedNames() {
