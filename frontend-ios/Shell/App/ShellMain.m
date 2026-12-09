@@ -650,11 +650,6 @@ static void shell_arm_picture_stretch(UIWindow *window) {
     shell_apply_picture_stretch(window);
 }
 
-#ifndef DM_GLUE_FOCUS_HOLD_INPUT
-#define DM_GLUE_FOCUS_HOLD_INPUT 5
-#define DM_GLUE_FOCUS_RELEASE_INPUT 6
-#endif
-
 void dm_shell_set_game_input(int on) {
     if (g_boot_ok && g_focus) g_focus(on ? DM_GLUE_FOCUS_RELEASE_INPUT : DM_GLUE_FOCUS_HOLD_INPUT);
 }

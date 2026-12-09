@@ -1016,7 +1016,6 @@ def rules(fork):
         r('frontend-ios/Shell/App/ShellEngine.h', 'void dm_shell_present_game(void);\n',
           'void dm_shell_present_game(void);\nvoid dm_shell_set_game_input(int on);\n'),
         r('frontend-ios/Shell/App/ShellMain.m', 'void dm_shell_present_game(void) {\n',
-          '#ifndef DM_GLUE_FOCUS_HOLD_INPUT\n#define DM_GLUE_FOCUS_HOLD_INPUT 5\n#define DM_GLUE_FOCUS_RELEASE_INPUT 6\n#endif\n\n'
           'void dm_shell_set_game_input(int on) {\n    if (g_boot_ok && g_focus) g_focus(on ? DM_GLUE_FOCUS_RELEASE_INPUT : DM_GLUE_FOCUS_HOLD_INPUT);\n}\n\n'
           'void dm_shell_present_game(void) {\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '            guard let self, !self.launchingGame else { return }\n            self.input.append(action, device: device)\n',
