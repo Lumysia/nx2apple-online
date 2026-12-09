@@ -292,7 +292,7 @@ package struct PlayTogetherPanel: View {
                     Button { OnlineNavigation.shared.openProfile(p2p.person(for: member)) } label: {
                         HStack(spacing: DS.Space.s) {
                             FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: known?.color ?? Look.color(forKey: member.person),
-                                         emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.look.emoji(AvatarAnimals.look.preset(forKey: member.person)),
+                                         emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.look.emoji(Look.animal(forKey: member.person)),
                                          status: member.connected ? .online : .offline, size: 28)
                             Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
                         }

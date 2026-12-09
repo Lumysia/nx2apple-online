@@ -17,7 +17,7 @@ import BurrowModel
         let id = OnlineProfiles.defaultID
         XCTAssertEqual(profiles.lookKey(id), person)
         XCTAssertEqual(profiles.color(id), Look.color(forKey: person), "Friends, rooms, chat")
-        XCTAssertEqual(profiles.animal(id), AvatarAnimals.look.preset(forKey: person))
+        XCTAssertEqual(profiles.animal(id), Look.animal(forKey: person))
         let friend = Person(id: person, username: "Livia", color: Look.color(forKey: person))
         XCTAssertEqual(profiles.color(id), friend.color)
     }
@@ -85,5 +85,14 @@ final class AnimalNameTests: XCTestCase {
         let stranger = Person(id: "someone", username: "Kai", avatar: .preset("zebracorn"))
         XCTAssertNil(stranger.avatarEmoji)
         XCTAssertEqual(Person(id: "someone", username: "Kai", avatar: .preset("cat")).avatarEmoji, "🐱")
+    }
+
+    func testEveryBurrowAppDrawsTheSameAvatar() {
+        XCTAssertEqual(AvatarAnimals.names, Look.defaultAnimals.map(\.name))
+        XCTAssertEqual(AvatarAnimals.look.fields.formerAnimal, "nx2a.animal", "the animal chosen before moves to the shared field")
+        XCTAssertEqual(AvatarAnimals.look.fields.formerColor, "nx2a.color", "the colour chosen before moves to the shared field")
+        let quiet = Person(id: "k3x9person", username: "Kai")
+        XCTAssertEqual(quiet.avatarEmoji, Look.defaultAnimals.first { $0.name == Look.animal(forKey: "k3x9person") }?.emoji)
+        XCTAssertEqual(Person(id: "someone", username: "Kai", avatar: .preset("Badger")).avatarEmoji, "🦡", "an animal another app offers")
     }
 }

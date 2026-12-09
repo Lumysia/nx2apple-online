@@ -54,8 +54,7 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 
 ## `online/Sources/OnlineKit/OnlineAvatar.swift`
 
-- **AvatarAnimals**: NX2Apple Online's look for BurrowModel (`look`): the animals the picker offers, their emoji, the backgrounds and rings, made-up names, and the profile fields under `nx2a.` its saved data already uses.
-- **known**: Animals other Burrow apps may set that the picker does not offer: shown as themselves, never as another animal. (`all` stays as it is: a player without a chosen animal gets one from it by key, and that must not change.)
+- **AvatarAnimals**: NX2Apple Online's look for BurrowModel (`look`): the backgrounds and rings, made-up names, and the notes under `nx2a.`. The animals, their emoji and the default animal and colour of a player who chose none are Burrow's own (`Look.defaultAnimals`, `Look.animal(forKey:)`, `Look.color(forKey:)`), so every Burrow app draws a player the same way. The animal and colour live in Burrow's shared profile fields; `nx2a.animal` and `nx2a.color` are where they were before, and each device moves its own player's values over when it opens.
 - **choseCatFace**: Lynx used to be drawn as 🐱, which is Cat's face now: a player who chose Lynx then chose that face, and is moved to Cat once (`OnlineProfiles`, which also sets it on the player friends see).
 - **rings**: The ring colours of a player's devices (each device has its own, chosen at linking, changeable in the device list).
 
@@ -201,6 +200,7 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 ## `online/Tests/OnlineKitTests/ProfileLookTests.swift`
 
 - **testAnOnlineProfileLooksLikeItsPlayerEverywhere**: The top bar, the switcher and the editors draw a profile from OnlineProfiles; Friends, rooms and the game's picture draw the player from its person. One online profile is one colour and one animal in all of them.
+- **testEveryBurrowAppDrawsTheSameAvatar**: The picker offers Burrow's animals, a player who chose none gets Burrow's default, an animal another app offers is drawn as itself, and the animal and colour chosen under the old `nx2a.` fields carry over.
 
 ## `online/Tests/OnlineKitTests/RingTests.swift`
 

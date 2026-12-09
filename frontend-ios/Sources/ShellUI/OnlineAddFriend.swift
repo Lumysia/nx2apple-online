@@ -105,7 +105,7 @@ struct AddFriendView: View {
 
     @ViewBuilder
     private func picture(_ player: FoundPerson) -> some View {
-        let color = Look.color(forKey: player.person)
+        let color = player.color
         if let animal = Self.animal(player) {
             ProfilePicture(image: nil, animal: animal, color: color, size: 44)
         } else {
@@ -118,8 +118,8 @@ struct AddFriendView: View {
     }
 
     static func animal(_ player: FoundPerson) -> String? {
-        guard let chosen = player.preset?.lowercased() else { return nil }
-        return AvatarAnimals.names.first { $0.lowercased() == chosen }
+        guard let chosen = player.preset else { return nil }
+        return Look.animals.first { $0.name.caseInsensitiveCompare(chosen) == .orderedSame }?.name
     }
 
     private func go() {
