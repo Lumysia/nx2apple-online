@@ -263,22 +263,9 @@ extension P2PFriends {
         }
     }
 
-    public var gameOnlineInRoom: Bool { (bridge?.gamesOnline ?? 0) > 0 }
-
     public func leaveRoom() {
         let finish = dropRoom()
         Task { await finish() }
-    }
-
-    @discardableResult
-    public func endRoom(confirmed: Bool) -> Bool {
-        guard room != nil else { OnlineLog.note("rooms", "end room: no room open"); return true }
-        guard confirmed || !gameOnlineInRoom else {
-            OnlineLog.note("rooms", "end room: a game plays online in it, asking first")
-            return false
-        }
-        leaveRoom()
-        return true
     }
 
     func switchRoom() async {
