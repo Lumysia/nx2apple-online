@@ -2,8 +2,8 @@ import OnlineKit
 import SwiftUI
 
 struct FriendsSettingsSection: View {
-    @ObservedObject private var friends = OnlineFriends.shared
     @ObservedObject private var p2p = P2PFriends.shared
+    @ObservedObject private var seen = RoomChatSeen.shared
     @State private var showsFriends = false
     @State private var checkingNetwork = false
     @State private var editingRelays = false
@@ -13,7 +13,7 @@ struct FriendsSettingsSection: View {
             Button { showsFriends = true } label: {
                 Label(ShellStrings.text("Friends"), systemImage: "person.2").labelStyle(SettingsRowLabelStyle())
             }
-            .badge(friends.list.requests.count + p2p.unreadMessages)
+            .badge(p2p.attentionCount(seen))
             .accessibilityIdentifier("shellSettings.online.friends")
             .shellTarget("shs.online.friends") { showsFriends = true }
             .sheet(isPresented: $showsFriends) { OnlineFriendsView() }
@@ -38,9 +38,10 @@ struct FriendsSettingsSection: View {
 struct FriendsToolbarLabel: View {
     @ObservedObject private var friends = OnlineFriends.shared
     @ObservedObject private var p2p = P2PFriends.shared
+    @ObservedObject private var seen = RoomChatSeen.shared
 
     var body: some View {
-        let count = friends.list.requests.count + p2p.unreadMessages
+        let count = p2p.attentionCount(seen)
         Label(ShellStrings.text("Friends"), systemImage: "person.2")
             .overlay(alignment: .topTrailing) { CountBadge(count: count).offset(x: 8, y: -6) }
             .accessibilityValue(count > 0 ? String(count) : "")
@@ -72,9 +73,9 @@ struct RoomFooter: View {
     @ObservedObject var p2p: P2PFriends = .shared
 
     var body: some View {
-        if let room = p2p.room, room.isFor(titleID), room.isPublic {
+        if let room = p2p.room(for: titleID), room.isPublic {
             EmptyView()
-        } else if let room = p2p.room, room.isFor(titleID), room.hosting {
+        } else if let room = p2p.room(for: titleID), room.hosting {
             Text(ShellStrings.text("Friends tap the link, or Join on your row in their friends list."))
         } else {
             Text(ShellStrings.text("Open a room and send the link: friends tap it to play with you."))
@@ -89,13 +90,16 @@ struct RoomControls: View {
     var play: (() -> Void)?
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var link = ""
-    @State private var busy = false
     @State private var opening = false
     @State private var showing: OnlinePlayer?
     @State private var endingOnline = false
 
     var body: some View {
-        if let room = p2p.room, room.isFor(titleID) {
+        controls.onChange(of: p2p.room?.code) { _, _ in opening = false }
+    }
+
+    @ViewBuilder private var controls: some View {
+        if let room = p2p.room(for: titleID) {
             VStack(alignment: .leading, spacing: 10) {
                 if room.isPublic {
                     HStack(spacing: 6) {
@@ -200,23 +204,23 @@ struct RoomControls: View {
                 HStack {
                     Text(offer.ownDevice ? ShellStrings.text("Your \(offer.host) is hosting this game.") : ShellStrings.text("\(offer.host) is hosting this game."))
                     Spacer()
-                    Button(ShellStrings.text("Join")) { join(offer.link) }.buttonStyle(.borderedProminent).disabled(busy)
+                    Button(ShellStrings.text("Join")) { join(offer.link) }.buttonStyle(.borderedProminent).disabled(p2p.roomBusy)
                         .accessibilityIdentifier("room.offer")
-                        .shellTarget("onl.room.offer.\(offer.id)", enabled: !busy, radius: ShellFocusTarget.capsule) { join(offer.link) }
+                        .shellTarget("onl.room.offer.\(offer.id)", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(offer.link) }
                 }
             }
             if opening {
                 OpenRoomForm(titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
             } else {
-                Button(ShellStrings.text("Open a room")) { opening = true }.disabled(busy).accessibilityIdentifier("room.open")
-                    .shellTarget("onl.room.open", enabled: !busy) { opening = true }
+                Button(ShellStrings.text("Open a room")) { opening = true }.disabled(p2p.roomBusy).accessibilityIdentifier("room.open")
+                    .shellTarget("onl.room.open", enabled: !p2p.roomBusy) { opening = true }
                     .task { await p2p.open() }
             }
             HStack {
                 TextField(ShellStrings.text("Paste a room link or code"), text: $link).onSubmit(join).accessibilityIdentifier("room.link")
-                Button(ShellStrings.text("Join and play"), action: join).disabled(busy || link.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button(ShellStrings.text("Join and play"), action: join).disabled(p2p.roomBusy || link.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("room.join")
-                    .shellTarget("onl.room.join", enabled: !busy && !link.trimmingCharacters(in: .whitespaces).isEmpty, radius: ShellFocusTarget.capsule, action: join)
+                    .shellTarget("onl.room.join", enabled: !p2p.roomBusy && !link.trimmingCharacters(in: .whitespaces).isEmpty, radius: ShellFocusTarget.capsule, action: join)
             }
             if let notice = p2p.notice {
                 Text(notice.text).font(.footnote).foregroundStyle(.secondary)
@@ -233,13 +237,11 @@ struct RoomControls: View {
     private func join() { join(link) }
 
     private func join(_ text: String) {
-        busy = true
         Task {
             if await p2p.joinRoom(text, titleID: titleID) {
                 link = ""
                 play?()
             }
-            busy = false
         }
     }
 

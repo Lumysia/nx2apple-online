@@ -10,12 +10,12 @@ public final class OnlineFriends: ObservableObject {
     public static let shared = OnlineFriends()
     #endif
 
-    @Published public private(set) var me: OnlinePlayer?
-    @Published public private(set) var invite = ""
-    @Published public private(set) var list = FriendList()
-    @Published public private(set) var blocked: [OnlinePlayer] = []
+    public var me: OnlinePlayer? { p2p.me }
+    public var invite: String { p2p.invite }
+    public var list: FriendList { p2p.list }
+    public var blocked: [OnlinePlayer] { p2p.blocked }
+    public var notice: OnlineNotice? { p2p.notice }
     @Published public private(set) var loading = false
-    @Published public private(set) var notice: OnlineNotice?
 
     public let p2p: P2PFriends
     private let live: Bool
@@ -24,10 +24,7 @@ public final class OnlineFriends: ObservableObject {
     public init(p2p: P2PFriends = .shared) {
         self.p2p = p2p
         live = true
-        watching = p2p.objectWillChange
-            .receive(on: RunLoop.main)
-            .sink { [weak self] in self?.gather() }
-        gather()
+        watch()
     }
 
     public convenience init(showing me: OnlinePlayer, invite: String, list: FriendList, blocked: [OnlinePlayer] = []) {
@@ -37,16 +34,23 @@ public final class OnlineFriends: ObservableObject {
     init(showing p2p: P2PFriends, me: OnlinePlayer, invite: String, blocked: [OnlinePlayer] = []) {
         self.p2p = p2p
         live = false
-        self.me = me
-        self.invite = invite
-        list = p2p.list
-        self.blocked = blocked
+        p2p.showSample(me: me, invite: invite, blocked: blocked)
+        watch()
     }
+
+    private func watch() {
+        watching = p2p.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
+
+    public func player(person: String) -> OnlinePlayer? { p2p.player(person: person) }
 
     public func avatarURL(_ player: OnlinePlayer) -> URL? { p2p.picture(of: player.avatar) }
 
     public func reload() async {
-        guard live, !loading else { return }
+        guard live, !loading else {
+            OnlineLog.note("friends", "reload: ignored, \(live ? "already loading" : "sample")")
+            return
+        }
         loading = true
         defer { loading = false }
         await p2p.reload()
@@ -69,13 +73,5 @@ public final class OnlineFriends: ObservableObject {
 
     public func dismissNotice() {
         p2p.notice = nil
-    }
-
-    private func gather() {
-        me = p2p.me
-        invite = p2p.invite
-        list = p2p.list
-        blocked = p2p.blocked
-        notice = p2p.notice
     }
 }

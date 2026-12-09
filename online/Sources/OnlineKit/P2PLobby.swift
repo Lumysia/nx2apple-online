@@ -93,49 +93,53 @@ extension P2PFriends {
     /// Opens a public room for the game, listed in its lobby with `places` places (the host's included).
     @discardableResult
     public func hostPublicRoom(titleID: String, version: String, game: String = "", places: Int, note: String = "") async -> Bool {
-        leaveRoom()
-        await open()
-        if phase == .needsSetup { notice = .needsPlayer; return false }
-        guard let burrow else { notice = .unreachable; return false }
         let titleID = titleID.uppercased()
-        let places = UInt16(RoomPlaces.clamped(places))
-        let payload = LobbyPayload(host: name, game: game, note: note.trimmingCharacters(in: .whitespacesAndNewlines)).encoded()
-        do {
-            let opened = try await burrow.publicHost(topic: Self.lobbyTopic(titleID: titleID, version: version), places: places,
-                                                     payload: payload, name: name)
-            var room = OnlineRoom(titleID: titleID, code: "", hosting: true, players: 0)
-            room.isPublic = true
-            try attach(opened, room)
-            bridge?.say("opened a public room for \(places) players")
-            var presence = OnlinePresence.playing(titleID, game: game)
-            presence.version = version
-            await share(presence, friends: nil)
-            return true
-        } catch {
-            notice = .friends(Self.reason(error))
-            return false
+        return await roomWork(.opening(titleID: titleID)) {
+            await open()
+            if phase == .needsSetup { return roomFailed(.needsPlayer, "open public \(titleID): no online player yet") }
+            guard let burrow else { return roomFailed(.unreachable, "open public \(titleID): \(notOpenReason)") }
+            await switchRoom()
+            let seats = UInt16(RoomPlaces.clamped(places))
+            let payload = LobbyPayload(host: name, game: game, note: note.trimmingCharacters(in: .whitespacesAndNewlines)).encoded()
+            do {
+                let opened = try await burrow.publicHost(topic: Self.lobbyTopic(titleID: titleID, version: version), places: seats,
+                                                         payload: payload, name: name)
+                var room = OnlineRoom(titleID: titleID, code: "", hosting: true, players: 0)
+                room.isPublic = true
+                try attach(opened, room)
+                bridge?.say("opened a public room for \(seats) players")
+                var presence = OnlinePresence.playing(titleID, game: game)
+                presence.version = version
+                await share(presence, friends: nil)
+                notice = nil
+                return true
+            } catch {
+                return roomFailed(.friends(Self.reason(error)), "open public \(titleID): \(Self.reason(error))")
+            }
         }
     }
 
-    /// Joins a room listed in the lobby being watched.
     @discardableResult
     public func joinPublicRoom(_ listing: LobbyListing, titleID: String) async -> Bool {
-        guard let ticket = lobbyTickets[listing.id] else { notice = .noRoom; return false }
-        guard !listing.full else { notice = .noRoom; return false }
-        leaveRoom()
-        await open()
-        if phase == .needsSetup { notice = .needsPlayer; return false }
-        guard let burrow else { notice = .unreachable; return false }
-        do {
-            let joined = try await burrow.publicJoin(listing: ticket, name: name)
-            var room = OnlineRoom(titleID: titleID.uppercased(), code: "", hosting: false, players: 1)
-            room.isPublic = true
-            try attach(joined, room)
-            bridge?.say("joined a public room hosted by \(listing.host)")
-            return true
-        } catch {
-            notice = .noRoom
-            return false
+        let titleID = titleID.uppercased()
+        guard let ticket = lobbyTickets[listing.id] else { return roomFailed(.noRoom, "join public \(titleID): the listing is gone") }
+        guard !listing.full else { return roomFailed(.noRoom, "join public \(titleID): the room is full") }
+        return await roomWork(.joining(titleID: titleID)) {
+            await open()
+            if phase == .needsSetup { return roomFailed(.needsPlayer, "join public \(titleID): no online player yet") }
+            guard let burrow else { return roomFailed(.unreachable, "join public \(titleID): \(notOpenReason)") }
+            await switchRoom()
+            do {
+                let joined = try await burrow.publicJoin(listing: ticket, name: name)
+                var room = OnlineRoom(titleID: titleID, code: "", hosting: false, players: 1)
+                room.isPublic = true
+                try attach(joined, room)
+                bridge?.say("joined a public room hosted by \(listing.host)")
+                notice = nil
+                return true
+            } catch {
+                return roomFailed(.noRoom, "join public \(titleID): \(Self.reason(error))")
+            }
         }
     }
 

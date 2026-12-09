@@ -61,6 +61,7 @@ public final class P2PFriends: ObservableObject {
     @Published public private(set) var busy = false
     @Published public var notice: OnlineNotice?
     @Published public internal(set) var room: OnlineRoom?
+    @Published public internal(set) var roomActivity: RoomActivity = .idle
     /// A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the
     /// player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
     @Published public internal(set) var awaitingPlayer: String?
@@ -123,6 +124,12 @@ public final class P2PFriends: ObservableObject {
     }
 
     public var ready: Bool { phase == .ready }
+
+    func opened(_ action: String) -> Burrow? {
+        if let burrow { return burrow }
+        OnlineLog.note("friends", "\(action): ignored, \(notOpenReason)")
+        return nil
+    }
     public var name: String { me?.name ?? "" }
     public var avatar: OnlineAvatar? { me?.avatar }
 
@@ -222,7 +229,7 @@ public final class P2PFriends: ObservableObject {
     }
 
     public func create(name: String? = nil) async {
-        guard let setup else { return }
+        guard let setup else { OnlineLog.note("friends", "create: ignored, \(phase == .ready ? "a player is already open" : "setup is not ready (\(phase))")"); return }
         await work {
             let done = try await setup.create(label: Self.deviceLabel)
             self.recoveryPhrase = done.recoveryPhrase
@@ -236,7 +243,7 @@ public final class P2PFriends: ObservableObject {
     }
 
     public func recover(phrase: String) async {
-        guard let setup else { return }
+        guard let setup else { OnlineLog.note("friends", "recover: ignored, setup is not ready (\(phase))"); return }
         await work {
             let done = try await setup.recover(phrase: phrase, label: Self.deviceLabel)
             self.recoveryPhrase = done.recoveryPhrase
@@ -253,7 +260,7 @@ public final class P2PFriends: ObservableObject {
     /// Links this device to a player made on another device; `name` is what this device is called in the player's list
     /// (the device's own default, numbered if taken, when empty).
     public func linkThisDevice(name: String = "") async {
-        guard let setup else { return }
+        guard let setup else { OnlineLog.note("friends", "link this device: ignored, setup is not ready (\(phase))"); return }
         let chosen = name.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(chosen.isEmpty ? Self.deviceLabel : chosen, forKey: Self.wantedLabelKey)
         linking = Linking()
@@ -266,7 +273,7 @@ public final class P2PFriends: ObservableObject {
     }
 
     public func addDevice(code: String, label: String = "", asKeeper: Bool = false) async {
-        guard let burrow else { return }
+        guard let burrow = opened("addDevice") else { return }
         linking = Linking(code: code)
         await work {
             try await burrow.addDevice(code: code, label: label.isEmpty ? Self.placeholderLabel : label, asKeeper: asKeeper, ui: self.linkUi,
@@ -278,6 +285,12 @@ public final class P2PFriends: ObservableObject {
     }
 
     func showSample(linking: Linking) { self.linking = linking }
+
+    func showSample(me: OnlinePlayer, invite: String, blocked: [OnlinePlayer]) {
+        self.me = me
+        self.invite = invite
+        self.blocked = blocked
+    }
 
     public func answerLink(_ same: Bool) {
         if same, linking != nil { linking?.confirmed = true }
@@ -293,27 +306,27 @@ public final class P2PFriends: ObservableObject {
     public func dismissRecoveryPhrase() { recoveryPhrase = nil }
 
     public func removeDevice(_ device: String) async {
-        guard let burrow else { return }
+        guard let burrow = opened("removeDevice") else { return }
         await work { try await burrow.removeDevice(device: device) }
         refresh()
     }
 
     public func renameDevice(_ device: String, label: String) async {
-        guard let burrow else { return }
+        guard let burrow = opened("renameDevice") else { return }
         await work { try await burrow.renameDevice(device: device, label: label) }
         refresh()
     }
 
     public func setName(_ name: String) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, let burrow else { return }
+        guard !name.isEmpty, let burrow = opened("setName") else { return }
         await work { _ = try await burrow.setProfile(name: String(name.prefix(32)), fields: self.ownFields(burrow)) }
         refresh()
     }
 
     /// An animal instead of a picture: the picture goes, the animal is kept in the profile's fields.
     public func setAvatar(animal: String) async {
-        guard let burrow, AvatarAnimals.emoji(animal) != nil else { return }
+        guard let burrow = opened("setAvatar"), AvatarAnimals.emoji(animal) != nil else { return }
         await work {
             var fields = self.ownFields(burrow)
             fields[OnlineAvatar.animalField] = animal
@@ -325,7 +338,7 @@ public final class P2PFriends: ObservableObject {
 
     /// Sets one of the app's own profile fields (`nx2a.<name>`); nil removes it. The name and the other fields stay.
     public func setProfileField(_ key: String, _ value: String?) async {
-        guard let burrow else { return }
+        guard let burrow = opened("setProfileField") else { return }
         await work {
             var fields = self.ownFields(burrow)
             fields[key] = value
@@ -336,7 +349,7 @@ public final class P2PFriends: ObservableObject {
 
     @discardableResult
     public func setPicture(_ data: Data) async -> Bool {
-        guard let burrow, !data.isEmpty, data.count <= Int(maxPicture()) else { return false }
+        guard let burrow = opened("setPicture"), !data.isEmpty, data.count <= Int(maxPicture()) else { return false }
         var done = false
         await work {
             _ = try await burrow.setPicture(bytes: data)
@@ -440,7 +453,7 @@ public final class P2PFriends: ObservableObject {
     }
 
     public func perform(_ action: FriendAction, on friend: OnlinePlayer) async {
-        guard let id = friend.key.p2p, let burrow else { return }
+        guard let id = friend.key.p2p, let burrow = opened("perform") else { return }
         await work {
             switch action {
             case .accept: try await burrow.accept(person: id)
@@ -456,13 +469,13 @@ public final class P2PFriends: ObservableObject {
     /// The name this player calls a friend (their own profile name stays theirs).
     public func renameFriend(_ friend: OnlinePlayer, to name: String) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let id = friend.key.p2p, !name.isEmpty, let burrow else { return }
+        guard let id = friend.key.p2p, !name.isEmpty, let burrow = opened("renameFriend") else { return }
         await work { try burrow.renameFriend(person: id, name: String(name.prefix(32))) }
         refresh()
     }
 
     public func setMuted(_ muted: Bool, for friend: OnlinePlayer) async {
-        guard let id = friend.key.p2p, let burrow else { return }
+        guard let id = friend.key.p2p, let burrow = opened("setMuted") else { return }
         await work { try await burrow.mute(person: id, muted: muted) }
         refresh()
     }
@@ -495,7 +508,7 @@ public final class P2PFriends: ObservableObject {
 
     /// Calls a friend by a name of the player's own choosing, on all of the player's devices; an empty name goes back to theirs.
     public func setNickname(_ nickname: String, for friend: OnlinePlayer) {
-        guard let id = friend.key.p2p, let burrow else { return }
+        guard let id = friend.key.p2p, let burrow = opened("setNickname") else { return }
         let trimmed = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = trimmed.isEmpty || trimmed == friend.ownName ? nil : String(trimmed.prefix(64))
         do { try burrow.setFriendNote(person: id, key: Self.nicknameNote, value: value) } catch { notice = .friends(Self.reason(error)) }
@@ -503,7 +516,7 @@ public final class P2PFriends: ObservableObject {
     }
 
     public func setFavorite(_ favorite: Bool, for friend: OnlinePlayer) {
-        guard let id = friend.key.p2p, let burrow else { return }
+        guard let id = friend.key.p2p, let burrow = opened("setFavorite") else { return }
         do { try burrow.setFriendNote(person: id, key: Self.favoriteNote, value: favorite ? "1" : nil) } catch { notice = .friends(Self.reason(error)) }
         refresh()
     }
@@ -565,9 +578,10 @@ public final class P2PFriends: ObservableObject {
     /// old identity stays on screen; the room, if any, is left.
     public func rebind(folder: URL, service: String?, offline: Bool = false) async {
         profileApplied = true
-        guard live, folder != self.folder || service != self.service || offline != self.offline else { return }
+        guard folder != self.folder || service != self.service || offline != self.offline else { return }
         if let opening { await opening.value }
-        leaveRoom()
+        OnlineLog.note("profiles", "switching the online player\(offline ? " (offline profile)" : "")")
+        await switchRoom()
         if let burrow { try? await burrow.close() }
         burrow = nil
         setup = nil
@@ -585,7 +599,7 @@ public final class P2PFriends: ObservableObject {
     }
 
     public func forget() async {
-        leaveRoom()
+        await switchRoom()
         if let burrow {
             var forgotten = false
             await work {
@@ -616,6 +630,7 @@ public final class P2PFriends: ObservableObject {
             notice = nil
         } catch {
             notice = .friends(Self.reason(error))
+            OnlineLog.note("friends", Self.reason(error))
         }
     }
 
@@ -801,7 +816,7 @@ public final class P2PFriends: ObservableObject {
 
     /// Any of the player's devices can change any device's ring.
     public func setRing(_ device: OnlineDevice, color: String) async {
-        guard let burrow else { return }
+        guard let burrow = opened("setRing") else { return }
         await work { try await burrow.setDeviceColor(device: device.device, color: color) }
         refresh()
     }

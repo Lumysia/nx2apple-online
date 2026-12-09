@@ -5,12 +5,6 @@ import NXLauncher
 import NXModel
 import OnlineKit
 
-extension OnlineFriends {
-    func player(person: String) -> OnlinePlayer? {
-        (list.friends + list.requests + list.sent + blocked).first { $0.key.p2p == person }
-    }
-}
-
 package struct FriendsPage: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
@@ -250,8 +244,9 @@ package struct FriendsPage: View {
         .buttonStyle(.plain)
         .contextMenu {
             Button(loc.t("friends.profile.open")) { navigation.openProfile(friend) }
-            if let room = friend.presence.room, p2p.room?.link != room {
+            if let room = p2p.joinableRoom(of: friend) {
                 Button(loc.t("online.rooms.friendJoin")) { Task { await OnlineLinks.join(room, friends: p2p) } }
+                    .disabled(p2p.roomBusy)
             }
         }
         .accessibilityLabel(friend.displayName)

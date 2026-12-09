@@ -42,7 +42,7 @@ struct FriendProfileView: View {
                         Text(verbatim: "\(ShellStrings.text("Friend code")) \(current.friendCode)")
                             .font(.footnote).monospacedDigit().foregroundStyle(.secondary).textSelection(.enabled)
                     }
-                    if let room = current.presence.room, p2p.room?.link != room {
+                    if let room = p2p.joinableRoom(of: current) {
                         Button { Task { await OnlineLinks.join(room, friends: p2p) } } label: {
                             Label(ShellStrings.text("Join"), systemImage: "shareplay").padding(.horizontal, 8)
                         }
@@ -50,8 +50,9 @@ struct FriendProfileView: View {
                         .tint(ShellPalette.cream)
                         .foregroundStyle(.black)
                         .padding(.top, 4)
+                        .disabled(p2p.roomBusy)
                         .accessibilityIdentifier("profile.join")
-                        .shellTarget("onl.profile.join", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(room, friends: p2p) } }
+                        .shellTarget("onl.profile.join", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(room, friends: p2p) } }
                     }
                 }
                 .frame(maxWidth: .infinity)

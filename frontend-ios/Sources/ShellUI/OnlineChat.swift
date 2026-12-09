@@ -454,13 +454,14 @@ struct ChatBubble: View {
                     .contentShape(.contextMenuPreview, Self.corner)
                     #endif
                     .contextMenu { menu }
-                if let link = roomLink, !message.mine, p2p.room?.link != link {
+                if let link = roomLink, !message.mine, link.uppercased() != p2p.room?.link.uppercased() {
                     Button { Task { await OnlineLinks.join(link, friends: p2p) } } label: {
                         Label(ShellStrings.text("Join"), systemImage: "shareplay")
                     }
                     .buttonStyle(.bordered)
+                    .disabled(p2p.roomBusy)
                     .accessibilityIdentifier("chat.join")
-                    .shellTarget("onl.chat.join.\(message.id)", radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(link, friends: p2p) } }
+                    .shellTarget("onl.chat.join.\(message.id)", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(link, friends: p2p) } }
                 }
                 footer
             }

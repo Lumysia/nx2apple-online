@@ -83,6 +83,7 @@ package struct OnlineSettingsPointer: View {
 package struct FriendsTabBadge: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
+    @ObservedObject private var seen = RoomChatSeen.shared
 
     package init(friends: OnlineFriends = .shared) {
         _friends = ObservedObject(wrappedValue: friends)
@@ -90,7 +91,7 @@ package struct FriendsTabBadge: View {
     }
 
     package var body: some View {
-        ZStack { CountBadge(count: p2p.unreadMessages + friends.list.requests.count) }
+        ZStack { CountBadge(count: p2p.attentionCount(seen)) }
         .task {
             guard NSClassFromString("XCTestCase") == nil else { return }
             await friends.p2p.open()

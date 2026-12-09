@@ -54,6 +54,7 @@ public final class OnlineProfiles: ObservableObject {
     private let root: URL
     private let p2p: P2PFriends
     private var defaultHasIdentity = false
+    private var binding: Task<Void, Never>?
     private static let listKey = "profiles.online", currentKey = "profiles.current", askKey = "profiles.askAtLaunch"
     private static let catFaceKey = "profiles.lynxIsCat"
 
@@ -138,7 +139,15 @@ public final class OnlineProfiles: ObservableObject {
 
     /// Opens the current profile's identity (at launch, and after a switch). Local-only profiles open none.
     public func bindIdentity() async {
-        await p2p.rebind(folder: folder(current), service: service(current), offline: !isOnline(current))
+        let previous = binding
+        let task = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            let id = self.current
+            await self.p2p.rebind(folder: self.folder(id), service: self.service(id), offline: !self.isOnline(id))
+        }
+        binding = task
+        await task.value
     }
 
     /// Makes a new profile's record (the launcher made the profile in its own store first).

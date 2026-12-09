@@ -1,7 +1,4 @@
 import Foundation
-#if canImport(os)
-import os
-#endif
 
 @MainActor
 public enum OnlineLinks {
@@ -22,18 +19,21 @@ public enum OnlineLinks {
 
     /// One line per link and per reason a link did nothing, in the unified log (subsystem NX2Apple, category links):
     /// `log show --last 10m --predicate 'subsystem == "NX2Apple" AND category == "links"'`.
-    public static func note(_ line: String) {
-        #if canImport(os)
-        Logger(subsystem: "NX2Apple", category: "links").notice("\(line, privacy: .public)")
-        #endif
-    }
+    public static func note(_ line: String) { OnlineLog.note("links", line) }
     /// `nx2a-online://refresh/<title ID>` works only on a Mac that opted in, as it starts a build:
     /// `defaults write io.github.lumysia.nx2apple-online allowRefreshLinks -bool true`.
     public static let refreshLinksKey = "allowRefreshLinks"
 
     public static func join(_ link: String, friends: P2PFriends = .shared) async {
-        guard await friends.joinRoom(link), let room = friends.room else { return }
-        play?(OnlineLibrary.owned(for: room.titleID)?.titleID ?? room.titleID)
+        guard await friends.joinRoom(link), let room = friends.room else {
+            note("room link: not joined (\(friends.notice.map { "\($0)" } ?? "no notice"))")
+            return
+        }
+        guard let play else {
+            note("room link: joined \(room.titleID), no launcher to start the game yet")
+            return
+        }
+        play(OnlineLibrary.owned(for: room.titleID)?.titleID ?? room.titleID)
     }
 
     @discardableResult
@@ -48,7 +48,10 @@ public enum OnlineLinks {
         case "link":
             Task {
                 await friends.open()
-                guard friends.ready, friends.keeper else { return }
+                guard friends.ready, friends.keeper else {
+                    note("device link: ignored, \(friends.ready ? "this device is not a keeper" : "no online player is open")")
+                    return
+                }
                 await friends.addDevice(code: url.absoluteString)
             }
         case "refresh":

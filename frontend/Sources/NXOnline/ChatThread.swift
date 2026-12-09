@@ -107,14 +107,9 @@ struct ChatThread: View {
 
     private func openGroup() { OnlineNavigation.shared.groupPage = person }
 
-    private var myRoom: OnlineRoom? {
-        guard let room = p2p.room, room.hosting, !room.isPublic, !room.link.isEmpty else { return nil }
-        return room
-    }
-
     private var playOptions: [(value: String, label: String)] {
         var options: [(value: String, label: String)] = []
-        if let room = myRoom {
+        if let room = p2p.invitableRoom {
             let game = games.first { $0.titleID.uppercased() == room.titleID.uppercased() }?.name ?? room.titleID
             options.append((value: "invite", label: String(format: loc.t("friends.groups.inviteRoom"), game)))
         } else if p2p.room == nil {
@@ -136,12 +131,15 @@ struct ChatThread: View {
             if value.hasPrefix("host:") {
                 let titleID = String(value.dropFirst(5))
                 let game = games.first { $0.titleID == titleID }?.name ?? ""
-                guard await p2p.hostRoom(titleID: titleID, game: game) else { return }
-                if let room = p2p.room, !room.link.isEmpty { _ = await p2p.send(room.link, to: conversation) }
+                guard await p2p.hostRoom(titleID: titleID, game: game) else {
+                    if let notice = p2p.notice { problem = loc.online(notice) }
+                    return
+                }
+                if let room = p2p.invitableRoom { _ = await p2p.send(room.link, to: conversation) }
                 OnlineLinks.play?(titleID.uppercased())
                 return
             }
-            if let room = p2p.room, !room.link.isEmpty { _ = await p2p.send(room.link, to: conversation) }
+            if let room = p2p.invitableRoom { _ = await p2p.send(room.link, to: conversation) }
         }
     }
 
@@ -168,10 +166,11 @@ struct ChatThread: View {
             .help(loc.t("friends.profile.open")).accessibilityLabel(String(format: loc.t("friends.profile.openFor"), name))
             .padTarget("chat.profile", scope: "main", enabled: player != nil, activate: openProfile)
             Spacer(minLength: DS.Space.s)
-            if let room = player?.presence.room, p2p.room?.link != room {
+            if let player, let room = p2p.joinableRoom(of: player) {
                 Button(loc.t("online.rooms.friendJoin")) { join(room) }
                     .buttonStyle(LauncherSecondaryButtonStyle())
-                    .padTarget("chat.join", scope: "main") { join(room) }
+                    .disabled(p2p.roomBusy)
+                    .padTarget("chat.join", scope: "main", enabled: !p2p.roomBusy) { join(room) }
             }
             moreMenu
         }
