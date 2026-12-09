@@ -60,3 +60,20 @@ The fork changes NX2Apple's and nxnative's code only for its own features. A sma
 ## Windows
 
 `frontend-qt`, built by `build-qt.yml` into `NX2Apple-windows-x64.zip`, with the fork's name, update source and icon (`fork/icon/windows`). A PC runs no games: it builds the iPhone and iPad app, the fork's shell with rooms and friends, so a Windows player plays online from the iPhone. The workflow runs `fork/packages.sh` on a Mac runner and the shell template keeps `Frameworks/BurrowFFI.framework`.
+
+## Building and installing on a Mac
+
+`fork/local/` builds the app the way CI does and installs it, behind a gate that must pass first: the engine host, the
+iOS shell and the iPhone app compile, the OnlineKit and NXOnline tests pass (at least one test case each, none failing),
+and the built app's iOS packages resolve.
+
+```
+fork/local/local-build.sh                    # pull main, gate, build, install in /Applications and open it
+fork/local/install-when.sh lbg --after 123   # detached: after PR #123 is on main and no game runs, under the build lock
+fork/local/run-locked.sh <script> <log>      # any other build, one at a time
+```
+
+A game that is running holds the install back until it closes; a launcher that is busy is asked to quit again every
+2 minutes. Machine settings (an external disk for build output, size caps) go in the untracked `.local/settings.sh`,
+read by `fork/local/build-env.sh`.
+
