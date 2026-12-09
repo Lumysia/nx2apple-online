@@ -1348,6 +1348,7 @@ class ToolchainProbeRobustnessTest(unittest.TestCase):
             ver, _diag = tc.llvm_version(Path('clang.exe'))
         self.assertEqual(ver, '23.1.4')
 
+    @unittest.skipUnless(tc.llvm_dir() is not None, 'needs a real LLVM toolchain on this machine')
     def test_llvm_row_is_green_when_compile_works_despite_no_version(self) -> None:
         """The row's verdict is the compile probe, not --version.
 
