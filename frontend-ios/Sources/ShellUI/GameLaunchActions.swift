@@ -36,8 +36,10 @@ struct GameLaunchActions: View {
     }
     @State private var choosingRoom = false
 
-    private var playsOnline: Bool {
-        if case .playable = game.state { return true }
+    private var playsOnline: Bool { Self.playsOnline(game.state) }
+
+    static func playsOnline(_ state: GameState) -> Bool {
+        if case .playable = state { return true }
         return false
     }
 
@@ -70,10 +72,6 @@ struct GameLaunchActions: View {
             if playsOnline {
                 PlayOfflineButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)
                     .glassEffectID("offline", in: namespace)
-                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
-            } else if settings != nil {
-                PlayTogetherButton(titleID: game.id, name: game.title, version: game.version, play: primary, focusPrefix: focusPrefix)
-                    .glassEffectID("together", in: namespace)
                     .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
             }
             if let settings {
