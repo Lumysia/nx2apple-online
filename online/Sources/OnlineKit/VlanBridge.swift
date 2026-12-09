@@ -87,6 +87,7 @@ final class VlanBridge: @unchecked Sendable {
     private var sources: [DispatchSourceRead] = []
     private var tasks: [Task<Void, Never>] = []
     private var inbox: UInt16 = 0
+    private var gameSaidHello = false
     private var lines: [String] = []
     private var announced: [UInt16: (to: UInt32, port: UInt16)] = [:]
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
@@ -257,6 +258,7 @@ final class VlanBridge: @unchecked Sendable {
                 }
             case VlanHeader.hello:
                 inbox = fromPort
+                gameSaidHello = true
                 lines.forEach(tell)
             default:
                 continue
@@ -274,11 +276,15 @@ final class VlanBridge: @unchecked Sendable {
     /// The port of the running game's inbox, once its engine said hello here or the game was moved onto this room; 0 otherwise.
     var gameInbox: UInt16 { queue.sync { inbox } }
 
+    /// The game's engine said hello here: it started on this bridge, or answered being moved onto it.
+    var gameAnswered: Bool { queue.sync { gameSaidHello } }
+
     /// Moves the running game listening at `inbox` onto this room's network, this bridge then being its relay, or off any network. It plays on either way.
     func setGameNetwork(_ network: GameNetwork, inbox: UInt16) {
         queue.sync {
             let onRoom = network == .room
             self.inbox = onRoom ? inbox : 0
+            gameSaidHello = false
             send(VlanHeader.network(address: onRoom ? address : 0, relay: port), to: inbox)
         }
     }

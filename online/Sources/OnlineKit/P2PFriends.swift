@@ -25,6 +25,9 @@ public final class P2PFriends: Friends {
     @Published public internal(set) var lobbySearch: LobbySearch = .off
     var bridge: VlanBridge?
     var gameInbox: UInt16 = 0
+    var gameMovePatience: Duration = .milliseconds(1500)
+    var restartDeclinedFor: String?
+    @Published public internal(set) var gameToRestartInRoom: String?
     var roomKeeper: Task<Void, Never>?
     var hostWatch: Task<Void, Never>?
     var linkPoller: Task<Void, Never>?

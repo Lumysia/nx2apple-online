@@ -289,6 +289,7 @@ extension P2PFriends {
         hostWatch?.cancel()
         hostWatch = nil
         rememberGameInbox()
+        gameToRestartInRoom = nil
         bridge?.close()
         bridge = nil
         room = nil

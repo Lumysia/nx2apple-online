@@ -72,8 +72,54 @@ extension P2PFriends {
     }
 
     /// A new bridge for a room whose game already runs takes the game over: joining while it runs, or a bridge opened again.
+    /// A game that cannot be moved (started offline) or does not answer is offered a restart in the room, once per room.
     func carryRunningGame() {
-        guard gameInRoom != nil, gameInbox != 0 else { return }
-        setGameNetwork(.room)
+        guard let title = gameInRoom, let link = room?.link else { return }
+        guard setGameNetwork(.room), let bridge else { return askRestart(title, in: link) }
+        let patience = gameMovePatience
+        Task { [weak self] in
+            try? await Task.sleep(for: patience)
+            guard let self, self.bridge === bridge, !bridge.gameAnswered else { return }
+            OnlineLog.note("rooms", "game network: \(title) did not answer on the room's network")
+            self.gameInbox = 0
+            self.askRestart(title, in: link)
+        }
     }
+
+    private func askRestart(_ title: String, in link: String) {
+        guard restartDeclinedFor != link else { return }
+        OnlineLog.note("rooms", "game network: asking to restart \(title) in the room")
+        gameToRestartInRoom = title
+    }
+
+    /// The player chose Restart: the game quits the way its own quit ends it, then starts again in the room once it has ended.
+    public func restartGameInRoom() {
+        guard let title = gameToRestartInRoom else { return }
+        gameToRestartInRoom = nil
+        OnlineLog.note("rooms", "restarting \(title) in the room")
+        RunningGames.quit(title)
+        Task { [weak self] in
+            for _ in 0..<Self.restartWaitSteps where RunningGames.titles().contains(title) {
+                try? await Task.sleep(for: Self.restartWaitStep)
+            }
+            guard let self else { return }
+            guard !RunningGames.titles().contains(title) else {
+                return OnlineLog.note("rooms", "restart: \(title) is still running, not starting it again")
+            }
+            guard let room = self.room, room.isFor(title) else {
+                return OnlineLog.note("rooms", "restart: the room for \(title) closed before it ended")
+            }
+            OnlineLinks.playRoom(room)
+        }
+    }
+
+    /// The player chose Later: the game plays on as it is, and this room does not ask again.
+    public func restartLater() {
+        guard gameToRestartInRoom != nil else { return }
+        gameToRestartInRoom = nil
+        restartDeclinedFor = room?.link
+    }
+
+    static let restartWaitStep: Duration = .milliseconds(250)
+    static let restartWaitSteps = 240
 }

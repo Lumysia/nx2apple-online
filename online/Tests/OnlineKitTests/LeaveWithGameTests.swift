@@ -15,6 +15,7 @@ import XCTest
     override func tearDown() async throws {
         RunningGames.titles = { [] }
         RunningGames.quit = { _ in }
+        OnlineLinks.play = nil
     }
 
     func testLeavingWithTheGameRunningAndQuittingEndsTheGameAndTheRoom() {
@@ -86,5 +87,38 @@ import XCTest
         running = ["0400C3F00006E000"]
         quitting.leaveRoom(.quit)
         XCTAssertEqual(quitting.gameInbox, 0, "a quit game has no inbox left")
+    }
+
+    func testAGameStartedOfflineIsOfferedARestartInTheRoomOnce() {
+        let p2p = P2PFriends.sample(hosting: false)
+        running = ["0400C3F00006E000"]
+        p2p.carryRunningGame()
+        XCTAssertEqual(p2p.gameToRestartInRoom, "0400C3F00006E000", "joining while it runs asks instead of leaving it offline silently")
+        p2p.restartLater()
+        XCTAssertNil(p2p.gameToRestartInRoom)
+        XCTAssertEqual(quit, [], "Later leaves the game running")
+        p2p.carryRunningGame()
+        XCTAssertNil(p2p.gameToRestartInRoom, "the same room does not ask again")
+    }
+
+    func testRestartQuitsTheGameThenStartsItInTheRoom() async throws {
+        let p2p = P2PFriends.sample(hosting: false)
+        var started: [String] = []
+        OnlineLinks.play = { started.append($0) }
+        running = ["0400C3F00006E000"]
+        p2p.carryRunningGame()
+        p2p.restartGameInRoom()
+        XCTAssertEqual(quit, ["0400C3F00006E000"], "the game quits the way its own quit ends it")
+        XCTAssertNil(p2p.gameToRestartInRoom)
+        for _ in 0..<40 where started.isEmpty { try await Task.sleep(for: .milliseconds(25)) }
+        XCTAssertEqual(started, ["0400C3F00006E000"], "then it starts again, in the room")
+    }
+
+    func testLeavingTheRoomDropsTheQuestion() {
+        let p2p = P2PFriends.sample(hosting: false)
+        running = ["0400C3F00006E000"]
+        p2p.carryRunningGame()
+        p2p.leaveRoom()
+        XCTAssertNil(p2p.gameToRestartInRoom)
     }
 }
