@@ -25,8 +25,8 @@ Issue: Lumysia/nx2apple-online#19
  dm/games/0100A3D008C5C000/game.tsv |  7 +++++++
  dm/games/README.md                 |  4 ++--
  dm/gfx/nvn/hle_nvn.c               |  4 +++-
- dm/gfx/tests/t_thermal.c           | 10 ++++++++++
- 5 files changed, 29 insertions(+), 3 deletions(-)
+ dm/gfx/tests/t_thermal.c           | 13 +++++++++++++
+ 5 files changed, 32 insertions(+), 3 deletions(-)
 
 diff --git a/dm/games/01008F6008C5E000/game.tsv b/dm/games/01008F6008C5E000/game.tsv
 index a0cf304..5bc7e48 100644
@@ -105,7 +105,7 @@ index c3f2d03..3fdea20 100644
  }
  static nvn_fstep g_fs;   // present thread only
 diff --git a/dm/gfx/tests/t_thermal.c b/dm/gfx/tests/t_thermal.c
-index d07b1bd..cbbef34 100644
+index d07b1bd..df1c208 100644
 --- a/dm/gfx/tests/t_thermal.c
 +++ b/dm/gfx/tests/t_thermal.c
 @@ -31,6 +31,7 @@ static void target(float fps) {
@@ -116,15 +116,18 @@ index d07b1bd..cbbef34 100644
  static void movie(int hz) { atomic_store(&test_movie, hz); }
  
  static _Atomic int ready, start;
-@@ -103,6 +104,15 @@ int main(void) {
+@@ -103,6 +104,18 @@ int main(void) {
          for (unsigned i = 0; i < 4; i++) pthread_join(threads[i], NULL);
          CHECK("concurrent acquire/present readers retain the hot cap", nvn_game_fps() == 30);
      }
 +    {   // A game paced by the display with no frame step and no engine limiter (its logic steps by time): the present interval carries the cap
++        int cap_off = enabled && !strcmp(enabled, "0");
 +        dm_fps_state = NULL; setenv("DM_PRESENT_INTERVAL", "display", 1); setenv("DM_FPS_TARGET", "60", 1);
 +        at(300, 0); (void)nvn_game_fps(); at(331, 0); (void)nvn_game_fps();
 +        CHECK("display-paced game: 60 while the device is fair", nvn_game_fps() == 60);
-+        at(340, 2); CHECK("display-paced game: a serious device holds 30", nvn_game_fps() == 30);
++        at(340, 2);
++        if (cap_off) CHECK("disabled: a display-paced game keeps the configured cap", nvn_game_fps() == 60);
++        else CHECK("display-paced game: a serious device holds 30", nvn_game_fps() == 30);
 +        at(341, 0); (void)nvn_game_fps();
 +        at(371, 0); CHECK("display-paced game: back to 60 after 30 calm seconds", nvn_game_fps() == 60);
 +        unsetenv("DM_PRESENT_INTERVAL"); unsetenv("DM_FPS_TARGET");
