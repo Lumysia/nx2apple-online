@@ -701,7 +701,7 @@
   "online.invite.hosted": "Gastgeber: %@",
   "ios.ui.online.invite.hosted": "Gastgeber: %@",
   "online.invite.open": "Gastgeber: %1$@, %2$@ im Raum",
-  "ios.ui.online.invite.open": "Gastgeber: %1$@, %2$@ im Raum",
+  "ios.ui.online.invite.open": "Gastgeber: %@, %@ im Raum",
   "online.invite.joined": "Du bist in diesem Raum",
   "ios.ui.online.invite.joined": "Du bist in diesem Raum",
   "online.invite.ended": "Raum geschlossen",

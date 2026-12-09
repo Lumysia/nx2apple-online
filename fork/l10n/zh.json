@@ -701,7 +701,7 @@
   "online.invite.hosted": "房主：%@",
   "ios.ui.online.invite.hosted": "房主：%@",
   "online.invite.open": "房主：%1$@，房间里有 %2$@ 人",
-  "ios.ui.online.invite.open": "房主：%1$@，房间里有 %2$@ 人",
+  "ios.ui.online.invite.open": "房主：%@，房间里有 %@ 人",
   "online.invite.joined": "你在这个房间里",
   "ios.ui.online.invite.joined": "你在这个房间里",
   "online.invite.ended": "房间已关闭",

@@ -2195,7 +2195,7 @@
   "ios.ui.online.invite.game": "Un jeu",
   "ios.ui.online.invite.hosted": "Hôte : %@",
   "ios.ui.online.invite.joined": "Tu es dans ce salon",
-  "ios.ui.online.invite.open": "Hôte : %1$@, %2$@ dans le salon",
+  "ios.ui.online.invite.open": "Hôte : %@, %@ dans le salon",
   "ios.ui.online.link.codeNote": "Saisis ce code sur ton autre appareil, ou scanne-le là-bas.",
   "ios.ui.online.link.confirming": "En attente de la confirmation de ton autre appareil…",
   "ios.ui.online.link.different": "Ils sont différents",

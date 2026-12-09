@@ -2195,7 +2195,7 @@
   "ios.ui.online.invite.game": "게임",
   "ios.ui.online.invite.hosted": "방장: %@",
   "ios.ui.online.invite.joined": "이 방에 있어요",
-  "ios.ui.online.invite.open": "방장: %1$@, 방에 %2$@명",
+  "ios.ui.online.invite.open": "방장: %@, 방에 %@명",
   "ios.ui.online.link.codeNote": "이 코드를 다른 기기에 입력하거나, 그 기기에서 스캔하세요.",
   "ios.ui.online.link.confirming": "다른 기기에서 확인하기를 기다리는 중…",
   "ios.ui.online.link.different": "달라요",

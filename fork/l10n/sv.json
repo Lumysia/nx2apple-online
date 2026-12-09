@@ -701,7 +701,7 @@
   "online.invite.hosted": "Värd: %@",
   "ios.ui.online.invite.hosted": "Värd: %@",
   "online.invite.open": "Värd: %1$@, %2$@ i rummet",
-  "ios.ui.online.invite.open": "Värd: %1$@, %2$@ i rummet",
+  "ios.ui.online.invite.open": "Värd: %@, %@ i rummet",
   "online.invite.joined": "Du är i det här rummet",
   "ios.ui.online.invite.joined": "Du är i det här rummet",
   "online.invite.ended": "Rummet är stängt",

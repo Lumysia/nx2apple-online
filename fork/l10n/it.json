@@ -701,7 +701,7 @@
   "online.invite.hosted": "Ospita %@",
   "ios.ui.online.invite.hosted": "Ospita %@",
   "online.invite.open": "Ospita %1$@, %2$@ nella stanza",
-  "ios.ui.online.invite.open": "Ospita %1$@, %2$@ nella stanza",
+  "ios.ui.online.invite.open": "Ospita %@, %@ nella stanza",
   "online.invite.joined": "Sei in questa stanza",
   "ios.ui.online.invite.joined": "Sei in questa stanza",
   "online.invite.ended": "Stanza chiusa",

@@ -701,7 +701,7 @@
   "online.invite.hosted": "ホスト: %@",
   "ios.ui.online.invite.hosted": "ホスト: %@",
   "online.invite.open": "ホスト: %1$@、ルームに%2$@人",
-  "ios.ui.online.invite.open": "ホスト: %1$@、ルームに%2$@人",
+  "ios.ui.online.invite.open": "ホスト: %@、ルームに%@人",
   "online.invite.joined": "このルームに参加中",
   "ios.ui.online.invite.joined": "このルームに参加中",
   "online.invite.ended": "ルームは閉じました",
