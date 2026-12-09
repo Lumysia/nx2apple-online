@@ -99,7 +99,7 @@ public final class P2PFriends: Friends {
         super.refresh()
         guard burrow != nil else { return }
         ownRoomOffers = devices.compactMap { device in
-            guard !device.this, case .playing(_, _, let room?) = device.presence else { return nil }
+            guard !device.this, case .active(_, let room?) = device.presence else { return nil }
             let game = OnlinePresence(device.presence)
             return OpenRoomOffer(link: room, host: device.label, ownDevice: true, version: game.version)
         }
