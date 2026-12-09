@@ -19,7 +19,6 @@ public struct OnlinePresence: Equatable, Sendable {
         self.room = room
     }
 
-    /// Playing this game, with the name and version the player's library has for it.
     @MainActor public static func playing(_ titleID: String, game: String = "") -> OnlinePresence {
         let known = OnlineLibrary.game(titleID)
         let name = game.isEmpty ? known?.name ?? "" : game
@@ -54,9 +53,7 @@ public struct OnlinePlayer: Identifiable, Equatable, Sendable {
     public var since: Date?
     public var avatar: OnlineAvatar?
     public var muted = false
-    /// The name this player gave the friend, shown instead of the friend's own (Burrow friends only).
     public var nickname = ""
-    /// When one of the friend's devices was last connected to this one (now while connected); nil if never.
     public var lastSeen: Date?
 
     public init(key: PlayerKey, username: String, name: String = "", friendCode: String = "", color: String? = nil,
@@ -74,7 +71,6 @@ public struct OnlinePlayer: Identifiable, Equatable, Sendable {
 
     public var id: PlayerKey { key }
     public var displayName: String { nickname.isEmpty ? ownName : nickname }
-    /// The name the player goes by themselves.
     public var ownName: String { name.isEmpty ? username : name }
 }
 

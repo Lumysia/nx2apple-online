@@ -57,8 +57,6 @@ enum VlanFrame {
 }
 
 final class VlanBridge: @unchecked Sendable {
-    /// The bridge's wire format between devices. Players only meet in a public lobby when theirs match (P2PFriends.lobbyTopic);
-    /// raise it with any change the other side must understand.
     static let protocolVersion = 1
 
     let port: UInt16
@@ -88,8 +86,6 @@ final class VlanBridge: @unchecked Sendable {
         return environment
     }
 
-    /// The network service account id a game sees in a room: the player's, the same on each of their devices (a Nintendo
-    /// Account linked on several consoles), different between players. 64-bit FNV-1a of the Burrow person id, never 0.
     static func networkAccountID(person: String) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         for byte in person.utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }

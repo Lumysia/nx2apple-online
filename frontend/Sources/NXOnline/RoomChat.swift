@@ -165,7 +165,6 @@ struct RoomChatIcon: View {
     }
 }
 
-/// The room's newest line as one short preview: "Name: text".
 enum RoomChatPreview {
     @MainActor static func text(_ room: OnlineRoom, loc: Localizer) -> String {
         guard let line = room.lines.last else { return loc.t("online.rooms.chat.empty") }
@@ -174,7 +173,6 @@ enum RoomChatPreview {
     }
 }
 
-/// The sheet's way into the room chat: newest line and unread count; opens the conversation on the Friends page.
 struct RoomChatButton: View {
     let room: OnlineRoom
     @ObservedObject private var seen = RoomChatSeen.shared

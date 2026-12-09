@@ -125,8 +125,6 @@ enum OwnFriendCode {
     }
 }
 
-/// The status dot on every avatar: drawn above the picture (a glass or clipped picture must not hide it), with a ring in
-/// the colour behind it so it reads on any avatar colour, centred on the circle's edge at half past four.
 struct StatusDot: ViewModifier {
     let color: Color?
     let diameter: CGFloat
@@ -146,7 +144,6 @@ struct StatusDot: ViewModifier {
         }
     }
 
-    /// From the box's corner to the point of the circle at 45°: (1 - 1/√2) of the radius in, the dot centred there.
     static func inset(_ diameter: CGFloat, _ avatar: CGFloat) -> CGFloat { diameter / 2 - avatar / 2 * (1 - 1 / 2.squareRoot()) }
 }
 

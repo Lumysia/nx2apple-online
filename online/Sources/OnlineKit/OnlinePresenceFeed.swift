@@ -11,8 +11,6 @@ public final class OnlinePresenceFeed: ObservableObject {
     public static let shared = OnlinePresenceFeed()
     static let visibilityKey = "online.presence"
     static let earlierVisibilityKey = "nextendo.presence"
-    /// What friends see is a setting of the player, kept by Burrow on all of their devices; `visibilityKey` is this device's
-    /// copy for before Burrow is open.
     static let visibilitySetting = "nx2a.visibility"
 
     @Published public var visibility: Visibility {
@@ -26,7 +24,6 @@ public final class OnlinePresenceFeed: ObservableObject {
     private let p2p: P2PFriends
     private let defaults: UserDefaults
     private let startWait: TimeInterval
-    /// How often a running game is shared again.
     private let interval: TimeInterval
     private var feed: Task<Void, Never>?
     private var current: String?
@@ -44,7 +41,6 @@ public final class OnlinePresenceFeed: ObservableObject {
         p2p.settingsObservers.append { [weak self] in self?.settingSynced() }
     }
 
-    /// Burrow opened or another device changed it: the player's choice from Burrow, or this device's, given to Burrow once.
     func settingSynced() {
         if let synced = p2p.setting(Self.visibilitySetting).flatMap(Visibility.init(rawValue:)) {
             if synced != visibility { visibility = synced }
@@ -67,7 +63,6 @@ public final class OnlinePresenceFeed: ObservableObject {
             } while !Task.isCancelled && running()
             guard !Task.isCancelled else { return }
             current = nil
-            // A room the player still hosts stays on offer to friends; otherwise online again (offline only if chosen).
             if let room = p2p.room, room.hosting, room.isFor(key) {
                 await send(.playing(key), friends: presence(key))
             } else {
@@ -94,7 +89,6 @@ public final class OnlinePresenceFeed: ObservableObject {
         return false
     }
 
-    /// `presence` goes to the player's own devices, `friends` (the visibility setting's view, default the same) to friends.
     private func send(_ presence: OnlinePresence, friends: OnlinePresence? = nil) async {
         await p2p.share(presence, friends: friends)
     }

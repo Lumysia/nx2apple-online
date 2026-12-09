@@ -1,12 +1,5 @@
 import Foundation
 
-/// What NX2Apple Online keeps for each of the device's player profiles, beside the launcher's own profile list (the Mac's
-/// PlayerProfileStore, the iPhone's ShellPlayerProfile; a profile there has an id, a user slot 1...8 and a name): whether it plays
-/// online, with which online identity (a Burrow identity of its own: data folder and keychain service), its picture, and which
-/// profile plays now. Switching profile switches the online identity with it (P2PFriends.rebind).
-///
-/// The default profile keeps the identity, folders and keychain items NX2Apple Online had before profiles, so nothing changes
-/// for a player who never adds one.
 @MainActor
 public final class OnlineProfiles: ObservableObject {
     public enum Mode: String, Codable, Sendable { case online, local }
@@ -17,14 +10,11 @@ public final class OnlineProfiles: ObservableObject {
         public var name: String? = nil
         public var animal: String? = nil
         public var color: String? = nil
-        /// Edited while another profile played: the online player takes it when the profile next plays.
         public var pendingName: String? = nil
         public var pendingPicture: Bool? = nil
-        /// Moved from Lynx to Cat before the player friends see was (`AvatarAnimals.choseCatFace`).
         public var pendingCat: Bool? = nil
     }
 
-    /// The app renames its own player record (the launcher's player list belongs to the app). Set by ProfileSync and ProfileSwitch.
     public var renamePlayer: ((_ id: String, _ name: String) -> Void)?
 
     public static let shared = OnlineProfiles()
@@ -40,7 +30,6 @@ public final class OnlineProfiles: ObservableObject {
     }
     @Published public private(set) var known: [Known] = []
 
-    /// The launcher reports its profile list whenever it changes (and at start), so games and the save sync know who is who.
     public func update(_ list: [Known]) { if list != known { known = list } }
 
     private let defaults: UserDefaults
@@ -72,10 +61,6 @@ public final class OnlineProfiles: ObservableObject {
         }
     }
 
-    // MARK: Reading
-
-    /// A profile plays online once it was made online or went online. The default profile starts local-only on a new install
-    /// and keeps the online player an earlier version made: online play begins when the player creates or links one.
     public func mode(_ id: String) -> Mode { profiles[id]?.mode ?? (id == Self.defaultID && defaultHasIdentity ? .online : .local) }
 
     public func hasIdentity(_ id: String) -> Bool {
@@ -98,8 +83,6 @@ public final class OnlineProfiles: ObservableObject {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
-    /// What a profile's look derives from: its online player's person once known, the same key friends, rooms and the game's
-    /// picture use (so the colour behind the animal is one colour everywhere), else the profile id.
     public func shownName(_ id: String, launcher: String) -> String {
         guard isOnline(id), let profile = profiles[id] else { return launcher }
         return profile.pendingName ?? profile.name ?? launcher
@@ -117,8 +100,6 @@ public final class OnlineProfiles: ObservableObject {
         profiles[id] = profile
         save()
     }
-
-    // MARK: Changing
 
     public func switchTo(_ id: String) async {
         guard id != current else { return }
@@ -171,8 +152,6 @@ public final class OnlineProfiles: ObservableObject {
         if id == current { await bindIdentity() }
     }
 
-    /// Makes an online profile local-only on this device: this device leaves the profile's online player (the player and its
-    /// other devices stay), and its saves stop syncing.
     public func goLocal(_ id: String) async {
         if id == current, isOnline(id) { await p2p.forget() }
         var profile = profiles[id] ?? Profile(mode: .local)
@@ -199,10 +178,6 @@ public final class OnlineProfiles: ObservableObject {
         save()
     }
 
-    // MARK: One name and one picture
-
-    /// The profile manager renamed a profile. An online profile's name is its online player's: it goes out to friends now when
-    /// the profile plays, else when it next plays.
     public func renamed(_ id: String, to name: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isOnline(id), !name.isEmpty else { return }
@@ -228,8 +203,6 @@ public final class OnlineProfiles: ObservableObject {
         save()
     }
 
-    /// The current online profile's player as Burrow has it (each refresh): its name and picture are the profile's, the
-    /// same record friends see. Edits made while the profile was not playing go out first instead.
     public func adoptOnline(name: String, picture: Data?, animal: String?, color: String? = nil) {
         let id = current
         guard isOnline(id), !name.isEmpty else { return }
@@ -309,10 +282,6 @@ public final class OnlineProfiles: ObservableObject {
         Task { await share(self) }
     }
 
-    // MARK: The game's environment
-
-    /// DM_SAVE_SYNC_USERS for the device's profiles by slot: an online profile syncs under its player ("p_<hash>"; the default
-    /// profile takes over its file from before profiles), a local-only one does not sync, an unknown slot keeps the old name.
     public func saveSyncUsers(slots: [(id: String, slot: Int)]) -> String {
         var entries = Array(repeating: "", count: 8)
         for (id, slot) in slots where (1...8).contains(slot) {
@@ -325,8 +294,6 @@ public final class OnlineProfiles: ObservableObject {
         return entries.joined(separator: ",")
     }
 
-    /// The environment a game starts with for the current profile: its slot as user 1's preselection is the launcher's
-    /// (DM_USER); this adds the save sync names and, outside rooms too, the profile's name and picture as the user's.
     public func gameEnvironment(name: String, slot: Int, slots: [(id: String, slot: Int)]) -> [String: String] {
         var environment: [String: String] = [:]
         let sync = saveSyncUsers(slots: slots)
@@ -336,14 +303,11 @@ public final class OnlineProfiles: ObservableObject {
         return environment
     }
 
-    /// What a game started now adds for the profile that plays: the save sync names of every profile, and the profile's name
-    /// and picture as the user's (DM_USER itself is the launcher's, from its own selected profile).
     public func launchEnvironment() -> [String: String] {
         guard let me = known.first(where: { $0.id == current }) else { return [:] }
         return gameEnvironment(name: me.name, slot: me.slot, slots: known.map { ($0.id, $0.slot) })
     }
 
-    /// Every profile saved from this version on is past the move from Lynx to Cat.
     private func save() {
         if let data = try? JSONEncoder().encode(profiles) { defaults.set(data, forKey: Self.listKey) }
         defaults.set(true, forKey: Self.catFaceKey)

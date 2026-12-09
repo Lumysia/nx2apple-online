@@ -2,7 +2,6 @@ import BurrowKit
 import XCTest
 @testable import OnlineKit
 
-/// What a player sets once and sees on all of their devices (Burrow 0.33 syncs it; the app reads and writes it there).
 @MainActor final class SyncTests: XCTestCase {
     func testAFriendsLookComesFromTheirProfile() {
         XCTAssertEqual(OnlineAvatar(Profile(name: "Mio", picture: Data([0xab, 0x01]), fields: ["nx2a.animal": "Fox"])), .picture("ab01"),

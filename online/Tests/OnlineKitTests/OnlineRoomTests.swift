@@ -69,7 +69,6 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertNil(profiles.service(OnlineProfiles.defaultID))
         profiles.add("kid", mode: .local)
         profiles.add("guest", mode: .online)
-        // The default profile's player is known; the guest's is not yet; the kid plays on this device only.
         profiles.noteCurrentPerson("person-a")
         let sync = profiles.saveSyncUsers(slots: [(OnlineProfiles.defaultID, 1), ("kid", 2), ("guest", 3)])
         let stem = "p_" + VlanBridge.networkAccountID(person: "person-a")
@@ -130,7 +129,7 @@ final class OnlineRoomTests: XCTestCase {
                                         RoomMember(person: "h", name: "Kai", host: true, connected: true, slot: 0)])
         room.me = RoomMember(person: "p", name: "Mio (iPhone)", host: false, connected: true, slot: 2)
         XCTAssertEqual(room.everyone.map(\.slot), [0, 1, 2])
-        XCTAssertEqual(Set(room.everyone.map(\.id)).count, 3)   // one person on two devices is two rows
+        XCTAssertEqual(Set(room.everyone.map(\.id)).count, 3, "one person on two devices is two rows")
         XCTAssertTrue(room.isMe(room.everyone[2]))
         XCTAssertFalse(room.isMe(room.everyone[1]))
     }

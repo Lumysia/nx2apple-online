@@ -7,7 +7,6 @@ public struct OnlineRoom: Equatable, Sendable {
     public var hosting: Bool
     public var players: Int
     public var members: [RoomMember] = []
-    /// Listed in the game's public lobby (anyone may join, there is no code or link to share).
     public var isPublic = false
 
     public init(titleID: String, code: String, hosting: Bool, players: Int, members: [RoomMember] = []) {
@@ -20,7 +19,6 @@ public struct OnlineRoom: Equatable, Sendable {
 
     public var link: String { "nx2a-online://room/\(titleID.uppercased())/\(code)" }
     public var me: RoomMember?
-    /// The room's text chat in the host's order, the last lines before joining first. Gone with the room.
     public var lines: [RoomLine] = []
 
     public var everyone: [RoomMember] {
@@ -54,13 +52,10 @@ public struct OnlineRoom: Equatable, Sendable {
     }
 }
 
-/// A member's link to the room's host (a room is a star through the host): round trip and path, as the QUIC connection
-/// measures it on its selected path.
 public struct RoomLink: Equatable, Sendable {
     public enum Quality: Sendable { case good, ok, poor }
     public var rttMs: Double
     public var direct: Bool
-    /// The relay's host name when relayed (n0's carry the region: "use1-1.relay.n0.iroh.link").
     public var relay: String?
 
     public init(rttMs: Double, direct: Bool, relay: String?) { self.rttMs = rttMs; self.direct = direct; self.relay = relay }
@@ -72,14 +67,12 @@ public struct RoomLink: Equatable, Sendable {
     public var quality: Quality { rttMs < Self.goodBelowMs ? .good : rttMs < Self.okBelowMs ? .ok : .poor }
     public var milliseconds: Int { Int(rttMs.rounded()) }
 
-    /// The relay's region code from its host name ("use1"), nil when direct or unknown.
     public var region: String? {
         guard !direct, let relay, let first = relay.split(separator: ".").first else { return nil }
         let code = first.split(separator: "-").first.map(String.init) ?? String(first)
         return code.isEmpty ? nil : code
     }
 
-    /// A short place name for the relay region ("EU"), the code itself when it is not one of n0's.
     public var regionLabel: String? {
         guard let region else { return nil }
         switch region.lowercased() {
@@ -109,7 +102,6 @@ public struct RoomLine: Equatable, Sendable, Identifiable {
 }
 
 public struct RoomMember: Equatable, Sendable, Identifiable {
-    /// One row per slot: one person can be in a room from two devices.
     public var id: UInt16 { slot }
     public var person: String
     public var name: String
@@ -240,7 +232,6 @@ extension P2PFriends {
         }
     }
 
-    /// A game in this room is connected to the room's game server: leaving or closing the room now ends its online play with an error.
     public var gameOnlineInRoom: Bool { (bridge?.gamesOnline ?? 0) > 0 }
 
     public func leaveRoom() {
@@ -314,14 +305,11 @@ extension P2PFriends {
 
     private static let roomKey = "p2p.room"
     private static let roomAliveKey = "p2p.roomAlive"
-    /// How long a room outlives an app that ended without leaving it (a crash, iOS stopping the app).
     static let roomKeepFor: TimeInterval = 10 * 60
     static let linkMeasureEvery: Duration = .seconds(3)
     static let roomAliveEvery: Duration = .seconds(60)
     static let roomRepublishEvery = 30
 
-    /// The player quit the app on purpose: their part of the room ends now (a host closes it for everyone, a member leaves),
-    /// and the next start has no room. Waits briefly so the others hear it before the process ends.
     public func leaveRoomForQuit() {
         guard room != nil else { return }
         if room?.isPublic == true {
@@ -349,7 +337,6 @@ extension P2PFriends {
             if case .animal(let animal)? = avatar { return animal }
             return AvatarAnimals.animal(forKey: key)
         }()
-        // Two devices of one player in one room: each says which it is ("Livia (iPhone)"); friends never see a suffix otherwise.
         let mine = me?.key.p2p
         let twice = mine != nil && (room?.members.contains { $0.person == mine } ?? false)
         let device = twice ? devices.first(where: \.this)?.label : nil
@@ -372,7 +359,6 @@ extension P2PFriends {
             }
         }
         if room.isPublic {
-            // Its events come from the room itself; Burrow hands only the identity's own room to the app's events.
             publicEvents = Task { [weak self] in
                 while let event = await opened.nextEvent() {
                     guard let self, self.openedRoom === opened else { return }
@@ -387,7 +373,6 @@ extension P2PFriends {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: Self.roomAliveEvery)
                     guard let self, let burrow = self.burrow, self.room?.hosting == true else { return }
-                    // The room is alive: if the app ends without leaving (a crash, iOS stopping it), it is kept for roomKeepFor after this.
                     self.defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
                     minutes += 1
                     if minutes % Self.roomRepublishEvery == 0 { try? await burrow.node().publishRoom(topic: room.titleID, passphrase: room.code) }
@@ -396,8 +381,6 @@ extension P2PFriends {
         }
     }
 
-    /// Every few seconds. The roster carries the host's measurement of each member's link, the same numbers on every device;
-    /// until it arrives, this device's own measurement fills in (a host measures every guest, a guest its link to the host).
     private func measureLinks(_ opened: BurrowRoom) {
         guard var current = withMembers(of: opened) else { return }
         let measured = Dictionary(opened.paths().map { ($0.slot, RoomLink($0)) }) { a, _ in a }
@@ -474,7 +457,6 @@ extension P2PFriends {
     static let roomLinesKept = 200
     public static let roomLineLimit = 512
 
-    /// Says a line in the room's chat; it shows when the host sends it back, in the same order for everyone.
     @discardableResult
     public func say(_ text: String) async -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -501,7 +483,6 @@ extension P2PFriends {
         let alive = defaults.double(forKey: Self.roomAliveKey)
         guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.count == 2,
               Date().timeIntervalSince1970 - alive < Self.roomKeepFor else {
-            // No room kept, or the app ended over ten minutes ago: start without one.
             defaults.removeObject(forKey: Self.roomKey)
             _ = await burrow.roomLeave()
             return
@@ -532,7 +513,6 @@ extension P2PFriends {
     }
 }
 
-/// A room someone the player knows has open for a game: a friend (from their presence) or another of the player's own devices.
 public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
     public var id: String { link }
     public let link: String
@@ -549,7 +529,6 @@ public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
 }
 
 extension P2PFriends {
-    /// The rooms open for this game that the player can join with one tap, own devices first, not the room already joined.
     public func roomOffers(titleID: String) -> [OpenRoomOffer] {
         let id = titleID.uppercased()
         let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in

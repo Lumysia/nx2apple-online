@@ -9,15 +9,13 @@ import XCTest
         return OnlineProfiles(defaults: defaults, root: root, p2p: .sampleSetup())
     }
 
-    // The top bar, the switcher and the editors draw a profile from OnlineProfiles; Friends, rooms and the game's picture
-    // draw the player from its person. One online profile is one colour and one animal in all of them.
     func testAnOnlineProfileLooksLikeItsPlayerEverywhere() {
         let profiles = profiles()
         let person = "k3x9person"
         profiles.noteCurrentPerson(person)
         let id = OnlineProfiles.defaultID
         XCTAssertEqual(profiles.lookKey(id), person)
-        XCTAssertEqual(profiles.color(id), AvatarAnimals.color(forKey: person))                        // Friends, rooms, chat
+        XCTAssertEqual(profiles.color(id), AvatarAnimals.color(forKey: person), "Friends, rooms, chat")
         XCTAssertEqual(profiles.animal(id), AvatarAnimals.animal(forKey: person))
         let friend = OnlinePlayer(key: .p2p(person), username: "Livia", color: AvatarAnimals.color(forKey: person))
         XCTAssertEqual(profiles.color(id), friend.color)

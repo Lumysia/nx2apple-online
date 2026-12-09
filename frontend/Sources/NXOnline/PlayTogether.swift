@@ -276,7 +276,6 @@ package struct PlayTogetherPanel: View {
             .overlay(Capsule().stroke(DS.Color.textTertiary, lineWidth: 1))
     }
 
-    /// This member's link to the host: round trip, and whether it goes direct or through a relay (and where).
     private func linkLabel(_ link: RoomLink) -> some View {
         let ms = String(link.milliseconds)
         let text: String
@@ -323,8 +322,6 @@ package struct PlayTogetherPanel: View {
     }
 }
 
-/// What the room sheet shows, read from the one room model: a room joined or opened anywhere (Friends, a link, a menu)
-/// shows as the room here.
 enum PlayTogetherStep: Equatable {
     case inRoom(OnlineRoom)
     case offline
@@ -339,8 +336,6 @@ enum PlayTogetherStep: Equatable {
     }
 }
 
-/// The room sheet's height: the first layout takes the content's own height, so the popover opens at its final size and
-/// place; later changes of content animate.
 enum PanelSize {
     static func next(current: CGFloat?, measured: CGFloat) -> (height: CGFloat, animated: Bool)? {
         guard measured > 0 else { return nil }

@@ -9,7 +9,6 @@ public enum RelayAdded: Equatable, Sendable {
 }
 
 extension P2PFriends {
-    /// Adds a relay or board after checking it answers (unless `anyway`), then uses it at once.
     public func addRelay(_ text: String, _ kind: OnlineRelays.Kind, anyway: Bool = false) async -> RelayAdded {
         let relays = OnlineRelays.shared
         guard let url = OnlineRelays.address(text, kind) else { return .notAnAddress }

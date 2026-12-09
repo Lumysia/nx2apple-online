@@ -301,8 +301,6 @@ private extension View {
     func padded() -> some View { padding(DS.Space.m) }
 }
 
-/// The sheet behind "Add a device": what to do on the other device, its code, and (secondary) whether it becomes the keeper.
-/// The link's words and the wait for the other side show here too, then that it worked.
 struct AddDeviceSheet: View {
     @ObservedObject var p2p: P2PFriends
     let close: () -> Void

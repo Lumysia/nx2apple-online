@@ -12,9 +12,7 @@ public struct OnlineDevice: Equatable, Sendable, Identifiable {
     public var added: UInt64
     public var this: Bool
     public var keeper: Bool
-    /// When this device last saw it (unix seconds, 0 never); now while connected.
     public var lastSeen: UInt64 = 0
-    /// The device's ring colour ("#RRGGBB"): around the player's picture in games played from it.
     public var color: String?
 
     public init(device: String, label: String, added: UInt64, this: Bool, keeper: Bool, lastSeen: UInt64 = 0, color: String? = nil) {
@@ -41,7 +39,6 @@ public final class P2PFriends: ObservableObject {
         public var code = ""
         public var link = ""
         public var words: [String] = []
-        /// This side said the words match; the link finishes when the other side says so too.
         public var confirmed = false
     }
 
@@ -56,14 +53,11 @@ public final class P2PFriends: ObservableObject {
     @Published public private(set) var keeper = false
     @Published public private(set) var recoveryPhrase: String?
     @Published public private(set) var linking: Linking?
-    /// A device was just linked (on this side): the apps say so until the player moves on.
     @Published public var justLinked = false
     @Published public private(set) var busy = false
     @Published public var notice: OnlineNotice?
     @Published public internal(set) var room: OnlineRoom?
     @Published public internal(set) var roomActivity: RoomActivity = .idle
-    /// A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the
-    /// player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
     @Published public internal(set) var awaitingPlayer: String?
     @Published public internal(set) var ownRoomOffers: [OpenRoomOffer] = []
     @Published public internal(set) var chatList: [ChatConversation] = []
@@ -134,8 +128,6 @@ public final class P2PFriends: ObservableObject {
     #if canImport(UIKit) && !os(macOS)
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
-    /// While a room is open, ask iOS for background time so the node and the relay keep running through a short app switch.
-    /// When it runs out iOS suspends the app: an unexpected end, so the host's room is kept for ten minutes.
     func holdRoomInBackground() {
         guard room != nil, backgroundTask == .invalid else { return }
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "room") { [weak self] in
@@ -153,7 +145,6 @@ public final class P2PFriends: ObservableObject {
     public func open() async {
         guard live else { return }
         if !profileApplied, self === P2PFriends.shared {
-            // The first open follows the profile that plays (OnlineProfiles); the default profile keeps the folder above.
             profileApplied = true
             let profiles = OnlineProfiles.shared
             folder = profiles.folder(profiles.current)
@@ -173,7 +164,6 @@ public final class P2PFriends: ObservableObject {
         #if os(macOS)
         if self === P2PFriends.shared, !quitWatched {
             quitWatched = true
-            // Quitting the app is leaving the room on purpose (a crash or a forced end keeps it for a while instead).
             NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { P2PFriends.shared.leaveRoomForQuit() }
             }
@@ -185,7 +175,6 @@ public final class P2PFriends: ObservableObject {
         #if canImport(UIKit) && !os(macOS)
         if self === P2PFriends.shared, !quitWatched {
             quitWatched = true
-            // A short switch to another app keeps the room: iOS gives the app some background time while a room is open.
             NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { P2PFriends.shared.holdRoomInBackground() }
             }
@@ -251,8 +240,6 @@ public final class P2PFriends: ObservableObject {
         }
     }
 
-    /// Links this device to a player made on another device; `name` is what this device is called in the player's list
-    /// (the device's own default, numbered if taken, when empty).
     public func linkThisDevice(name: String = "") async {
         guard let setup else { OnlineLog.note("friends", "link this device: ignored, setup is not ready (\(phase))"); return }
         let chosen = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -380,7 +367,6 @@ public final class P2PFriends: ObservableObject {
         await setProfileField(Self.colorField, AvatarAnimals.background(color))
     }
 
-    /// The profile that plays takes this player's name and picture (one record, OnlineProfiles.adoptOnline).
     private func adoptIdentity(_ me: OnlinePlayer) {
         let color = burrow.flatMap { try? $0.me() }?.profile?.fields[Self.colorField]
         switch me.avatar {
@@ -410,8 +396,6 @@ public final class P2PFriends: ObservableObject {
         objectWillChange.send()
     }
 
-    /// Back in front: Burrow redials friends and the player's devices and fetches what came meanwhile, so the lists are
-    /// current at a glance.
     func catchUp() {
         guard let burrow else { return }
         Task {
@@ -469,8 +453,6 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    /// The player's settings Burrow keeps and syncs to all of their devices (0.33, newest change wins; keys `nx2a.<name>`).
-    /// Nil before Burrow is open or when never set.
     public func setting(_ key: String) -> String? { localSettings.map { $0[key] } ?? burrow?.setting(key: key) }
 
     func setSetting(_ key: String, _ value: String?) {
@@ -480,19 +462,15 @@ public final class P2PFriends: ObservableObject {
         do { try burrow.setSetting(key: key, value: value) } catch { notice = .friends(Self.reason(error)) }
     }
 
-    /// Settings without Burrow, for samples and tests (nil: Burrow's).
     var localSettings: [String: String]?
 
     func settingsChangedElsewhere() { settingsSynced() }
 
-    /// Called when Burrow opens and whenever another of the player's devices changed a setting (`BurrowEvent.synced`).
     var settingsObservers: [@MainActor () -> Void] = []
 
     private func settingsSynced() { for observer in settingsObservers { observer() } }
 
-    /// Burrow notes on a friend (0.33: kept with the friend and synced to all of the player's devices, newest change wins).
     nonisolated static let nicknameNote = "nx2a.nickname", favoriteNote = "nx2a.favorite"
-    /// Where this device kept nicknames and favourites before they were notes; moved into notes once (`moveMarksToNotes`).
     static let nicknamesKey = "p2p.nicknames", favoritesKey = "p2p.favorites"
 
     public func setNickname(_ nickname: String, for friend: OnlinePlayer) {
@@ -509,7 +487,6 @@ public final class P2PFriends: ObservableObject {
         refresh()
     }
 
-    /// The notes the old lists become: only for friends, and never over a note another device already set.
     nonisolated static func notesToMove(nicknames: [String: String], favorites: [String],
                                         friends: [String: [String: String]]) -> [(person: String, key: String, value: String)] {
         var notes: [(person: String, key: String, value: String)] = []
@@ -527,8 +504,6 @@ public final class P2PFriends: ObservableObject {
         player.nickname = notes[nicknameNote] ?? ""
     }
 
-    /// Nicknames and favourites this device kept for itself before Burrow 0.33 become notes, so the player's other devices get
-    /// them too. A note another device already has wins; the old lists go once moved.
     func moveMarksToNotes(_ burrow: Burrow) {
         let nicknames = defaults.dictionary(forKey: Self.nicknamesKey) as? [String: String] ?? [:]
         let favorites = defaults.stringArray(forKey: Self.favoritesKey) ?? []
@@ -544,8 +519,6 @@ public final class P2PFriends: ObservableObject {
         }
     }
 
-    /// Shares what the player is doing. The player's own devices always get `presence` (rooms included, so another device
-    /// can offer Join); friends get `friends` when given (the visibility setting), else the same.
     public func share(_ presence: OnlinePresence, friends: OnlinePresence? = nil) async {
         lastShared = presence
         lastSharedWithFriends = friends
@@ -561,8 +534,6 @@ public final class P2PFriends: ObservableObject {
         burrow.setPresence(presence: message(presence), friends: friends.map(message))
     }
 
-    /// Closes this identity and opens another (a profile switch): its own data folder and keychain service. Nothing of the
-    /// old identity stays on screen; the room, if any, is left.
     public func rebind(folder: URL, service: String?, offline: Bool = false) async {
         profileApplied = true
         guard folder != self.folder || service != self.service || offline != self.offline else { return }
@@ -651,7 +622,6 @@ public final class P2PFriends: ObservableObject {
         guard let burrow else { return }
         let mine = try? burrow.me()
         if mine?.removed == true { phase = .removed }
-        // Only the identity of the profile that plays speaks for it (a switch changes the profile before this identity closes).
         let speaksForCurrent = self === P2PFriends.shared && folder == OnlineProfiles.shared.folder(OnlineProfiles.shared.current)
         if speaksForCurrent { OnlineProfiles.shared.noteCurrentPerson(mine?.person) }
         keeper = mine?.keeper ?? false
@@ -660,7 +630,6 @@ public final class P2PFriends: ObservableObject {
         devices = known.map { OnlineDevice(device: $0.device, label: $0.label, added: $0.added, this: $0.this, keeper: $0.keeper, lastSeen: $0.lastSeen,
                                            color: $0.color) }
         ringThisDevice()
-        // Another of the player's devices hosting a room says so in its presence (Burrow 0.7 hands it to the person's own devices).
         ownRoomOffers = known.compactMap { device in
             guard !device.this, case .playing(_, let sent, let room?) = device.presence else { return nil }
             return OpenRoomOffer(link: room, host: device.label, ownDevice: true, version: PresenceGame.decode(sent).version)
@@ -702,7 +671,7 @@ public final class P2PFriends: ObservableObject {
     fileprivate func handle(_ event: BurrowEvent) {
         switch event {
         case .presence(let person, _, let presence):
-            if presence != .offline { resumeDownloads(from: person) }   // a paused file from them goes on
+            if presence != .offline { resumeDownloads(from: person) }
         case .profile(_, let profile):
             if let hash = profile.picture { Task { await keepPicture(hash) } }
         case .synced:
@@ -745,8 +714,6 @@ public final class P2PFriends: ObservableObject {
         }
     }
 
-    /// A device's own default name: the Mac's computer name; on iPhone and iPad the model ("iPhone"), since iOS gives an
-    /// app the name the owner chose only with an entitlement.
     static var deviceLabel: String {
         #if canImport(AppKit)
         Host.current().localizedName ?? "Mac"
@@ -759,17 +726,14 @@ public final class P2PFriends: ObservableObject {
 
     public static var defaultDeviceName: String { deviceLabel }
 
-
     public enum Seen: Equatable { case now, at(Date), never }
 
-    /// When another device was last seen by this one: connected now (within the last minute), at a time, or never.
     public static func seen(_ device: OnlineDevice, now: Date = Date()) -> Seen {
         guard device.lastSeen > 0 else { return .never }
         let date = Date(timeIntervalSince1970: TimeInterval(device.lastSeen))
         return now.timeIntervalSince(date) < 60 ? .now : .at(date)
     }
 
-    /// The label a keeper gives a device it adds; the device names itself as soon as it runs (nameThisDevice).
     static let placeholderLabel = "Device"
     static let wantedLabelKey = "p2p.wantedLabel"
 
@@ -782,9 +746,6 @@ public final class P2PFriends: ObservableObject {
         return "\(base) \(n)"
     }
 
-    /// This device names itself in the player's list when it still has the keeper's placeholder (or none): the name chosen
-    /// while linking, else its default, numbered if another device has it.
-    /// Devices linked before rings get one (`AvatarAnimals.rings(filling:)`): the keeper fills in every device, any other its own.
     private func ringThisDevice() {
         guard let mine = devices.first(where: \.this), let burrow else { return }
         let plan = AvatarAnimals.rings(filling: devices.map { ($0.device, $0.added, $0.color) })
@@ -792,14 +753,14 @@ public final class P2PFriends: ObservableObject {
         guard !plan.isEmpty else { return }
         ringsAsked.formUnion(plan.keys)
         Task {
-            for (device, ring) in plan { _ = try? await burrow.setDeviceColor(device: device, color: ring) }
+            for (device, ring) in plan { _ = try? burrow.setDeviceColor(device: device, color: ring) }
             self.refresh()
         }
     }
 
     public func setRing(_ device: OnlineDevice, color: String) async {
         guard let burrow = opened("setRing") else { return }
-        await work { try await burrow.setDeviceColor(device: device.device, color: color) }
+        await work { try burrow.setDeviceColor(device: device.device, color: color) }
         refresh()
     }
 

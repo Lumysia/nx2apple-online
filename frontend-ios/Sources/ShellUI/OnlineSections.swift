@@ -280,7 +280,6 @@ private struct RoomBadge: View {
     }
 }
 
-/// A member's link to the host: round trip, direct or through a relay (and where), with a quality dot.
 private struct RoomLinkLabel: View {
     let link: RoomLink
 

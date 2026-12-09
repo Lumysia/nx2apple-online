@@ -63,8 +63,6 @@ package struct FriendsPage: View {
         navigation.adding = true
     }
 
-    // MARK: The conversation side
-
     @ViewBuilder private var detail: some View {
         if p2p.offline {
             LauncherPageScroll(memoryKey: "friends.setup") { OfflineProfileCard() }
@@ -94,8 +92,6 @@ package struct FriendsPage: View {
         .padding(DS.Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-
-    // MARK: The list
 
     private func matches(_ player: OnlinePlayer) -> Bool {
         let words = search.trimmingCharacters(in: .whitespacesAndNewlines)

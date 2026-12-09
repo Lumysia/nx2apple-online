@@ -420,8 +420,6 @@ struct RingPicker: View {
     }
 }
 
-/// "Add a device": what to do on the other device, its code and (secondary) the keeper choice; then the link's words, the
-/// wait for the other side, and that it worked.
 struct AddDeviceSheet: View {
     @ObservedObject var p2p: P2PFriends
     let close: () -> Void

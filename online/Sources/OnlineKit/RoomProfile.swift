@@ -4,14 +4,9 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// What the player looks like to a game in a room, as a console user's profile: the player's name as the user's nickname
-/// (DM_ROOM_NICK) and their picture, or their animal on its colour, as the user's 256x256 baseline JPEG profile image
-/// (DM_ROOM_PICTURE). Games show these to the others in local play (names in the lobby, icons next to them).
 public enum RoomProfile {
     public static let side = 256
 
-    /// The nickname a game accepts: at most 32 bytes of UTF-8, cut on a character boundary. With `device` (another of the
-    /// player's devices is in the same room), " (<device>)" follows the name, and the name is what gets shortened.
     public static func nickname(_ name: String, device: String? = nil) -> String {
         let device = device?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !device.isEmpty else { return fit(name, 32) }
@@ -30,7 +25,6 @@ public enum RoomProfile {
         return out.trimmingCharacters(in: .whitespaces)
     }
 
-    /// Writes `<folder>/room-profile.jpg` and returns the environment for the engine; nil values are left out.
     public static func environment(name: String, device: String? = nil, picture: URL?, animal: String, color: String, ring: String? = nil,
                                    in folder: URL) -> [String: String] {
         var environment: [String: String] = [:]
@@ -44,9 +38,6 @@ public enum RoomProfile {
         return environment
     }
 
-    /// A 256x256 baseline JPEG: the picture filling the square, or the animal's emoji on its colour; with `ring`, the
-    /// device's ring around it (a band of a tenth of the side, and the corners outside it), so a round crop and a square one
-    /// both show which device plays.
     public static func jpeg(picture: URL?, animal: String, color: String, ring: String? = nil) -> Data? {
         let space = CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space,
