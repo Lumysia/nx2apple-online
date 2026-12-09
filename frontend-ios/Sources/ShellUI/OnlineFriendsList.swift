@@ -18,7 +18,7 @@ struct FriendsListView: View {
     var body: some View {
         let directory = p2p.directory
         List(selection: $selection) {
-            if let room = p2p.room { RoomChatListRow(room: room, selection: $selection) }
+            if let room = p2p.room { RoomChatListRow(room: room, selection: $selection, p2p: p2p) }
             addFriendSection(empty: directory.online.isEmpty && directory.offline.isEmpty)
             if !directory.requests.isEmpty { requestsSection(directory.requests) }
             if !directory.online.isEmpty { friendsSection(ShellStrings.text("Online"), directory.online) }

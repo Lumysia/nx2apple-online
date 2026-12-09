@@ -33,6 +33,7 @@ enum RoomChatPreview {
 struct RoomChatListRow: View {
     let room: OnlineRoom
     @Binding var selection: FriendsRoute?
+    @ObservedObject var p2p: P2PFriends
     @ObservedObject private var seen = RoomChatSeen.shared
 
     var body: some View {
@@ -53,6 +54,18 @@ struct RoomChatListRow: View {
             }
             .accessibilityIdentifier("friends.room")
             .shellTarget("onl.friends.room") { selection = .room }
+            HStack(spacing: -6) {
+                ForEach(room.everyone) { member in
+                    FriendPicture(player: p2p.player(for: member), friends: .shared, size: 26)
+                        .opacity(member.connected ? 1 : 0.5)
+                }
+                Spacer(minLength: 12)
+                RoomLeaveButton(room: room, p2p: p2p)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("friends.room.members")
+        } header: {
+            Text(OnlineLibrary.owned(for: room.titleID)?.name ?? room.titleID)
         }
     }
 }
