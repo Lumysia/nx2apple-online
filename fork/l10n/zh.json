@@ -406,7 +406,6 @@
   "ios.ui.online.lobby.noVersion": "这款游戏的版本未知，所以公开房间不可用。带链接的房间仍可使用。",
   "ios.ui.online.lobby.title": "公开房间",
   "ios.ui.online.lobby.note": "任何在玩这款游戏 %@ 版本的人都能加入的房间。",
-  "ios.ui.online.lobby.empty": "现在没有公开房间。",
   "ios.ui.online.lobby.looking": "正在寻找房间…",
   "ios.ui.online.lobby.full": "已满",
   "ios.ui.online.lobby.joinFor": "加入 %@ 的房间",
@@ -710,5 +709,11 @@
   "online.rooms.ended": "房主离开期间房间已结束。",
   "ios.ui.online.rooms.ended": "房主离开期间房间已结束。",
   "online.rooms.reopen": "开一个新房间",
-  "ios.ui.online.rooms.reopen": "开一个新房间"
+  "ios.ui.online.rooms.reopen": "开一个新房间",
+  "ios.ui.online.lobby.browse": "浏览公开房间",
+  "ios.ui.online.lobby.found": "找到的房间：%@",
+  "ios.ui.online.lobby.nothingYet": "还没找到。窗口开着时，新房间会出现在这里。",
+  "ios.ui.online.rooms.version.same": "与你的版本相同",
+  "ios.ui.online.rooms.version.differs": "%@ · 你 %@",
+  "ios.ui.online.rooms.version.differsLong": "对方版本是 %@，你的是 %@。"
 }

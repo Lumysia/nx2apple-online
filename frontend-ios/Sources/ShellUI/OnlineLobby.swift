@@ -9,21 +9,25 @@ enum LobbyVersion {
     }
 }
 
-struct LobbySection: View {
-    @ObservedObject var p2p: P2PFriends
+struct PublicRoomsSection: View {
     let titleID: String
-    let name: String
     let version: String?
     let play: () -> Void
-    @State private var busy = false
-    @State private var failed = false
+    @State private var browsing = false
 
     var body: some View {
         Section {
-            if version != nil {
-                listings
-                if failed, let notice = p2p.notice {
-                    Text(notice.text).font(.footnote).foregroundStyle(ShellPalette.attention)
+            if let version {
+                Button { browsing = true } label: {
+                    Label(ShellStrings.text("Browse public rooms"), systemImage: "globe").labelStyle(SettingsRowLabelStyle())
+                }
+                .accessibilityIdentifier("lobby.browse")
+                .shellTarget("onl.lobby.browse") { browsing = true }
+                .sheet(isPresented: $browsing) {
+                    PublicRoomsSheet(titleID: titleID, version: version) {
+                        browsing = false
+                        play()
+                    }
                 }
             } else {
                 Text(ShellStrings.text("Public rooms are off for this game because its version is unknown. Rooms with a link still work."))
@@ -31,28 +35,64 @@ struct LobbySection: View {
             }
         } header: {
             Text(ShellStrings.text("Public rooms"))
-        } footer: {
-            if let version {
-                Text(ShellStrings.text("Rooms anyone playing version \(version) of this game can join."))
+        }
+    }
+}
+
+struct PublicRoomsSheet: View {
+    let titleID: String
+    let version: String
+    let joined: () -> Void
+    @ObservedObject var p2p: P2PFriends = .shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var joining: String?
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    searchLine
+                    ForEach(p2p.lobby) { listing in row(listing) }
+                    if failed, let notice = p2p.notice {
+                        Text(notice.text).font(.footnote).foregroundStyle(ShellPalette.attention)
+                    }
+                } footer: {
+                    Text(ShellStrings.text("Rooms anyone playing version \(version) of this game can join."))
+                }
             }
+            .onlineForm()
+            .onlineTitle(ShellStrings.text("Public rooms"))
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { refresh() } label: { Label(ShellStrings.text("Refresh"), systemImage: "arrow.clockwise") }
+                        .accessibilityIdentifier("lobby.refresh")
+                        .shellTarget("onl.lobby.refresh", radius: ShellFocusTarget.capsule, action: refresh)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(ShellStrings.text("Done")) { dismiss() }
+                        .accessibilityIdentifier("lobby.done")
+                        .shellTarget("onl.lobby.done", radius: ShellFocusTarget.capsule) { dismiss() }
+                }
+            }
+            .task(id: version) { await p2p.watchLobby(titleID: titleID, version: version) }
+            .onDisappear { p2p.stopWatchingLobby() }
         }
-        .task(id: version) {
-            guard let version else { return }
-            await p2p.watchLobby(titleID: titleID, version: version)
-            if Task.isCancelled { p2p.stopWatchingLobby() }
-        }
-        .onDisappear { p2p.stopWatchingLobby() }
+        .onlineSheet("onl.lobby.done")
+        .presentationDetents([.medium, .large])
     }
 
-    @ViewBuilder private var listings: some View {
-        if p2p.lobby.isEmpty {
+    @ViewBuilder private var searchLine: some View {
+        switch p2p.lobbySearch {
+        case .off, .searching:
             HStack(spacing: 10) {
-                if !p2p.lobbyWatching { ProgressView() }
-                Text(p2p.lobbyWatching ? ShellStrings.text("No public rooms right now.") : ShellStrings.text("Looking for rooms…"))
-                    .foregroundStyle(.secondary)
+                ProgressView()
+                Text(ShellStrings.text("Looking for rooms…")).foregroundStyle(.secondary)
             }
-        } else {
-            ForEach(p2p.lobby) { listing in row(listing) }
+        case .found(let count):
+            Text(ShellStrings.text("Rooms found: \(String(count))")).foregroundStyle(.secondary)
+        case .nothingYet:
+            Text(ShellStrings.text("Nothing found yet. New rooms show up here while this window is open.")).foregroundStyle(.secondary)
         }
     }
 
@@ -60,29 +100,60 @@ struct LobbySection: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(listing.host.isEmpty ? ShellStrings.text("Someone") : listing.host).lineLimit(1)
+                if !listing.game.isEmpty {
+                    Text(listing.game).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                }
                 if !listing.note.isEmpty {
                     Text(listing.note).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                 }
+                RoomVersionLabel(match: OnlineLibrary.versionMatch(titleID: titleID, theirs: listing.version))
             }
             Spacer(minLength: 8)
+            if joining == listing.id { ProgressView() }
             Text(verbatim: "\(listing.players)/\(listing.places)").font(.callout).monospacedDigit().foregroundStyle(.secondary)
             Button(listing.full ? ShellStrings.text("Full") : ShellStrings.text("Join")) { join(listing) }
                 .onlinePrimaryButton()
-                .disabled(listing.full || p2p.roomBusy)
+                .disabled(listing.full || joining != nil)
                 .accessibilityLabel(ShellStrings.text("Join \(listing.host)'s room"))
                 .accessibilityIdentifier("lobby.join.\(listing.id)")
-                .shellTarget("onl.lobby.join.\(listing.id)", enabled: !listing.full && !p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(listing) }
+                .shellTarget("onl.lobby.join.\(listing.id)", enabled: !listing.full && joining == nil, radius: ShellFocusTarget.capsule) { join(listing) }
         }
     }
 
+    private func refresh() { Task { await p2p.refreshLobby() } }
+
     private func join(_ listing: LobbyListing) {
-        guard !busy, !listing.full else { return }
-        busy = true
+        guard joining == nil, !listing.full else { return }
+        joining = listing.id
         failed = false
         Task {
-            if await p2p.joinPublicRoom(listing, titleID: titleID) { play() } else { failed = true }
-            busy = false
+            if !(await p2p.joinPublic(listing, titleID: titleID) { _ in joined() }) { failed = true }
+            joining = nil
         }
+    }
+}
+
+struct RoomVersionLabel: View {
+    let match: OnlineLibrary.VersionMatch
+
+    var body: some View {
+        switch match {
+        case .same:
+            label(.green, ShellStrings.text("Same version as yours"), ShellStrings.text("Same version as yours"))
+        case .different(let theirs, let mine):
+            label(.orange, ShellStrings.text("\(theirs) · you \(mine)"), ShellStrings.text("Their version is \(theirs), yours is \(mine)."))
+        case .unknown:
+            EmptyView()
+        }
+    }
+
+    private func label(_ color: Color, _ text: String, _ spoken: String) -> some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(text).font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
     }
 }
 

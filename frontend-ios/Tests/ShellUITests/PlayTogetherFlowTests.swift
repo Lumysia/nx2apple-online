@@ -33,5 +33,24 @@ import XCTest
                       "\(ids.sorted())")
         XCTAssertFalse(ids.contains("onl.together.invite"), "out of a room there is no room to invite to")
     }
+
+    func testPublicRoomsOpenFromTheirOwnButtonOnlyForAKnownVersion() {
+        for (version, browses) in [("3.0.1", true), (nil, false)] as [(String?, Bool)] {
+            let scopes = OnlineFocusScopes()
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1032, height: 1400))
+            window.rootViewController = UIHostingController(rootView: NavigationStack {
+                Form { PublicRoomsSection(titleID: "0100A3D008C5C000", version: version, play: {}) }
+            }
+            .onlineSheet("onl.play.done")
+            .environment(\.onlineFocus, OnlineFocusLink(scopes: scopes, handle: { _ in })))
+            window.makeKeyAndVisible()
+            self.window = window
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            let ids = Set(scopes.targets.map(\.id))
+            XCTAssertEqual(ids.contains("onl.lobby.browse"), browses, "\(version ?? "no version"): \(ids.sorted())")
+            XCTAssertFalse(ids.contains { $0.hasPrefix("onl.lobby.join.") }, "public rooms are no longer listed in the Play sheet")
+            window.isHidden = true
+        }
+    }
 }
 #endif

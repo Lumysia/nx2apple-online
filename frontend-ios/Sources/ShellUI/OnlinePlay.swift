@@ -18,7 +18,7 @@ struct PlaySheet: View {
                     PlayerSetupSection(p2p: p2p)
                 } else {
                     Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom) } footer: { RoomFooter(titleID: titleID) }
-                    if !inRoom { LobbySection(p2p: p2p, titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom) }
+                    if !inRoom { PublicRoomsSection(titleID: titleID, version: LobbyVersion.usable(version), play: startInRoom) }
                 }
                 if !inRoom {
                     Section {

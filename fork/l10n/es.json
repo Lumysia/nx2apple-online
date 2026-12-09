@@ -406,7 +406,6 @@
   "ios.ui.online.lobby.noVersion": "Las salas públicas no están disponibles para este juego porque se desconoce su versión. Las salas con enlace siguen funcionando.",
   "ios.ui.online.lobby.title": "Salas públicas",
   "ios.ui.online.lobby.note": "Salas a las que puede unirse cualquiera que juegue la versión %@ de este juego.",
-  "ios.ui.online.lobby.empty": "No hay salas públicas ahora mismo.",
   "ios.ui.online.lobby.looking": "Buscando salas…",
   "ios.ui.online.lobby.full": "Llena",
   "ios.ui.online.lobby.joinFor": "Unirse a la sala de %@",
@@ -710,5 +709,11 @@
   "online.rooms.ended": "La sala terminó mientras el anfitrión no estaba.",
   "ios.ui.online.rooms.ended": "La sala terminó mientras el anfitrión no estaba.",
   "online.rooms.reopen": "Abrir una sala nueva",
-  "ios.ui.online.rooms.reopen": "Abrir una sala nueva"
+  "ios.ui.online.rooms.reopen": "Abrir una sala nueva",
+  "ios.ui.online.lobby.browse": "Ver salas públicas",
+  "ios.ui.online.lobby.found": "Salas encontradas: %@",
+  "ios.ui.online.lobby.nothingYet": "Aún no hay nada. Las salas nuevas aparecen aquí mientras esta ventana esté abierta.",
+  "ios.ui.online.rooms.version.same": "La misma versión que la tuya",
+  "ios.ui.online.rooms.version.differs": "%@ · tú %@",
+  "ios.ui.online.rooms.version.differsLong": "Su versión es %@, la tuya es %@."
 }

@@ -406,7 +406,6 @@
   "ios.ui.online.lobby.noVersion": "Les salons publics sont désactivés pour ce jeu, car sa version est inconnue. Les salons avec un lien fonctionnent toujours.",
   "ios.ui.online.lobby.title": "Salons publics",
   "ios.ui.online.lobby.note": "Des salons que tous les joueurs de la version %@ de ce jeu peuvent rejoindre.",
-  "ios.ui.online.lobby.empty": "Aucun salon public pour le moment.",
   "ios.ui.online.lobby.looking": "Recherche de salons…",
   "ios.ui.online.lobby.full": "Complet",
   "ios.ui.online.lobby.joinFor": "Rejoindre le salon de %@",
@@ -710,5 +709,11 @@
   "online.rooms.ended": "Le salon s'est terminé pendant l'absence de l'hôte.",
   "ios.ui.online.rooms.ended": "Le salon s'est terminé pendant l'absence de l'hôte.",
   "online.rooms.reopen": "Ouvrir un nouveau salon",
-  "ios.ui.online.rooms.reopen": "Ouvrir un nouveau salon"
+  "ios.ui.online.rooms.reopen": "Ouvrir un nouveau salon",
+  "ios.ui.online.lobby.browse": "Parcourir les salons publics",
+  "ios.ui.online.lobby.found": "Salons trouvés : %@",
+  "ios.ui.online.lobby.nothingYet": "Rien pour l’instant. Les nouveaux salons apparaissent ici tant que cette fenêtre est ouverte.",
+  "ios.ui.online.rooms.version.same": "Même version que la vôtre",
+  "ios.ui.online.rooms.version.differs": "%@ · vous %@",
+  "ios.ui.online.rooms.version.differsLong": "Sa version est %@, la vôtre est %@."
 }
