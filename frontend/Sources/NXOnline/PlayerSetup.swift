@@ -123,7 +123,7 @@ struct PlayerSetupCard: View {
     private func create() {
         Task {
             await p2p.create(name: name)
-            await ProfileSync.shared.shareCurrentPicture()
+            await OnlineProfiles.shared.shareCurrentPicture()
         }
     }
     private func link() { Task { await p2p.linkThisDevice(name: deviceName) } }

@@ -299,8 +299,8 @@ struct ProfileEditor: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url, let image = NSImage(contentsOf: url),
-              let data = AvatarPicture.square(image, side: 512) else { return }
+        guard panel.runModal() == .OK, let url = panel.url, let picked = try? Data(contentsOf: url),
+              let data = AvatarSquare.jpeg(picked, side: 512) else { return }
         photo = data
         pictureChanged = true
     }
@@ -315,8 +315,8 @@ struct ProfileEditor: View {
         }
         let joining = !wasOnline && online && editing.id == profiles.current
         sync.rename(editing.id, to: name)
-        if pictureChanged { sync.setPicture(editing.id, animal: animal, photo: photo) }
-        sync.setOnline(editing.id, online)
+        if pictureChanged { sync.profiles.choosePicture(editing.id, animal: animal, photo: photo) }
+        sync.profiles.setOnline(editing.id, online)
         if joining {
             sync.switcherOpen = false
             NotificationCenter.default.post(name: .openFriendsTab, object: nil)

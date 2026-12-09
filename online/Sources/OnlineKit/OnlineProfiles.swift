@@ -29,8 +29,6 @@ public final class OnlineProfiles: ObservableObject {
 
     /// The app renames its own player record (the launcher's player list belongs to the app). Set by ProfileSync and ProfileSwitch.
     public var renamePlayer: ((_ id: String, _ name: String) -> Void)?
-    /// The app shares the profile's picture with its online player (the app scales it). Set by ProfileSync and ProfileSwitch.
-    public var sharePicture: ((_ id: String) async -> Void)?
 
     public static let shared = OnlineProfiles()
     /// The upstream stores' id of the default profile (slot 1) on the Mac and the iPhone.
@@ -269,7 +267,7 @@ public final class OnlineProfiles: ObservableObject {
             profile.pendingPicture = nil
             profiles[id] = profile
             save()
-            if let sharePicture { Task { await sharePicture(id) } }
+            Task { await shareCurrentPicture() }
             return
         }
         if profile.pendingCat == true {
@@ -288,6 +286,41 @@ public final class OnlineProfiles: ObservableObject {
             if profiles[id]?.animal != animal { setAnimal(id, animal) }
             if self.picture(id) != nil { setPicture(id, jpeg: nil) }
         }
+    }
+
+    public func choosePicture(_ id: String, animal: String, photo: Data?) {
+        setAnimal(id, animal)
+        setPicture(id, jpeg: photo)
+        shareNowOrLater(id) { await $0.shareCurrentPicture() }
+    }
+
+    public func chooseColor(_ id: String, _ color: String) {
+        setColor(id, color)
+        shareNowOrLater(id) { await $0.p2p.setAvatarColor(color) }
+    }
+
+    public func setOnline(_ id: String, _ online: Bool) {
+        guard isOnline(id) != online else { return }
+        Task { if online { await goOnline(id) } else { await goLocal(id) } }
+    }
+
+    public func shareCurrentPicture() async {
+        let id = current
+        guard isOnline(id), p2p.ready else {
+            OnlineLog.note("profiles", "picture of \(id) kept here: \(isOnline(id) ? "its online player is not open" : "it plays offline")")
+            return
+        }
+        if let url = picture(id), let data = try? Data(contentsOf: url), let small = AvatarSquare.jpeg(data) {
+            _ = await p2p.setPicture(small)
+        } else {
+            await p2p.setAvatar(animal: animal(id))
+        }
+        if let color = chosenColor(id) { await p2p.setAvatarColor(color) }
+    }
+
+    private func shareNowOrLater(_ id: String, _ share: @escaping @MainActor (OnlineProfiles) async -> Void) {
+        guard id == current, p2p.ready else { pictureChangedLater(id); return }
+        Task { await share(self) }
     }
 
     // MARK: The game's environment
@@ -312,10 +345,8 @@ public final class OnlineProfiles: ObservableObject {
         var environment: [String: String] = [:]
         let sync = saveSyncUsers(slots: slots)
         if !sync.isEmpty { environment["DM_SAVE_SYNC_USERS"] = sync }
-        #if canImport(CoreGraphics) && canImport(ImageIO) && canImport(CoreText)
         environment.merge(RoomProfile.environment(name: name, picture: picture(current), animal: animal(current), color: color(current),
                                                   ring: p2p.devices.first(where: \.this)?.color, in: folder(current))) { _, new in new }
-        #endif
         return environment
     }
 

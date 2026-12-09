@@ -194,8 +194,8 @@ struct ProfileEditorView: View {
         }
         let joining = !wasOnline && online && editing.id == profiles.current
         if trimmed != shown(editing), onRename(editing.slot, trimmed) { profiles.renamed(editing.id, to: trimmed) }
-        if pictureChanged { model.setPicture(editing.id, animal: animal, photo: photo) }
-        model.setOnline(editing.id, online)
+        if pictureChanged { model.profiles.choosePicture(editing.id, animal: animal, photo: photo) }
+        model.profiles.setOnline(editing.id, online)
         if joining {
             model.reset()
             onOpenFriends()

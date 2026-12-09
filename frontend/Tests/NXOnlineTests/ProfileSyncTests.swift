@@ -136,7 +136,7 @@ import OnlineKit
         sync.select(OnlineProfiles.defaultID)
         await settle()
         sync.rename("kai", to: "Kaito")
-        sync.setPicture("kai", animal: "Owl", photo: nil)
+        profiles.choosePicture("kai", animal: "Owl", photo: nil)
         XCTAssertEqual(profiles.profiles["kai"]?.pendingName, "Kaito")
         XCTAssertEqual(profiles.profiles["kai"]?.pendingPicture, true)
     }

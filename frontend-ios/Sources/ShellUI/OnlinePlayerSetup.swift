@@ -164,7 +164,7 @@ struct PlayerSetupSection: View {
     private func create() {
         Task {
             await p2p.create(name: name)
-            await ProfileSwitch.shared.shareCurrentPicture()
+            await OnlineProfiles.shared.shareCurrentPicture()
         }
     }
 

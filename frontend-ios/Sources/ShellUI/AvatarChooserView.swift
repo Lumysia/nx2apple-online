@@ -1,4 +1,3 @@
-import ImageIO
 import OnlineKit
 import PhotosUI
 import SwiftUI
@@ -35,7 +34,7 @@ struct AvatarChooserView: View {
                 LazyVGrid(columns: swatchColumns, spacing: 12) {
                     ForEach(AvatarAnimals.backgrounds, id: \.self) { hex in
                         let chosen = profiles.chosenColor(id) == hex
-                        Button { ProfileSwitch.shared.setColor(id, hex) } label: {
+                        Button { profiles.chooseColor(id, hex) } label: {
                             Circle().fill(Color(profileHex: hex) ?? .gray).frame(width: 34, height: 34)
                                 .padding(3)
                                 .overlay(Circle().strokeBorder(chosen ? ShellPalette.cream : .clear, lineWidth: 3))
@@ -43,7 +42,7 @@ struct AvatarChooserView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(hex)
                         .accessibilityAddTraits(chosen ? .isSelected : [])
-                        .shellTarget("onl.friends.avatar.color.\(hex)", radius: ShellFocusTarget.capsule) { ProfileSwitch.shared.setColor(id, hex) }
+                        .shellTarget("onl.friends.avatar.color.\(hex)", radius: ShellFocusTarget.capsule) { profiles.chooseColor(id, hex) }
                     }
                 }
                 .padding(.horizontal)
@@ -69,7 +68,7 @@ struct AvatarChooserView: View {
                 photo = nil
                 Task {
                     guard let data = try? await item.loadTransferable(type: Data.self), let square = AvatarSquare.jpeg(data, side: 512) else { return }
-                    ProfileSwitch.shared.setPicture(id, animal: profiles.animal(id), photo: square)
+                    profiles.choosePicture(id, animal: profiles.animal(id), photo: square)
                     dismiss()
                 }
             }
@@ -79,28 +78,7 @@ struct AvatarChooserView: View {
     }
 
     private func choose(_ animal: String) {
-        ProfileSwitch.shared.setPicture(profiles.current, animal: animal, photo: nil)
+        profiles.choosePicture(profiles.current, animal: animal, photo: nil)
         dismiss()
-    }
-}
-
-enum AvatarSquare {
-    static func jpeg(_ data: Data, side: Int = 128) -> Data? {
-        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-                       kCGImageSourceThumbnailMaxPixelSize: side * 4] as CFDictionary
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
-        let edge = min(image.width, image.height)
-        let crop = CGRect(x: (image.width - edge) / 2, y: (image.height - edge) / 2, width: edge, height: edge)
-        guard let square = image.cropping(to: crop),
-              let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-        context.interpolationQuality = .high
-        context.draw(square, in: CGRect(x: 0, y: 0, width: side, height: side))
-        guard let scaled = context.makeImage() else { return nil }
-        let out = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, scaled, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
-        return CGImageDestinationFinalize(destination) ? out as Data : nil
     }
 }

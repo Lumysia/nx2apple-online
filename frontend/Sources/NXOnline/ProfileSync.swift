@@ -1,4 +1,3 @@
-import AppKit
 import Combine
 import Foundation
 import NXCore
@@ -31,7 +30,6 @@ package final class ProfileSync: ObservableObject {
             players.rename(id, to: name)
             self?.report(players.profiles)   // the store's sink sees the list before it changes
         }
-        profiles.sharePicture = { [weak self] _ in await self?.shareCurrentPicture() }
         if players.profiles.contains(where: { $0.id == profiles.current }) {
             players.select(profiles.current)
         } else {
@@ -105,38 +103,6 @@ package final class ProfileSync: ObservableObject {
               players.displayName(profile) != name.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
         players.rename(id, to: name)
         profiles.renamed(id, to: name)
-    }
-
-    package func setPicture(_ id: String, animal: String, photo: Data?) {
-        profiles.setAnimal(id, animal)
-        profiles.setPicture(id, jpeg: photo)
-        guard id == profiles.current, P2PFriends.shared.ready else { profiles.pictureChangedLater(id); return }
-        Task { await shareCurrentPicture() }
-    }
-
-    package func setColor(_ id: String, _ color: String) {
-        profiles.setColor(id, color)
-        guard id == profiles.current, P2PFriends.shared.ready else { profiles.pictureChangedLater(id); return }
-        Task { await P2PFriends.shared.setAvatarColor(color) }
-    }
-
-    package func shareCurrentPicture() async {
-        let id = profiles.current
-        let p2p = P2PFriends.shared
-        guard profiles.isOnline(id), p2p.ready else { return }
-        if let color = profiles.chosenColor(id) { await p2p.setAvatarColor(color) }
-        if let url = profiles.picture(id), let image = NSImage(contentsOf: url), let small = AvatarPicture.square(image) {
-            _ = await p2p.setPicture(small)
-        } else {
-            await p2p.setAvatar(animal: profiles.animal(id))
-        }
-    }
-
-    package func setOnline(_ id: String, _ online: Bool) {
-        guard profiles.isOnline(id) != online else { return }
-        Task {
-            if online { await profiles.goOnline(id) } else { await profiles.goLocal(id) }
-        }
     }
 
     package func remove(_ id: String) {
