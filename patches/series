@@ -46,6 +46,7 @@
 0088-build-seed-preserve-dlc-aoc-and-harden-shader-ma.patch
 0090-host-audio-re-signal-audioout-release-event-whil.patch
 0091-host-uemalloc-keep-a-dedicated-delayed-free-ring.patch
+0092-host-net-support-ipproto-ip-options-on-offline-l.patch
 9000-online-play.patch
 9001-virtual-lan.patch
 9002-host-net-trace-the-game-s-network-service-calls.patch

@@ -96,20 +96,14 @@ class Icon(unittest.TestCase):
 
 
 class Releases(unittest.TestCase):
-    def test_an_upstream_release_is_followed_once_when_main_is_at_it(self):
-        plan = sync.release_plan('v1.5.4', '1.5.4', 2, ['v1.5.3.1'])
-        self.assertEqual(plan, {'release': 'final', 'version': '1.5.4.2', 'upstream_tag': 'v1.5.4'})
-        self.assertEqual(sync.release_plan('v1.5.4', '1.5.4', 2, ['v1.5.4.1'])['release'], 'none')
+    def test_a_new_upstream_final_is_followed(self):
+        self.assertEqual(sync.final_plan('v1.5.5', followed=False), {'follow': 'yes', 'tag': 'v1.5.5'})
+        self.assertEqual(sync.final_plan('v1.5.5', followed=True)['follow'], 'no', 'main already has it')
 
-    def test_a_release_main_has_moved_past_is_missed(self):
-        self.assertEqual(sync.release_plan('v1.5.4', '1.5.5', 1, [])['release'], 'missed')
-        self.assertEqual(sync.release_plan('v1.5.4', '1.5.5', 1, ['v1.5.4.1'])['release'], 'none')
-        self.assertEqual(sync.release_plan('v1.5.4', '1.5.5', 1, [], skipped=['v1.5.4'])['release'], 'none', 'a skipped release is not missed')
-
-    def test_no_final_release_upstream_or_one_main_has_not_reached(self):
-        self.assertEqual(sync.release_plan('', '1.5.4', 1, [])['release'], 'none')
-        self.assertEqual(sync.release_plan('v1.5.4-rc2', '1.5.4', 1, [])['release'], 'none')
-        self.assertEqual(sync.release_plan('v1.6.0', '1.5.4', 1, [])['release'], 'none')
+    def test_only_final_tags_are_followed(self):
+        self.assertEqual(sync.final_plan('v1.5.5-rc2', followed=False)['follow'], 'no', 'a release candidate is not followed')
+        self.assertEqual(sync.final_plan('', followed=False)['follow'], 'no')
+        self.assertEqual(sync.final_plan('v1.5.5', followed=False, skipped=['v1.5.5'])['follow'], 'no')
 
     def test_the_next_candidate_counts_up(self):
         self.assertEqual(sync.next_rc('1.5.4.1', []), 'v1.5.4.1-rc1')

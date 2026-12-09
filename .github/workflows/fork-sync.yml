@@ -6,15 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'auto follows NX2Apple releases, rc cuts a release candidate of main, final releases main (a candidate first when it has none)'
+        description: 'none only follows a new NX2Apple final release (a pull request), rc cuts a release candidate of main, final releases main (a candidate first when it has none)'
         type: choice
-        options: [auto, none, rc, final]
-        default: auto
+        options: [none, rc, final]
+        default: none
 
 permissions:
   contents: write
   issues: write
   actions: write
+  pull-requests: write
 
 concurrency:
   group: fork-sync
@@ -35,7 +36,6 @@ jobs:
       report: ${{ steps.merge.outputs.report }}
       kind: ${{ steps.plan.outputs.kind }}
       version: ${{ steps.plan.outputs.version }}
-      missed: ${{ steps.plan.outputs.report }}
       tag: ${{ steps.tests.outputs.tag || steps.main.outputs.tag }}
     steps:
       - name: Sync token
@@ -57,12 +57,18 @@ jobs:
           git config user.email "$(jq -r .commit_identity.email fork/fork.json)"
           git config core.hooksPath /dev/null
           git remote add upstream "https://github.com/$(jq -r .upstream fork/fork.json).git"
-          git fetch --no-tags upstream main
 
-      - name: Merge NX2Apple
+      - name: NX2Apple's newest final release
+        id: final
+        if: github.event_name == 'schedule' || inputs.release == 'none'
+        run: python3 fork/sync.py upstream-final
+
+      - name: Merge it
         id: merge
-        if: github.event_name != 'workflow_dispatch' || inputs.release != 'rc'
-        run: python3 fork/sync.py merge
+        if: steps.final.outputs.follow == 'yes'
+        env:
+          TAG: ${{ steps.final.outputs.tag }}
+        run: python3 fork/sync.py merge --upstream-ref "refs/tags/upstream/$TAG"
 
       - name: Fork checks
         run: |
@@ -72,24 +78,13 @@ jobs:
 
       - name: What to release
         id: plan
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.release != 'none')
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.release != 'none'
         env:
-          ASKED: ${{ inputs.release || 'auto' }}
+          KIND: ${{ inputs.release }}
         run: |
           version=$(python3 fork/rewrite.py version)
-          if [ "$ASKED" = auto ]; then
-            plan=$(python3 fork/sync.py release-plan)
-            echo "$plan"
-            kind=$(sed -n 's/^release=//p' <<< "$plan")
-            if [ "$kind" = missed ]; then
-              reason=$(sed -n 's/^reason=//p' <<< "$plan")
-              echo "report=- $reason: release the fork's build of it by hand (fork/README.md)" >> "$GITHUB_OUTPUT"
-            fi
-          else
-            kind="$ASKED"
-          fi
-          { echo "kind=$kind"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
-          echo "$kind release of $version"
+          { echo "kind=$KIND"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+          echo "$KIND release of $version"
 
       - name: tests.yml and fork-checks.yml on main for a release candidate
         id: main
@@ -119,13 +114,13 @@ jobs:
         id: tests
         if: steps.main.outcome == 'skipped' && (steps.merge.outputs.changed == 'yes' || steps.plan.outputs.kind == 'rc' || steps.plan.outputs.kind == 'final')
         env:
-          UPSTREAM: ${{ steps.merge.outputs.upstream }}
+          TAG: ${{ steps.final.outputs.tag }}
           KIND: ${{ steps.plan.outputs.kind }}
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
           sha=$(git rev-parse HEAD)
-          branch="fork-sync/${UPSTREAM:0:12}"
-          [ -n "$UPSTREAM" ] || branch="fork-sync/release-${sha:0:12}"
+          branch="fork-sync/$TAG"
+          [ -n "$TAG" ] || branch="fork-sync/release-${sha:0:12}"
           git push -f origin "HEAD:refs/heads/$branch"
           { echo "branch=$branch"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
           gh workflow run tests.yml --ref "$branch"
@@ -158,25 +153,21 @@ jobs:
           private-key: ${{ secrets.NX2A_SYNC_APP_KEY }}
           permission-contents: write
           permission-workflows: write
-      - name: Land on main
+      - name: Pull request for the merge
         id: land
         if: github.ref == 'refs/heads/main'
         env:
           BRANCH: ${{ steps.tests.outputs.branch }}
-          TOKEN: ${{ steps.fresh.outputs.token }}
+          TAG: ${{ steps.final.outputs.tag }}
+          GH_TOKEN: ${{ steps.fresh.outputs.token }}
         run: |
-          origin="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          remote() { git -c http.https://github.com/.extraheader= "$@"; }
           if [ "${{ steps.merge.outputs.changed }}" = yes ]; then
-            for _ in 1 2 3; do
-              remote push "$origin" HEAD:main && break
-              remote fetch --no-tags "$origin" main:refs/remotes/origin/main
-              git merge --no-edit origin/main
-            done
-            [ "$(git rev-parse HEAD)" = "$(remote ls-remote "$origin" refs/heads/main | cut -f1)" ]
+            gh pr view "$BRANCH" > /dev/null 2>&1 || gh pr create --base main --head "$BRANCH" --title "fork: follow NX2Apple $TAG" \
+              --body "NX2Apple released $TAG. This merges that tag (fork/README.md, The sync); tests.yml and fork-checks.yml passed on this branch. Version restarts at the tag's version, revision 1."
+          elif [ -n "$BRANCH" ]; then
+            git -c http.https://github.com/.extraheader= push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "$BRANCH" || true
           fi
-          [ -z "$BRANCH" ] || remote push "$origin" --delete "$BRANCH" || true
-          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
 
       - name: Workflows this fork runs
         if: github.ref == 'refs/heads/main' && !cancelled()
@@ -252,8 +243,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && needs.sync.result == 'success' && needs.sync.outputs.kind != ''
     runs-on: ubuntu-latest
     timeout-minutes: 240
-    outputs:
-      report: ${{ needs.sync.outputs.missed }}
     steps:
       - name: Sync token
         id: app
@@ -268,13 +257,6 @@ jobs:
           ref: ${{ needs.sync.outputs.tested || needs.sync.outputs.head }}
           fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
-      - name: A release NX2Apple published that this fork missed
-        if: needs.sync.outputs.kind == 'missed'
-        env:
-          REPORT: ${{ needs.sync.outputs.missed }}
-        run: |
-          echo "::error::${REPORT#- }"
-          exit 1
       - name: Workflows this fork runs
         if: needs.sync.outputs.kind == 'rc' || needs.sync.outputs.kind == 'final'
         run: python3 fork/sync.py workflows
@@ -347,7 +329,7 @@ jobs:
       - name: Open or close the issue
         env:
           RESULTS: ${{ toJSON(needs) }}
-          REPORTS: ${{ needs.sync.outputs.report }}${{ needs.release.outputs.report }}
+          REPORTS: ${{ needs.sync.outputs.report }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           REF: ${{ github.ref_name }}
           NTFY_URL: ${{ secrets.NTFY_URL }}
