@@ -9,8 +9,8 @@ extension Notification.Name {
     package static let openFriendsTab = OnlineLinks.showFriends
 }
 
-/// The online settings in one page, on the Friends page (its gear) and reached from My profile: the network check, read
-/// receipts, and the relays and boards this device uses.
+/// The online settings in one page, on the Friends page (its gear) and reached from My profile: read receipts, email delivery,
+/// the network check, and the relays and boards this device uses.
 struct OnlineSettingsPage: View {
     @ObservedObject private var friends: OnlineFriends
     @EnvironmentObject private var loc: Localizer
@@ -34,6 +34,7 @@ struct OnlineSettingsPage: View {
             }
         }
         .task { receipts = await friends.p2p.readReceipts() }
+        if friends.p2p.ready { EmailCard() }
         CardGroup(loc.t("online.networkCheck.title")) {
             CardRow(loc.t("online.networkCheck.title"), detail: loc.t("online.networkCheck.detail")) {
                 HStack(spacing: DS.Space.s) {
