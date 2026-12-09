@@ -12,5 +12,7 @@ extension LauncherView {
         }
         OnlineLibrary.lookup = { titleID in library.games.first { $0.titleID.uppercased() == titleID }.map(info) }
         OnlineLibrary.all = { library.games.map(info) }
+        AvatarAnimals.word = { word in loc.t("online.avatar.word." + word) }
+        AvatarAnimals.namePattern = { loc.t("online.avatar.madeUp") }
     }
 }

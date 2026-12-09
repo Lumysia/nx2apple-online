@@ -231,7 +231,7 @@ struct ProfileEditor: View {
                                 .overlay(Circle().strokeBorder(chosen ? DS.Color.accent : .clear, lineWidth: 2))
                         }
                         .buttonStyle(.plain).launcherHover()
-                        .accessibilityLabel(option).accessibilityAddTraits(chosen ? .isSelected : [])
+                        .accessibilityLabel(AvatarAnimals.displayName(option)).accessibilityAddTraits(chosen ? .isSelected : [])
                         .padTarget("profiles.animal." + option, scope: scope) { choose(option) }
                     }
                 }
