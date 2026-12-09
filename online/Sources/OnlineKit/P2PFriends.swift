@@ -188,6 +188,8 @@ public final class P2PFriends: ObservableObject {
             }
         }
         #endif
+        Self.startBurrowLog()
+        Self.stayAwake()
         phase = .opening
         do {
             let config = BurrowConfig(scheme: "nx2a-online", network: OnlineRelays.shared.network,
@@ -201,6 +203,35 @@ public final class P2PFriends: ObservableObject {
         } catch {
             phase = .failed(String(describing: error))
         }
+    }
+
+    private static var burrowLogStarted = false
+
+    /// Burrow's own log, once per process, in the app's log folder (`burrow.log`, rolled over at 4 MiB to `burrow.log.1`).
+    /// It holds device ids and relay addresses, no message content.
+    static func startBurrowLog(folder: URL = OnlineStores.logFolder()) {
+        guard !burrowLogStarted else { return }
+        burrowLogStarted = true
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try setLog(path: folder.appendingPathComponent("burrow.log").path, filter: nil)
+        } catch {
+            OnlineLog.note("friends", "Burrow log not started: \(reason(error))")
+        }
+    }
+
+    #if os(macOS)
+    private static var awake: NSObjectProtocol?
+    #endif
+
+    /// On a Mac, App Nap would throttle a launcher in the background and its connections time out, so other devices
+    /// and friends stop reaching it. The activity keeps it running; the Mac may still sleep when idle.
+    static func stayAwake() {
+        #if os(macOS)
+        guard awake == nil else { return }
+        awake = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep],
+                                                      reason: "Online friends and rooms stay reachable")
+        #endif
     }
 
     private func storage() throws -> BurrowStorage {
