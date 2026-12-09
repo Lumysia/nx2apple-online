@@ -32,6 +32,6 @@ while pgrep -f '\.app/Contents/MacOS/(dmhost|nxnative)( |$)' > /dev/null; do
 done
 say "gate of main $(git -C "$root" ls-remote origin refs/heads/main 2> /dev/null | cut -c1-8)"
 step=$(mktemp -t install-when)
-printf 'cd %q && bash fork/local/local-build.sh 2>&1 | grep -E "^local-build|error|gate" | tail -30\necho EXIT\n' "$root" > "$step"
+printf 'cd %q && bash fork/local/local-build.sh 2>&1 | grep -E "^local-build|error|fatal|gate" | tail -30\necho EXIT\n' "$root" > "$step"
 NXO_LOCK_PRIORITY=install bash "$here/run-locked.sh" "$step" "$log"
 rm -f "$step"

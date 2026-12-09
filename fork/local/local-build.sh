@@ -118,9 +118,11 @@ cd "$ROOT"
 grep -qx '/.local/' .git/info/exclude 2> /dev/null || echo '/.local/' >> .git/info/exclude
 grep -qx '/local-build.sh' .git/info/exclude 2> /dev/null || echo '/local-build.sh' >> .git/info/exclude
 if [ -z "$NO_PULL" ]; then
-    git fetch -q origin main
-    git checkout -q main
-    git merge -q --ff-only origin/main
+    fetched=""
+    for _ in 1 2 3; do git fetch -q origin main && { fetched=1; break; }; sleep 10; done
+    [ -n "$fetched" ] || { echo "local-build: could not fetch main from GitHub three times, nothing built" >&2; exit 1; }
+    git checkout -q main || { echo "local-build: could not switch the checkout to main, nothing built" >&2; exit 1; }
+    git merge -q --ff-only origin/main || { echo "local-build: main does not fast-forward here, nothing built" >&2; exit 1; }
 fi
 echo "local-build: $(git log --oneline -1)"
 
