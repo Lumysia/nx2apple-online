@@ -51,6 +51,11 @@ final class GermanLocalizationTests: IsolatedDefaultsTestCase {
         "launch.opt.DM_STICK_DEADZONE_R.40", "launch.opt.DM_STICK_DEADZONE_R.50",
         "launch.opt.DM_PSO_WARM_MAX.3000", "launch.opt.DM_PSO_WARM_MAX.6000", "launch.opt.DM_PSO_WARM_MAX.12000",
         "launch.opt.DM_PSO_WARM_MAX.20000", "launch.opt.DM_PSO_WARM_MAX.30000",
+        // Online: Chats, Server, Port, Status and the avatar animals Koala, Panda and Otter read the same in German.
+        "online.settings.chats", "online.mail.host", "online.mail.port", "online.mail.status",
+        "online.avatar.word.Koala", "online.avatar.word.Panda", "online.avatar.word.Otter",
+        "ios.ui.online.settings.chats", "ios.ui.online.mail.host", "ios.ui.online.mail.port", "ios.ui.online.mail.status",
+        "ios.ui.online.avatar.word.Koala", "ios.ui.online.avatar.word.Panda", "ios.ui.online.avatar.word.Otter",
     ]
 
     func testGermanIsNotLeftInEnglish() {
