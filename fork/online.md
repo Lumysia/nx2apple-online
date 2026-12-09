@@ -192,7 +192,7 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **confirmed**: This side said the words match; the link finishes when the other side says so too.
 - **justLinked**: A device was just linked (on this side): the apps say so until the player moves on.
 - **awaitingPlayer**: A room link opened on a device that has no player yet. The apps show the player setup while it is set, and once the player exists the room is joined and its game started (OnlineLinks.join), so a room never starts a game without it.
-- **holdRoomInBackground**: While a room is open, ask iOS for background time so the node and the relay keep running through a short app switch. When it runs out iOS suspends the app: an unexpected end, so the host's room is kept for ten minutes.
+- **holdRoomInBackground**: While a room is open, ask iOS for background time so the node and the relay keep running through a short app switch. When it runs out iOS suspends the app: an unexpected end, so the room is kept for ten minutes, for a host and for a member.
 - **profileApplied = true**: The first open follows the profile that plays (OnlineProfiles); the default profile keeps the folder above.
 - **NotificationCenter.default.addObserver(forName: NSApplicatio**: Quitting the app is leaving the room on purpose (a crash or a forced end keeps it for a while instead).
 - **NotificationCenter.default.addObserver(forName: UIApplicatio**: A short switch to another app keeps the room: iOS gives the app some background time while a room is open.
@@ -254,10 +254,11 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **leaveRoomForQuit**: The player quit the app on purpose: their part of the room ends now (a host closes it for everyone, a member leaves), and the next start has no room. Waits briefly so the others hear it before the process ends.
 - **mine**: Two devices of one player in one room: each says which it is ("Livia (iPhone)"); friends never see a suffix otherwise.
 - **publicEvents = Task { [weak self] in**: Its events come from the room itself; Burrow hands only the identity's own room to the app's events.
-- **self.defaults.set(Date().timeIntervalSince1970, forKey: Self**: The room is alive: if the app ends without leaving (a crash, iOS stopping it), it is kept for roomKeepFor after this.
+- **keep**: The room this device is in, host or member, and when it was last alive (every minute while open). If the app ends without leaving (a crash, iOS stopping it, a reinstall), the next start comes back to it within roomKeepFor.
 - **measureLinks**: Every few seconds. The roster carries the host's measurement of each member's link, the same numbers on every device; until it arrives, this device's own measurement fills in (a host measures every guest, a guest its link to the host).
 - **@discardableResult**: Says a line in the room's chat; it shows when the host sends it back, in the same order for everyone.
-- **defaults.removeObject(forKey: Self.roomKey)**: No room kept, or the app ended over ten minutes ago: start without one.
+- **resumeRoom**: At each start, and when Burrow reopens a hosted room: a host takes back the room Burrow reopened, a member joins its kept room again and gets its old slot. A room kept over roomKeepFor ago, or one that does not take the device back, is forgotten. A member that does not come back is dropped by the host after Burrow's one-minute place (a `left` event), on every device.
+- **seated**: The room as its member list says: this device's slot is `me`, members not in the list are gone, and the count is of those connected.
 - **OpenRoomOffer**: A room someone the player knows has open for a game: a friend (from their presence) or another of the player's own devices.
 - **roomOffers**: The rooms open for this game that the player can join with one tap, own devices first, not the room already joined.
 

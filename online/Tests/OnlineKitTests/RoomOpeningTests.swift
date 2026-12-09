@@ -8,6 +8,8 @@ import XCTest
             p2p.room = OnlineRoom(titleID: (titleID ?? opening.titleID).uppercased(), code: opening.isPublic ? "" : "K7P4", hosting: true, players: 1)
             return true
         }
+
+        func join(_ link: String, on p2p: P2PFriends) async -> Bool { false }
     }
 
     func testAnOpenedRoomStartsItsGame() async {

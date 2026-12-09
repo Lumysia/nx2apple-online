@@ -52,6 +52,16 @@ public struct OnlineRoom: Equatable, Sendable {
     }
 }
 
+extension OnlineRoom {
+    func seated(_ everyone: [RoomMember], mine: UInt16) -> OnlineRoom {
+        var room = self
+        room.me = everyone.first { $0.slot == mine }
+        room.members = everyone.filter { $0.slot != mine }
+        room.players = room.members.filter(\.connected).count
+        return room
+    }
+}
+
 public struct RoomLink: Equatable, Sendable {
     public enum Quality: Sendable { case good, ok, poor }
     public var rttMs: Double
@@ -266,7 +276,7 @@ extension P2PFriends {
         bridge?.close()
         bridge = nil
         room = nil
-        defaults.removeObject(forKey: Self.roomKey)
+        forgetKeptRoom()
         if wasPublic { opened?.close() }
         let burrow = wasPublic ? nil : self.burrow
         let restore = hosted ? lastShared.map { (presence: $0, friends: lastSharedWithFriends) } : nil
@@ -284,7 +294,7 @@ extension P2PFriends {
 
     public func wantsRoom(titleID: String) -> Bool {
         if let room, room.isFor(titleID) { return true }
-        return defaults.stringArray(forKey: Self.roomKey)?.first.map { OnlineTitles.playTogether($0, titleID) } ?? false
+        return keptRoom.map { OnlineTitles.playTogether($0.titleID, titleID) } ?? false
     }
 
     public func roomLaunch(titleID: String) async -> RoomLaunch {
@@ -295,11 +305,11 @@ extension P2PFriends {
             }
             return .ready(gameEnvironment(bridge))
         }
-        guard let kept = defaults.stringArray(forKey: Self.roomKey)?.first, OnlineTitles.playTogether(kept, titleID) else { return .none }
+        guard let kept = keptRoom, OnlineTitles.playTogether(kept.titleID, titleID) else { return .none }
         await open()
-        await roomOpenedAgain()
+        await resumeRoom()
         if let room, room.isFor(titleID), let bridge { return .ready(gameEnvironment(bridge)) }
-        defaults.removeObject(forKey: Self.roomKey)
+        forgetKeptRoom()
         notice = .roomClosed
         OnlineLog.note("rooms", "start \(titleID): the room kept for this game did not open again")
         return .lost
@@ -327,6 +337,8 @@ extension P2PFriends {
 
     private static let roomKey = "p2p.room"
     private static let roomAliveKey = "p2p.roomAlive"
+    private static let hostRole = "host"
+    private static let guestRole = "guest"
     static let roomKeepFor: TimeInterval = 10 * 60
     static let linkMeasureEvery: Duration = .seconds(3)
     static let roomAliveEvery: Duration = .seconds(60)
@@ -338,8 +350,7 @@ extension P2PFriends {
             leaveRoom()
             return
         }
-        defaults.removeObject(forKey: Self.roomKey)
-        defaults.removeObject(forKey: Self.roomAliveKey)
+        forgetKeptRoom()
         let burrow = self.burrow
         let done = DispatchSemaphore(value: 0)
         Task.detached { _ = await burrow?.roomLeave(); done.signal() }
@@ -388,17 +399,18 @@ extension P2PFriends {
                     self.roomEvent(event)
                 }
             }
-        } else if room.hosting {
-            defaults.set([room.titleID, room.code], forKey: Self.roomKey)
-            defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
+        } else {
+            keep(room)
             roomKeeper = Task { [weak self] in
                 var minutes = 0
                 while !Task.isCancelled {
                     try? await Task.sleep(for: Self.roomAliveEvery)
-                    guard let self, let burrow = self.burrow, self.room?.hosting == true else { return }
-                    self.defaults.set(Date().timeIntervalSince1970, forKey: Self.roomAliveKey)
+                    guard let self, self.room?.link == room.link else { return }
+                    self.keep(room)
                     minutes += 1
-                    if minutes % Self.roomRepublishEvery == 0 { try? await burrow.node().publishRoom(topic: room.titleID, passphrase: room.code) }
+                    if room.hosting, minutes % Self.roomRepublishEvery == 0, let burrow = self.burrow {
+                        try? await burrow.node().publishRoom(topic: room.titleID, passphrase: room.code)
+                    }
                 }
             }
         }
@@ -431,36 +443,32 @@ extension P2PFriends {
     }
 
     private func withMembers(of opened: BurrowRoom) -> OnlineRoom? {
-        guard var room else { return nil }
-        let mine = opened.slot()
-        let known = room.members + (room.me.map { [$0] } ?? [])
+        guard let room else { return nil }
+        let known = room.everyone
         let everyone = opened.members().map { member -> RoomMember in
             var row = RoomMember(person: member.person, name: member.name, host: member.host, connected: member.connected, slot: member.slot)
             row.link = member.link.map(RoomLink.init) ?? (member.host ? nil : known.first { $0.slot == member.slot }?.link)
             return row
         }
-        let members = everyone.filter { $0.slot != mine }
-        room.me = everyone.first { $0.slot == mine }
-        room.members = members
-        room.players = members.filter(\.connected).count
-        return room
+        return room.seated(everyone, mine: opened.slot())
     }
 
     func roomEvent(_ event: BurrowRoomEvent) {
-        guard let bridge else {
+        guard room != nil else {
             OnlineLog.note("rooms", "room event with no room open: \(event)")
             return
         }
+        if bridge == nil { OnlineLog.note("rooms", "room event with no network bridge: \(event)") }
         switch event {
-        case .joined(_, let name): bridge.say("\(name) joined")
-        case .back(_, let name): bridge.say("\(name) is back")
-        case .away(_, let name): bridge.say("\(name) dropped, keeping their place for a minute")
-        case .left(_, let name): bridge.say("\(name) left")
+        case .joined(_, let name): bridge?.say("\(name) joined")
+        case .back(_, let name): bridge?.say("\(name) is back")
+        case .away(_, let name): bridge?.say("\(name) dropped, keeping their place for a minute")
+        case .left(_, let name): bridge?.say("\(name) left")
         case .path(let slot, let relayed):
             let who = room?.members.first(where: { $0.slot == slot })?.name ?? "slot \(slot)"
-            bridge.say("path to \(who): \(relayed ? "relayed" : "direct")")
-        case .reconnecting(let reason): bridge.say("reconnecting: \(reason)")
-        case .reconnected(let seconds): bridge.say(String(format: "reconnected after %.1f s", seconds))
+            bridge?.say("path to \(who): \(relayed ? "relayed" : "direct")")
+        case .reconnecting(let reason): bridge?.say("reconnecting: \(reason)")
+        case .reconnected(let seconds): bridge?.say(String(format: "reconnected after %.1f s", seconds))
         case .said(let slot, let name, let text, let sent):
             guard var current = room else { return }
             current.lines.append(RoomLine(id: (current.lines.last?.id ?? 0) + 1, slot: slot, name: name, text: text,
@@ -469,7 +477,7 @@ extension P2PFriends {
             room = current
             return
         case .ended(let reason):
-            bridge.say("the room ended: \(reason)")
+            bridge?.say("the room ended: \(reason)")
             leaveRoom()
             notice = .roomClosed
             return
@@ -501,22 +509,61 @@ extension P2PFriends {
         }
     }
 
-    func roomOpenedAgain() async {
-        guard room == nil, let burrow, let opened = await burrow.room() else { return }
-        let alive = defaults.double(forKey: Self.roomAliveKey)
-        guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.count == 2,
-              Date().timeIntervalSince1970 - alive < Self.roomKeepFor else {
-            defaults.removeObject(forKey: Self.roomKey)
-            _ = await burrow.roomLeave()
+    struct KeptRoom: Equatable {
+        var titleID: String
+        var code: String
+        var hosting: Bool
+
+        var link: String { OnlineRoom(titleID: titleID, code: code, hosting: hosting, players: 0).link }
+    }
+
+    var keptRoom: KeptRoom? {
+        guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.count >= 2 else { return nil }
+        return KeptRoom(titleID: kept[0], code: kept[1], hosting: kept.count < 3 || kept[2] == Self.hostRole)
+    }
+
+    var keptRoomFresh: Bool { Date().timeIntervalSince1970 - defaults.double(forKey: Self.roomAliveKey) < Self.roomKeepFor }
+
+    func keep(_ room: OnlineRoom, at time: Date = Date()) {
+        defaults.set([room.titleID, room.code, room.hosting ? Self.hostRole : Self.guestRole], forKey: Self.roomKey)
+        defaults.set(time.timeIntervalSince1970, forKey: Self.roomAliveKey)
+    }
+
+    func forgetKeptRoom() {
+        defaults.removeObject(forKey: Self.roomKey)
+        defaults.removeObject(forKey: Self.roomAliveKey)
+    }
+
+    func resumeRoom() async {
+        guard room == nil else { return }
+        let opened = await burrow?.room()
+        guard room == nil else { return }
+        guard let kept = keptRoom, keptRoomFresh else {
+            if keptRoom != nil || opened != nil { OnlineLog.note("rooms", "the room kept from before is too old to come back to") }
+            forgetKeptRoom()
+            if opened != nil, let burrow { _ = await burrow.roomLeave() }
+            return
+        }
+        guard kept.hosting else {
+            OnlineLog.note("rooms", "joining the room for \(kept.titleID) again")
+            if !(await roomOpener.join(kept.link, on: self)) {
+                OnlineLog.note("rooms", "the room for \(kept.titleID) did not take this device back")
+                forgetKeptRoom()
+            }
+            return
+        }
+        guard let opened else {
+            OnlineLog.note("rooms", "the room hosted for \(kept.titleID) comes back when its host side opens again")
             return
         }
         do {
-            try attach(opened, OnlineRoom(titleID: kept[0], code: kept[1], hosting: true, players: 0))
-            try? await burrow.node().publishRoom(topic: kept[0], passphrase: kept[1])
+            try attach(opened, OnlineRoom(titleID: kept.titleID, code: kept.code, hosting: true, players: 0))
+            try? await burrow?.node().publishRoom(topic: kept.titleID, passphrase: kept.code)
             notice = .roomBack
         } catch {
-            OnlineLog.note("rooms", "the room kept for \(kept[0]) could not come back: \(Self.reason(error))")
-            _ = await burrow.roomLeave()
+            OnlineLog.note("rooms", "the room kept for \(kept.titleID) could not come back: \(Self.reason(error))")
+            forgetKeptRoom()
+            if let burrow { _ = await burrow.roomLeave() }
         }
     }
 }
