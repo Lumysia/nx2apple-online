@@ -367,6 +367,8 @@
   "ios.ui.online.profiles.offline.rooms": "このプロフィールはオフラインで遊んでいます。ルームで遊ぶにはオンラインにしてください。",
   "ios.ui.online.profiles.goOnline": "オンラインにする",
   "friends.chat.close": "閉じる",
+  "friends.chat.groupGone": "まだこのデバイスにないグループ",
+  "friends.chat.stranger": "フレンドではありません · %@",
   "friends.saved.title": "保存したメッセージ",
   "friends.saved.note": "自分用のメモとファイル。すべてのデバイスで使えます。",
   "friends.chat.delivered": "配信済み",

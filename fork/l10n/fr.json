@@ -367,6 +367,8 @@
   "ios.ui.online.profiles.offline.rooms": "Ce profil joue hors ligne. Passe en ligne pour jouer dans des salons.",
   "ios.ui.online.profiles.goOnline": "Passer en ligne",
   "friends.chat.close": "Fermer",
+  "friends.chat.groupGone": "Un groupe pas encore sur cet appareil",
+  "friends.chat.stranger": "Pas un ami · %@",
   "friends.saved.title": "Messages enregistrés",
   "friends.saved.note": "Des notes et des fichiers pour vous, sur tous vos appareils.",
   "friends.chat.delivered": "Distribué",
