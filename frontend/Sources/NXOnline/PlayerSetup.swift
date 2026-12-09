@@ -127,7 +127,7 @@ struct PlayerSetupCard: View {
             await OnlineProfiles.shared.shareCurrentPicture()
         }
     }
-    private func link() { Task { await p2p.linkThisDevice(name: deviceName) } }
+    private func link() { Task { await p2p.linkThisDeviceAndSync(name: deviceName) } }
 }
 
 struct LinkingPanel: View {
