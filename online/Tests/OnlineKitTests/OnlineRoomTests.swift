@@ -117,11 +117,12 @@ final class OnlineRoomTests: XCTestCase {
     func testALinkReadsItsRegionAndQuality() {
         let relayed = RoomLink(rttMs: 74.4, direct: false, relay: "use1-1.relay.n0.iroh.link")
         XCTAssertEqual(relayed.region, "use1")
-        XCTAssertEqual(relayed.regionLabel, "US-E")
+        XCTAssertEqual(relayed.regionLabel, "USE1", "the relay's own code, from its host name")
         XCTAssertEqual(relayed.milliseconds, 74)
         XCTAssertEqual(relayed.quality, .ok)
         XCTAssertEqual(RoomLink(rttMs: 12, direct: true, relay: "euc1-1.relay.n0.iroh.link").region, nil)
-        XCTAssertEqual(RoomLink(rttMs: 200, direct: false, relay: "relay.example.org").regionLabel, "RELAY")
+        XCTAssertEqual(RoomLink(rttMs: 200, direct: false, relay: "relay.example.org").regionLabel, "relay.example.org", "a relay without a region code shows its host")
+        XCTAssertEqual(RoomLink(rttMs: 90, direct: false, relay: "sa1-2.relay.example").regionLabel, "SA1", "a region no table knows shows as given")
         XCTAssertEqual(RoomLink(rttMs: 200, direct: false, relay: nil).quality, .poor)
         XCTAssertEqual(RoomLink(rttMs: 59, direct: true, relay: nil).quality, .good)
     }

@@ -67,21 +67,17 @@ public struct RoomLink: Equatable, Sendable {
     public var quality: Quality { rttMs < Self.goodBelowMs ? .good : rttMs < Self.okBelowMs ? .ok : .poor }
     public var milliseconds: Int { Int(rttMs.rounded()) }
 
+    /// The relay's own region code when its host name starts with one (`use1-1.relay.example`), else nil.
     public var region: String? {
-        guard !direct, let relay, let first = relay.split(separator: ".").first else { return nil }
-        let code = first.split(separator: "-").first.map(String.init) ?? String(first)
-        return code.isEmpty ? nil : code
+        guard !direct, let relay, let first = relay.split(separator: ".").first, first.contains("-"),
+              let code = first.split(separator: "-").first, !code.isEmpty else { return nil }
+        return String(code)
     }
 
+    /// What the relay itself says it is: its region code, or its host name when it has none. No table of known relays.
     public var regionLabel: String? {
-        guard let region else { return nil }
-        switch region.lowercased() {
-        case "use1": return "US-E"
-        case "usw1": return "US-W"
-        case "euc1", "euw1": return "EU"
-        case "aps1", "ap1", "apn1": return "AP"
-        default: return region.uppercased()
-        }
+        guard !direct, let relay, !relay.isEmpty else { return nil }
+        return region?.uppercased() ?? relay
     }
 }
 
