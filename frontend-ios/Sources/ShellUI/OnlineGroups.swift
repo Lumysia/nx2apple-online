@@ -286,7 +286,7 @@ struct GroupInfoView: View {
                 FriendPicture(player: player, friends: friends, size: 40)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(itsMe ? ShellStrings.text("You") : player?.displayName ?? ShellStrings.text("Someone")).lineLimit(1)
+                Text(itsMe ? ShellStrings.text("You") : player?.displayName ?? p2p.chatName(member.person)).lineLimit(1)
                 Text(Self.roleName(member.role)).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
@@ -329,7 +329,7 @@ struct GroupInfoView: View {
     }
 
     private var removeQuestion: String {
-        let name = removing.flatMap { friends.person($0.person)?.displayName } ?? ShellStrings.text("Someone")
+        let name = removing.map { friends.person($0.person)?.displayName ?? p2p.chatName($0.person) } ?? ""
         return ShellStrings.text("Remove \(name) from \(group?.name ?? "")?")
     }
 

@@ -2085,6 +2085,8 @@
   "ios.ui.online.chat.unreadable": "Certains n'ont pas pu être lus.",
   "ios.ui.online.chat.waiting": "En attente que %@ soit en ligne",
   "ios.ui.online.chat.yesterday": "Hier",
+  "ios.ui.online.chats.groupNotHere": "Un groupe pas encore sur cet appareil",
+  "ios.ui.online.chats.stranger": "Pas un ami · %@",
   "ios.ui.online.devices.add": "Ajouter un appareil",
   "ios.ui.online.devices.addSteps": "Sur l'autre appareil, ouvre Amis, choisis J'en ai déjà un, puis saisis ici le code qu'il affiche.",
   "ios.ui.online.devices.addTitle": "Ajouter un appareil",

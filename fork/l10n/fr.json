@@ -836,5 +836,7 @@
   "ios.ui.online.pkarr.title": "Relais Pkarr",
   "ios.ui.online.pkarr.note": "Les relais Pkarr publient, en plus de la DHT, où joindre cet appareil, pour que les amis et les salons le trouvent plus vite. Les changements s’appliquent tout de suite, sur cet appareil seulement.",
   "ios.ui.online.pkarr.none": "Aucun relais Pkarr. Cet appareil n’est trouvé que par la DHT.",
-  "ios.ui.online.pkarr.notAddress": "L’adresse d’un relais Pkarr commence par https://"
+  "ios.ui.online.pkarr.notAddress": "L’adresse d’un relais Pkarr commence par https://",
+  "ios.ui.online.chats.groupNotHere": "Un groupe pas encore sur cet appareil",
+  "ios.ui.online.chats.stranger": "Pas un ami · %@"
 }

@@ -836,5 +836,7 @@
   "ios.ui.online.pkarr.title": "Pkarr-reläer",
   "ios.ui.online.pkarr.note": "Pkarr-reläer publicerar, vid sidan av DHT, var den här enheten nås, så att vänner och rum hittar den snabbare. Ändringar gäller direkt, bara på den här enheten.",
   "ios.ui.online.pkarr.none": "Inga Pkarr-reläer. Den här enheten hittas bara via DHT.",
-  "ios.ui.online.pkarr.notAddress": "En Pkarr-reläadress börjar med https://"
+  "ios.ui.online.pkarr.notAddress": "En Pkarr-reläadress börjar med https://",
+  "ios.ui.online.chats.groupNotHere": "En grupp som inte finns på den här enheten än",
+  "ios.ui.online.chats.stranger": "Inte en vän · %@"
 }

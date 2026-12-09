@@ -168,9 +168,9 @@ import UIKit
     }
 
     private func title(of chat: ChatConversation, author: String) -> String {
-        let sender = friends.person(author)?.displayName ?? ShellStrings.text("Someone")
-        guard let group = friends.p2p.groups.first(where: { $0.conversation == chat.person }) else { return sender }
-        return "\(sender) · \(group.name)"
+        let sender = friends.p2p.chatName(author)
+        guard case .group(let name) = friends.p2p.chatTitle(of: chat.person) else { return sender }
+        return "\(sender) · \(name)"
     }
 
     private static func preview(_ message: ChatMessage) -> String {

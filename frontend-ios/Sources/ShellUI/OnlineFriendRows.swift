@@ -229,6 +229,18 @@ extension OnlinePresenceFeed.Visibility {
 extension OnlineFriends {
     func strangers() -> [ChatConversation] {
         let known = Set((list.friends + list.requests + list.sent + blocked).map(\.id))
-        return p2p.chatList.filter { !known.contains($0.person) && p2p.group($0.person) == nil && !p2p.isSavedMessages($0.person) }
+        return p2p.listedChats.filter { !known.contains($0.person) && p2p.group($0.person) == nil && !p2p.isSavedMessages($0.person) }
+    }
+}
+
+extension P2PFriends {
+    func chatName(_ conversation: String) -> String {
+        switch chatTitle(of: conversation) {
+        case .savedMessages: ShellStrings.text("Saved messages")
+        case .group(let name): name
+        case .groupNotHere: ShellStrings.text("A group not on this device yet")
+        case .person(let name): name
+        case .stranger(let code): ShellStrings.text("Not a friend · \(code)")
+        }
     }
 }

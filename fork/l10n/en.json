@@ -836,5 +836,7 @@
   "ios.ui.online.pkarr.title": "Pkarr relays",
   "ios.ui.online.pkarr.note": "Pkarr relays publish where this device can be reached, next to the DHT, so friends and rooms find it faster. Changes apply at once, on this device only.",
   "ios.ui.online.pkarr.none": "No Pkarr relays. This device is found through the DHT only.",
-  "ios.ui.online.pkarr.notAddress": "A Pkarr relay address starts with https://"
+  "ios.ui.online.pkarr.notAddress": "A Pkarr relay address starts with https://",
+  "ios.ui.online.chats.groupNotHere": "A group not on this device yet",
+  "ios.ui.online.chats.stranger": "Not a friend · %@"
 }
