@@ -18,7 +18,7 @@ import XCTest
         }
     }
 
-    private let guest = OnlineRoom(titleID: "01008F6008C5E000", code: "EWE6NEHAGJ4C", hosting: false, players: 1)
+    private let guest = OnlineRoom(titleID: "01008F6008C5E000", code: "EWE6-NEHA-GJ4C", hosting: false, players: 1)
 
     private func restarted(_ opener: Rejoins) -> P2PFriends {
         let p2p = P2PFriends(showing: nil)
