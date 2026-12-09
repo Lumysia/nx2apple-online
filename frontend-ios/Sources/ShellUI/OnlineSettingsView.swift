@@ -3,7 +3,7 @@ import OnlineKit
 import SwiftUI
 
 struct OnlineSettingsView: View {
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
     @ObservedObject private var p2p = P2PFriends.shared
     @State private var readReceipts = true
     @State private var checkingNetwork = false
@@ -35,15 +35,15 @@ struct OnlineSettingsView: View {
             .onlineTitle(ShellStrings.text("Online settings"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(ShellStrings.text("Done")) { dismiss() }
+                    Button(ShellStrings.text("Done"), action: close)
                         .accessibilityIdentifier("onlineSettings.done")
-                        .shellTarget("onl.settings.done", radius: ShellFocusTarget.capsule) { dismiss() }
+                        .shellTarget("onl.settings.done", radius: ShellFocusTarget.capsule, action: close)
                 }
             }
             .task { readReceipts = await p2p.readReceipts() }
             .sheet(isPresented: $checkingNetwork) { NetworkCheckView() }
         }
-        .onlineSheet("onl.settings.done")
+        .onlineSheet("onl.settings.done", back: close)
         .presentationSizing(.page)
     }
 
@@ -62,7 +62,7 @@ struct OnlineSettingsButton: View {
         }
         .accessibilityIdentifier("onlineSettings.open")
         .shellTarget("onl.settings.open", radius: ShellFocusTarget.capsule) { open = true }
-        .sheet(isPresented: $open) { OnlineSettingsView() }
+        .sheet(isPresented: $open) { OnlineSettingsView { open = false } }
     }
 }
 
@@ -76,7 +76,7 @@ struct OnlineSettingsSection: View {
             }
             .accessibilityIdentifier("profile.onlineSettings")
             .shellTarget("onl.profile.onlineSettings") { open = true }
-            .sheet(isPresented: $open) { OnlineSettingsView() }
+            .sheet(isPresented: $open) { OnlineSettingsView { open = false } }
         }
     }
 }

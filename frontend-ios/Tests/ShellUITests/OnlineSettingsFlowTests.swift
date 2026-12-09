@@ -34,7 +34,7 @@ import XCTest
     private func open(_ id: String, in scopes: OnlineFocusScopes) throws {
         waitUntil { ids(scopes).contains(id) }
         let target = try XCTUnwrap(scopes.targets.first { $0.id == id }, "\(id) is not on screen: \(ids(scopes).sorted())")
-        target.activate()
+        withTransaction(\.disablesAnimations, true) { target.activate() }
     }
 
     private func onlineSettingsAreShown(in scopes: OnlineFocusScopes) -> Bool {
