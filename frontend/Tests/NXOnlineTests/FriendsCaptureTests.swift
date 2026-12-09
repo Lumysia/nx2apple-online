@@ -31,7 +31,7 @@ import OnlineKit
             }
             let card = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPage(friends: friends) }, loc: loc, size: Self.cardSize), lang.code)
             XCTAssertGreaterThan(card.count, 5_000, "the online card draws in \(lang.code)")
-            let checked = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPointer(friends: friends, report: Self.networkReport) },
+            let checked = try XCTUnwrap(Self.png(CardPage { OnlineSettingsPage(friends: friends, report: Self.networkReport) },
                                                  loc: loc, size: CGSize(width: 760, height: 620)), lang.code)
             XCTAssertGreaterThan(checked.count, 5_000, "the network check draws in \(lang.code)")
             if let folder { try checked.write(to: folder.appendingPathComponent("online-network-check-\(lang.code).png")) }
