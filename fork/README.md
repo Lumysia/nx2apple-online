@@ -65,6 +65,12 @@ When `tools/engine.py check` names a fork patch that does not apply after the me
 
 The fork changes NX2Apple's and nxnative's code only for its own features. A small upstream problem is left to upstream, and a fix that clearly pays off is offered upstream as a PR rather than carried here.
 
+A fix the fork needed before upstream had it is carried as a rewrite rule until a final release includes the upstream PR. Then the rule is dropped.
+
+| Upstream PR | What | Carried as |
+|---|---|---|
+| LNPANDY/NX2Apple#1887 | `engine.py tree` reads `git archive` to its end, so git is not killed by SIGPIPE on its last write (it failed with an empty "git archive failed") | the `tools/engine.py` rule in `fork/rewrite.py` (#293) |
+
 ## Windows
 
 `frontend-qt`, built by `build-qt.yml` into `NX2Apple-windows-x64.zip`, with the fork's name, update source and icon (`fork/icon/windows`). A PC runs no games: it builds the iPhone and iPad app, the fork's shell with rooms and friends, so a Windows player plays online from the iPhone. The workflow runs `fork/packages.sh` on a Mac runner and the shell template keeps `Frameworks/BurrowFFI.framework`.
