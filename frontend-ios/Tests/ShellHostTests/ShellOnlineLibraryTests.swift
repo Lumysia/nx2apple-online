@@ -35,4 +35,18 @@ import Testing
         let room = OnlineRoom(titleID: "0100A3D008C5C000", code: "K7P4", hosting: false, players: 2)
         #expect(room.isFor("01008F6008C5E000"), "a Scarlet room is for Violet when Violet's control data names Scarlet")
     }
+
+    @Test func whatTheLibraryReadsIsWhatPresenceSends() async throws {
+        let box = try Sandbox()
+        let saved = (OnlineLibrary.lookup, OnlineLibrary.all)
+        defer { OnlineLibrary.lookup = saved.0; OnlineLibrary.all = saved.1 }
+        OnlineLibrary.lookup = { _ in nil }
+        let model = ShellHostModel(config: box.config(), shellSettings: ShellSettingsStore(defaults: TestDefaults.make("t-presence")))
+        for _ in 0..<200 where model.details.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        let game = try #require(model.details.first { $0.id == Fixtures.orbit }?.game)
+        let sent = OnlinePresence.playing(Fixtures.orbit)
+        #expect(!game.title.isEmpty)
+        #expect(sent.game == game.title, "the game the shell lists is named in what friends see")
+        #expect(sent.version == game.version)
+    }
 }
