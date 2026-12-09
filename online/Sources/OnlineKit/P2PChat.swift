@@ -244,7 +244,7 @@ extension P2PFriends {
 
     static let chatFilesPerMessage = 16
 
-    static func isNetwork(_ error: Error) -> Bool {
+    nonisolated static func isNetwork(_ error: Error) -> Bool {
         if case .Network? = error as? BurrowError { return true }
         return error is URLError
     }
