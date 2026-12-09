@@ -316,6 +316,9 @@ package enum OnlineLinkHandler {
     @MainActor package static func refresh(_ start: @escaping (String) -> Void) {
         OnlineLinks.refresh = start
     }
+
+    /// A line in the links log (OnlineLinks.note): why a refresh link did or did not start a build.
+    @MainActor package static func note(_ line: String) { OnlineLinks.note(line) }
 }
 
 private struct PanelHeight: PreferenceKey {
