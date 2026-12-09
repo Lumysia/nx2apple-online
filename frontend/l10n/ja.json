@@ -1449,6 +1449,8 @@
   "friends.profile.rename": "名前を変更",
   "friends.profile.since": "フレンドになった日",
   "friends.removed": "このデバイスはプレイヤーから削除されました。下の操作でこのデバイスの情報を消去すると、最初からやり直せます。",
+  "friends.saved.note": "自分用のメモやファイル。すべてのデバイスで見られます。",
+  "friends.saved.title": "保存したメッセージ",
   "friends.setup.create": "プレイヤーを作る",
   "friends.setup.deviceName": "このデバイスの名前",
   "friends.setup.failed": "フレンドを開始できませんでした：%@",

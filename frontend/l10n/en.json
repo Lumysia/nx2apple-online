@@ -1449,6 +1449,8 @@
   "friends.profile.rename": "Rename",
   "friends.profile.since": "Friends since",
   "friends.removed": "This device was removed from your player. Forget it below to start again.",
+  "friends.saved.note": "Notes and files for yourself, on all your devices.",
+  "friends.saved.title": "Saved messages",
   "friends.setup.create": "Create my player",
   "friends.setup.deviceName": "This device's name",
   "friends.setup.failed": "Friends could not start: %@",

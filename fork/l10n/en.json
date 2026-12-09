@@ -320,6 +320,8 @@
   "ios.ui.online.profiles.offline.rooms": "This profile plays offline. Go online to play in rooms.",
   "ios.ui.online.profiles.goOnline": "Go online",
   "friends.chat.close": "Close",
+  "friends.saved.title": "Saved messages",
+  "friends.saved.note": "Notes and files for yourself, on all your devices.",
   "friends.chat.delivered": "Delivered",
   "friends.chat.held": "On its way",
   "friends.chat.notDelivered": "Not delivered yet",

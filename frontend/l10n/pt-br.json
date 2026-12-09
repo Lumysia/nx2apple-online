@@ -1450,6 +1450,8 @@
   "friends.profile.rename": "Renomear",
   "friends.profile.since": "Amigos desde",
   "friends.removed": "Este aparelho foi removido do seu jogador. Esqueça-o abaixo para recomeçar.",
+  "friends.saved.note": "Notas e arquivos para você, em todos os seus dispositivos.",
+  "friends.saved.title": "Mensagens salvas",
   "friends.setup.create": "Criar meu jogador",
   "friends.setup.deviceName": "Nome deste dispositivo",
   "friends.setup.failed": "Não foi possível iniciar Amigos: %@",
