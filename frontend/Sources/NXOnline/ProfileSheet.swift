@@ -44,8 +44,6 @@ struct ProfileSheet: View {
         .onExitCommand { sync.back() }
     }
 
-    // MARK: Who's playing
-
     private var pick: some View {
         DSSheet(width: 640, title: loc.t("profiles.title")) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 132, maximum: 160), spacing: DS.Space.m)], spacing: DS.Space.m) {
@@ -150,8 +148,6 @@ struct ProfileSheet: View {
         if profile.id == profiles.current { parts.append(loc.t("profiles.playing")) }
         return parts.joined(separator: " · ")
     }
-
-    // MARK: Remove
 
     @ViewBuilder private func confirmRemove(_ id: String) -> some View {
         let name = players.profiles.first(where: { $0.id == id }).map { players.displayName($0) } ?? ""

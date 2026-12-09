@@ -1,8 +1,6 @@
 import Foundation
 import BurrowKit
 
-/// A group chat. Its messages, unread count and files go through the same chat calls as a friend's, with `conversation`
-/// in place of the person.
 public struct ChatGroup: Equatable, Hashable, Sendable, Identifiable {
     public enum Role: Int, Comparable, Sendable {
         case reader, member, inviter, admin
@@ -31,7 +29,6 @@ public struct ChatGroup: Equatable, Hashable, Sendable, Identifiable {
     public var id: String
     public var conversation: String
     public var name: String
-    /// The player's own role; nil once they left or were removed.
     public var role: Role?
     public var members: Int
 
@@ -61,14 +58,12 @@ public struct ChatGroupMember: Equatable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// What the Friends page lists: requests, friends online then offline, then groups. Every row opens its conversation.
 public struct FriendsDirectory: Equatable, Sendable {
     public var requests: [OnlinePlayer]
     public var online: [OnlinePlayer]
     public var offline: [OnlinePlayer]
     public var groups: [ChatGroup]
 
-    /// Playing before merely online; within each, the latest conversation first, then by name.
     init(list: FriendList, groups: [ChatGroup], chats: [ChatConversation]) {
         let latest = Dictionary(chats.map { ($0.person, $0.last?.sent ?? .distantPast) }, uniquingKeysWith: max)
         func order(_ a: OnlinePlayer, _ b: OnlinePlayer) -> Bool {
@@ -92,7 +87,6 @@ extension P2PFriends {
 
     public func group(_ conversation: String) -> ChatGroup? { groups.first { $0.conversation == conversation || $0.id == conversation } }
 
-    /// Reads the groups again (at open, and when Burrow says one changed).
     public func loadGroups() async {
         guard let burrow else { return }
         groups = await burrow.groups().map {
@@ -107,7 +101,6 @@ extension P2PFriends {
             .sorted { $0.role != $1.role ? $0.role > $1.role : $0.person < $1.person }
     }
 
-    /// A new group of friends (`people` are their person ids), with the player as its admin.
     @discardableResult
     public func createGroup(name: String, people: [String]) async -> ChatGroup? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -156,7 +149,6 @@ extension P2PFriends {
         await loadConversations()
     }
 
-    /// A message to a friend or to a group, by its conversation id.
     func deliver(_ text: String, attachments: [Attachment], to conversation: String) async throws -> InboxEntry {
         guard let burrow else { throw CancellationError() }
         if let group = group(conversation) {

@@ -1,7 +1,6 @@
 import Foundation
 import BurrowKit
 
-/// A picture or file sent in a chat. Kept as plain values so the apps never hold Burrow's record; `file(for:)` fetches it.
 public struct ChatAttachment: Equatable, Hashable, Sendable, Identifiable {
     public var id: String { hash.map { String(format: "%02x", $0) }.joined() }
     public var hash: [UInt8]
@@ -44,7 +43,6 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
     public var attachments: [ChatAttachment]
     public var delivered: Bool
     public var edited: Date?
-    /// Deleted for everyone by its author: shown in place as deleted, with no text or files.
     public var retracted: Bool
 
     public init(id: String, seq: UInt64, author: String, mine: Bool, sent: Date, text: String,
@@ -72,17 +70,13 @@ public struct ChatMessage: Equatable, Sendable, Identifiable {
 
     static func date(_ stamp: UInt64) -> Date { Date(timeIntervalSince1970: TimeInterval(stamp) / timeScale(stamp)) }
 
-    /// What the player may do to it: only their own messages change for everyone, and not once deleted.
     public var canChange: Bool { mine && !retracted }
 
-    /// A conversation reads in sent order: a message another device fills in later still goes where it was sent.
     public static func inOrder(_ a: ChatMessage, _ b: ChatMessage) -> Bool { a.sent != b.sent ? a.sent < b.sent : a.seq < b.seq }
 
-    /// Burrow stamps in milliseconds; a seconds stamp (older entries) reads as is.
     static func timeScale(_ stamp: UInt64) -> Double { stamp > 100_000_000_000 ? 1000 : 1 }
 }
 
-/// A received file on its way to this device. Burrow keeps what arrived, so a paused transfer goes on from there.
 public struct ChatTransfer: Equatable, Sendable {
     public enum State: Equatable, Sendable { case running, paused, failed(String) }
     public var done: UInt64
@@ -108,17 +102,13 @@ public struct ChatConversation: Equatable, Sendable, Identifiable {
         self.readBy = readBy
     }
 
-    /// Who has read `message` (the player's own): the friend in a chat, members in a group.
     public func readers(of message: ChatMessage) -> [String] {
         readBy.filter { $0.value >= message.seq }.map(\.key).sorted()
     }
 }
 
-/// Direct messages with friends, through Burrow's inbox: text and pictures (a game's screenshots), unread counts for the
-/// apps' badges. One open chat at a time is marked read as messages arrive.
 extension P2PFriends {
     static let chatPage: UInt32 = 50
-    /// Pictures bigger than this are not sent (Burrow carries them, but a chat is no file transfer).
     public static let chatPictureLimit: UInt64 = 25 * 1024 * 1024
 
     public var unreadMessages: Int { chatList.filter { !$0.muted }.reduce(0) { $0 + $1.unread } }
@@ -137,7 +127,6 @@ extension P2PFriends {
             .sorted { ($0.last?.sent ?? .distantPast) > ($1.last?.sent ?? .distantPast) }
     }
 
-    /// The chat on screen: its latest messages are read in and marked read, and new ones are marked read as they come.
     public func openChat(with person: String) async {
         openChat = person
         guard let burrow = opened("openChat") else { return }
@@ -180,8 +169,6 @@ extension P2PFriends {
         await send(files: [file], caption: caption, to: person)
     }
 
-    /// Sends any files, of any size (up to 16 in one message), with an optional caption. Burrow reads each file where it
-    /// is and works out its type from its first bytes; the other side fetches it as a stream to disk.
     @discardableResult
     public func send(files: [URL], caption: String = "", to person: String) async -> Bool {
         guard let burrow = opened("send"), !files.isEmpty, files.count <= Self.chatFilesPerMessage else { return false }
@@ -203,9 +190,6 @@ extension P2PFriends {
         chatFiles.appendingPathComponent(attachment.id).appendingPathExtension(Self.fileExtension(attachment))
     }
 
-    /// The attachment as a local file when it is here; otherwise its download starts (or goes on) and this returns nil:
-    /// `chatTransfers` shows how far it is.
-    /// In a group, `person` is the message's author.
     public func file(for attachment: ChatAttachment, in person: String) async -> URL? {
         let url = localFile(for: attachment)
         if FileManager.default.fileExists(atPath: url.path) { return url }
@@ -213,9 +197,6 @@ extension P2PFriends {
         return nil
     }
 
-    /// Fetches a received attachment to disk as a stream, with progress. `person` is who sent it: in a group, the message's
-    /// author. Interrupted (the sender went away, the app closed), it is kept as paused and goes on by itself when the
-    /// sender is back or the app opens again.
     public func download(_ attachment: ChatAttachment, from person: String) {
         guard let burrow = opened("download"), !attachment.key.isEmpty, chatDownloads[attachment.id] == nil else { return }
         let url = localFile(for: attachment)
@@ -241,7 +222,6 @@ extension P2PFriends {
                 guard let self else { return }
                 self.chatDownloads[id] = nil
                 if Task.isCancelled { return }
-                // The sender is away (or the link dropped): paused, and it goes on when they are back.
                 let away = self.list.friends.first { $0.key.p2p == person }?.presence.status == .offline
                 self.chatTransfers[id] = ChatTransfer(done: self.chatTransfers[id]?.done ?? 0, total: attachment.size,
                                                       state: away || Self.isNetwork(error) ? .paused : .failed(Self.reason(error)))
@@ -249,7 +229,6 @@ extension P2PFriends {
         }
     }
 
-    /// Stops a download for good (what arrived is dropped by Burrow in time); the chip offers to fetch it again.
     public func cancelDownload(_ attachment: ChatAttachment) {
         chatDownloads[attachment.id]?.cancel()
         chatDownloads[attachment.id] = nil
@@ -257,7 +236,6 @@ extension P2PFriends {
         forgetDownload(attachment.id)
     }
 
-    /// Paused downloads from `person` go on (they are back), or all of them (the app opened).
     func resumeDownloads(from person: String? = nil) {
         for pending in pendingDownloads() where person == nil || pending.person == person {
             if chatDownloads[pending.attachment.id] == nil { download(pending.attachment, from: pending.person) }
@@ -300,7 +278,6 @@ extension P2PFriends {
         defaults.set(try? JSONEncoder().encode(all), forKey: downloadsKey)
     }
 
-    /// Sending says what went wrong in `chatError` (shown in the chat), not in the Friends notice.
     func chatWork(_ body: @MainActor () async throws -> Void) async {
         do {
             try await body()
@@ -325,7 +302,6 @@ extension P2PFriends {
         chatList.first { $0.person == conversation }?.readers(of: message) ?? []
     }
 
-    /// Whether this device tells friends how far the player read, and shows how far they did (both or neither).
     public func readReceipts() async -> Bool { await burrow?.readReceipts() ?? true }
 
     public func setReadReceipts(_ on: Bool) async {
@@ -334,7 +310,6 @@ extension P2PFriends {
         await loadConversations()
     }
 
-    /// Someone read further: another of the player's devices (the unread counts move) or a friend or member (ticks).
     func chatRead(in person: String, reader: String, upTo: UInt64) {
         if let i = chatList.firstIndex(where: { $0.person == person }), reader != me?.key.p2p {
             chatList[i].readBy[reader] = max(chatList[i].readBy[reader] ?? 0, upTo)
@@ -356,7 +331,6 @@ extension P2PFriends {
         return done
     }
 
-    /// Deletes one of the player's own messages for everyone (whoever already got it may have kept a copy).
     public func deleteForEveryone(_ message: ChatMessage, in conversation: String) async {
         guard message.canChange, let burrow = opened("deleteForEveryone"), let id = Self.bytes(hex: message.id) else { return }
         await chatWork {
@@ -377,7 +351,6 @@ extension P2PFriends {
         await loadConversations()
     }
 
-    /// Empties the conversation on all of this player's devices; new messages still come in.
     public func clearConversation(_ conversation: String) async {
         guard let burrow = opened("clearConversation") else { return }
         await chatWork {
@@ -411,7 +384,6 @@ extension P2PFriends {
         chats[conversation]?[i].attachments = []
     }
 
-    /// Another of the player's devices filled in this conversation: its order is rewritten, so what is shown is read again.
     func chatHistoryChanged(_ person: String) {
         Task {
             if chats[person] != nil || openChat == person {
@@ -424,7 +396,6 @@ extension P2PFriends {
         }
     }
 
-    /// A friend's or, since Burrow 0.26, a group's devices hold these of the player's messages (conversation id as `person`).
     func chatDelivered(to person: String, ids: [Data]) {
         let delivered = Set(ids.map(ChatMessage.hex))
         if var list = chats[person] {
@@ -492,8 +463,6 @@ final class TransferProgress: BurrowProgress, @unchecked Sendable {
 }
 
 #if os(macOS)
-/// The games' own screenshots on the Mac (front_mac.m saves them under ~/Pictures/nxnative/<title id>), newest first,
-/// for the chat's picture picker.
 public enum GameScreenshots {
     public static var folder: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/nxnative", isDirectory: true)

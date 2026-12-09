@@ -1,15 +1,12 @@
 import Foundation
 
 extension OnlineRoom {
-    /// The conversation id of the room's chat in the friends list, pinned at the top while the player is in a room.
     public static let chatConversation = "room"
 
-    /// The person behind a line (by slot), or the name the line carries when the member has left.
     public func author(of line: RoomLine) -> String {
         everyone.first { $0.slot == line.slot }?.person ?? line.name
     }
 
-    /// The room's lines as chat messages, so the room reads like any other conversation.
     public var chatMessages: [ChatMessage] {
         lines.map { line in
             ChatMessage(id: "room-\(code)-\(line.id)", seq: UInt64(max(line.id, 0)), author: author(of: line), mine: line.slot == me?.slot,
@@ -18,8 +15,6 @@ extension OnlineRoom {
     }
 }
 
-/// Which room lines the player has seen, for the unread count on the room chat (in the sheet, on Play and in the friends
-/// list). Kept for the session only: a room's chat lives as long as the room.
 @MainActor
 public final class RoomChatSeen: ObservableObject {
     public static let shared = RoomChatSeen()

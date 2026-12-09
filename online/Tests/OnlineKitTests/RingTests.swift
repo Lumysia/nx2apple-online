@@ -8,17 +8,16 @@ final class RingTests: XCTestCase {
         XCTAssertEqual(AvatarAnimals.ring(avoiding: []), AvatarAnimals.rings[0])
         XCTAssertEqual(AvatarAnimals.ring(avoiding: [AvatarAnimals.rings[0], nil]), AvatarAnimals.rings[1])
         let all = AvatarAnimals.rings + [AvatarAnimals.rings[0]]
-        XCTAssertEqual(AvatarAnimals.ring(avoiding: all), AvatarAnimals.rings[1])   // every one worn: the least worn
+        XCTAssertEqual(AvatarAnimals.ring(avoiding: all), AvatarAnimals.rings[1], "every one worn: the least worn")
     }
 
-    // The game's picture: the profile picture, and the device's ring around it (corners included), whatever the picture is.
     func testTheGamesPictureWearsTheDevicesRing() throws {
         let data = try XCTUnwrap(RoomProfile.jpeg(picture: nil, animal: "Otter", color: "#336699", ring: "#FF6B6B"))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil)), 0, nil))
         let corner = try pixel(image, 2, 2), edge = try pixel(image, 128, 6), inside = try pixel(image, 40, 128)
         XCTAssertTrue(close(corner, (0xFF, 0x6B, 0x6B)) && close(edge, (0xFF, 0x6B, 0x6B)), "\(corner) \(edge)")
         XCTAssertTrue(close(inside, (0x33, 0x66, 0x99)), "\(inside)")
-        if let dir = ProcessInfo.processInfo.environment["RING_PREVIEW_DIR"] {   // a 64 px preview to look at
+        if let dir = ProcessInfo.processInfo.environment["RING_PREVIEW_DIR"] {
             try data.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ring-256.jpg"))
         }
     }

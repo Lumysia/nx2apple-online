@@ -5,11 +5,8 @@ public enum OnlineAvatar: Equatable, Hashable, Sendable {
     case animal(String)
     case picture(String)
 
-    /// The profile field (Burrow 0.33: the app keeps its own fields) with the player's animal, as the picker names it ("Otter").
     public static let animalField = "nx2a.animal"
 
-    /// A picture when the profile has one, else the animal of its fields; nil when it has neither (a friend on Burrow 0.32 or
-    /// older, or another app): the apps then draw their own fallback.
     init?(_ profile: Profile) {
         if let hash = profile.picture {
             self = .picture(hash.hex)
@@ -27,8 +24,6 @@ public enum AvatarAnimals {
         ("Rabbit", "🐰"), ("Turtle", "🐢"), ("Squid", "🦑"), ("Hedgehog", "🦔"), ("Dolphin", "🐬"), ("Cat", "🐱"),
     ]
 
-    /// Animals other Burrow apps may set that the picker does not offer: shown as themselves, never as another animal.
-    /// (`all` stays as it is: a player without a chosen animal gets one from it by key, and that must not change.)
     static let known: [(name: String, emoji: String)] = [
         ("Lynx", "🐆"), ("Dog", "🐶"), ("Bear", "🐻"), ("Frog", "🐸"), ("Tiger", "🐯"), ("Lion", "🦁"), ("Monkey", "🐵"),
         ("Mouse", "🐭"), ("Hamster", "🐹"), ("Chick", "🐥"), ("Unicorn", "🦄"), ("Whale", "🐳"), ("Octopus", "🐙"),
@@ -37,14 +32,10 @@ public enum AvatarAnimals {
 
     public static var names: [String] { all.map(\.name) }
 
-    /// The animal's emoji, matched without regard to case ("cat" from a command line is Cat). Nil for a name no list has:
-    /// the apps then show the player's initial, never a different animal.
     public static func emoji(_ name: String) -> String? {
         (all + known).first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.emoji
     }
 
-    /// Lynx used to be drawn as 🐱, which is Cat's face now: a player who chose Lynx then chose that face, and is moved to Cat
-    /// once (`OnlineProfiles`, which also sets it on the player friends see).
     static func choseCatFace(_ animal: String?) -> Bool { animal?.caseInsensitiveCompare("Lynx") == .orderedSame }
 
     public static func animal(inName name: String) -> String? {
@@ -70,10 +61,8 @@ public enum AvatarAnimals {
         return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
     }
 
-    /// The ring colours of a player's devices (each device has its own, chosen at linking, changeable in the device list).
     public static let rings = ["#FF6B6B", "#4D96FF", "#FFD93D", "#6BCB77", "#B983FF", "#FF9F45", "#2EC4B6", "#F15BB5"]
 
-    /// A ring for a new device: the first one no other device wears, else the least worn.
     public static func ring(avoiding used: [String?]) -> String {
         let worn = used.compactMap { $0?.uppercased() }
         return rings.min { a, b in
@@ -82,8 +71,6 @@ public enum AvatarAnimals {
         } ?? rings[0]
     }
 
-    /// Rings for the devices that have none (linked before rings), oldest first, each the least worn so far. Every device
-    /// works out the same plan from the same list, so the keeper can fill in all of them and any device its own.
     public static func rings(filling devices: [(device: String, added: UInt64, color: String?)]) -> [String: String] {
         var worn = devices.map(\.color)
         var plan: [String: String] = [:]
@@ -122,7 +109,7 @@ public enum AvatarAnimals {
 extension OnlinePlayer {
     public var avatarEmoji: String? {
         guard let id = key.p2p else { return nil }
-        if case .animal(let name) = avatar { return AvatarAnimals.emoji(name) }   // unknown: nil, the initial shows
+        if case .animal(let name) = avatar { return AvatarAnimals.emoji(name) }
         return AvatarAnimals.emoji(AvatarAnimals.animal(forKey: id))
     }
 }

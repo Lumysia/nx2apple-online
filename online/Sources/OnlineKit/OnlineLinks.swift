@@ -3,10 +3,7 @@ import Foundation
 @MainActor
 public enum OnlineLinks {
     public static var play: (@MainActor (String) -> Void)?
-    /// Posted when the app should show the Friends page (the player setup), e.g. for a room link on a device with no player yet.
     public nonisolated static let showFriends = Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab")
-    /// Refreshes a built game (title ID) the way the library's Refresh button does. A link that arrives before the launcher
-    /// set this (the link started the app) waits in `pendingRefresh` and runs as soon as it is set.
     public static var refresh: (@MainActor (String) -> Void)? {
         didSet {
             guard let refresh, !pendingRefresh.isEmpty else { return }
@@ -17,11 +14,7 @@ public enum OnlineLinks {
     }
     static var pendingRefresh: [String] = []
 
-    /// One line per link and per reason a link did nothing, in the unified log (subsystem NX2Apple, category links):
-    /// `log show --last 10m --predicate 'subsystem == "NX2Apple" AND category == "links"'`.
     public static func note(_ line: String) { OnlineLog.note("links", line) }
-    /// `nx2a-online://refresh/<title ID>` works only on a Mac that opted in, as it starts a build:
-    /// `defaults write io.github.lumysia.nx2apple-online allowRefreshLinks -bool true`.
     public static let refreshLinksKey = "allowRefreshLinks"
 
     public static func join(_ link: String, friends: P2PFriends = .shared) async {

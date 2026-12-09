@@ -1,9 +1,6 @@
 import Foundation
 import BurrowKit
 
-/// The relays (iroh, for connections that cannot go direct) and boards (Nostr, where records are posted) this device uses.
-/// One list per device, not per profile: what is reachable depends on the network the device is on. Nil means Burrow's
-/// defaults, so a device that never changed them follows Burrow's own list as it changes.
 @MainActor public final class OnlineRelays: ObservableObject {
     public enum Kind: String, CaseIterable, Sendable { case relay, board }
 
@@ -43,7 +40,6 @@ import BurrowKit
 
     public var network: BurrowNetwork { BurrowNetwork(relays: saved.relays, nostr: saved.boards) }
 
-    /// The address as it will be saved, or nil when it is not one: relays are https URLs, boards wss URLs.
     public static func address(_ text: String, _ kind: Kind) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(), let host = url.host, !host.isEmpty,
@@ -51,8 +47,6 @@ import BurrowKit
         return trimmed
     }
 
-    /// The last relay stays: without one, players behind strict networks (mainland China among them) cannot be reached.
-    /// Boards may all go, since friends and rooms also work through the DHT.
     public func canRemove(_ kind: Kind) -> Bool { kind == .board || list(.relay).count > 1 }
 
     public func contains(_ url: String, _ kind: Kind) -> Bool { list(kind).contains { Self.same($0, url) } }
@@ -80,7 +74,6 @@ import BurrowKit
         }
     }
 
-    /// A list with an entry that is no https relay or wss board is ignored as a whole, and Burrow's defaults are used.
     static func read(_ file: URL) -> Saved {
         guard let data = try? Data(contentsOf: file), let found = try? JSONDecoder().decode(Saved.self, from: data) else { return Saved() }
         return Saved(relays: found.relays.flatMap { list in list.allSatisfy { address($0, .relay) != nil } ? list : nil },

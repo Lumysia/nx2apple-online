@@ -1,7 +1,5 @@
 import Foundation
 
-/// Games that are one game online: the two versions of a pair play in the same rooms (Scarlet with Violet), so a room for
-/// one is a room for the other.
 public enum OnlineTitles {
     static let pairs: [[String]] = [
         ["0100A3D008C5C000", "01008F6008C5E000"],
@@ -20,6 +18,5 @@ public enum OnlineTitles {
 }
 
 extension OnlineRoom {
-    /// This room is for that game: the same title, or its pair.
     public func isFor(_ titleID: String) -> Bool { OnlineTitles.playTogether(self.titleID, titleID) }
 }

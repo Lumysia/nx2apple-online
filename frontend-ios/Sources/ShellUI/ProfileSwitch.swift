@@ -20,7 +20,6 @@ public final class ProfileSwitch: ObservableObject {
     public func start(settings: ShellSettingsStore, defaultName: String, rename: @escaping (Int, String) -> Bool = { _, _ in false }) {
         guard !attached, NSClassFromString("XCTestCase") == nil, settings.defaults === UserDefaults.standard else { return }
         attached = true
-        // One name and one picture per profile: an online profile's are its online player's (OnlineProfiles.adoptOnline).
         profiles.renamePlayer = { [weak settings] id, name in
             guard let settings, let slot = settings.players.first(where: { $0.id == id })?.slot else { return }
             _ = rename(slot, name)

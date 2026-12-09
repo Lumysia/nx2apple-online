@@ -1,8 +1,6 @@
 import Foundation
 import BurrowKit
 
-/// Burrow's view of the network (relays, boards, addresses, the path to each device) as plain text the player can read
-/// and copy to whoever helps them. Takes up to about eight seconds.
 extension P2PFriends {
     public func networkCheck() async -> String? {
         guard let burrow else { return nil }

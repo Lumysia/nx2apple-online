@@ -24,11 +24,10 @@ package final class ProfileSync: ObservableObject {
         guard self.players == nil else { return }
         self.players = players
         self.localizer = localizer
-        // One name and one picture per profile: an online profile's are its online player's (OnlineProfiles.adoptOnline).
         profiles.renamePlayer = { [weak self, weak players] id, name in
             guard let players, players.profiles.contains(where: { $0.id == id }) else { return }
             players.rename(id, to: name)
-            self?.report(players.profiles)   // the store's sink sees the list before it changes
+            self?.report(players.profiles)
         }
         if players.profiles.contains(where: { $0.id == profiles.current }) {
             players.select(profiles.current)
@@ -64,8 +63,6 @@ package final class ProfileSync: ObservableObject {
         Task { await profiles.switchTo(id) }
     }
 
-    // MARK: The switcher
-
     package func openSwitcher() {
         page = .pick
         switcherOpen = true
@@ -83,8 +80,6 @@ package final class ProfileSync: ObservableObject {
         case .new, .confirmRemove: page = .pick
         }
     }
-
-    // MARK: Changes, upstream's store first
 
     package func select(_ id: String) {
         players?.select(id)

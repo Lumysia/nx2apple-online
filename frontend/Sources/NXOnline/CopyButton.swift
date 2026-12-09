@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Every copy button: after a copy it says so with a check for two seconds, then reads as before. The copy itself may come
-/// from the button or from elsewhere (a controller's activate): `CopyFeedback.flash` is what shows it.
 @MainActor final class CopyFeedback: ObservableObject {
     static let shared = CopyFeedback()
     static var shownFor: UInt64 = 2_000_000_000

@@ -24,8 +24,6 @@ public struct LobbyListing: Equatable, Sendable, Identifiable {
     public var players: Int { places - free }
 }
 
-/// What a host puts in its listing: who hosts, the game, a short note. Burrow carries up to 1 KiB, but only a payload of
-/// about 750 bytes or less is also listed on the DHT, the way rooms are found where Nostr relays are blocked (mainland China).
 struct LobbyPayload: Codable, Equatable {
     var v = 1
     var host: String
@@ -50,10 +48,7 @@ struct LobbyPayload: Codable, Equatable {
     static func read(_ data: Data) -> LobbyPayload? { try? JSONDecoder().decode(LobbyPayload.self, from: data) }
 }
 
-/// Public lobbies: rooms anyone playing the same game (same version, same local play bridge) can find and join, on top of
-/// Burrow's public listings. A lobby is watched while it is on screen.
 extension P2PFriends {
-    /// The lobby's topic: players only meet others who run the same game version over the same bridge.
     nonisolated static func lobbyTopic(titleID: String, version: String) -> Data {
         Data("nx2a-online:\(titleID.uppercased()):\(version):vlan\(VlanBridge.protocolVersion)".utf8)
     }
@@ -156,7 +151,6 @@ extension P2PFriends {
         }
     }
 
-    /// Rooms with places first, then the most players (a game is about to start), then the newest.
     nonisolated static func sortedLobby(_ list: [LobbyListing]) -> [LobbyListing] {
         list.sorted { a, b in
             if a.full != b.full { return !a.full }
