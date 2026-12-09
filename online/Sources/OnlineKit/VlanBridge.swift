@@ -10,6 +10,7 @@ public enum VlanAddress {
     static let roomServer: UInt32 = 0x0A0D_FFFC
     static let natCheck: UInt32 = 0x0A0D_FFFD
     static let natCheckSecondary: UInt32 = 0x0A0D_FFFE
+    static let prefix: UInt16 = 16
 
     public static func of(slot: UInt16) -> UInt32 { network | (UInt32(slot) + 1) }
 
@@ -42,7 +43,12 @@ enum VlanHeader {
     static let connect: UInt8 = 1
     static let hello: UInt8 = 2
     static let log: UInt8 = 3
-    static let offline: UInt8 = 4
+    static let network: UInt8 = 4
+
+    /// The game's network from now on: its address on the room's network and the bridge's port, or none (address 0).
+    static func network(address: UInt32, relay: UInt16) -> [UInt8] {
+        make(network, address: address, port: address == 0 ? 0 : relay, localPort: address == 0 ? 0 : VlanAddress.prefix)
+    }
 
     static func make(_ kind: UInt8, address: UInt32, port: UInt16, localPort: UInt16) -> [UInt8] {
         [UInt8(ascii: "N"), UInt8(ascii: "V"), kind, 0]
@@ -81,6 +87,7 @@ final class VlanBridge: @unchecked Sendable {
     private var sources: [DispatchSourceRead] = []
     private var tasks: [Task<Void, Never>] = []
     private var inbox: UInt16 = 0
+    private var gameSaidHello = false
     private var lines: [String] = []
     private var announced: [UInt16: (to: UInt32, port: UInt16)] = [:]
     private var waiting: [UInt16: CheckedContinuation<(to: UInt32, port: UInt16)?, Never>] = [:]
@@ -92,7 +99,7 @@ final class VlanBridge: @unchecked Sendable {
 
     var environment: [String: String] {
         let files = LocalPlayTable.files(in: AppFolders.data())
-        var environment = ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/16", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
+        var environment = ["DM_NETWORK": "vlan", "DM_VLAN_IP": "\(VlanAddress.text(address))/\(VlanAddress.prefix)", "DM_VLAN_RELAY": "127.0.0.1:\(port)",
                            "DM_LOCALPLAY_TABLE": files.table.path, "DM_LOCALPLAY_OVERRIDE": files.override.path,
                            "DM_ROOM_SERVER": VlanAddress.text(VlanAddress.roomServer), "DM_ROOM_NAT": VlanAddress.text(VlanAddress.natCheck), "DM_ROOM_NAT_ALT": VlanAddress.text(VlanAddress.natCheckSecondary)]
         return environment
@@ -251,6 +258,7 @@ final class VlanBridge: @unchecked Sendable {
                 }
             case VlanHeader.hello:
                 inbox = fromPort
+                gameSaidHello = true
                 lines.forEach(tell)
             default:
                 continue
@@ -265,11 +273,19 @@ final class VlanBridge: @unchecked Sendable {
         return true
     }
 
-    /// Tells the game the network is gone (`VlanHeader.offline`): it plays on as a console without one.
-    func goOffline() {
+    /// The port of the running game's inbox, once its engine said hello here or the game was moved onto this room; 0 otherwise.
+    var gameInbox: UInt16 { queue.sync { inbox } }
+
+    /// The game's engine said hello here: it started on this bridge, or answered being moved onto it.
+    var gameAnswered: Bool { queue.sync { gameSaidHello } }
+
+    /// Moves the running game listening at `inbox` onto this room's network, this bridge then being its relay, or off any network. It plays on either way.
+    func setGameNetwork(_ network: GameNetwork, inbox: UInt16) {
         queue.sync {
-            guard inbox != 0 else { return }
-            send(VlanHeader.make(VlanHeader.offline, address: 0, port: 0, localPort: 0), to: inbox)
+            let onRoom = network == .room
+            self.inbox = onRoom ? inbox : 0
+            gameSaidHello = false
+            send(VlanHeader.network(address: onRoom ? address : 0, relay: port), to: inbox)
         }
     }
 

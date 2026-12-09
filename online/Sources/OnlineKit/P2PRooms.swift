@@ -288,6 +288,8 @@ extension P2PFriends {
         roomKeeper = nil
         hostWatch?.cancel()
         hostWatch = nil
+        rememberGameInbox()
+        gameToRestartInRoom = nil
         bridge?.close()
         bridge = nil
         room = nil
@@ -340,9 +342,11 @@ extension P2PFriends {
         guard let bridge, let opened = openedRoom, let room else { return bridge }
         if bridge.answers { return bridge }
         OnlineLog.note("rooms", "the room's network bridge stopped answering (the system closed its sockets), opening it again")
+        rememberGameInbox()
         bridge.close()
         do {
             self.bridge = try VlanBridge(room: opened, titleID: room.titleID, hosting: room.hosting)
+            carryRunningGame()
         } catch {
             self.bridge = nil
             OnlineLog.note("rooms", "the room's network bridge could not open again: \(Self.reason(error))")
@@ -401,6 +405,7 @@ extension P2PFriends {
         self.room = room
         openedRoom = opened
         members(of: opened)
+        carryRunningGame()
         linkPoller?.cancel()
         linkPoller = Task { [weak self] in
             while !Task.isCancelled {
