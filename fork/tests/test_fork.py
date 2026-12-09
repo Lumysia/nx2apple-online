@@ -81,7 +81,7 @@ class Texts(unittest.TestCase):
         rule = rewrite.Texts('en')
         merged = json.loads(rule.apply(json.dumps({'_language': {'name': 'English'}, 'a.b': 'x'})))
         self.assertEqual(merged['a.b'], 'x')
-        self.assertEqual(merged['online.title'], 'Online play')
+        self.assertEqual(merged['online.settings.title'], 'Online settings')
         self.assertEqual(rule.apply(rule.apply('{"a": "b"}')), rule.apply('{"a": "b"}'))
 
 
