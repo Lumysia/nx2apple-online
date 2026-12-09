@@ -25,6 +25,7 @@ import subprocess
 import sys
 import shutil
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -7822,6 +7823,13 @@ class WindowsEngineBumpFollowUpTest(unittest.TestCase):
         self.assertEqual(len(grandchild_pid), 1)
         pid = grandchild_pid[0]
         if sys.platform != 'win32':
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.05)
             with self.assertRaises(ProcessLookupError):
                 os.kill(pid, 0)
 
