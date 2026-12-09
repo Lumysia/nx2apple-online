@@ -61,14 +61,19 @@ struct OnlineFocusScope: ViewModifier {
     @Environment(\.shellFocus) private var focus
     @Environment(\.dismiss) private var dismiss
     @State private var owner = UUID()
+    @State private var seen = FocusTargetBuffer()
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
             content
                 .onPreferenceChange(FocusTargets.self) { all in
-                    link?.scopes.update(owner, targets: all.filter { $0.frame.width > 1 })
+                    seen.values = all.filter { $0.frame.width > 1 }
+                    link?.scopes.update(owner, targets: seen.values)
                 }
-                .onAppear { link?.scopes.open(owner, fallback: fallback, back: back ?? { dismiss() }) }
+                .onAppear {
+                    link?.scopes.open(owner, fallback: fallback, back: back ?? { dismiss() })
+                    link?.scopes.update(owner, targets: seen.values)
+                }
                 .onDisappear { link?.scopes.close(owner) }
                 .onChange(of: focus.id) { _, id in
                     guard focus.visible, let id, id.hasPrefix(FocusLayer.online.prefix) else { return }
