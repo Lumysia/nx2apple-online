@@ -147,16 +147,6 @@ import BurrowModel
         XCTAssertFalse(OnlineLinks.playRoom(room))
     }
 
-    func testARoomClosesFromAnywhereAndAsksOnlyWhileAGamePlaysOnlineInIt() {
-        let p2p = P2PFriends.sample(hosting: true)
-        XCTAssertNotNil(p2p.room)
-        XCTAssertFalse(p2p.gameOnlineInRoom)
-        XCTAssertTrue(p2p.endRoom(confirmed: false), "no game online in the room: it closes at once")
-        XCTAssertNil(p2p.room)
-        XCTAssertTrue(p2p.endRoom(confirmed: false), "nothing open is nothing to ask about")
-        XCTAssertTrue(OnlineLog.recent.contains { $0.hasPrefix("rooms: end room: no room open") })
-    }
-
     func testOwnRowInARoomShowsThePlayersOwnLook() throws {
         let p2p = P2PFriends(showing: me(), list: FriendList(friends: [friend("kaito", name: "Kaito")]))
         p2p.room = P2PFriends.sample(hosting: true).room

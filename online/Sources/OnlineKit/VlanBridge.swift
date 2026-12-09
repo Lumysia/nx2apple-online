@@ -355,7 +355,7 @@ final class VlanBridge: @unchecked Sendable {
                 return
             }
             say("room server: a game on this device connects")
-            await online { await Self.splice(socket, server) }
+            await Self.splice(socket, server)
             return
         }
         guard target.to != address, let slot = VlanAddress.slot(of: target.to),
@@ -383,13 +383,13 @@ final class VlanBridge: @unchecked Sendable {
                     return
                 }
                 say("room server: a game on this device connects")
-                await online { await Self.splice(socket, server) }
+                await Self.splice(socket, server)
                 return
             case .host(let slot):
                 if let stream = try? await room.openStream(to: slot),
                    (try? await stream.send(data: Data(VlanFrame.make(toPort: port, fromPort: peer)))) != nil {
                     if holding { say("room server: the host is back, the held connection goes through") }
-                    await online { await Self.pump(socket, stream) }
+                    await Self.pump(socket, stream)
                     return
                 }
             case .nobody:
@@ -418,7 +418,7 @@ final class VlanBridge: @unchecked Sendable {
         if let server = server(for: frame.toPort) {
             say("room server: a game from slot \(incoming.from) connects")
             if head.count > 4, !server.write(Data(head[4...])) { server.close(); return }
-            await online { await Self.pump(server, incoming.stream) }
+            await Self.pump(server, incoming.stream)
             return
         }
         let inbox = queue.sync { self.inbox }
@@ -444,16 +444,6 @@ final class VlanBridge: @unchecked Sendable {
             return
         }
         await Self.pump(socket, incoming.stream)
-    }
-
-    private var liveGames = 0
-
-    var gamesOnline: Int { queue.sync { liveGames } }
-
-    private func online(_ connection: () async -> Void) async {
-        queue.sync { liveGames += 1 }
-        await connection()
-        queue.sync { liveGames -= 1 }
     }
 
     private func server(for port: UInt16) -> VlanSocket? {
