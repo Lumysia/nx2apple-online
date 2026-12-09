@@ -48,11 +48,43 @@ import XCTest
         XCTAssertNil(p2p.gameInRoom, "out of a room nothing asks")
     }
 
-    func testTheGameIsToldTheNetworkIsGoneWithItsOwnHeader() throws {
-        let bytes = VlanHeader.make(VlanHeader.offline, address: 0, port: 0, localPort: 0)
-        let read = try XCTUnwrap(VlanHeader.read(bytes))
-        XCTAssertEqual(read.kind, 4)
-        XCTAssertEqual(bytes.count, VlanHeader.size)
-        XCTAssertEqual(Set([VlanHeader.data, VlanHeader.connect, VlanHeader.hello, VlanHeader.log, VlanHeader.offline]).count, 5)
+    func testTheGameIsToldItsNetworkInOneMessage() throws {
+        let room = try XCTUnwrap(VlanHeader.read(VlanHeader.network(address: VlanAddress.of(slot: 2), relay: 50000)))
+        XCTAssertEqual(room.kind, 4)
+        XCTAssertEqual(room.address, 0x0A0D_0003, "the game's own address on the room's network")
+        XCTAssertEqual(room.port, 50000, "the bridge that relays for it from now on")
+        XCTAssertEqual(room.localPort, 16, "the prefix of the room's network")
+        let none = VlanHeader.network(address: 0, relay: 50000)
+        XCTAssertEqual(none, VlanHeader.make(4, address: 0, port: 0, localPort: 0), "no network is the all-zero message")
+        XCTAssertEqual(none.count, VlanHeader.size)
+        XCTAssertEqual(Set([VlanHeader.data, VlanHeader.connect, VlanHeader.hello, VlanHeader.log, VlanHeader.network]).count, 5)
+    }
+
+    func testAGameStartedOfflineCannotBeMovedOntoARoom() {
+        let p2p = P2PFriends.sample(hosting: false)
+        running = ["0400C3F00006E000"]
+        XCTAssertFalse(p2p.setGameNetwork(.room))
+        XCTAssertTrue(OnlineLog.recent.contains { $0.hasPrefix("rooms: game network: 0400C3F00006E000 was started without a room, it needs a restart") })
+    }
+
+    func testOnlyTheRoomsGameIsMoved() {
+        let p2p = P2PFriends.sample(hosting: false)
+        p2p.gameInbox = 4000
+        running = ["0100A3D008C5C000"]
+        XCTAssertFalse(p2p.setGameNetwork(.offline), "another game running is not the room's game")
+        XCTAssertTrue(OnlineLog.recent.contains { $0.hasPrefix("rooms: game network: no game of this room runs") })
+    }
+
+    func testAGameLeftPlayingKeepsItsInboxForTheNextRoomAndAQuitOneForgetsIt() {
+        let kept = P2PFriends.sample(hosting: false)
+        kept.gameInbox = 4000
+        running = ["0400C3F00006E000"]
+        kept.leaveRoom(.keepPlayingOffline)
+        XCTAssertEqual(kept.gameInbox, 4000, "joining the game's next room moves it there without a restart")
+        let quitting = P2PFriends.sample(hosting: false)
+        quitting.gameInbox = 4000
+        running = ["0400C3F00006E000"]
+        quitting.leaveRoom(.quit)
+        XCTAssertEqual(quitting.gameInbox, 0, "a quit game has no inbox left")
     }
 }

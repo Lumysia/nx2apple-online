@@ -24,6 +24,7 @@ public final class P2PFriends: Friends {
     @Published public internal(set) var lobby: [LobbyListing] = []
     @Published public internal(set) var lobbySearch: LobbySearch = .off
     var bridge: VlanBridge?
+    var gameInbox: UInt16 = 0
     var roomKeeper: Task<Void, Never>?
     var hostWatch: Task<Void, Never>?
     var linkPoller: Task<Void, Never>?
