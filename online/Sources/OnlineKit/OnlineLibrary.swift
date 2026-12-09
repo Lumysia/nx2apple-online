@@ -4,17 +4,22 @@ public struct OnlineGameInfo: Equatable, Sendable {
     public var titleID: String
     public var name: String
     public var version: String
+    /// The local communication ids of its control data (`OnlineTitles.communicationIDs(nacp:)`): the games it plays with.
+    public var communicationIDs: [String]
 
-    public init(titleID: String, name: String, version: String = "") {
+    public init(titleID: String, name: String, version: String = "", communicationIDs: [String] = []) {
         self.titleID = titleID.uppercased()
         self.name = name
         self.version = version
+        self.communicationIDs = communicationIDs.map { $0.uppercased() }
     }
 }
 
 @MainActor
 public enum OnlineLibrary {
     public static var lookup: (String) -> OnlineGameInfo? = { _ in nil }
+    /// Every game in the library, for a room of a title the player does not have but plays with.
+    public static var all: () -> [OnlineGameInfo] = { [] }
 
     public static func game(_ titleID: String) -> OnlineGameInfo? {
         let id = titleID.trimmingCharacters(in: .whitespaces).uppercased()
@@ -23,8 +28,7 @@ public enum OnlineLibrary {
 
     public static func owned(for titleID: String) -> OnlineGameInfo? {
         if let same = game(titleID) { return same }
-        let id = OnlineTitles.key(titleID)
-        return OnlineTitles.pairs.first { $0.contains(id) }?.lazy.filter { $0 != id }.compactMap { lookup($0) }.first
+        return all().first { OnlineTitles.playTogether($0.titleID, titleID) }
     }
 
     public static func name(of presence: OnlinePresence) -> String {
@@ -47,12 +51,16 @@ public enum OnlineLibrary {
 enum PresenceGame {
     static let separator: Character = "\u{1F}"
 
-    static func encode(name: String, version: String) -> String {
-        version.isEmpty ? name : name + String(separator) + version
+    static func encode(name: String, version: String, ids: [String] = []) -> String {
+        var parts = [name]
+        if !version.isEmpty || !ids.isEmpty { parts.append(version) }
+        if !ids.isEmpty { parts.append(ids.joined(separator: ",")) }
+        return parts.joined(separator: String(separator))
     }
 
-    static func decode(_ text: String) -> (name: String, version: String) {
-        guard let cut = text.firstIndex(of: separator) else { return (text, "") }
-        return (String(text[..<cut]), String(text[text.index(after: cut)...]))
+    static func decode(_ text: String) -> (name: String, version: String, ids: [String]) {
+        let parts = text.split(separator: separator, omittingEmptySubsequences: false).map(String.init)
+        let ids = parts.count > 2 ? parts[2].split(separator: ",").map(String.init) : []
+        return (parts.first ?? "", parts.count > 1 ? parts[1] : "", ids)
     }
 }
