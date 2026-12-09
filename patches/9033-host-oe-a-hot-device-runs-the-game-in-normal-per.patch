@@ -22,11 +22,12 @@ Reason: a game that paces itself was not lightened at thermal serious and the iP
 Issue: Lumysia/nx2apple-online#19
 
 ---
- dm/gfx/nvn/hle_nvn.c |  2 ++
- dm/gfx/nvn/nvn_mtl.m |  2 ++
- dm/host/hle_oe.c     | 55 ++++++++++++++++++++++++++++++++++++++++++--
- dm/host/tests/t_oe.c | 32 ++++++++++++++++++++++++++
- 4 files changed, 89 insertions(+), 2 deletions(-)
+ dm/gfx/nvn/hle_nvn.c           |  2 ++
+ dm/gfx/nvn/nvn_mtl.m           |  2 ++
+ dm/host/hle_oe.c               | 55 ++++++++++++++++++++++++++++++++--
+ dm/host/tests/t_notify_sched.c |  1 +
+ dm/host/tests/t_oe.c           | 32 ++++++++++++++++++++
+ 5 files changed, 90 insertions(+), 2 deletions(-)
 
 diff --git a/dm/gfx/nvn/hle_nvn.c b/dm/gfx/nvn/hle_nvn.c
 index 3fdea20..46f76e3 100644
@@ -138,6 +139,18 @@ index 2bd1deb..0d384c1 100644
  // SDK 11 calls of Monster Hunter Rise: the CPU overclock query reads an apm session the host never opened (null read in sdk+0x35258 at the start of nnMain, main+0x6bc8650);
  // the default display resolution is the TV's (1080p docked) or the panel's (720p handheld) and only changes with the operation mode
  // Taiko Risshiden V DX (SDK 12.3.3) turns it on in nnMain (main+0x2e1e4c): the setter goes through the same apm session (null read at sdk+0x362b8). The host does not scale clocks;
+diff --git a/dm/host/tests/t_notify_sched.c b/dm/host/tests/t_notify_sched.c
+index e03503d..d86c4c2 100644
+--- a/dm/host/tests/t_notify_sched.c
++++ b/dm/host/tests/t_notify_sched.c
+@@ -17,6 +17,7 @@ void dm_host_shutdown_then(const char *why, void (*then)(void *), void *arg) { (
+ void dm_host_shutdown(const char *why) { (void)why; }
+ void dm_hid_opmode_changed(void) {}   // hle_hid.c: the npads follow the mode; not exercised here
+ unsigned dm_account_pushed_users(void) { return 0; }
++int dm_thermal_now(void) { return -1; }   // hle_nvn.c, the iOS front end: hle_oe.c's thermal relief reads it; no state here, as on the Mac
+ static _Atomic int waiting, resumed;
+ static uint32_t message;
+ static thr_t *notifier;
 diff --git a/dm/host/tests/t_oe.c b/dm/host/tests/t_oe.c
 index 0559302..5b9d5c9 100644
 --- a/dm/host/tests/t_oe.c
