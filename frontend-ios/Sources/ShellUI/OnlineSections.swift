@@ -92,7 +92,6 @@ struct RoomControls: View {
     @State private var link = ""
     @State private var opening = false
     @State private var showing: OnlinePlayer?
-    @State private var endingOnline = false
 
     var body: some View {
         controls.onChange(of: p2p.room?.code) { _, _ in opening = false }
@@ -158,18 +157,7 @@ struct RoomControls: View {
                             .shellTarget("onl.room.play", radius: ShellFocusTarget.capsule, action: play)
                     }
                     Spacer()
-                    Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) {
-                        if p2p.gameOnlineInRoom { endingOnline = true } else { p2p.leaveRoom() }
-                    }
-                    .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
-                    .shellTarget("onl.room.leave", radius: ShellFocusTarget.capsule) {
-                        if p2p.gameOnlineInRoom { endingOnline = true } else { p2p.leaveRoom() }
-                    }
-                    .confirmationDialog(ShellStrings.text("A game is playing online in this room"), isPresented: $endingOnline, titleVisibility: .visible) {
-                        Button(room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room"), role: .destructive) { p2p.leaveRoom() }
-                    } message: {
-                        Text(ShellStrings.text("Its online play ends now and the game shows a connection error. Finish the online match in the game first."))
-                    }
+                    RoomLeaveButton(room: room, p2p: p2p)
                 }
             }
             .sheet(item: $showing) { player in
@@ -357,5 +345,28 @@ struct RoomSayField: View {
             }
             saying = false
         }
+    }
+}
+
+struct RoomLeaveButton: View {
+    let room: OnlineRoom
+    @ObservedObject var p2p: P2PFriends
+    @State private var endingOnline = false
+
+    private var title: String { room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room") }
+
+    var body: some View {
+        Button(title, role: .destructive, action: end)
+            .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
+            .shellTarget("onl.room.leave", radius: ShellFocusTarget.capsule, action: end)
+            .confirmationDialog(ShellStrings.text("A game is playing online in this room"), isPresented: $endingOnline, titleVisibility: .visible) {
+                Button(title, role: .destructive) { p2p.endRoom(confirmed: true) }
+            } message: {
+                Text(ShellStrings.text("Its online play ends now and the game shows a connection error. Finish the online match in the game first."))
+            }
+    }
+
+    private func end() {
+        if !p2p.endRoom(confirmed: false) { endingOnline = true }
     }
 }
