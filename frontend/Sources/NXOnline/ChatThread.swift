@@ -11,11 +11,8 @@ struct ChatThread: View {
     @ObservedObject private var friends: OnlineFriends
     @ObservedObject private var p2p: P2PFriends
     private let person: String
-    private let games: [OnlineGame]
     @EnvironmentObject private var loc: Localizer
-    @Environment(\.launcherDropdownHost) private var dropdowns
     @EnvironmentObject private var pad: PadFocus
-    @State private var playMenu = UUID()
     @State private var editing: ChatMessage?
     @State private var asking: Ask?
 
@@ -33,11 +30,10 @@ struct ChatThread: View {
 
     static let filesPerMessage = 16
 
-    init(friends: OnlineFriends, person: String, games: [OnlineGame] = []) {
+    init(friends: OnlineFriends, person: String) {
         _friends = ObservedObject(wrappedValue: friends)
         _p2p = ObservedObject(wrappedValue: friends.p2p)
         self.person = person
-        self.games = games
     }
 
     private var group: ChatGroup? { p2p.group(person) }
@@ -95,54 +91,13 @@ struct ChatThread: View {
             .help(loc.t("friends.groups.details")).accessibilityLabel(String(format: loc.t("friends.groups.detailsFor"), group.name))
             .padTarget("chat.group", scope: "main", activate: openGroup)
             Spacer(minLength: DS.Space.s)
-            if group.canWrite && !playOptions.isEmpty {
-                Button(action: openPlayMenu) { Label(loc.t("friends.groups.playTogether"), systemImage: "person.2.fill") }
-                    .buttonStyle(LauncherSecondaryButtonStyle())
-                    .anchorPreference(key: LauncherDropdownAnchorKey.self, value: .bounds) { [playMenu: $0] }
-                    .padTarget("chat.play", scope: "main", activate: openPlayMenu)
-            }
+            if group.canWrite { PlayTogetherMenu(p2p: p2p, conversation: person) { problem = $0 } }
             moreMenu
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
     }
 
     private func openGroup() { OnlineNavigation.shared.groupPage = person }
-
-    private var playOptions: [(value: String, label: String)] {
-        var options: [(value: String, label: String)] = []
-        if let room = p2p.invitableRoom {
-            let game = games.first { $0.titleID.uppercased() == room.titleID.uppercased() }?.name ?? room.titleID
-            options.append((value: "invite", label: String(format: loc.t("friends.groups.inviteRoom"), game)))
-        } else if p2p.room == nil {
-            options += games.map { (value: "host:" + $0.titleID, label: String(format: loc.t("friends.groups.openRoom"), $0.name)) }
-        }
-        return options
-    }
-
-    private func openPlayMenu() {
-        dropdowns?.request = LauncherDropdownRequest(id: playMenu, options: playOptions, selection: "", label: loc.t("friends.groups.playTogether")) { value in
-            dropdowns?.close(); pad.scope = "main"
-            play(value)
-        }
-    }
-
-    private func play(_ value: String) {
-        let conversation = person
-        Task {
-            if value.hasPrefix("host:") {
-                let titleID = String(value.dropFirst(5))
-                let game = games.first { $0.titleID == titleID }?.name ?? ""
-                guard await p2p.hostRoom(titleID: titleID, game: game) else {
-                    if let notice = p2p.notice { problem = loc.online(notice) }
-                    return
-                }
-                await p2p.sendInvite(to: conversation)
-                OnlineLinks.play?(titleID.uppercased())
-                return
-            }
-            await p2p.sendInvite(to: conversation)
-        }
-    }
 
     private var personHeader: some View {
         HStack(spacing: DS.Space.s) {
@@ -173,6 +128,7 @@ struct ChatThread: View {
                     .disabled(p2p.roomBusy)
                     .padTarget("chat.join", scope: "main", enabled: !p2p.roomBusy) { join(room) }
             }
+            PlayTogetherMenu(p2p: p2p, conversation: person) { problem = $0 }
             moreMenu
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
