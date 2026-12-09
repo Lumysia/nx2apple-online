@@ -54,8 +54,9 @@ final class OnlineRoomTests: XCTestCase {
     func testAvatarsComeFromTheKey() {
         XCTAssertEqual(AvatarAnimals.color(forKey: "abc"), AvatarAnimals.color(forKey: "abc"))
         XCTAssertNotEqual(AvatarAnimals.color(forKey: "abc"), AvatarAnimals.color(forKey: "abd"))
-        XCTAssertEqual(AvatarAnimals.animal(inName: "Sunny Otter"), "Otter")
-        XCTAssertNil(AvatarAnimals.animal(inName: "Mio"))
+        let madeUp = AvatarAnimals.madeUpName()
+        XCTAssertTrue(AvatarAnimals.names.contains(madeUp.animal))
+        XCTAssertTrue(madeUp.name.hasSuffix(madeUp.animal), "the made-up name and the avatar show the same animal")
         XCTAssertNotNil(AvatarAnimals.emoji(AvatarAnimals.animal(forKey: "anyone")))
     }
 

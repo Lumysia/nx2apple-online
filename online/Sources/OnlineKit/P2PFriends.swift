@@ -220,8 +220,9 @@ public final class P2PFriends: ObservableObject {
             self.recoveryPhrase = done.recoveryPhrase
             self.adopt(done.burrow)
             let chosen = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let name = chosen.isEmpty ? AvatarAnimals.madeUpName() : chosen
-            let animal = AvatarAnimals.animal(inName: name) ?? AvatarAnimals.animal(forKey: self.me?.key.p2p ?? name)
+            let madeUp = AvatarAnimals.madeUpName()
+            let name = chosen.isEmpty ? madeUp.name : chosen
+            let animal = chosen.isEmpty ? madeUp.animal : AvatarAnimals.animal(forKey: self.me?.key.p2p ?? name)
             _ = try await done.burrow.setProfile(name: name, fields: [OnlineAvatar.animalField: animal])
             self.refresh()
         }
@@ -234,8 +235,7 @@ public final class P2PFriends: ObservableObject {
             self.recoveryPhrase = done.recoveryPhrase
             self.adopt(done.burrow)
             if (try? done.burrow.me())?.profile == nil {
-                let name = AvatarAnimals.madeUpName()
-                let animal = AvatarAnimals.animal(inName: name) ?? "Otter"
+                let (name, animal) = AvatarAnimals.madeUpName()
                 _ = try await done.burrow.setProfile(name: name, fields: [OnlineAvatar.animalField: animal])
                 self.refresh()
             }

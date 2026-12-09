@@ -38,11 +38,6 @@ public enum AvatarAnimals {
 
     static func choseCatFace(_ animal: String?) -> Bool { animal?.caseInsensitiveCompare("Lynx") == .orderedSame }
 
-    public static func animal(inName name: String) -> String? {
-        let last = name.split(separator: " ").last.map(String.init) ?? ""
-        return emoji(last) == nil ? nil : last
-    }
-
     public static func animal(forKey id: String) -> String { all[Int(seed(id) % UInt64(all.count))].name }
 
     public static let backgrounds: [String] = (0..<12).map { step in
@@ -82,8 +77,9 @@ public enum AvatarAnimals {
         return plan
     }
 
-    public static func madeUpName() -> String {
-        "\(adjectives.randomElement()!) \(names.randomElement()!)"
+    public static func madeUpName() -> (name: String, animal: String) {
+        let animal = names.randomElement()!
+        return ("\(adjectives.randomElement()!) \(animal)", animal)
     }
 
     private static let adjectives = ["Sunny", "Lucky", "Brave", "Cosy", "Swift", "Merry", "Clever", "Gentle", "Bouncy", "Sleepy", "Jolly", "Mighty"]
