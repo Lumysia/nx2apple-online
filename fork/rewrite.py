@@ -925,7 +925,7 @@ def rules(fork):
           '    }\n\n'
           '    private func playLinksHere() {\n'
           '        OnlineLinkHandler.play { titleID in\n'
-          '            if let game = library.games.first(where: { OnlineTitles.playTogether($0.titleID, titleID) && $0.isReady }) { primaryAction(game) }\n'
+          '            if let game = library.games.first(where: { OnlineLinkHandler.playTogether($0.titleID, titleID) && $0.isReady }) { primaryAction(game) }\n'
           '        }\n'
           '    }\n\n'
           '    private func heroManage(_ game: LibraryGame) -> some View {\n'),
