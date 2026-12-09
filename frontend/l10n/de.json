@@ -3517,6 +3517,7 @@
   "online.mail.lastOut": "Letzte E-Mail gesendet: %@",
   "online.mail.login": "Anmeldename",
   "online.mail.loginPlaceholder": "Anmeldename (leer: die Adresse)",
+  "online.mail.needsPassword": "Gib das Passwort für diese Adresse und diesen Anmeldenamen ein.",
   "online.mail.noSecurity": "Keine",
   "online.mail.notAServer": "Das ist kein Servername. Gib einen wie nine.testrun.org ein.",
   "online.mail.off": "Aus",

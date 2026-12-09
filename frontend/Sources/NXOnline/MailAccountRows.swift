@@ -26,7 +26,7 @@ struct MailAccountRows: View {
                 field("online.mail.login", loc.t("online.mail.loginPlaceholder"), $form.login)
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {
                     OnlineField(placeholder: loc.t("online.mail.password"), text: $form.password, label: loc.t("online.mail.password"), secure: true)
-                    if saved != nil {
+                    if form.keepsSavedPassword {
                         Text(loc.t("online.mail.passwordKept")).font(DS.Font.footnote).foregroundStyle(DS.Color.textTertiary)
                     }
                 }
@@ -55,6 +55,7 @@ struct MailAccountRows: View {
         case .address: "online.mail.badAddress"
         case .imapHost, .smtpHost: "online.mail.badHost"
         case .imapPort, .smtpPort: "online.mail.badPort"
+        case .password: "online.mail.needsPassword"
         }
     }
 

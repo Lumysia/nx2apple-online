@@ -3515,6 +3515,7 @@
   "online.mail.lastOut": "最後に送信したメール：%@",
   "online.mail.login": "ログイン名",
   "online.mail.loginPlaceholder": "ログイン名（空ならアドレス）",
+  "online.mail.needsPassword": "このアドレスとログイン名のパスワードを入力してください。",
   "online.mail.noSecurity": "なし",
   "online.mail.notAServer": "サーバー名ではありません。nine.testrun.org のように入力してください。",
   "online.mail.off": "オフ",

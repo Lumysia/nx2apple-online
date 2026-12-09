@@ -17,6 +17,7 @@ final class MailAccountFormTests: XCTestCase {
         form.smtpHost = "smtp.example.org"
         form.smtpSecurity = .startTls
         form.smtpPort = "587"
+        XCTAssertEqual(form.problem, .password)
         form.password = "secret"
         XCTAssertNil(form.problem)
         let account = try XCTUnwrap(form.account)
@@ -34,5 +35,22 @@ final class MailAccountFormTests: XCTestCase {
         XCTAssertEqual(form.password, "")
         XCTAssertEqual(form.imapPort, "143")
         XCTAssertEqual(try XCTUnwrap(form.account), saved, "saving it unchanged sends the empty password that keeps the saved one")
+        var moved = form
+        moved.address = "LUMI@mail.example.org"
+        XCTAssertNil(moved.problem, "the same address in another case keeps the password")
+        moved.address = "other@mail.example.org"
+        XCTAssertEqual(moved.problem, .password, "a new address needs its password")
+        moved.password = "secret"
+        XCTAssertNil(moved.problem)
+        var relogged = form
+        relogged.login = "someone"
+        XCTAssertEqual(relogged.problem, .password, "a new login needs its password")
+    }
+
+    func testANewAccountNeedsAPassword() {
+        var form = MailAccountForm()
+        form.address = "lumi@mail.example.org"
+        form.suggestServers()
+        XCTAssertEqual(form.problem, .password)
     }
 }

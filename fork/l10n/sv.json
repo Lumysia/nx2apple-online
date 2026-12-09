@@ -155,6 +155,7 @@
   "online.mail.badAddress": "Skriv hela adressen, som me@example.org.",
   "online.mail.badHost": "Det är inte ett servernamn. Skriv ett som mail.example.org.",
   "online.mail.badPort": "En port är ett tal från 1 till 65535.",
+  "online.mail.needsPassword": "Skriv lösenordet för den här adressen och inloggningen.",
   "online.heat.short": "Macen är varm",
   "online.heat.note": "Macen är varm: spel kan gå långsammare tills den har svalnat.",
   "online.rooms.leave": "Lämna rummet",

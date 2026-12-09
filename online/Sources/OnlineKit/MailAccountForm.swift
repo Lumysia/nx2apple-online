@@ -13,6 +13,13 @@ public struct MailAccountForm: Equatable {
     public var smtpHost = ""
     public var smtpPort = "465"
     public var smtpSecurity: MailSecurity = .tls
+    /// The address and login of the saved account: only for them does an empty password keep the saved one.
+    public private(set) var saved: Saved?
+
+    public struct Saved: Equatable, Sendable {
+        public var address: String
+        public var login: String
+    }
 
     public enum Problem: Equatable, Sendable {
         case address
@@ -20,6 +27,7 @@ public struct MailAccountForm: Equatable {
         case imapPort
         case smtpHost
         case smtpPort
+        case password
     }
 
     public init() {}
@@ -34,6 +42,7 @@ public struct MailAccountForm: Equatable {
         smtpHost = account.smtp.host
         smtpPort = String(account.smtp.port)
         smtpSecurity = account.smtp.security
+        saved = Saved(address: account.address, login: account.login)
     }
 
     /// The first field that is not right, or nil.
@@ -44,7 +53,16 @@ public struct MailAccountForm: Equatable {
         guard Self.port(imapPort) != nil else { return .imapPort }
         guard MailRelays.server(smtpHost) != nil else { return .smtpHost }
         guard Self.port(smtpPort) != nil else { return .smtpPort }
+        guard !password.isEmpty || keepsSavedPassword else { return .password }
         return nil
+    }
+
+    /// An empty password keeps the saved one only for the same address (any case) and login.
+    public var keepsSavedPassword: Bool {
+        guard let saved else { return false }
+        let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        let login = login.trimmingCharacters(in: .whitespacesAndNewlines)
+        return address.lowercased() == saved.address.lowercased() && (login.isEmpty ? address : login) == saved.login
     }
 
     /// The account to save; the login is the address when left empty.

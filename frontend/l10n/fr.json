@@ -3516,6 +3516,7 @@
   "online.mail.lastOut": "Dernier e-mail envoyé : %@",
   "online.mail.login": "Identifiant",
   "online.mail.loginPlaceholder": "Identifiant (l’adresse si vide)",
+  "online.mail.needsPassword": "Saisissez le mot de passe de cette adresse et de cet identifiant.",
   "online.mail.noSecurity": "Aucune",
   "online.mail.notAServer": "Ce n’est pas un nom de serveur. Saisissez-en un comme nine.testrun.org.",
   "online.mail.off": "Désactivée",

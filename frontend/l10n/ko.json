@@ -3516,6 +3516,7 @@
   "online.mail.lastOut": "마지막으로 보낸 메일: %@",
   "online.mail.login": "로그인",
   "online.mail.loginPlaceholder": "로그인(비워 두면 주소)",
+  "online.mail.needsPassword": "이 주소와 로그인의 비밀번호를 입력하세요.",
   "online.mail.noSecurity": "없음",
   "online.mail.notAServer": "서버 이름이 아니에요. nine.testrun.org처럼 입력하세요.",
   "online.mail.off": "꺼짐",
