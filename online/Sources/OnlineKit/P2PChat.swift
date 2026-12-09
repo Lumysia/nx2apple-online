@@ -245,8 +245,8 @@ extension P2PFriends {
     static let chatFilesPerMessage = 16
 
     static func isNetwork(_ error: Error) -> Bool {
-        let text = reason(error).lowercased()
-        return ["connect", "timed out", "timeout", "unreachable", "closed", "reset", "no route", "offline"].contains { text.contains($0) }
+        if case .Network? = error as? BurrowError { return true }
+        return error is URLError
     }
 
     private struct PendingDownload: Codable {

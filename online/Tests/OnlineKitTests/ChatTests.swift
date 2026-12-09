@@ -63,4 +63,11 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(GameScreenshots.recent(limit: 1, in: root).count, 1)
     }
     #endif
+
+    func testANetworkFailureIsKnownByItsKindNotItsWords() {
+        XCTAssertTrue(P2PFriends.isNetwork(BurrowError.Network(message: "anything at all")))
+        XCTAssertTrue(P2PFriends.isNetwork(URLError(.timedOut)))
+        XCTAssertFalse(P2PFriends.isNetwork(BurrowError.Inner(message: "connection timed out, unreachable")), "words alone say nothing")
+        XCTAssertFalse(P2PFriends.isNetwork(BurrowError.Key(message: "bad key")))
+    }
 }
