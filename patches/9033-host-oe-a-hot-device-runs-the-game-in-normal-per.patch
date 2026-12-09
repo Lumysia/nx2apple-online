@@ -1,0 +1,196 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Wed, 9 Dec 2026 07:44:01 -0500
+Subject: [PATCH] host/oe: a hot device runs the game in Normal performance
+ mode
+
+Once the device has been thermally serious or worse for 20 s, or from the
+first GPU fault wave on, GetPerformanceMode reads Normal and the game is
+told (message 31) if it asked to be. That is the state a Switch is in off
+its dock, and a game picks its handheld render size from it, whatever its
+frame pacing. The operation mode stays, so the controllers do not move.
+After 2 minutes of fair or cooler it goes back.
+
+9029's 30 fps thermal cap only covers games the frame step paces. A game
+that paces itself by its present interval (Clubhouse Games) never reached
+it, ran at 60 fps through serious heat, and lost the GPU.
+
+DM_THERMAL_RELIEF=0 turns it off.
+
+Upstream-Status: pending
+Reason: a game that paces itself was not lightened at thermal serious and the iPhone lost the GPU (exit 70)
+Issue: Lumysia/nx2apple-online#19
+
+---
+ dm/gfx/nvn/hle_nvn.c |  2 ++
+ dm/gfx/nvn/nvn_mtl.m |  2 ++
+ dm/host/hle_oe.c     | 55 ++++++++++++++++++++++++++++++++++++++++++--
+ dm/host/tests/t_oe.c | 32 ++++++++++++++++++++++++++
+ 4 files changed, 89 insertions(+), 2 deletions(-)
+
+diff --git a/dm/gfx/nvn/hle_nvn.c b/dm/gfx/nvn/hle_nvn.c
+index 3fdea20..46f76e3 100644
+--- a/dm/gfx/nvn/hle_nvn.c
++++ b/dm/gfx/nvn/hle_nvn.c
+@@ -3244,6 +3244,7 @@ __attribute__((weak)) void dm_fps_lock_tick(void) {}   // hle_fpslock.c: engine
+ static int g_engine_stub = 1;   // the weak dm_fps_lock_engine's answer, for graphics unit tests (t_nvn sets it)
+ __attribute__((weak)) int dm_fps_lock_engine(void) { return g_engine_stub; }   // hle_fpslock.c: the host writes fps_target into an engine limiter of this main
+ __attribute__((weak)) void dm_ue_cvar_tick(void) {}   // hle_uecvar.c: Unreal's texture streaming pool (profile ue_texture_pool)
++__attribute__((weak)) void dm_thermal_relief_tick(void) {}   // hle_oe.c: a hot device's game in Normal performance mode
+ int dm_movie_hz(void);   // hle_movie.c: the picture rate of the movie playing, 0 when none; graphics unit tests have no movie decoder
+ // Thermal cap (iOS): while the device is thermally serious or worse (NSProcessInfo thermalState >= 2) the frame step holds 30 fps, and it goes back to the cap after the device
+ // has been fair or better for THERMAL_CALM_NS, so it does not flap. At "serious" iOS caps the GPU clock to about a third: Breath of the Wild's vistas (about 3,000 G-buffer draws)
+@@ -3731,6 +3732,7 @@ NVN(nvnQueuePresentTexture, void, NVNqueue *q, NVNwindow *w, int idx) {
+     win_t *o = (win_t *)w; o->presents++;
+     if (o->offscreen) return;   // dropped (nvnWindowInitialize)
+     dm_ue_cvar_tick();
++    dm_thermal_relief_tick();
+     if (fps_high()) high_cap_tick();
+     int movie = dm_movie_hz();
+     if (dm_fps_state) __atomic_store_n((uint32_t *)(dm_fps_state + 4), (uint32_t)(movie != 0), __ATOMIC_RELAXED);   // the stubs' copy of the movie state (hle.h)
+diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
+index ef6ee0b..c6d7b57 100644
+--- a/dm/gfx/nvn/nvn_mtl.m
++++ b/dm/gfx/nvn/nvn_mtl.m
+@@ -352,6 +352,7 @@ static _Atomic int g_up_pending;
+ static _Atomic int g_gpu_lost;
+ void front_gpu_lost(void);
+ __attribute__((weak)) void front_gpu_lost(void) { MDIE("GPU access revoked: macOS runs none of this process's GPU work any more"); }   // the Mac front end leaves full screen, says why and quits
++__attribute__((weak)) void dm_thermal_relief_gpu_fault(void) {}   // hle_oe.c: the game a step lighter after a GPU fault wave (graphics unit tests have no oe)
+ __attribute__((weak)) void dm_session_events_end_gpu_lost(void) {}   // session_events.c provides the strong definition (graphics unit tests link without it)
+ __attribute__((weak)) void dm_session_events_end_boot_failed(void) {}
+ // Metal 4 reports a commit's error as MTL4CommandQueueErrorTimeout with no text, and the command buffer's own error underneath (NSUnderlyingErrorKey, NSMultipleUnderlyingErrorsKey):
+@@ -400,6 +401,7 @@ static uint64_t gpu_wave_note(NSError *e, uint64_t fence, const char *kind) {
+         g_wave_failed++;
+     }
+     pthread_mutex_unlock(&g_wave_mu);
++    if (first) dm_thermal_relief_gpu_fault();
+     return first;
+ }
+ static void gpu_lost_check(NSError *e, const char *where) {
+diff --git a/dm/host/hle_oe.c b/dm/host/hle_oe.c
+index 2bd1deb..0d384c1 100644
+--- a/dm/host/hle_oe.c
++++ b/dm/host/hle_oe.c
+@@ -344,12 +344,63 @@ HLE_FORCE("_ZN2nn2oe30InitializeCopyrightFrameBufferEPvm", "copyright overlay bu
+ HLE_FORCE("_ZN2nn2oe17SetCopyrightImageEPKvmiiiiNS0_16WindowOriginModeE", "copyright overlay image; the host has no system screenshot", void, h_oe_CopyrightImage, const void *p, size_t n, int x, int y, int w, int h, int origin) { (void)p; (void)n; (void)x; (void)y; (void)w; (void)h; (void)origin; }
+ HLE_FORCE("_ZN2nn2oe22SetCopyrightVisibilityEb", "copyright overlay visibility; the host has no system screenshot", void, h_oe_CopyrightVisible, int on) { (void)on; }
+ 
+-// OperationMode: 0 Handheld, 1 Console; PerformanceMode: 0 Normal, 1 Boost (one-to-one with the operation mode)
++// Thermal relief (iOS): a hot device runs the game a step lighter, whatever its frame pacing. Once the device has been thermally serious or worse for RELIEF_AFTER_NS, or from a
++// GPU fault wave on (iOS times out GPU work before it revokes the process's GPU access), the performance mode reads Normal, as on a Switch taken off its dock: a game picks its
++// handheld render size from it. The operation mode stays, so the controllers stay where they are. It ends after RELIEF_CALM_NS of fair or better. DM_THERMAL_RELIEF=0 turns it off
++#define RELIEF_AFTER_NS 20000000000ull
++#define RELIEF_CALM_NS 120000000000ull
++int dm_thermal_now(void);   // 0 nominal, 1 fair, 2 serious, 3 critical; -1 where the device does not say (the Mac)
++static pthread_mutex_t g_relief_mu = PTHREAD_MUTEX_INITIALIZER;
++static struct { uint64_t hot_since, calm_since, last; int on; } g_relief;
++static _Atomic int g_perf_relief;
++static int perf_mode(void) { return atomic_load(&g_perf_relief) ? 0 : dm_profile()->perf_boost ? 1 : opmode(); }
++static int relief_enabled(void) {
++    static _Atomic int on = -1;
++    if (atomic_load(&on) < 0) { const char *e = getenv("DM_THERMAL_RELIEF"); atomic_store(&on, !(e && !strcmp(e, "0"))); }
++    return atomic_load(&on);
++}
++static void relief_set(int on, const char *why) {   // g_relief_mu held
++    g_relief.on = on;
++    int was = perf_mode();
++    atomic_store(&g_perf_relief, on);
++    int now = perf_mode();
++    if (on && now == was) LOG("thermal relief (%s): the game already runs in Normal performance mode, nothing lighter to give", why);
++    else LOG("thermal relief %s (%s): performance mode %s", on ? "on" : "off", why, now ? "Boost" : "Normal");
++    if (now != was && g_ntf_perfmode) mq_push(MSG_PERFMODE);
++}
++static void relief_sample(int thermal, uint64_t now) {   // g_relief_mu held
++    if (thermal >= 2) {
++        g_relief.calm_since = 0;
++        if (!g_relief.hot_since) g_relief.hot_since = now;
++        if (!g_relief.on && now - g_relief.hot_since >= RELIEF_AFTER_NS) relief_set(1, "the device has been thermally serious for 20 s");
++        return;
++    }
++    g_relief.hot_since = 0;
++    if (!g_relief.on || thermal < 0) return;
++    if (!g_relief.calm_since) g_relief.calm_since = now;
++    else if (now - g_relief.calm_since >= RELIEF_CALM_NS) relief_set(0, "the device has been fair or cooler for 2 min");
++}
++void dm_thermal_relief_tick(void) {   // each presented frame; the thermal state is read once a second
++    if (!relief_enabled()) return;
++    uint64_t now = now_ns();
++    pthread_mutex_lock(&g_relief_mu);
++    if (now - g_relief.last >= 1000000000ull) { g_relief.last = now; relief_sample(dm_thermal_now(), now); }
++    pthread_mutex_unlock(&g_relief_mu);
++}
++void dm_thermal_relief_gpu_fault(void) {   // the first command buffer of a GPU fault wave failed
++    if (!relief_enabled()) return;
++    pthread_mutex_lock(&g_relief_mu);
++    g_relief.calm_since = 0;
++    if (!g_relief.on) relief_set(1, "a GPU fault wave");
++    pthread_mutex_unlock(&g_relief_mu);
++}
++
++// OperationMode: 0 Handheld, 1 Console; PerformanceMode: 0 Normal, 1 Boost (one-to-one with the operation mode, Normal under thermal relief)
+ HLE_FORCE("_ZN2nn2oe16GetOperationModeEv", "operation mode query; a fixed value from DM_OPMODE", int, h_oe_GetOpMode, void) { return opmode(); }
+ // Profile perf_mode boost: Boost whatever the operation mode, a combination a Switch 1 never reports, so a profile choice and not a default. Rhythm Heaven Groove keeps one flag per mode
+ //   (main+0xa764 / main+0xa784): console means a TV, which gets a latency calibration (main+0x20d0, scene script main+0x4c0820), and Boost alone picks its 1920x1080 draw size
+ //   (table main+0xada6d0, else 1280x720). Handheld with Boost: no TV calibration on a phone, full-size drawing
+-HLE_FORCE("_ZN2nn2oe18GetPerformanceModeEv", "performance mode query; same as the operation mode (profile perf_mode boost: Boost)", int, h_oe_GetPerfMode, void) { return dm_profile()->perf_boost ? 1 : opmode(); }
++HLE_FORCE("_ZN2nn2oe18GetPerformanceModeEv", "performance mode query; same as the operation mode (profile perf_mode boost: Boost; thermal relief: Normal)", int, h_oe_GetPerfMode, void) { return perf_mode(); }
+ // SDK 11 calls of Monster Hunter Rise: the CPU overclock query reads an apm session the host never opened (null read in sdk+0x35258 at the start of nnMain, main+0x6bc8650);
+ // the default display resolution is the TV's (1080p docked) or the panel's (720p handheld) and only changes with the operation mode
+ // Taiko Risshiden V DX (SDK 12.3.3) turns it on in nnMain (main+0x2e1e4c): the setter goes through the same apm session (null read at sdk+0x362b8). The host does not scale clocks;
+diff --git a/dm/host/tests/t_oe.c b/dm/host/tests/t_oe.c
+index 0559302..5b9d5c9 100644
+--- a/dm/host/tests/t_oe.c
++++ b/dm/host/tests/t_oe.c
+@@ -27,6 +27,8 @@ static int hid_moves;   // hle_hid.c signals the npads' style events there; here
+ void dm_hid_opmode_changed(void) { hid_moves++; }
+ static unsigned pushed_users;
+ unsigned dm_account_pushed_users(void) { return pushed_users; }
++static int g_thermal = -1;
++int dm_thermal_now(void) { return g_thermal; }
+ static int checks, fails;
+ #define CHECK(c, s) do { checks++; int ok = !!(c); fails += !ok; printf("%s %s\n", ok ? "✓" : "✗", s); } while (0)
+ static void reset(void) { g_mqh = g_mqn = 0; g_focus = 1; g_seen = 1; g_applets = 0; g_opmode = 1; g_ntf_opmode = g_ntf_perfmode = 0; g_focus_mode = -1; }
+@@ -170,6 +172,35 @@ static void lang_checks(void) {
+     unsetenv("DM_LANG"); unsetenv("DM_CONTROL_NACP"); unsetenv("DM_ROMFS");
+     unlink(nacp); unlink(other); rmdir(dir);
+ }
++// Thermal relief: serious for 20 s turns a console-mode game's performance mode to Normal and tells it (31); 2 min of fair or cooler turns it back; a GPU fault wave turns it on at once
++static void check_thermal_relief(void) {
++    const uint64_t s = 1000000000ull;
++    reset(); g_opmode = 1; h_oe_SetPerfModeNtf(1);
++    memset(&g_relief, 0, sizeof g_relief); atomic_store(&g_perf_relief, 0);
++    relief_sample(2, 1 * s); relief_sample(2, 20 * s);
++    CHECK(h_oe_GetPerfMode() == 1 && empty(), "19 s of serious: still Boost, nothing told");
++    relief_sample(3, 21 * s);
++    CHECK(h_oe_GetPerfMode() == 0 && h_oe_GetOpMode() == 1 && pop_is(31) && empty(), "20 s of serious or worse: Normal performance, console mode kept, the game told once");
++    relief_sample(1, 22 * s); relief_sample(2, 23 * s); relief_sample(1, 24 * s); relief_sample(1, 143 * s);
++    CHECK(h_oe_GetPerfMode() == 0, "a serious sample restarts the 2 min of calm");
++    relief_sample(1, 144 * s);
++    CHECK(h_oe_GetPerfMode() == 1 && pop_is(31) && empty(), "2 min of fair or cooler: Boost again, the game told");
++    relief_sample(-1, 145 * s); relief_sample(-1, 400 * s);
++    CHECK(h_oe_GetPerfMode() == 1 && empty(), "a device that does not say its thermal state changes nothing");
++    dm_thermal_relief_gpu_fault();
++    CHECK(h_oe_GetPerfMode() == 0 && pop_is(31) && empty(), "a GPU fault wave: Normal at once");
++    dm_thermal_relief_gpu_fault();
++    CHECK(empty(), "the next wave tells nothing new");
++    relief_sample(0, 401 * s); relief_sample(0, 521 * s);
++    CHECK(h_oe_GetPerfMode() == 1 && pop_is(31), "and it ends after 2 min of calm");
++    reset(); g_opmode = 0; h_oe_SetPerfModeNtf(1);
++    memset(&g_relief, 0, sizeof g_relief); atomic_store(&g_perf_relief, 0);
++    relief_sample(2, 1 * s); relief_sample(2, 21 * s);
++    CHECK(h_oe_GetPerfMode() == 0 && empty(), "handheld is Normal already: nothing to tell");
++    memset(&g_relief, 0, sizeof g_relief); atomic_store(&g_perf_relief, 0);
++    reset();
++}
++
+ int main(void) {
+     unsetenv("DM_OE_SCRIPT"); reset();
+     CHECK(h_oe_InactivityMode() == 0 && !h_oe_InactivityExtQ(), "inactivity extension starts disabled");
+@@ -291,5 +322,6 @@ int main(void) {
+     CHECK(empty() && h_oe_GetFocus() == 1, "crash-report service switches require no SDK proxy or notifications");
+     plan_checks();
+     lang_checks();
++    check_thermal_relief();
+     printf("== oe %d checks, %d failed ==\n", checks, fails); return fails != 0;
+ }

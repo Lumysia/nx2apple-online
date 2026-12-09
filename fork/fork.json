@@ -42,7 +42,8 @@
     "9029-gfx-scarlet-and-violet-at-30-fps-display-paced-thermal-cap.patch",
     "9030-host-a-retired-big-stack-is-unmapped-only-after.patch",
     "9031-front-ios-a-shell-panel-over-the-game-can-hold-t.patch",
-    "9032-host-net-a-running-game-s-network-follows-its-ro.patch"
+    "9032-host-net-a-running-game-s-network-follows-its-ro.patch",
+    "9033-host-oe-a-hot-device-runs-the-game-in-normal-per.patch"
   ],
   "skipped_releases": [
     "v1.5.3"
