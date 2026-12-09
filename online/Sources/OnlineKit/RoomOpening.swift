@@ -22,6 +22,7 @@ public struct RoomOpening: Equatable, Sendable {
 @MainActor
 protocol RoomOpener {
     func open(_ opening: RoomOpening, on p2p: P2PFriends) async -> Bool
+    func join(_ link: String, on p2p: P2PFriends) async -> Bool
 }
 
 struct BurrowRoomOpener: RoomOpener {
@@ -30,6 +31,10 @@ struct BurrowRoomOpener: RoomOpener {
             return await p2p.hostPublicRoom(titleID: opening.titleID, version: version, game: opening.game, places: opening.places, note: opening.note)
         }
         return await p2p.hostRoom(titleID: opening.titleID, game: opening.game)
+    }
+
+    func join(_ link: String, on p2p: P2PFriends) async -> Bool {
+        await p2p.joinRoom(link)
     }
 }
 

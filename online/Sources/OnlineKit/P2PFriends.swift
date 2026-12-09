@@ -651,6 +651,7 @@ public final class P2PFriends: ObservableObject {
         Task { await loadGroups(); await loadConversations() }
         resumeDownloads()
         if let lastShared { Task { await share(lastShared, friends: lastSharedWithFriends) } }
+        Task { await resumeRoom() }
         if let link = awaitingPlayer {
             awaitingPlayer = nil
             notice = nil
@@ -725,7 +726,7 @@ public final class P2PFriends: ObservableObject {
         case .room(let event):
             roomEvent(event)
         case .roomOpenedAgain:
-            Task { await roomOpenedAgain() }
+            Task { await resumeRoom() }
         case .message(let person, let entry, _):
             chatMessage(from: person, entry)
         case .delivered(let person, let ids):
