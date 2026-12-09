@@ -2310,6 +2310,8 @@
   "ios.ui.online.rooms.version.same": "与你的版本相同",
   "ios.ui.online.rooms.waiting": "等待好友加入…",
   "ios.ui.online.rooms.you": "你",
+  "ios.ui.online.saved.note": "给自己的笔记和文件，所有设备上都能看到。",
+  "ios.ui.online.saved.title": "收藏的消息",
   "ios.ui.online.settings.chats": "聊天",
   "ios.ui.online.settings.readReceipts": "已读回执",
   "ios.ui.online.settings.readReceiptsNote": "好友能看到你读了他们的消息，你也能看到他们读了你的。一方关掉，双方都看不到。",

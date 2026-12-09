@@ -719,5 +719,7 @@
   "ios.ui.online.rooms.gameRunning": "游戏还在运行",
   "ios.ui.online.rooms.gameRunningNote": "离开房间后联机就结束了。需要的话先在游戏里存档，然后退出游戏，或者继续离线玩。",
   "ios.ui.online.rooms.quitGame": "退出游戏",
-  "ios.ui.online.rooms.keepOffline": "继续离线玩"
+  "ios.ui.online.rooms.keepOffline": "继续离线玩",
+  "ios.ui.online.saved.title": "收藏的消息",
+  "ios.ui.online.saved.note": "给自己的笔记和文件，所有设备上都能看到。"
 }

@@ -20,6 +20,7 @@ struct FriendsListView: View {
         let directory = p2p.directory
         List(selection: $selection) {
             if let room = p2p.room { RoomChatListRow(room: room, selection: $selection, p2p: p2p) }
+            if let saved = p2p.savedMessages { savedSection(saved) }
             addFriendSection(empty: directory.online.isEmpty && directory.offline.isEmpty)
             if !directory.requests.isEmpty { requestsSection(directory.requests) }
             if !directory.online.isEmpty { friendsSection(ShellStrings.text("Online"), directory.online) }
@@ -92,6 +93,26 @@ struct FriendsListView: View {
             }
         } header: {
             CountedHeader(title: title, count: players.count)
+        }
+    }
+
+    private func savedSection(_ id: String) -> some View {
+        let last = p2p.chatList.first { $0.person == id }?.last
+        return Section {
+            NavigationLink(value: FriendsRoute.conversation(id)) {
+                HStack(spacing: 12) {
+                    FriendPicture(player: friends.person(id), friends: friends, size: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(ShellStrings.text("Saved messages")).lineLimit(1)
+                        Text(last.map { $0.text.isEmpty ? ShellStrings.text("File") : $0.text }
+                             ?? ShellStrings.text("Notes and files for yourself, on all your devices."))
+                            .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            }
+            .onlineRow(selected: selection == .conversation(id))
+            .accessibilityIdentifier("friends.saved")
+            .shellTarget("onl.friends.saved") { selection = .conversation(id) }
         }
     }
 

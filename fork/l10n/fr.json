@@ -719,5 +719,7 @@
   "ios.ui.online.rooms.gameRunning": "Le jeu est toujours lancé",
   "ios.ui.online.rooms.gameRunningNote": "Quitter le salon met fin au jeu en ligne. Sauvegardez d’abord si le jeu le demande, puis quittez-le ou continuez hors ligne.",
   "ios.ui.online.rooms.quitGame": "Quitter le jeu",
-  "ios.ui.online.rooms.keepOffline": "Continuer hors ligne"
+  "ios.ui.online.rooms.keepOffline": "Continuer hors ligne",
+  "ios.ui.online.saved.title": "Messages enregistrés",
+  "ios.ui.online.saved.note": "Des notes et des fichiers pour vous, sur tous vos appareils."
 }

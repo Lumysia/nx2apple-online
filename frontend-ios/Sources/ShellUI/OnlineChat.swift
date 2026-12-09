@@ -42,7 +42,8 @@ struct OnlineChatView: View {
 
     private var group: ChatGroup? { p2p.group(conversation) }
     private var player: Person? { friends.person(conversation) }
-    private var title: String { group?.name ?? player?.displayName ?? ShellStrings.text("Someone") }
+    private var saved: Bool { p2p.isSavedMessages(conversation) }
+    private var title: String { saved ? ShellStrings.text("Saved messages") : group?.name ?? player?.displayName ?? ShellStrings.text("Someone") }
     private var messages: [ChatMessage] { p2p.messages(with: conversation) }
     private var canWrite: Bool { group?.canWrite ?? true }
     private var canSend: Bool { canWrite && !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -196,7 +197,7 @@ struct OnlineChatView: View {
                 FriendPicture(player: player, friends: friends, size: 84, status: player?.status)
             }
             Text(title).font(.title3.weight(.semibold))
-            Text(ShellStrings.text("No messages yet. Say hello to \(title)."))
+            Text(saved ? ShellStrings.text("Notes and files for yourself, on all your devices.") : ShellStrings.text("No messages yet. Say hello to \(title)."))
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(.top, 48)
@@ -512,7 +513,7 @@ struct ChatBubble: View {
                 Text(verbatim: "·")
                 Text(ShellStrings.text("edited")).accessibilityIdentifier("chat.edited")
             }
-            if message.mine, !message.retracted {
+            if message.mine, !message.retracted, !p2p.isSavedMessages(conversation) {
                 Image(systemName: message.delivery.symbol)
                     .font(.system(size: 9, weight: .semibold))
                     .accessibilityLabel(ShellStrings.text(String.LocalizationValue(message.delivery.text)))

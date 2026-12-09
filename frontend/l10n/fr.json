@@ -2310,6 +2310,8 @@
   "ios.ui.online.rooms.version.same": "Même version que la vôtre",
   "ios.ui.online.rooms.waiting": "En attente de tes amis…",
   "ios.ui.online.rooms.you": "Toi",
+  "ios.ui.online.saved.note": "Des notes et des fichiers pour vous, sur tous vos appareils.",
+  "ios.ui.online.saved.title": "Messages enregistrés",
   "ios.ui.online.settings.chats": "Discussions",
   "ios.ui.online.settings.readReceipts": "Accusés de lecture",
   "ios.ui.online.settings.readReceiptsNote": "Vos amis voient quand vous lisez leurs messages, et vous voyez quand ils lisent les vôtres. Désactivé pour l'un, désactivé pour les deux.",

@@ -2310,6 +2310,8 @@
   "ios.ui.online.rooms.version.same": "내 버전과 같아요",
   "ios.ui.online.rooms.waiting": "친구가 들어오길 기다리는 중…",
   "ios.ui.online.rooms.you": "나",
+  "ios.ui.online.saved.note": "나를 위한 메모와 파일, 모든 기기에서.",
+  "ios.ui.online.saved.title": "저장한 메시지",
   "ios.ui.online.settings.chats": "채팅",
   "ios.ui.online.settings.readReceipts": "읽음 표시",
   "ios.ui.online.settings.readReceiptsNote": "친구는 내가 메시지를 읽었는지, 나는 친구가 읽었는지 볼 수 있어요. 한쪽이 끄면 둘 다 꺼져요.",

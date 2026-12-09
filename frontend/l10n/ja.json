@@ -2309,6 +2309,8 @@
   "ios.ui.online.rooms.version.same": "あなたと同じバージョン",
   "ios.ui.online.rooms.waiting": "フレンドの参加を待っています…",
   "ios.ui.online.rooms.you": "あなた",
+  "ios.ui.online.saved.note": "自分用のメモとファイル。すべてのデバイスで使えます。",
+  "ios.ui.online.saved.title": "保存したメッセージ",
   "ios.ui.online.settings.chats": "チャット",
   "ios.ui.online.settings.readReceipts": "既読表示",
   "ios.ui.online.settings.readReceiptsNote": "フレンドはあなたが既読にしたことを、あなたもフレンドの既読を見られます。片方がオフなら両方オフです。",
