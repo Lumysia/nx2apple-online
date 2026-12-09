@@ -136,23 +136,9 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - name: ShellUI on the Simulator
         working-directory: frontend-ios
-        env:
-          CAPTURES: ${{ github.event_name == 'workflow_dispatch' && inputs.captures }}
         run: |
-          if [ "$CAPTURES" = true ]; then export TEST_RUNNER_NX_ONLINE_CAPTURE_DIR="$RUNNER_TEMP/captures"; fi
           xcodebuild test -scheme ShellUI-Package -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath "$RUNNER_TEMP/dd-package" -quiet \
             -only-testing:ShellUITests -resultBundlePath "$RUNNER_TEMP/results/ShellUI.xcresult"
-      - name: The friends screen in every other language
-        if: github.event_name == 'workflow_dispatch' && inputs.captures
-        working-directory: frontend-ios
-        env:
-          TEST_RUNNER_NX_ONLINE_CAPTURE_DIR: ${{ runner.temp }}/captures
-        run: |
-          for lang in zh-Hans:CN de:DE es:ES fr:FR it:IT ja:JP ko:KR pt-BR:BR sv:SE; do
-            xcodebuild test -scheme ShellUI-Package -destination "id=${{ steps.sim.outputs.id }}" -derivedDataPath "$RUNNER_TEMP/dd-package" -quiet \
-              -testLanguage "${lang%%:*}" -testRegion "${lang##*:}" -only-testing:ShellUITests/OnlineFriendsCaptureTests \
-              -resultBundlePath "$RUNNER_TEMP/results/ShellUI-${lang%%:*}.xcresult"
-          done
       - name: ShellDemo and its tests build for the Simulator
         run: |
           xcodebuild build-for-testing -project frontend-ios/Demo/ShellDemo.xcodeproj -scheme ShellDemo -destination "id=${{ steps.sim.outputs.id }}" \
@@ -173,12 +159,6 @@ jobs:
               for child in node.get("children", []): walk(child, path + [name] if node.get("nodeType") in ("Test Suite", "Unit test bundle", "UI test bundle") else path)
           for root in json.load(sys.stdin).get("testNodes", []): walk(root, [])'
           done
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: online-captures-ios
-          path: ${{ runner.temp }}/captures
-          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: always()
         with:
