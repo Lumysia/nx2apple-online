@@ -57921,6 +57921,70 @@
         }
       }
     },
+    "This device is hot: the game may run slower and with simpler graphics.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät ist heiß: Das Spiel läuft vielleicht langsamer und mit einfacherer Grafik."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is hot: the game may run slower and with simpler graphics."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo está caliente: el juego puede ir más lento y con gráficos más simples."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil chauffe : le jeu peut ralentir et avoir des graphismes plus simples."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo dispositivo è caldo: il gioco potrebbe andare più lento e con una grafica più semplice."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスが熱くなっています。ゲームの動作が遅くなったり、グラフィックが簡略化されたりすることがあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기가 뜨겁습니다. 게임이 느려지거나 그래픽이 단순해질 수 있습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo está quente: o jogo pode ficar mais lento e com gráficos mais simples."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enheten är varm: spelet kan gå långsammare och med enklare grafik."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备有点烫：游戏可能会变慢，画面也会简化。"
+          }
+        }
+      }
+    },
     "This device leaves the profile's online player. The player keeps its friends and other devices, and saves stop syncing here.": {
       "localizations": {
         "de": {

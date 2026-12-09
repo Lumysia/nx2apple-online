@@ -2192,6 +2192,7 @@
   "ios.ui.online.group.role.reader": "읽기만 가능",
   "ios.ui.online.group.setRole": "역할: %@",
   "ios.ui.online.group.title": "그룹 정보",
+  "ios.ui.online.heat.warning": "이 기기가 뜨겁습니다. 게임이 느려지거나 그래픽이 단순해질 수 있습니다.",
   "ios.ui.online.invite.ended": "방이 닫혔어요",
   "ios.ui.online.invite.game": "게임",
   "ios.ui.online.invite.hosted": "방장: %@",

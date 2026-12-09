@@ -2191,6 +2191,7 @@
   "ios.ui.online.group.role.reader": "閲覧のみ",
   "ios.ui.online.group.setRole": "役割：%@",
   "ios.ui.online.group.title": "グループの詳細",
+  "ios.ui.online.heat.warning": "このデバイスが熱くなっています。ゲームの動作が遅くなったり、グラフィックが簡略化されたりすることがあります。",
   "ios.ui.online.invite.ended": "ルームは閉じました",
   "ios.ui.online.invite.game": "ゲーム",
   "ios.ui.online.invite.hosted": "ホスト: %@",

@@ -797,5 +797,6 @@
   "ios.ui.online.sync.skip": "Continuar sin esperar",
   "ios.ui.online.sync.unreachable": "Tus otros dispositivos no están disponibles",
   "ios.ui.online.sync.unreachableNote": "Tus chats llegarán en cuanto uno de tus otros dispositivos esté en línea. Ya puedes empezar a jugar.",
-  "ios.ui.online.sync.continue": "Continuar"
+  "ios.ui.online.sync.continue": "Continuar",
+  "ios.ui.online.heat.warning": "Este dispositivo está caliente: el juego puede ir más lento y con gráficos más simples."
 }

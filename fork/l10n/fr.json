@@ -797,5 +797,6 @@
   "ios.ui.online.sync.skip": "Continuer sans attendre",
   "ios.ui.online.sync.unreachable": "Vos autres appareils sont injoignables",
   "ios.ui.online.sync.unreachableNote": "Vos discussions arriveront dès qu’un de vos autres appareils sera en ligne. Vous pouvez commencer à jouer dès maintenant.",
-  "ios.ui.online.sync.continue": "Continuer"
+  "ios.ui.online.sync.continue": "Continuer",
+  "ios.ui.online.heat.warning": "Cet appareil chauffe : le jeu peut ralentir et avoir des graphismes plus simples."
 }
