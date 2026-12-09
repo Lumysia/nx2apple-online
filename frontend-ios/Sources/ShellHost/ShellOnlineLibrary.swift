@@ -23,12 +23,12 @@ import ShellUI
         return ids
     }
 
-    static func games(_ details: [GameDetail], ids: (String) -> [String]) -> [OnlineGameInfo] {
-        details.map { OnlineGameInfo(titleID: $0.game.id, name: $0.game.title, version: $0.game.version, communicationIDs: ids($0.game.id)) }
+    static func games(_ details: [GameDetail], ids: (String) -> [String], icon: (String) -> URL?) -> [OnlineGameInfo] {
+        details.map { OnlineGameInfo(titleID: $0.game.id, name: $0.game.title, version: $0.game.version, communicationIDs: ids($0.game.id), icon: icon($0.game.id)) }
     }
 
-    public static func publish(_ details: [GameDetail], ids: (String) -> [String]) {
-        let games = games(details, ids: ids)
+    public static func publish(_ details: [GameDetail], ids: (String) -> [String], icon: (String) -> URL?) {
+        let games = games(details, ids: ids, icon: icon)
         let byID = Dictionary(games.map { ($0.titleID, $0) }, uniquingKeysWith: { first, _ in first })
         OnlineLibrary.lookup = { byID[$0.uppercased()] }
         OnlineLibrary.all = { games }
@@ -38,8 +38,8 @@ import ShellUI
 extension ShellHostModel {
     func publishOnlineLibrary() {
         let entries = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        ShellOnlineLibrary.publish(details) { [self] id in
+        ShellOnlineLibrary.publish(details, ids: { [self] id in
             ShellOnlineLibrary.communicationIDs(appFolder: appFolder(for: id), frameworkURL: entries[id]?.frameworkURL)
-        }
+        }, icon: { entries[$0]?.iconURL })
     }
 }

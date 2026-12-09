@@ -336,7 +336,7 @@ struct OnlineChatView: View {
         sending = true
         problem = nil
         Task {
-            if await p2p.send(text, to: conversation), draft == text { draft = "" }
+            if await p2p.send(text, to: conversation) != nil, draft == text { draft = "" }
             sending = false
             typing = true
         }
@@ -382,7 +382,7 @@ struct OnlineChatView: View {
         var first = true
         for start in stride(from: 0, to: files.count, by: ChatOutbox.perMessage) {
             let chunk = Array(files[start..<min(start + ChatOutbox.perMessage, files.count)])
-            guard await p2p.send(files: chunk, caption: first ? caption : "", to: conversation) else { return }
+            guard await p2p.send(files: chunk, caption: first ? caption : "", to: conversation) != nil else { return }
             if first, draft == caption { draft = "" }
             first = false
         }
@@ -452,9 +452,7 @@ struct ChatBubble: View {
 
     private static let corner = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
-    private var roomLink: String? {
-        message.text.split(whereSeparator: \.isWhitespace).map(String.init).first { $0.hasPrefix("nx2a-online://room/") }
-    }
+    private var invite: RoomInvite? { RoomInvite.read(message.text) }
 
     private var sender: String { author?.displayName ?? ShellStrings.text("Someone") }
 
@@ -474,15 +472,6 @@ struct ChatBubble: View {
                     .contentShape(.contextMenuPreview, Self.corner)
                     #endif
                     .contextMenu { menu }
-                if let link = roomLink, !message.mine, !p2p.inRoom(link: link) {
-                    Button { Task { await OnlineLinks.join(link, friends: p2p) } } label: {
-                        Label(ShellStrings.text("Join"), systemImage: "shareplay")
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(p2p.roomBusy)
-                    .accessibilityIdentifier("chat.join")
-                    .shellTarget("onl.chat.join.\(message.id)", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { Task { await OnlineLinks.join(link, friends: p2p) } }
-                }
                 footer
             }
             .frame(maxWidth: 520, alignment: message.mine ? .trailing : .leading)
@@ -503,7 +492,9 @@ struct ChatBubble: View {
                     ChatAttachmentView(attachment: attachment, person: message.author.isEmpty ? conversation : message.author, sender: sender,
                                        senderAway: author?.status == .offline && !message.mine, p2p: p2p, open: open)
                 }
-                if !message.text.isEmpty {
+                if let invite {
+                    OnlineRoomInvite(invite: invite, sender: sender, message: message.id, p2p: p2p)
+                } else if !message.text.isEmpty {
                     Text(message.text)
                         .foregroundStyle(message.mine ? Color.black : Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -517,7 +508,7 @@ struct ChatBubble: View {
     private var footer: some View {
         HStack(spacing: 4) {
             Text(message.sent.formatted(date: .omitted, time: .shortened))
-            if message.edited != nil, !message.retracted {
+            if message.edited != nil, !message.retracted, invite == nil {
                 Text(verbatim: "·")
                 Text(ShellStrings.text("edited")).accessibilityIdentifier("chat.edited")
             }

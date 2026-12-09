@@ -65,11 +65,11 @@ import BurrowModel
         }
     }
 
-    func testARoomLinkInAMessageOffersToJoin() {
-        XCTAssertEqual(ChatInvite.room(in: "come play nx2a-online://room/0100F2C0115B6000/K7P4-QX2M-9TDA now"),
+    func testARoomLinkInAMessageShowsAsAnInvite() {
+        XCTAssertEqual(RoomInvite.read("come play nx2a-online://room/0100F2C0115B6000/K7P4-QX2M-9TDA now")?.link,
                        "nx2a-online://room/0100F2C0115B6000/K7P4-QX2M-9TDA")
-        XCTAssertNil(ChatInvite.room(in: "no link here"))
-        XCTAssertNil(ChatInvite.room(in: "nx2a-online://friend/abc"))
+        XCTAssertNil(RoomInvite.read("no link here"))
+        XCTAssertNil(RoomInvite.read("nx2a-online://friend/abc"))
     }
 
     func testFileSizesAndPlayTimesRead() {

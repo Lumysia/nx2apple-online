@@ -6,12 +6,14 @@ public struct OnlineGameInfo: Equatable, Sendable {
     public var version: String
     /// The local communication ids of its control data (`OnlineTitles.communicationIDs(nacp:)`): the games it plays with.
     public var communicationIDs: [String]
+    public var icon: URL?
 
-    public init(titleID: String, name: String, version: String = "", communicationIDs: [String] = []) {
+    public init(titleID: String, name: String, version: String = "", communicationIDs: [String] = [], icon: URL? = nil) {
         self.titleID = titleID.uppercased()
         self.name = name
         self.version = version
         self.communicationIDs = communicationIDs.map { $0.uppercased() }
+        self.icon = icon
     }
 }
 

@@ -11,7 +11,12 @@ import UIKit
 public final class P2PFriends: Friends {
     public static let shared = P2PFriends()
 
-    @Published public internal(set) var room: OnlineRoom?
+    @Published public internal(set) var room: OnlineRoom? {
+        didSet {
+            guard let room, room.link == oldValue?.link, room.everyone.filter(\.connected).count != oldValue?.everyone.filter(\.connected).count else { return }
+            updateInvites(for: room)
+        }
+    }
     @Published public internal(set) var roomActivity: RoomActivity = .idle
     @Published public internal(set) var endedRoomTitle: String?
     @Published public internal(set) var awaitingPlayer: String?

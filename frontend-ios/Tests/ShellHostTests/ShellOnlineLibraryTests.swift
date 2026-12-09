@@ -29,8 +29,10 @@ import Testing
         let saved = (OnlineLibrary.lookup, OnlineLibrary.all)
         defer { OnlineLibrary.lookup = saved.0; OnlineLibrary.all = saved.1 }
         let tile = GameTile(id: "01008F6008C5E000", title: "Pokémon Violet", version: "3.0.1")
-        ShellOnlineLibrary.publish([GameDetail(game: tile)]) { _ in ids }
+        let icon = URL(fileURLWithPath: "/games/violet/icon.png")
+        ShellOnlineLibrary.publish([GameDetail(game: tile)], ids: { _ in ids }, icon: { _ in icon })
         #expect(OnlineLibrary.game("01008f6008c5e000")?.communicationIDs == ids)
+        #expect(OnlineLibrary.game("01008f6008c5e000")?.icon == icon, "an invite card draws the game's own icon")
         #expect(OnlineLibrary.all().map(\.titleID) == ["01008F6008C5E000"])
         let room = OnlineRoom(titleID: "0100A3D008C5C000", code: "K7P4", hosting: false, players: 2)
         #expect(room.isFor("01008F6008C5E000"), "a Scarlet room is for Violet when Violet's control data names Scarlet")

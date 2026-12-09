@@ -78,6 +78,15 @@ struct RoomControls: View {
                 if p2p.notice == .roomBack {
                     Text(ShellStrings.text("Your room opened again after the app closed. Close it here when you are done.")).font(.footnote).foregroundStyle(.secondary)
                 }
+                if let until = room.hostAwayUntil {
+                    HStack(spacing: 6) {
+                        Image(systemName: "hourglass")
+                        Text(ShellStrings.text("Host away, waiting"))
+                        Text(timerInterval: Date()...max(until, Date()), countsDown: true).monospacedDigit()
+                    }
+                    .font(.footnote).foregroundStyle(.orange)
+                    .accessibilityIdentifier("room.hostAway")
+                }
                 if room.members.isEmpty {
                     Text(ShellStrings.text("Waiting for friends to join…")).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -155,6 +164,12 @@ struct RoomControls: View {
         } else if p2p.phase == .needsSetup {
             Text(ShellStrings.text("Create your player in Friends first, then open a room here.")).font(.footnote).foregroundStyle(.secondary)
         } else {
+            if let ended = p2p.endedRoomTitle, OnlineTitles.playTogether(ended, titleID) {
+                Text(ShellStrings.text("The room ended while the host was away.")).font(.footnote).foregroundStyle(.secondary)
+                Button(ShellStrings.text("Open a new room"), action: reopen).onlinePrimaryButton().disabled(p2p.roomBusy)
+                    .accessibilityIdentifier("room.reopen")
+                    .shellTarget("onl.room.reopen", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule, action: reopen)
+            }
             ForEach(p2p.roomOffers(titleID: titleID)) { offer in
                 HStack {
                     Text(offer.ownDevice ? ShellStrings.text("Your \(offer.host) is hosting this game.") : ShellStrings.text("\(offer.host) is hosting this game."))
@@ -177,11 +192,13 @@ struct RoomControls: View {
                     .accessibilityIdentifier("room.join")
                     .shellTarget("onl.room.join", enabled: !p2p.roomBusy && !link.trimmingCharacters(in: .whitespaces).isEmpty, radius: ShellFocusTarget.capsule, action: join)
             }
-            if let notice = p2p.notice {
+            if let notice = p2p.notice, notice != .roomClosed || p2p.endedRoomTitle == nil {
                 Text(notice.text).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
+
+    private func reopen() { Task { _ = await p2p.reopenEndedRoom() } }
 
     private func opened(_ room: OnlineRoom) {
         opening = false
