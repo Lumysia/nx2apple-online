@@ -117,12 +117,16 @@ start=$SECONDS
 # Gate: the real Mac host (front_mac.m and the rest, linked) and the iOS shell must compile before anything is installed;
 # tests alone once let a host that did not build reach /Applications. LOCAL_BUILD_SKIP_GATE=1 skips it (never for an install).
 if [ -z "${LOCAL_BUILD_SKIP_GATE:-}" ]; then
-    GATE_GAME=010047700D540000
-    echo "local-build: gate: Mac host for $GATE_GAME and the iOS shell"
+    # The Mac host is built for one game this Mac has: NXO_GATE_GAME (.local/settings.sh), else the game whose host was
+    # built last. A Mac that has built none skips the host step and says so.
+    GATE_GAME=${NXO_GATE_GAME:-$(ls -t engine/dm/host/gen/*/dmhost 2> /dev/null | head -1 | xargs -n1 dirname 2> /dev/null | xargs -n1 basename 2> /dev/null)}
+    echo "local-build: gate: Mac host for ${GATE_GAME:-no game yet} and the iOS shell"
     python3 tools/engine.py sync > "$L/gate-sync.log" 2>&1 || { tail -5 "$L/gate-sync.log"; echo "local-build: gate: engine sync failed" >&2; exit 1; }
     # Only the slices an install uses (no iOS simulator); a package already built from its pin is not built again.
     APPLE_PLATFORMS="macos ios" bash fork/packages.sh > "$L/gate-packages.log" 2>&1 || { tail -5 "$L/gate-packages.log"; echo "local-build: gate: Burrow or nxroomserver failed" >&2; exit 1; }
-    if ! (cd engine/dm/host && make GAME=$GATE_GAME gen/$GATE_GAME/dmhost) > "$L/gate-host.log" 2>&1; then
+    if [ -z "$GATE_GAME" ]; then
+        echo "local-build: gate: no game's Mac host has been built here yet (or set NXO_GATE_GAME), the host step is skipped"
+    elif ! (cd engine/dm/host && make GAME="$GATE_GAME" "gen/$GATE_GAME/dmhost") > "$L/gate-host.log" 2>&1; then
         grep -E "error" "$L/gate-host.log" | head -10
         echo "local-build: gate: the Mac host does not build, nothing installed (log: $L/gate-host.log)" >&2
         exit 1

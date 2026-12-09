@@ -6,6 +6,7 @@
 #   NXO_EXTERNAL_CAP_GB     size cap of the shared Cargo target there (default 200)
 #   NXO_INTERNAL_CAP_GB     the cap on the internal disk (default 15)
 #   NXO_MIN_FREE_GB         no build on the internal disk with less free (default 30)
+#   NXO_GATE_GAME           the title id whose Mac host the install gate builds (default: the last one built here)
 nxo_root=${NXO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
 [ -f "$nxo_root/.local/settings.sh" ] && source "$nxo_root/.local/settings.sh"
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
