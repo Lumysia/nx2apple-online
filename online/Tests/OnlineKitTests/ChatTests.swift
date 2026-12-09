@@ -7,7 +7,7 @@ final class ChatTests: XCTestCase {
         func entry(mine: Bool, edited: UInt64?, retracted: Bool) -> InboxEntry {
             InboxEntry(seq: 1, id: Data([1, 2]), kind: .direct, author: "a", mine: mine, sent: 1_700_000_000_000, received: 1_700_000_000_000,
                        text: "hi", replyTo: nil, attachments: [Attachment(hash: Data([9]), key: Data([8]), size: 3, name: "a.png", mime: "image/png")],
-                       delivered: true, edited: edited, retracted: retracted)
+                       delivered: true, edited: edited, retracted: retracted, held: false)
         }
         let gone = ChatMessage(entry(mine: true, edited: nil, retracted: true))
         XCTAssertTrue(gone.retracted)

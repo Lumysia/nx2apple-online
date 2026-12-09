@@ -429,6 +429,16 @@ struct ChatMessageActions {
     var canDelete = true
 }
 
+extension ChatMessage.Delivery {
+    var text: String {
+        switch self {
+        case .waiting: "Not delivered yet"
+        case .held: "On its way"
+        case .delivered: "Delivered"
+        }
+    }
+}
+
 struct ChatBubble: View {
     let message: ChatMessage
     let author: OnlinePlayer?
@@ -511,9 +521,9 @@ struct ChatBubble: View {
                 Text(ShellStrings.text("edited")).accessibilityIdentifier("chat.edited")
             }
             if message.mine, !message.retracted {
-                Image(systemName: message.delivered ? "checkmark" : "clock")
+                Image(systemName: message.delivery.symbol)
                     .font(.system(size: 9, weight: .semibold))
-                    .accessibilityLabel(message.delivered ? ShellStrings.text("Delivered") : ShellStrings.text("Not delivered yet"))
+                    .accessibilityLabel(ShellStrings.text(String.LocalizationValue(message.delivery.text)))
             }
         }
         .font(.caption2).foregroundStyle(.secondary)

@@ -1334,6 +1334,7 @@
   "friends.chat.editing": "メッセージを編集中",
   "friends.chat.empty": "まだメッセージはありません。%@ にあいさつしてみましょう。",
   "friends.chat.fileMessage": "ファイル",
+  "friends.chat.held": "配信中",
   "friends.chat.joinRoom": "ルームに参加",
   "friends.chat.loadEarlier": "以前のメッセージを読み込む",
   "friends.chat.message": "メッセージ",

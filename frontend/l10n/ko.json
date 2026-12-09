@@ -1335,6 +1335,7 @@
   "friends.chat.editing": "메시지 수정 중",
   "friends.chat.empty": "아직 메시지가 없어요. %@에게 인사해 보세요.",
   "friends.chat.fileMessage": "파일",
+  "friends.chat.held": "전송 중",
   "friends.chat.joinRoom": "방에 들어가기",
   "friends.chat.loadEarlier": "이전 메시지 불러오기",
   "friends.chat.message": "메시지",

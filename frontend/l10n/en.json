@@ -1334,6 +1334,7 @@
   "friends.chat.editing": "Editing a message",
   "friends.chat.empty": "No messages yet. Say hello to %@.",
   "friends.chat.fileMessage": "File",
+  "friends.chat.held": "On its way",
   "friends.chat.joinRoom": "Join the room",
   "friends.chat.loadEarlier": "Load earlier messages",
   "friends.chat.message": "Message",
