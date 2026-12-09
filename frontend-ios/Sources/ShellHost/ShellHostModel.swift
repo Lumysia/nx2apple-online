@@ -303,6 +303,8 @@ public struct ShellHostConfig: Sendable {
             guard let url = URL(string: "nx2apple://launch/\(titleID)") else { return }
             _ = self?.handleDeepLink(url)
         }
+        RunningGames.titles = { [config] in config.activeRunningGameID().map { [$0] } ?? [] }
+        RunningGames.quit = { [config] _ in config.requestStopRunningGame() }
         let watcher = GameDirectoryWatcher(
             appDataRoot: config.appDataRoot,
             hotFrameworksRoot: config.hotFrameworksRoot,
