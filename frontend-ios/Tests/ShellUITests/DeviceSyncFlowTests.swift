@@ -39,15 +39,12 @@ import XCTest
         for state in [DeviceSync.waiting(messages: 12, chats: 3), .syncing(received: 120, expected: 480, fraction: 0.25), .unreachable] {
             let p2p = P2PFriends.sample(hosting: nil)
             p2p.deviceSync = state
-            var closed = false
-            let scopes = host(DeviceSyncCover(p2p: p2p) { closed = true })
+            let scopes = host(DeviceSyncCover(p2p: p2p))
             waitUntil { syncShown(scopes) }
             XCTAssertTrue(scopes.back(), "\(state)")
             XCTAssertEqual(p2p.deviceSync, state, "back does not skip the sync")
-            XCTAssertFalse(closed, "\(state)")
             try XCTUnwrap(scopes.targets.first { $0.id == "onl.sync.continue" }, "\(state): \(scopes.targets.map(\.id))").activate()
             XCTAssertNil(p2p.deviceSync, "\(state)")
-            XCTAssertTrue(closed, "\(state)")
             window?.isHidden = true
         }
     }

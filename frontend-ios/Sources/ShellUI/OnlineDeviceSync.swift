@@ -3,7 +3,6 @@ import SwiftUI
 
 struct DeviceSyncCover: View {
     @ObservedObject var p2p: P2PFriends
-    let close: () -> Void
 
     var body: some View {
         let sync = p2p.deviceSync ?? .waiting(messages: 0, chats: 0)
@@ -58,29 +57,16 @@ struct DeviceSyncCover: View {
         }
     }
 
-    private func goOn() {
-        p2p.continueWithoutWaiting()
-        close()
-    }
-}
-
-private struct DeviceSyncPrompt: ViewModifier {
-    @ObservedObject var p2p: P2PFriends
-    @State private var showing = false
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: p2p.deviceSync != nil, initial: true) { _, syncing in showing = syncing }
-            #if os(iOS)
-            .fullScreenCover(isPresented: $showing) { DeviceSyncCover(p2p: p2p) { showing = false } }
-            #else
-            .sheet(isPresented: $showing) { DeviceSyncCover(p2p: p2p) { showing = false } }
-            #endif
-    }
+    private func goOn() { p2p.continueWithoutWaiting() }
 }
 
 extension View {
     func showsDeviceSync(_ p2p: P2PFriends) -> some View {
-        modifier(DeviceSyncPrompt(p2p: p2p))
+        let syncing = Binding(get: { p2p.deviceSync != nil }, set: { if !$0 { p2p.continueWithoutWaiting() } })
+        #if os(iOS)
+        return fullScreenCover(isPresented: syncing) { DeviceSyncCover(p2p: p2p) }
+        #else
+        return sheet(isPresented: syncing) { DeviceSyncCover(p2p: p2p) }
+        #endif
     }
 }
