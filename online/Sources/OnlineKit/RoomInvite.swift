@@ -30,8 +30,6 @@ public struct RoomInvite: Equatable, Sendable {
 
     public var link: String { OnlineRoom(titleID: titleID, code: code, hosting: false, players: 0).link }
 
-    public var sentByHost: Bool { !host.isEmpty }
-
     public static func read(_ text: String) -> RoomInvite? {
         guard let token = text.split(whereSeparator: \.isWhitespace).map(String.init).first(where: { OnlineRoom.read($0) != nil && OnlineRoom.isLink($0) }),
               let room = OnlineRoom.read(token) else { return nil }
@@ -67,12 +65,15 @@ extension P2PFriends {
         if inRoom(link: invite.link) { return .joined }
         if invite.ended { return .ended }
         if let compat = person(invite.host)?.compat, compat != .compatible { return .update(compat) }
-        if invite.sentByHost || advertises(invite.link) { return .open(players: invite.players) }
+        if advertises(invite.link, host: invite.host) { return .open(players: invite.players) }
         return .ended
     }
 
-    func advertises(_ link: String) -> Bool {
-        let rooms = list.friends.compactMap(\.playing.room) + ownRoomOffers.map(\.link)
+    /// A room is live only while its host offers that very room in their presence (gone when they go offline): the invite's
+    /// message alone does not keep it alive, a host whose app ended never edits it to ended.
+    func advertises(_ link: String, host: String) -> Bool {
+        let hosts = list.friends.filter { host.isEmpty || $0.id == host }
+        let rooms = hosts.compactMap(\.playing.room) + ownRoomOffers.map(\.link)
         return rooms.contains { OnlineRoom.same($0, link) }
     }
 

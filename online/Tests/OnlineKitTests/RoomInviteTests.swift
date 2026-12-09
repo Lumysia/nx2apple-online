@@ -27,9 +27,14 @@ import BurrowModel
         XCTAssertNil(RoomInvite.read("no room here"))
     }
 
+    private func hosting(_ status: Person.Status = .active, room: String? = nil) -> P2PFriends {
+        let sakura = Person(id: "sakura", username: "Sakura", presence: OnlinePresence(status: status, titleID: game, room: room ?? invite().link).burrow)
+        return P2PFriends(showing: nil, list: FriendList(friends: [sakura]))
+    }
+
     func testTheCardSaysOpenJoinedOrEnded() {
         let p2p = friends()
-        XCTAssertEqual(p2p.state(of: invite(players: 2)), .open(players: 2))
+        XCTAssertEqual(hosting().state(of: invite(players: 2)), .open(players: 2))
         XCTAssertEqual(p2p.state(of: invite(ended: true)), .ended)
         p2p.room = OnlineRoom(titleID: game, code: code, hosting: false, players: 1)
         XCTAssertEqual(p2p.state(of: invite(ended: true)), .joined, "the player is in it")
@@ -67,7 +72,16 @@ import BurrowModel
         p2p.room = OnlineRoom(titleID: game, code: code, hosting: false, players: 1)
         p2p.leaveRoom()
         XCTAssertTrue(p2p.sentInvites.isEmpty)
-        XCTAssertEqual(friends().state(of: invite()), .open(players: 1), "the room goes on for the others")
+        XCTAssertEqual(hosting().state(of: invite()), .open(players: 1), "the room goes on for the others")
+    }
+
+    func testARoomIsLiveOnlyWhileItsHostIsOnlineAndOffersThatRoom() {
+        XCTAssertEqual(friends().state(of: invite(players: 2)), .ended, "nobody offers it: the host's app ended without editing the invite")
+        XCTAssertEqual(hosting(.offline).state(of: invite(players: 2)), .ended, "a host gone offline keeps no room open")
+        let other = OnlineRoom(titleID: game, code: "ZZZZ-ZZZZ-ZZZZ", hosting: true, players: 1).link
+        XCTAssertEqual(hosting(room: other).state(of: invite()), .ended, "the host now offers another room")
+        let mio = Person(id: "mio", username: "Mio", presence: OnlinePresence(status: .active, titleID: game, room: invite().link).burrow)
+        XCTAssertEqual(P2PFriends(showing: nil, list: FriendList(friends: [mio])).state(of: invite()), .ended, "only the invite's host keeps it open")
     }
 
     func testAFriendOnAnotherWireVersionIsShownAsNeedingTheUpdateNotAsJoinable() {
