@@ -631,5 +631,12 @@
   "online.playOffline": "Offline spielen",
   "rooms.createPlayer": "Meinen Spieler erstellen",
   "ios.ui.online.room.chat.title": "Raum-Chat",
-  "ios.ui.online.room.chat.empty": "Noch keine Nachrichten. Sag dem Raum Hallo."
+  "ios.ui.online.room.chat.empty": "Noch keine Nachrichten. Sag dem Raum Hallo.",
+  "online.rooms.version.same": "Gleiche Version wie deine",
+  "online.rooms.version.differs": "%@ · du %@",
+  "online.rooms.version.differsLong": "Die Version dort ist %@, deine ist %@.",
+  "online.rooms.version.joinNote": "Spiele mit verschiedenen Versionen verbinden sich vielleicht nicht.",
+  "online.rooms.playOwned": "%@ spielen",
+  "online.rooms.needsGame": "Dieser Raum spielt %@, das nicht in deiner Bibliothek ist.",
+  "online.rooms.needsAGame": "Dieser Raum spielt ein Spiel, das nicht in deiner Bibliothek ist."
 }

@@ -29,14 +29,14 @@ package struct PlayTogether<Label: View>: View {
     }
 
     private var title: String {
-        guard let room = p2p.room, room.titleID == titleID.uppercased() else { return idleTitle ?? loc.t("online.rooms.title") }
+        guard let room = p2p.room, room.isFor(titleID) else { return idleTitle ?? loc.t("online.rooms.title") }
         return String(format: loc.t("online.rooms.inRoom"), String(room.everyone.count))
     }
 
     package var body: some View {
         label(title) { open = true }
             .overlay(alignment: .topTrailing) {
-                if !open, let room = p2p.room, room.titleID == titleID.uppercased(), seen.unread(room) {
+                if !open, let room = p2p.room, room.isFor(titleID), seen.unread(room) {
                     Circle().fill(DS.Color.accent).frame(width: 9, height: 9)
                         .overlay(Circle().strokeBorder(DS.Color.background, lineWidth: 1.5))
                         .offset(x: -2, y: 2)
@@ -100,9 +100,10 @@ package struct PlayTogetherPanel: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
             Text(loc.t("online.rooms.title")).font(DS.Font.headline)
-            if let room = p2p.room, room.titleID == titleID.uppercased() {
+            switch PlayTogetherStep.of(p2p, titleID: titleID) {
+            case .inRoom(let room):
                 current(room)
-            } else if p2p.offline {
+            case .offline:
                 Text(loc.t("profiles.offline.rooms")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: DS.Space.s) {
@@ -110,7 +111,7 @@ package struct PlayTogetherPanel: View {
                         .padTarget("rooms.goOnline", scope: "main", activate: goOnline)
                     playOffline
                 }
-            } else if p2p.phase == .needsSetup {
+            case .needsPlayer:
                 Text(loc.t("rooms.needsPlayer")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: DS.Space.s) {
@@ -118,7 +119,7 @@ package struct PlayTogetherPanel: View {
                         .padTarget("rooms.friends", scope: "main") { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
                     playOffline
                 }
-            } else {
+            case .start:
                 start
             }
             if let notice = p2p.notice, notice == .noRoom || notice == .unreachable || notice == .roomClosed || notice == .roomBack {
@@ -127,6 +128,7 @@ package struct PlayTogetherPanel: View {
         }
         .animation(.easeInOut(duration: DS.Motion.standard), value: opening)
         .animation(.easeInOut(duration: DS.Motion.standard), value: p2p.room?.code)
+        .onChange(of: p2p.room?.code) { _ in opening = false }
     }
 
     private var playOffline: some View {
@@ -148,13 +150,22 @@ package struct PlayTogetherPanel: View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             ForEach(p2p.roomOffers(titleID: titleID)) { offer in
                 HStack(spacing: DS.Space.s) {
-                    Text(String(format: loc.t(offer.ownDevice ? "online.rooms.deviceHosting" : "online.rooms.friendHosting"), offer.host))
-                        .font(DS.Font.callout).foregroundStyle(DS.Color.textPrimary).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                        Text(String(format: loc.t(offer.ownDevice ? "online.rooms.deviceHosting" : "online.rooms.friendHosting"), offer.host))
+                            .font(DS.Font.callout).foregroundStyle(DS.Color.textPrimary).fixedSize(horizontal: false, vertical: true)
+                        RoomVersionLabel(match: OnlineLibrary.versionMatch(titleID: titleID, theirs: offer.version))
+                    }
                     Spacer(minLength: DS.Space.s)
                     Button(loc.t("online.rooms.friendJoin")) { join(offer.link) }
                         .disabled(busy)
                         .padTarget("rooms.offer.\(offer.link)", scope: "main") { join(offer.link) }
                 }
+            }
+            if p2p.roomOffers(titleID: titleID).contains(where: {
+                if case .different = OnlineLibrary.versionMatch(titleID: titleID, theirs: $0.version) { true } else { false }
+            }) {
+                Text(loc.t("online.rooms.version.joinNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if opening {
                 OpenRoomForm(p2p: p2p, titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
@@ -321,7 +332,50 @@ package enum OnlineLinkHandler {
     @MainActor package static func note(_ line: String) { OnlineLinks.note(line) }
 }
 
+/// What the room sheet shows, read from the one room model: a room joined or opened anywhere (Friends, a link, a menu)
+/// shows as the room here.
+enum PlayTogetherStep: Equatable {
+    case inRoom(OnlineRoom)
+    case offline
+    case needsPlayer
+    case start
+
+    @MainActor static func of(_ p2p: P2PFriends, titleID: String) -> PlayTogetherStep {
+        if let room = p2p.room, room.isFor(titleID) { return .inRoom(room) }
+        if p2p.offline { return .offline }
+        if p2p.phase == .needsSetup { return .needsPlayer }
+        return .start
+    }
+}
+
 private struct PanelHeight: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+struct RoomVersionLabel: View {
+    let match: OnlineLibrary.VersionMatch
+    @EnvironmentObject private var loc: Localizer
+
+    var body: some View {
+        switch match {
+        case .same:
+            label(color: .green, text: loc.t("online.rooms.version.same"), help: loc.t("online.rooms.version.same"))
+        case .different(let theirs, let mine):
+            label(color: .orange, text: String(format: loc.t("online.rooms.version.differs"), theirs, mine),
+                  help: String(format: loc.t("online.rooms.version.differsLong"), theirs, mine))
+        case .unknown:
+            EmptyView()
+        }
+    }
+
+    private func label(color: Color, text: String, help: String) -> some View {
+        HStack(spacing: DS.Space.xxs) {
+            Circle().fill(color).frame(width: 7, height: 7).accessibilityHidden(true)
+            Text(text).font(DS.Font.footnote.monospacedDigit()).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+        }
+        .help(help)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(help)
+    }
 }

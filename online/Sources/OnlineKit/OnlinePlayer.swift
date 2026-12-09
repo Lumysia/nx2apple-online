@@ -8,15 +8,24 @@ public struct OnlinePresence: Equatable, Sendable {
     public var status: Status
     public var titleID: String
     public var game: String
+    public var version: String
     public var detail: String
     public var room: String?
 
-    public init(status: Status, titleID: String = "", game: String = "", detail: String = "", room: String? = nil) {
+    public init(status: Status, titleID: String = "", game: String = "", version: String = "", detail: String = "", room: String? = nil) {
         self.status = status
         self.titleID = titleID
         self.game = game
+        self.version = version
         self.detail = detail
         self.room = room
+    }
+
+    /// Playing this game, with the name and version the player's library has for it.
+    @MainActor public static func playing(_ titleID: String, game: String = "") -> OnlinePresence {
+        let known = OnlineLibrary.game(titleID)
+        let name = game.isEmpty ? known?.name ?? "" : game
+        return OnlinePresence(status: .playing, titleID: titleID.uppercased(), game: name, version: known?.version ?? "")
     }
 
     public static let offline = OnlinePresence(status: .offline)

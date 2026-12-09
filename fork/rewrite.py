@@ -782,6 +782,7 @@ def rules(fork):
         r('frontend/Sources/NX2Apple/LauncherView.swift', '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,',
           '        .onReceive(toolsAge.$older) { _ in DispatchQueue.main.async { offerRefreshAfterEngineChange() } }\n'
           '        .onAppear(perform: answerRefreshLinks)\n'
+          '        .onAppear(perform: connectOnlineLibrary)\n'
           '        .refreshSheetsWiring(batchOpen: $batchRefreshOpen,'),
         r('frontend/Sources/NX2Apple/LauncherView+RefreshUI.swift',
           '    func openBatchRefresh() {\n        toolsAge.cancelSingleRefreshProbe()\n        batchRefreshOpen = true\n    }\n',
@@ -922,7 +923,7 @@ def rules(fork):
           '    }\n\n'
           '    private func playLinksHere() {\n'
           '        OnlineLinkHandler.play { titleID in\n'
-          '            if let game = library.games.first(where: { $0.titleID.uppercased() == titleID && $0.isReady }) { primaryAction(game) }\n'
+          '            if let game = library.games.first(where: { OnlineTitles.playTogether($0.titleID, titleID) && $0.isReady }) { primaryAction(game) }\n'
           '        }\n'
           '    }\n\n'
           '    private func heroManage(_ game: LibraryGame) -> some View {\n'),

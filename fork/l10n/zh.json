@@ -631,5 +631,12 @@
   "online.playOffline": "离线游玩",
   "rooms.createPlayer": "创建我的玩家",
   "ios.ui.online.room.chat.title": "房间聊天",
-  "ios.ui.online.room.chat.empty": "还没有消息。和房间里的人打个招呼吧。"
+  "ios.ui.online.room.chat.empty": "还没有消息。和房间里的人打个招呼吧。",
+  "online.rooms.version.same": "与你的版本相同",
+  "online.rooms.version.differs": "%@ · 你 %@",
+  "online.rooms.version.differsLong": "对方版本是 %@，你的是 %@。",
+  "online.rooms.version.joinNote": "版本不同的游戏可能连不上。",
+  "online.rooms.playOwned": "游玩 %@",
+  "online.rooms.needsGame": "这个房间在玩 %@，你的库里没有这款游戏。",
+  "online.rooms.needsAGame": "这个房间玩的游戏不在你的库里。"
 }

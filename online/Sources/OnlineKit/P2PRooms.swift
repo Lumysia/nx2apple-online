@@ -145,8 +145,7 @@ extension P2PFriends {
             bridge?.say("opened the room \(code)")
             // The player's own devices always see the room (to offer Join); friends as the visibility setting says.
             let feed = OnlinePresenceFeed.shared
-            await share(OnlinePresence(status: .playing, titleID: titleID, game: game),
-                        friends: feed.visibility == .playing ? nil : feed.presence(titleID))
+            await share(.playing(titleID, game: game), friends: feed.visibility == .playing ? nil : feed.presence(titleID))
             return true
         } catch {
             notice = .unreachable
@@ -210,27 +209,25 @@ extension P2PFriends {
     }
 
     public func wantsRoom(titleID: String) -> Bool {
-        let id = titleID.uppercased()
-        if let room, room.titleID == id { return true }
-        return defaults.stringArray(forKey: Self.roomKey)?.first == id
+        if let room, room.isFor(titleID) { return true }
+        return defaults.stringArray(forKey: Self.roomKey)?.first.map { OnlineTitles.playTogether($0, titleID) } ?? false
     }
 
     public func roomLaunch(titleID: String) async -> RoomLaunch {
-        let id = titleID.uppercased()
-        if let room, room.titleID == id {
+        if let room, room.isFor(titleID) {
             return bridge.map { .ready(gameEnvironment($0)) } ?? .lost
         }
-        guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.first == id else { return .none }
+        guard let kept = defaults.stringArray(forKey: Self.roomKey)?.first, OnlineTitles.playTogether(kept, titleID) else { return .none }
         await open()
         await roomOpenedAgain()
-        if let room, room.titleID == id, let bridge { return .ready(gameEnvironment(bridge)) }
+        if let room, room.isFor(titleID), let bridge { return .ready(gameEnvironment(bridge)) }
         defaults.removeObject(forKey: Self.roomKey)
         notice = .roomClosed
         return .lost
     }
 
     public func roomEnvironment(titleID: String) -> [String: String]? {
-        guard let room, room.titleID == titleID.uppercased() else { return nil }
+        guard let room, room.isFor(titleID) else { return nil }
         return bridge.map(gameEnvironment)
     }
 
@@ -445,11 +442,14 @@ public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
     /// The friend's name, or the device's label for one of the player's own devices.
     public let host: String
     public let ownDevice: Bool
+    /// The version of the game the host plays, when its presence says.
+    public let version: String
 
-    public init(link: String, host: String, ownDevice: Bool) {
+    public init(link: String, host: String, ownDevice: Bool, version: String = "") {
         self.link = link
         self.host = host
         self.ownDevice = ownDevice
+        self.version = version
     }
 }
 
@@ -458,9 +458,10 @@ extension P2PFriends {
     public func roomOffers(titleID: String) -> [OpenRoomOffer] {
         let id = titleID.uppercased()
         let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
-            guard let link = friend.presence.room, friend.presence.titleID.uppercased() == id, link != room?.link else { return nil }
-            return OpenRoomOffer(link: link, host: friend.name, ownDevice: false)
+            guard let link = friend.presence.room, link != room?.link,
+                  OnlineTitles.playTogether(OnlineRoom.read(link)?.titleID ?? friend.presence.titleID, id) else { return nil }
+            return OpenRoomOffer(link: link, host: friend.name, ownDevice: false, version: friend.presence.version)
         }
-        return ownRoomOffers.filter { OnlineRoom.read($0.link)?.titleID == id && $0.link != room?.link } + friends
+        return ownRoomOffers.filter { OnlineTitles.playTogether(OnlineRoom.read($0.link)?.titleID ?? "", id) && $0.link != room?.link } + friends
     }
 }

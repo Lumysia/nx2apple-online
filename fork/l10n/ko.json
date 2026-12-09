@@ -631,5 +631,12 @@
   "online.playOffline": "오프라인으로 플레이",
   "rooms.createPlayer": "내 플레이어 만들기",
   "ios.ui.online.room.chat.title": "방 채팅",
-  "ios.ui.online.room.chat.empty": "아직 메시지가 없어요. 방에 인사해 보세요."
+  "ios.ui.online.room.chat.empty": "아직 메시지가 없어요. 방에 인사해 보세요.",
+  "online.rooms.version.same": "내 버전과 같아요",
+  "online.rooms.version.differs": "%@ · 나 %@",
+  "online.rooms.version.differsLong": "상대 버전은 %@, 내 버전은 %@예요.",
+  "online.rooms.version.joinNote": "버전이 다르면 연결되지 않을 수 있어요.",
+  "online.rooms.playOwned": "%@ 플레이",
+  "online.rooms.needsGame": "이 방은 %@을(를) 플레이하는데, 내 라이브러리에 없어요.",
+  "online.rooms.needsAGame": "이 방의 게임은 내 라이브러리에 없어요."
 }

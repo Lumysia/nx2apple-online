@@ -631,5 +631,12 @@
   "online.playOffline": "オフラインでプレイ",
   "rooms.createPlayer": "プレイヤーを作成",
   "ios.ui.online.room.chat.title": "ルームのチャット",
-  "ios.ui.online.room.chat.empty": "まだメッセージはありません。ルームにあいさつしてみましょう。"
+  "ios.ui.online.room.chat.empty": "まだメッセージはありません。ルームにあいさつしてみましょう。",
+  "online.rooms.version.same": "あなたと同じバージョン",
+  "online.rooms.version.differs": "%@ · あなた %@",
+  "online.rooms.version.differsLong": "相手のバージョンは %@、あなたは %@ です。",
+  "online.rooms.version.joinNote": "バージョンが違うと接続できないことがあります。",
+  "online.rooms.playOwned": "%@ を遊ぶ",
+  "online.rooms.needsGame": "このルームは %@ を遊んでいますが、ライブラリにありません。",
+  "online.rooms.needsAGame": "このルームのゲームはライブラリにありません。"
 }

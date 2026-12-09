@@ -554,8 +554,8 @@ public final class P2PFriends: ObservableObject {
             switch presence.status {
             case .offline: .offline
             case .online: .online
-            case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: presence.game,
-                                    room: room.flatMap { $0.hosting && $0.titleID == presence.titleID.uppercased() ? $0.link : nil })
+            case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: PresenceGame.encode(name: presence.game, version: presence.version),
+                                    room: room.flatMap { $0.hosting && $0.isFor(presence.titleID) ? $0.link : nil })
             }
         }
         burrow.setPresence(presence: message(presence), friends: friends.map(message))
@@ -660,8 +660,8 @@ public final class P2PFriends: ObservableObject {
         ringThisDevice()
         // Another of the player's devices hosting a room says so in its presence (Burrow 0.7 hands it to the person's own devices).
         ownRoomOffers = known.compactMap { device in
-            guard !device.this, case .playing(_, _, let room?) = device.presence else { return nil }
-            return OpenRoomOffer(link: room, host: device.label, ownDevice: true)
+            guard !device.this, case .playing(_, let sent, let room?) = device.presence else { return nil }
+            return OpenRoomOffer(link: room, host: device.label, ownDevice: true, version: PresenceGame.decode(sent).version)
         }
         me = mine.map { player($0.person, name: $0.profile?.name ?? "", profile: $0.profile, presence: lastShared ?? OnlinePresence(status: .online)) }
         if speaksForCurrent, let me { adoptIdentity(me) }
@@ -690,8 +690,9 @@ public final class P2PFriends: ObservableObject {
     private static func presence(_ presence: Presence) -> OnlinePresence {
         switch presence {
         case .online: return OnlinePresence(status: .online)
-        case .playing(let titleID, let game, let room):
-            return OnlinePresence(status: .playing, titleID: String(format: "%016llX", titleID), game: game, room: room)
+        case .playing(let titleID, let sent, let room):
+            let game = PresenceGame.decode(sent)
+            return OnlinePresence(status: .playing, titleID: String(format: "%016llX", titleID), game: game.name, version: game.version, room: room)
         case .offline: return .offline
         }
     }
