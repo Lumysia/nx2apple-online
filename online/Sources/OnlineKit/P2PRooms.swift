@@ -46,7 +46,7 @@ public struct OnlineRoom: Equatable, Sendable {
     }
 
     static func normalized(_ code: String) -> String? {
-        let letters = code.uppercased().filter { $0.isLetter || $0.isNumber }
+        let letters = code.precomposedStringWithCompatibilityMapping.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
         guard letters.count == 12 else { return nil }
         return stride(from: 0, to: 12, by: 4).map { i in String(letters.dropFirst(i).prefix(4)) }.joined(separator: "-")
     }
