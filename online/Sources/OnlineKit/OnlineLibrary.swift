@@ -25,6 +25,13 @@ public enum OnlineLibrary {
         return id.isEmpty ? nil : lookup(id)
     }
 
+    /// The game in the player's library that plays in a room for this title: the title itself, else its pair.
+    public static func owned(for titleID: String) -> OnlineGameInfo? {
+        if let same = game(titleID) { return same }
+        let id = OnlineTitles.key(titleID)
+        return OnlineTitles.pairs.first { $0.contains(id) }?.lazy.filter { $0 != id }.compactMap { lookup($0) }.first
+    }
+
     /// The name to show for a game someone plays: the player's own library first, else the name they sent. Never the raw id:
     /// empty when neither knows it.
     public static func name(of presence: OnlinePresence) -> String {

@@ -68,7 +68,7 @@ public final class OnlinePresenceFeed: ObservableObject {
             guard !Task.isCancelled else { return }
             current = nil
             // A room the player still hosts stays on offer to friends; otherwise online again (offline only if chosen).
-            if let room = p2p.room, room.hosting, room.titleID == key {
+            if let room = p2p.room, room.hosting, room.isFor(key) {
                 await send(.playing(key), friends: presence(key))
             } else {
                 await send(visibility == .offline ? .offline : OnlinePresence(status: .online))

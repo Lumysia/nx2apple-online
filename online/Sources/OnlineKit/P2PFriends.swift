@@ -555,7 +555,7 @@ public final class P2PFriends: ObservableObject {
             case .offline: .offline
             case .online: .online
             case .playing: .playing(titleId: UInt64(presence.titleID, radix: 16) ?? 0, game: PresenceGame.encode(name: presence.game, version: presence.version),
-                                    room: room.flatMap { $0.hosting && $0.titleID == presence.titleID.uppercased() ? $0.link : nil })
+                                    room: room.flatMap { $0.hosting && $0.isFor(presence.titleID) ? $0.link : nil })
             }
         }
         burrow.setPresence(presence: message(presence), friends: friends.map(message))

@@ -635,5 +635,8 @@
   "online.rooms.version.same": "与你的版本相同",
   "online.rooms.version.differs": "%@ · 你 %@",
   "online.rooms.version.differsLong": "对方版本是 %@，你的是 %@。",
-  "online.rooms.version.joinNote": "版本不同的游戏可能连不上。"
+  "online.rooms.version.joinNote": "版本不同的游戏可能连不上。",
+  "online.rooms.playOwned": "游玩 %@",
+  "online.rooms.needsGame": "这个房间在玩 %@，你的库里没有这款游戏。",
+  "online.rooms.needsAGame": "这个房间玩的游戏不在你的库里。"
 }

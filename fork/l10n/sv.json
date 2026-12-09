@@ -635,5 +635,8 @@
   "online.rooms.version.same": "Samma version som din",
   "online.rooms.version.differs": "%@ · du %@",
   "online.rooms.version.differsLong": "Deras version är %@, din är %@.",
-  "online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas."
+  "online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas.",
+  "online.rooms.playOwned": "Spela %@",
+  "online.rooms.needsGame": "Det här rummet spelar %@, som inte finns i ditt bibliotek.",
+  "online.rooms.needsAGame": "Det här rummet spelar ett spel som inte finns i ditt bibliotek."
 }

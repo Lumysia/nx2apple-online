@@ -209,27 +209,25 @@ extension P2PFriends {
     }
 
     public func wantsRoom(titleID: String) -> Bool {
-        let id = titleID.uppercased()
-        if let room, room.titleID == id { return true }
-        return defaults.stringArray(forKey: Self.roomKey)?.first == id
+        if let room, room.isFor(titleID) { return true }
+        return defaults.stringArray(forKey: Self.roomKey)?.first.map { OnlineTitles.playTogether($0, titleID) } ?? false
     }
 
     public func roomLaunch(titleID: String) async -> RoomLaunch {
-        let id = titleID.uppercased()
-        if let room, room.titleID == id {
+        if let room, room.isFor(titleID) {
             return bridge.map { .ready(gameEnvironment($0)) } ?? .lost
         }
-        guard let kept = defaults.stringArray(forKey: Self.roomKey), kept.first == id else { return .none }
+        guard let kept = defaults.stringArray(forKey: Self.roomKey)?.first, OnlineTitles.playTogether(kept, titleID) else { return .none }
         await open()
         await roomOpenedAgain()
-        if let room, room.titleID == id, let bridge { return .ready(gameEnvironment(bridge)) }
+        if let room, room.isFor(titleID), let bridge { return .ready(gameEnvironment(bridge)) }
         defaults.removeObject(forKey: Self.roomKey)
         notice = .roomClosed
         return .lost
     }
 
     public func roomEnvironment(titleID: String) -> [String: String]? {
-        guard let room, room.titleID == titleID.uppercased() else { return nil }
+        guard let room, room.isFor(titleID) else { return nil }
         return bridge.map(gameEnvironment)
     }
 
@@ -461,9 +459,9 @@ extension P2PFriends {
         let id = titleID.uppercased()
         let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
             guard let link = friend.presence.room, link != room?.link,
-                  (OnlineRoom.read(link)?.titleID ?? friend.presence.titleID.uppercased()) == id else { return nil }
+                  OnlineTitles.playTogether(OnlineRoom.read(link)?.titleID ?? friend.presence.titleID, id) else { return nil }
             return OpenRoomOffer(link: link, host: friend.name, ownDevice: false, version: friend.presence.version)
         }
-        return ownRoomOffers.filter { OnlineRoom.read($0.link)?.titleID == id && $0.link != room?.link } + friends
+        return ownRoomOffers.filter { OnlineTitles.playTogether(OnlineRoom.read($0.link)?.titleID ?? "", id) && $0.link != room?.link } + friends
     }
 }

@@ -51,8 +51,24 @@ struct RoomChatThread: View {
                     .foregroundStyle(DS.Color.textSecondary).lineLimit(1)
             }
             Spacer(minLength: DS.Space.s)
+            if let owned = OnlineLibrary.owned(for: room.titleID) {
+                Button { OnlineLinks.play?(owned.titleID) } label: {
+                    Label(String(format: loc.t("online.rooms.playOwned"), owned.name), systemImage: "play.fill")
+                }
+                .buttonStyle(LauncherSecondaryButtonStyle())
+                .padTarget("rooms.chat.play", scope: "main") { OnlineLinks.play?(owned.titleID) }
+            } else {
+                Text(needed).font(DS.Font.callout).foregroundStyle(DS.Color.statusWarning)
+                    .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
+    }
+
+    private var needed: String {
+        let host = friends.list.friends.first { $0.presence.room == room.link }
+        let name = host.map { OnlineLibrary.name(of: $0.presence) } ?? ""
+        return name.isEmpty ? loc.t("online.rooms.needsAGame") : String(format: loc.t("online.rooms.needsGame"), name)
     }
 
     private var conversation: some View {

@@ -33,7 +33,7 @@ public enum OnlineLinks {
 
     public static func join(_ link: String, friends: P2PFriends = .shared) async {
         guard await friends.joinRoom(link), let room = friends.room else { return }
-        play?(room.titleID)
+        play?(OnlineLibrary.owned(for: room.titleID)?.titleID ?? room.titleID)
     }
 
     @discardableResult

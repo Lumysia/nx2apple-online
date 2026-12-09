@@ -635,5 +635,8 @@
   "online.rooms.version.same": "Same version as yours",
   "online.rooms.version.differs": "%@ · you %@",
   "online.rooms.version.differsLong": "Their version is %@, yours is %@.",
-  "online.rooms.version.joinNote": "Games on different versions may not connect."
+  "online.rooms.version.joinNote": "Games on different versions may not connect.",
+  "online.rooms.playOwned": "Play %@",
+  "online.rooms.needsGame": "This room plays %@, which is not in your library.",
+  "online.rooms.needsAGame": "This room plays a game that is not in your library."
 }

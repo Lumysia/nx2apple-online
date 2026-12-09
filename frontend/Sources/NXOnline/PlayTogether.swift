@@ -29,14 +29,14 @@ package struct PlayTogether<Label: View>: View {
     }
 
     private var title: String {
-        guard let room = p2p.room, room.titleID == titleID.uppercased() else { return idleTitle ?? loc.t("online.rooms.title") }
+        guard let room = p2p.room, room.isFor(titleID) else { return idleTitle ?? loc.t("online.rooms.title") }
         return String(format: loc.t("online.rooms.inRoom"), String(room.everyone.count))
     }
 
     package var body: some View {
         label(title) { open = true }
             .overlay(alignment: .topTrailing) {
-                if !open, let room = p2p.room, room.titleID == titleID.uppercased(), seen.unread(room) {
+                if !open, let room = p2p.room, room.isFor(titleID), seen.unread(room) {
                     Circle().fill(DS.Color.accent).frame(width: 9, height: 9)
                         .overlay(Circle().strokeBorder(DS.Color.background, lineWidth: 1.5))
                         .offset(x: -2, y: 2)
@@ -341,7 +341,7 @@ enum PlayTogetherStep: Equatable {
     case start
 
     @MainActor static func of(_ p2p: P2PFriends, titleID: String) -> PlayTogetherStep {
-        if let room = p2p.room, room.titleID == titleID.uppercased() { return .inRoom(room) }
+        if let room = p2p.room, room.isFor(titleID) { return .inRoom(room) }
         if p2p.offline { return .offline }
         if p2p.phase == .needsSetup { return .needsPlayer }
         return .start
