@@ -90,7 +90,6 @@ extension P2PFriends {
             return
         }
         lobbyFeeds = feeds
-        lobbyWatching = true
         lobbyPumps = feeds.map { feed in
             Task { [weak self] in
                 while let change = await feed.next() {
@@ -120,7 +119,6 @@ extension P2PFriends {
         lobbyPumps = []
         lobbyFeeds.forEach { $0.close() }
         lobbyFeeds = []
-        lobbyWatching = false
         lobbyWaited = false
         lobbyQuery = nil
         lobby = []
