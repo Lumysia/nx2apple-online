@@ -1,4 +1,5 @@
 import Foundation
+import BurrowKit
 import BurrowModel
 
 /// Where a rooms panel's list comes from: public rooms found on the boards, or rooms the player's friends and other devices host.
