@@ -27,19 +27,26 @@ thread on the inbox prints to the game's log as "[dm] room: ...".
 net_vlan.h has weak definitions that keep vlan off in every build
 and test that does not link hle_net_vlan.c.
 
+Each socket keeps what it exchanged with each player: datagrams each way
+and when the last one came. A player the game still sends to but has not
+heard from for 3 s is logged once, and again when it is heard; Close logs
+the totals. A session that ended then shows in the log whether the game
+had stopped hearing the other side.
+
 Upstream-Status: fork-only
 Reason: NX2Apple Online: local wireless over the internet, carried by the fork's p2p relay (fork/p2p.md); general enough to offer upstream later
 Issue: Lumysia/nx2apple-online#19
+
 ---
  dm/host/hle_ldn.c          |  92 ++++++++-----
- dm/host/hle_net_backend.c  | 135 +++++++++++++++++++
+ dm/host/hle_net_backend.c  | 195 +++++++++++++++++++++++++++
  dm/host/hle_net_vlan.c     | 261 +++++++++++++++++++++++++++++++++++++
  dm/host/net_socket.h       |   4 +-
  dm/host/net_vlan.h         |  36 +++++
  dm/host/tests/Makefile     |  13 ++
  dm/host/tests/t_vlan.c     | 133 +++++++++++++++++++
- dm/host/tests/t_vlan_net.c | 165 +++++++++++++++++++++++
- 8 files changed, 805 insertions(+), 34 deletions(-)
+ dm/host/tests/t_vlan_net.c | 195 +++++++++++++++++++++++++++
+ 8 files changed, 895 insertions(+), 34 deletions(-)
  create mode 100644 dm/host/hle_net_vlan.c
  create mode 100644 dm/host/net_vlan.h
  create mode 100644 dm/host/tests/t_vlan.c
@@ -392,7 +399,7 @@ index 396e119..d149690 100644
      if (!lan) return;
      dm_host_mutex_lock(&g_ldn.mu);
 diff --git a/dm/host/hle_net_backend.c b/dm/host/hle_net_backend.c
-index d63d2fa..295eba6 100644
+index d63d2fa..fb7b852 100644
 --- a/dm/host/hle_net_backend.c
 +++ b/dm/host/hle_net_backend.c
 @@ -11,6 +11,7 @@
@@ -421,13 +428,69 @@ index d63d2fa..295eba6 100644
      if (g_net_mode == DM_NET_LAN) {
          const dm_lan_hooks_t *h = net_lan_hooks();
          if (h && h->start) h->start();
-@@ -332,6 +336,119 @@ static void net_addr_out(void *p, unsigned *n, const struct sockaddr_in *in) {
+@@ -332,6 +336,176 @@ static void net_addr_out(void *p, unsigned *n, const struct sockaddr_in *in) {
      unsigned count = *n < sizeof a ? *n : (unsigned)sizeof a; memcpy(p, &a, count); *n = sizeof a;
  }
  
 +static void net_vlan_out(void *addr, unsigned *len, uint32_t address, uint16_t port) {
 +    struct sockaddr_in a = {.sin_len = sizeof a, .sin_family = AF_INET, .sin_port = port, .sin_addr.s_addr = address};
 +    net_addr_out(addr, len, &a);
++}
++// What a room socket exchanged with each player: datagrams each way and when the last one came. A peer the game still sends to but has not heard for NET_QUIET_MS is
++// logged once (and again when it is heard), and Close logs the totals, so a session that ended shows whether the game had stopped hearing the other side
++#ifndef NET_QUIET_MS
++#define NET_QUIET_MS 3000
++#endif
++enum { NET_PEERS = 8 };
++typedef struct { uint32_t address; int quiet; uint64_t in, out, heard_ms; } net_peer;
++static net_peer g_peers[NET_SLOTS][NET_PEERS];
++static net_peer *net_peer_of(int slot, uint32_t address) {   // under g_net_lock
++    net_peer *p = g_peers[slot];
++    for (int i = 0; i < NET_PEERS; i++) if (p[i].address == address) return &p[i];
++    for (int i = 0; i < NET_PEERS; i++) if (!p[i].address) { p[i] = (net_peer){.address = address}; return &p[i]; }
++    return NULL;
++}
++static void net_ip_text(uint32_t address, char out[16]) {
++    uint32_t h = ntohl(address);
++    snprintf(out, 16, "%u.%u.%u.%u", h >> 24, h >> 16 & 255, h >> 8 & 255, h & 255);
++}
++static void net_peer_count(const net_ref *r, uint32_t address, int heard) {
++    if (dm_vlan_broadcast(address)) return;
++    uint64_t now = net_ms(), silent = 0, in = 0, out = 0;
++    int told = 0;
++    net_slot *s = net_lock_slot(r);
++    if (!s) return;
++    net_peer *p = net_peer_of(r->slot, address);
++    if (p && heard) {
++        if (p->quiet) { told = 2; silent = now - p->heard_ms; }
++        p->in++; p->heard_ms = now; p->quiet = 0;
++    } else if (p) {
++        p->out++;
++        if (p->in && !p->quiet && now - p->heard_ms > NET_QUIET_MS) { p->quiet = 1; told = 1; silent = now - p->heard_ms; }
++    }
++    if (p) { in = p->in; out = p->out; }
++    pthread_mutex_unlock(&g_net_lock);
++    if (!told) return;
++    char ip[16]; net_ip_text(address, ip);
++    if (told == 1) LOG("net: socket %d has heard nothing from %s for %.1f s while sending to it (%llu in, %llu out)", DM_NET_FD_BASE + r->slot, ip,
++                       silent / 1000.0, (unsigned long long)in, (unsigned long long)out);
++    else LOG("net: socket %d hears %s again after %.1f s", DM_NET_FD_BASE + r->slot, ip, silent / 1000.0);
++}
++static void net_peers_take(int slot, net_peer out[NET_PEERS]) {   // under g_net_lock
++    memcpy(out, g_peers[slot], sizeof g_peers[slot]);
++    memset(g_peers[slot], 0, sizeof g_peers[slot]);
++}
++static void net_peers_closed(int guest, const net_peer p[NET_PEERS]) {
++    char line[640] = ""; uint64_t now = net_ms();
++    for (int i = 0; i < NET_PEERS; i++) if (p[i].address) {
++        char ip[16], heard[32] = "never", one[96];
++        net_ip_text(p[i].address, ip);
++        if (p[i].in) snprintf(heard, sizeof heard, "%.1f s before", (now - p[i].heard_ms) / 1000.0);
++        snprintf(one, sizeof one, "%s%s %llu in, %llu out, last heard %s", *line ? "; " : "", ip, (unsigned long long)p[i].in,
++                 (unsigned long long)p[i].out, heard);
++        strlcat(line, one, sizeof line);
++    }
++    if (*line) LOG("net: socket %d closed: %s", guest, line);
 +}
 +static int net_vlan_bind(const net_ref *r, const struct sockaddr_in *a) {
 +    uint32_t self;
@@ -508,7 +571,7 @@ index d63d2fa..295eba6 100644
 +    uint64_t start = net_ms();
 +    for (;;) {
 +        ssize_t sent = dm_vlan_sendto(r->fd, buf, len, hostflags, address, port); int err = errno;
-+        if (sent >= 0) return (long)sent;
++        if (sent >= 0) { net_peer_count(r, address, 0); return (long)sent; }
 +        if (err != EAGAIN || r->nonblock || dontwait) return net_error(net_errno(err));
 +        int w = net_wait(r, POLLOUT, r->send_ms, start);
 +        if (w) return net_error(w);
@@ -530,6 +593,7 @@ index d63d2fa..295eba6 100644
 +                continue;
 +            }
 +            if (addr) net_vlan_out(addr, addrlen, from, port);
++            if (!(hostflags & MSG_PEEK)) net_peer_count(r, from, 1);
 +            return (long)got;
 +        }
 +        if (err != EAGAIN || r->nonblock || dontwait) return net_error(net_errno(err));
@@ -541,7 +605,25 @@ index d63d2fa..295eba6 100644
  int dm_net_socket(int family, int type, int protocol) {
      if (family != 2) return net_error(97);
      unsigned flags = (unsigned)type & ~0xfu; int base = type & 0xf;
-@@ -377,6 +494,10 @@ int dm_net_close_generation(int guest, uint64_t generation) {
+@@ -347,7 +521,9 @@ int dm_net_close(int guest) {
+     dm_host_mutex_lock(&g_net_lock);
+     if (!g_net[slot].used) { pthread_mutex_unlock(&g_net_lock); return net_error(9); }
+     int fd = g_net[slot].native, peer = g_net[slot].peer; g_net[slot].used = 0;
++    net_peer peers[NET_PEERS]; net_peers_take(slot, peers);
+     pthread_mutex_unlock(&g_net_lock);
++    net_peers_closed(guest, peers);
+     if (peer >= 0) close(peer);   // an event descriptor's write end
+     // shutdown reaches the socket under every duplicate: a TCP waiter on another thread wakes now rather than at its next slice
+     shutdown(fd, SHUT_RDWR); int result = close(fd), err = errno;
+@@ -370,6 +546,7 @@ int dm_net_close_generation(int guest, uint64_t generation) {
+         return -1;
+     }
+     int fd = g_net[slot].native; g_net[slot].used = 0;   // checked and released under one lock: a Close and reuse on another thread cannot come between
++    net_peer peers[NET_PEERS]; net_peers_take(slot, peers);
+     pthread_mutex_unlock(&g_net_lock);
+     shutdown(fd, SHUT_RDWR);
+     return close(fd) < 0 ? -1 : 0;
+@@ -377,6 +554,10 @@ int dm_net_close_generation(int guest, uint64_t generation) {
  int dm_net_bind(int guest, const void *addr, unsigned len) {
      struct sockaddr_in a; if (net_addr_in(addr, len, &a)) return -1;
      net_ref r; if (net_borrow(guest, &r)) return -1;
@@ -552,7 +634,7 @@ index d63d2fa..295eba6 100644
      if (!dm_net_lan_isolated()) {
          int result = bind(r.fd, (struct sockaddr *)&a, sizeof a), err = errno; close(r.fd);
          return net_host_result(result, err);
-@@ -445,6 +566,11 @@ static int net_connect_lan_locked(int fd, net_slot *s, const struct sockaddr_in
+@@ -445,6 +626,11 @@ static int net_connect_lan_locked(int fd, net_slot *s, const struct sockaddr_in
  int dm_net_connect(int guest, const void *addr, unsigned len) {
      struct sockaddr_in a; if (net_addr_in(addr, len, &a)) return -1;
      net_ref r; if (net_borrow(guest, &r)) return -1;
@@ -564,7 +646,7 @@ index d63d2fa..295eba6 100644
      if (!dm_net_lan_isolated()) {
          uint64_t start = net_ms(); int result = connect(r.fd, (struct sockaddr *)&a, sizeof a), err = errno;
          if (result < 0 && err == EINPROGRESS && !r.nonblock) {   // a blocking connect: wait for the handshake, then report its own result
-@@ -521,6 +647,7 @@ int dm_net_accept(int guest, void *addr, unsigned *len) {
+@@ -521,6 +707,7 @@ int dm_net_accept(int guest, void *addr, unsigned *len) {
      if (addr && !len) return net_error(14);
      net_ref r; if (net_borrow(guest, &r)) return -1;
      uint64_t start = net_ms();
@@ -572,7 +654,7 @@ index d63d2fa..295eba6 100644
      if (!dm_net_lan_isolated()) {
          int fd; struct sockaddr_in a = {0};
          for (;;) {
-@@ -564,6 +691,7 @@ int dm_net_accept(int guest, void *addr, unsigned *len) {
+@@ -564,6 +751,7 @@ int dm_net_accept(int guest, void *addr, unsigned *len) {
  int dm_net_name(int guest, void *addr, unsigned *len, int peer) {
      if (!addr || !len) return net_error(14);
      net_ref r; if (net_borrow(guest, &r)) return -1;
@@ -580,7 +662,7 @@ index d63d2fa..295eba6 100644
      if (!dm_net_lan_isolated()) {
          struct sockaddr_in a = {0}; socklen_t n = sizeof a;
          int result = peer ? getpeername(r.fd, (struct sockaddr *)&a, &n) : getsockname(r.fd, (struct sockaddr *)&a, &n), err = errno; close(r.fd);
-@@ -669,6 +797,9 @@ long dm_net_recv(int guest, void *buf, unsigned long len, int flags, void *addr,
+@@ -669,6 +857,9 @@ long dm_net_recv(int guest, void *buf, unsigned long len, int flags, void *addr,
      int hostflags = net_message_flags(flags, 0); if (hostflags < 0) return -1;
      net_ref r; if (net_borrow(guest, &r)) return -1;
      uint64_t start = net_ms(); long result = -1; size_t total = 0; struct sockaddr_in a = {0};
@@ -590,7 +672,7 @@ index d63d2fa..295eba6 100644
      if (!dm_net_lan_isolated()) {
          int have_addr = 0;
          for (;;) {
-@@ -800,6 +931,9 @@ long dm_net_send(int guest, const void *buf, unsigned long len, int flags, const
+@@ -800,6 +991,9 @@ long dm_net_send(int guest, const void *buf, unsigned long len, int flags, const
      net_ref r; if (net_borrow(guest, &r)) return -1;
      if (r.type == 2 && len > NET_UDP_MAX) { close(r.fd); return net_error(90); }   // EMSGSIZE
      uint64_t start = net_ms();
@@ -600,7 +682,7 @@ index d63d2fa..295eba6 100644
      if (!dm_net_lan_isolated()) {
          long result;
          for (;;) {
-@@ -1131,6 +1265,7 @@ int dm_net_ipconfig(uint32_t *address, uint32_t *mask) {
+@@ -1131,6 +1325,7 @@ int dm_net_ipconfig(uint32_t *address, uint32_t *mask) {
      if (address) *address = 0;
      if (mask) *mask = 0;
      if (!dm_net_enabled()) return -1;
@@ -937,10 +1019,10 @@ index 0000000..4687c1d
 +int dm_vlan_header_read(const uint8_t in[DM_VLAN_HEADER], int *kind, uint32_t *address, uint16_t *port, uint16_t *local_port);
 +struct sockaddr_in dm_vlan_loopback(uint16_t port_n);
 diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
-index ce0f7c6..2513c91 100644
+index 66b0b12..792b45a 100644
 --- a/dm/host/tests/Makefile
 +++ b/dm/host/tests/Makefile
-@@ -721,3 +721,16 @@ run-nextendo: $(B)/t_nextendo
+@@ -727,3 +727,16 @@ run-nextendo: $(B)/t_nextendo
  	$(B)/t_nextendo
  $(B)/t_nextendo: t_nextendo.c ../hle_nextendo.c ../nextendo.h ../hle.h ../dm.h $(GAME_H) | $(B)
  	$(CLANG) -O1 -Wno-unused-function -I.. $(GINC) -o $@ t_nextendo.c
@@ -1098,15 +1180,17 @@ index 0000000..3b2df27
 +}
 diff --git a/dm/host/tests/t_vlan_net.c b/dm/host/tests/t_vlan_net.c
 new file mode 100644
-index 0000000..17e293d
+index 0000000..1c3e8fe
 --- /dev/null
 +++ b/dm/host/tests/t_vlan_net.c
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,195 @@
 +#include "../hle_net.c"
 +#include "../net_vlan.h"
 +__thread _Atomic int dm_host_work;
 +#include <arpa/inet.h>
 +#include <poll.h>
++#include <stdarg.h>
++#include <unistd.h>
 +#include <stdio.h>
 +#include <stdlib.h>
 +#include <time.h>
@@ -1122,6 +1206,13 @@ index 0000000..17e293d
 +void *guest_sym(const char *name) { return !strcmp(name, "__errno_location") ? (void *)game_errno_location : NULL; }
 +
 +static int checks, failed;
++static char g_log[4096];
++void dm_log(const char *fmt, ...) {
++    size_t n = strlen(g_log);
++    va_list ap; va_start(ap, fmt); vsnprintf(g_log + n, sizeof g_log - n, fmt, ap); va_end(ap);
++    strlcat(g_log, "\n", sizeof g_log);
++}
++static int log_count(const char *what) { int k = 0; for (const char *p = g_log; (p = strstr(p, what)); p++) k++; return k; }
 +#define CHECK(c, what) do { checks++; if (!(c)) { failed++; fprintf(stderr, "FAIL %s:%d %s\n", __FILE__, __LINE__, what); } } while (0)
 +
 +static void address(uint8_t out[16], const char *ip, uint16_t port_n) {
@@ -1228,6 +1319,27 @@ index 0000000..17e293d
 +    CHECK(h_sk_Recv(u, data, sizeof data, 0) == 3 && !memcmp(data, "any", 3), "a socket connected to a broadcast address hears everyone");
 +    h_sk_Close(u);
 +
++    // A peer the game still sends to but has not heard from for 3 s is logged once, and again when it is heard; Close logs what each peer exchanged
++    g_log[0] = 0;
++    int q = h_sk_Socket(2, 2, 0);
++    address(na, "0.0.0.0", 0); n = sizeof na;
++    CHECK(q >= 0 && h_sk_Bind(q, na, 16) == 0 && h_sk_GetSockName(q, na, &n) == 0, "a second room socket");
++    uint16_t qp = port_n(na);
++    address(to, "10.13.0.9", htons(5000));
++    CHECK(h_nsk_SendTo(q, "a", 1, 0, to, 16) == 1 && heard(buf, sizeof buf, &from) > 0, "it sends to a player");
++    deliver(qp, "10.13.0.9", htons(5000), "b", 1);
++    n = sizeof src;
++    CHECK(h_sk_RecvFrom(q, data, sizeof data, 0, src, &n) == 1, "and hears them");
++    usleep(3300 * 1000);   // past NET_QUIET_MS (3 s)
++    CHECK(h_nsk_SendTo(q, "c", 1, 0, to, 16) == 1 && heard(buf, sizeof buf, &from) > 0 &&
++          h_nsk_SendTo(q, "d", 1, 0, to, 16) == 1 && heard(buf, sizeof buf, &from) > 0, "it keeps sending");
++    CHECK(log_count("has heard nothing from 10.13.0.9 for 3.") == 1 && strstr(g_log, "(1 in, 2 out)"), "a quiet player is told once, with the counts");
++    deliver(qp, "10.13.0.9", htons(5000), "e", 1);
++    n = sizeof src;
++    CHECK(h_sk_RecvFrom(q, data, sizeof data, 0, src, &n) == 1 && log_count("hears 10.13.0.9 again after 3.") == 1, "and heard again");
++    h_sk_Close(q);
++    CHECK(strstr(g_log, "closed: 10.13.0.9 2 in, 3 out, last heard 0.0 s before") != NULL, "Close tells what each player exchanged");
++
 +    int c = h_sk_Socket(2, 1, 0);
 +    address(to, "10.13.0.9", htons(6000));
 +    CHECK(h_sk_Connect(c, to, 16) == 0, "Connect to another player");
@@ -1267,6 +1379,3 @@ index 0000000..17e293d
 +    printf("t_vlan_net: %d checks, %d failed\n", checks, failed);
 +    return failed != 0;
 +}
--- 
-2.43.0
-
