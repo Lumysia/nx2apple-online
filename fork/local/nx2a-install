@@ -1,0 +1,824 @@
+#!/usr/bin/env python3
+"""Puts NX2Apple Online's iPhone app on iPhones and iPads, with games, from this Mac.
+
+  nx2a-install                          pick devices and games in the terminal
+  nx2a-install --device NAME|UDID [--device ...] | --all-devices
+               [--games TITLE_ID[,...] [--no-images] | --app-only | --games-only] [--anyway]
+  nx2a-install --changed [--no-build] [--retry-hours H]
+                                        every device whose app is from another build, with the games it has;
+                                        a device whose app is open is tried again every 10 min for H hours
+  nx2a-install --build                  only prepare and build the app
+  nx2a-install --list                   the library and what each device has
+
+The app is made from the NX2Apple Online in /Applications: its iOS project is prepared from that app, built unsigned
+once and signed per game set with rcodesign, the profile and the development certificate (no keychain). A game image
+is copied only when its bytes changed since the last copy to that device. devicectl reads a whole file into memory, so
+an image over 512 MiB goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
+"""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+
+
+def home(path):
+    return os.path.join(os.path.expanduser("~"), path)
+
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+SHELL = home("Library/Application Support/io.github.lumysia.nx2apple-online/shell")
+PROJECT_DIR = os.path.join(SHELL, "project")
+PROJECT = os.path.join(PROJECT_DIR, "DmShell.xcodeproj")
+PREPARED = os.path.join(PROJECT_DIR, ".nx2a-prepared.json")
+FRAMEWORKS = os.path.join(SHELL, "frameworks")
+DERIVED = os.path.join(SHELL, "derived-data")
+BUILT_APP = os.path.join(DERIVED, "Build/Products/Release-iphoneos/DmShell.app")
+BUNDLE = "io.github.lumysia.nx2apple-online.shell"
+TEAM = os.environ.get("NX2A_TEAM", "TXM6Y35SR2")
+PROFILE = os.environ.get("NX2A_PROFILE", home(".config/nx2apple-online/signing/shell-dev.mobileprovision"))
+P12 = os.environ.get("NX2A_P12", home(".config/burrow-apple/signing/dev.p12"))
+P12_PASSWORD = os.environ.get("NX2A_P12_PASSWORD_FILE", home(".config/burrow-apple/signing/p12-password.txt"))
+RCODESIGN = os.environ.get("NX2A_RCODESIGN", home(".local/bin/rcodesign"))
+NOT_CODE = ("**/*.mtl4a", "**/*.binarchive")
+MAC_APP = os.environ.get("NX2A_MAC_APP", "/Applications/NX2Apple Online.app")
+RESOURCES = os.path.join(MAC_APP, "Contents/Resources")
+BUILD_RECORD = os.environ.get("NX2A_BUILD_RECORD", os.path.join(REPO, ".local/installed.json"))
+QUEUE = home("Library/Application Support/NX2Apple/build-queue.json")
+PUSHED = home(".nx2a-install-pushed.json")
+HASHES = home(".nx2a-install-hashes.json")
+HISTORY = home(".nx2a-install-history.json")
+LOCK = "/tmp/nx2a-install.lock"
+RETRY_LOG = "/tmp/nx2a-install-retry.log"
+RETRY_EVERY = 600
+PART = 512 << 20
+LINKS = {"wired": "wired", "localNetwork": "wireless"}
+BUILD_STEPS = (("SwiftCompile", "compiling"), ("CompileSwift", "compiling"), ("CompileC", "compiling"),
+               ("Ld ", "linking"), ("CopySwiftLibs", "copying"), ("ProcessProductPackaging", "provisioning"),
+               ("CodeSign", "signing"), ("Validate", "validating"))
+
+
+class Failed(Exception):
+    pass
+
+
+def load(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def save(path, value):
+    with open(path, "w") as f:
+        json.dump(value, f, indent=1)
+
+
+def size(n):
+    return "%.1f GB" % (n / 1e9) if n >= 1e9 else "%.0f MB" % (n / 1e6)
+
+
+def clock(seconds):
+    return "%d:%02d" % divmod(int(seconds), 60)
+
+
+def rate(sent, seconds):
+    return "%.1f MB/s" % (sent / seconds / 1e6) if sent and seconds > 0 else "? MB/s"
+
+
+def last_line(log):
+    with open(log) as f:
+        lines = [line.strip() for line in f if line.strip()]
+    return (lines[-1:] or ["see " + log])[0][:160]
+
+
+class Progress:
+    """A live line in a terminal; in a log, one line per update at most every 15 s."""
+
+    def __init__(self):
+        self.tty = sys.stdout.isatty()
+        self.width = 0
+        self.printed = 0.0
+
+    def show(self, text, now=False):
+        if self.tty:
+            sys.stdout.write("\r" + text.ljust(self.width))
+            sys.stdout.flush()
+            self.width = len(text)
+        elif now or time.time() - self.printed >= 15:
+            print(text, flush=True)
+            self.printed = time.time()
+
+    def end(self):
+        if self.tty and self.width:
+            sys.stdout.write("\r" + " " * self.width + "\r")
+            sys.stdout.flush()
+        self.width = 0
+
+
+def run_logged(cmd, log):
+    progress, done = Progress(), 0
+    with open(log, "w") as out:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in proc.stdout:
+            out.write(line)
+            label = next((label for prefix, label in BUILD_STEPS if line.startswith(prefix)), None)
+            if label:
+                done += 1
+                progress.show("   %-12s %4d steps" % (label, done))
+        code = proc.wait()
+    progress.end()
+    return code
+
+
+def devicectl(*args):
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "out.json")
+        subprocess.run(["xcrun", "devicectl", *args, "--json-output", out],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return load(out, {}).get("result", {})
+
+
+@dataclass
+class Device:
+    udid: str
+    name: str
+    model: str
+    state: str
+    link: str
+
+    @property
+    def label(self):
+        return "%s (%s)" % (self.name, self.link)
+
+
+def devices():
+    found = []
+    for d in devicectl("list", "devices").get("devices", []):
+        hardware, connection = d.get("hardwareProperties", {}), d.get("connectionProperties", {})
+        if hardware.get("reality") != "physical" or hardware.get("platform") not in ("iOS", "iPadOS"):
+            continue
+        transport = connection.get("transportType")
+        found.append(Device(hardware.get("udid", ""), d.get("deviceProperties", {}).get("name", "?"),
+                            hardware.get("marketingName", hardware.get("productType", "")),
+                            connection.get("pairingState", "?"), LINKS.get(transport, transport or "not connected")))
+    return found
+
+
+def has_app(d):
+    return bool(devicectl("device", "info", "apps", "--device", d.udid, "--bundle-id", BUNDLE).get("apps"))
+
+
+def app_open(d):
+    running = devicectl("device", "info", "processes", "--device", d.udid).get("runningProcesses", [])
+    return any("/DmShell.app/" in (p.get("executable") or "") for p in running)
+
+
+def files_in(d, folder):
+    listed = devicectl("device", "info", "files", "--device", d.udid, "--domain-type", "appDataContainer",
+                       "--domain-identifier", BUNDLE, "--subdirectory", folder).get("files", [])
+    found = {}
+    for entry in listed:
+        known = (entry.get("metadata") or {}).get("size")
+        found[entry.get("relativePath", "")] = int(known) if isinstance(known, (int, float)) else -1
+    return found
+
+
+@dataclass
+class Image:
+    title: str
+    name: str
+    path: str
+
+    def files(self):
+        if not os.path.isdir(self.path):
+            return [self.path]
+        return sorted(os.path.join(root, f) for root, _, names in os.walk(self.path) for f in names)
+
+    def relative(self, f):
+        return os.path.relpath(f, self.path) if f != self.path else ""
+
+    def key(self):
+        return [[self.relative(f), os.stat(f).st_size, os.stat(f).st_mtime_ns] for f in self.files()]
+
+    def bytes(self):
+        return sum(os.path.getsize(f) for f in self.files())
+
+    def known_id(self):
+        entry = load(HASHES, {}).get(self.path)
+        return entry["id"] if entry and entry["key"] == self.key() else None
+
+    def content_id(self):
+        known = self.known_id()
+        if known:
+            return known
+        print("   checking whether %s changed..." % self.name, flush=True)
+        digest = hashlib.sha256()
+        for f in self.files():
+            digest.update(self.relative(f).encode())
+            with open(f, "rb") as src:
+                while chunk := src.read(16 << 20):
+                    digest.update(chunk)
+        hashes = load(HASHES, {})
+        hashes[self.path] = {"key": self.key(), "id": "%s:%s" % (self.title, digest.hexdigest())}
+        save(HASHES, hashes)
+        return hashes[self.path]["id"]
+
+
+def queued_images():
+    data = load(QUEUE, [])
+    entries = data if isinstance(data, list) else next((v for v in data.values() if isinstance(v, list)), [])
+    found = []
+    for e in entries:
+        if not isinstance(e, dict) or e.get("target") != "ios":
+            continue
+        path = ((e.get("imgStatus") or {}).get("manualReplace") or {}).get("imgPath", "")
+        if path and os.path.exists(path):
+            found.append(Image(e.get("titleID", "").upper(), e.get("name", "?"), path))
+    return found
+
+
+def library_images():
+    out = subprocess.run(["defaults", "read", "io.github.lumysia.nx2apple-online", "buildOutputDirectory"],
+                         capture_output=True, text=True).stdout.strip()
+    root = os.path.dirname(out.rstrip("/")) if out else ""
+    found = []
+    for game in sorted(os.listdir(root)) if root and os.path.isdir(root) else []:
+        folder, games = os.path.join(root, game), os.path.join(root, game, "games")
+        ids = [m.group(1) for m in (re.fullmatch(r"([0-9A-Fa-f]{16})_build", n) for n in os.listdir(folder)) if m] \
+            if os.path.isdir(folder) else []
+        if not ids or not os.path.isdir(games):
+            continue
+        for sub in sorted(os.listdir(games)):
+            here = os.path.join(games, sub)
+            for name in sorted(os.listdir(here)) if os.path.isdir(here) else []:
+                path = os.path.join(here, name)
+                if name == "msl" and os.path.isdir(path):
+                    found.append(Image(ids[0].upper(), "%s (shaders)" % sub, path))
+                elif name.lower().endswith(".img") and ".nxpart" not in name.lower() and os.path.isfile(path):
+                    found.append(Image(ids[0].upper(), name[:-4], path))
+    return found
+
+
+def all_images():
+    found = {}
+    for img in queued_images() + library_images():
+        found.setdefault(img.path, img)
+    return list(found.values())
+
+
+def copied_ids(d):
+    return load(PUSHED, {}).get(d.udid, [])
+
+
+def remember_copy(d, stamp):
+    pushed = load(PUSHED, {})
+    pushed.setdefault(d.udid, []).append(stamp)
+    save(PUSHED, pushed)
+
+
+class Transfer:
+    """One image's copy, with its progress line worked out from the bytes sent so far."""
+
+    def __init__(self, d, total):
+        self.d, self.total = d, total
+        self.done = self.sent = 0
+        self.start = time.time()
+        self.progress = Progress()
+
+    def show(self, what, now=False):
+        took = time.time() - self.start
+        speed = self.sent / took if self.sent and took > 0 else 0
+        left = "  ~%s left" % clock((self.total - self.done) / speed) if speed and self.done < self.total else ""
+        self.progress.show("   %3d%%  %s of %s  %s%s  %s elapsed%s" % (
+            self.done * 100 // max(self.total, 1), size(self.done), size(self.total),
+            rate(self.sent, took) if speed else "", left, clock(took), what), now)
+
+    def copy(self, source, dest, length, what=""):
+        self.show(what, now=True)
+        with tempfile.TemporaryFile("w+") as errors:
+            proc = subprocess.Popen(["xcrun", "devicectl", "device", "copy", "to", "--device", self.d.udid,
+                                     "--source", source, "--destination", dest,
+                                     "--domain-type", "appDataContainer", "--domain-identifier", BUNDLE],
+                                    stdout=subprocess.DEVNULL, stderr=errors, text=True)
+            while proc.poll() is None:
+                time.sleep(1)
+                self.show(what)
+            if proc.returncode != 0:
+                self.progress.end()
+                errors.seek(0)
+                raise Failed((errors.read().strip().splitlines() or ["devicectl failed"])[-1][:160])
+        self.done += length
+        self.sent += length
+
+    def skip(self, length):
+        self.done += length
+
+    def finish(self):
+        self.progress.end()
+        took = time.time() - self.start
+        print("   sent %s in %s (%s)" % (size(self.sent), clock(took), rate(self.sent, took)), flush=True)
+        return self.sent, took
+
+
+def image_name(there):
+    names = sorted(n for n in there if "/" not in n and n.lower().endswith(".img"))
+    return names[0] if names and "romfs.img" not in names else "romfs.img"
+
+
+def slice_of(source, offset, length, dest):
+    with open(source, "rb") as src, open(dest, "wb") as out:
+        src.seek(offset)
+        while length:
+            chunk = src.read(min(length, 8 << 20))
+            out.write(chunk)
+            length -= len(chunk)
+
+
+def send(d, img, folder):
+    there = files_in(d, folder)
+    total = img.bytes()
+    transfer = Transfer(d, total)
+    if os.path.isdir(img.path) or total <= PART:
+        base = "msl" if os.path.isdir(img.path) else image_name(there)
+        transfer.copy(img.path, "%s/%s" % (folder, base), total)
+        return transfer.finish()
+    base = image_name(there)
+    count = (total + PART - 1) // PART
+    for index in range(count):
+        offset = index * PART
+        length = min(PART, total - offset)
+        part = "%s.nxpart.%04d.%04d" % (base, index, count)
+        if there.get(part) == length:
+            transfer.skip(length)
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            local = os.path.join(tmp, part)
+            slice_of(img.path, offset, length, local)
+            try:
+                transfer.copy(local, "%s/%s" % (folder, part), length, "  part %d/%d" % (index + 1, count))
+            except Failed as e:
+                raise Failed("part %d/%d: %s (the parts already sent stay)" % (index + 1, count, e))
+    result = transfer.finish()
+    print("   the app joins the %d parts into %s at its next start" % (count, base), flush=True)
+    return result
+
+
+def copy_images(d, images):
+    if not has_app(d):
+        raise Failed("the app is not on this device, so no images were copied")
+    copied = kept = sent = 0
+    took = 0.0
+    failed = []
+    for i, img in enumerate(images, 1):
+        stamp = img.content_id()
+        if stamp in copied_ids(d):
+            print("[%s] %s: already on the device" % (d.name, img.name), flush=True)
+            kept += 1
+            continue
+        folder = "Documents/games/%s" % img.title
+        print("[%s] game %d/%d: %s (%s) -> %s" % (d.name, i, len(images), img.name, size(img.bytes()), folder), flush=True)
+        try:
+            bytes_sent, seconds = send(d, img, folder)
+        except Failed as e:
+            print("[%s] copying %s failed: %s" % (d.name, img.name, e), flush=True)
+            failed.append(img.name)
+            continue
+        remember_copy(d, stamp)
+        copied, sent, took = copied + 1, sent + bytes_sent, took + seconds
+    line = "images %d copied, %d unchanged" % (copied, kept)
+    if sent:
+        line += " (%s in %s, %s)" % (size(sent), clock(took), rate(sent, took))
+    if failed:
+        raise Failed("%s; copying %s failed (keep the device unlocked and reachable)" % (line, ", ".join(failed)))
+    return line
+
+
+def mac_build():
+    record = load(BUILD_RECORD, {})
+    if not record.get("commit"):
+        raise Failed("no build record in %s: install the Mac app with fork/local first" % BUILD_RECORD)
+    try:
+        with open(os.path.join(RESOURCES, "engine/.engine-id")) as f:
+            record["engine"] = f.read().strip()
+    except OSError:
+        pass
+    return record
+
+
+def game_frameworks():
+    names = sorted(os.listdir(FRAMEWORKS)) if os.path.isdir(FRAMEWORKS) else []
+    return {m.group(1): os.path.join(FRAMEWORKS, m.group(0))
+            for m in (re.fullmatch(r"DmGame([0-9A-F]{16})\.framework", n) for n in names) if m}
+
+
+def framework_stamps(games):
+    return {title: os.stat(path).st_mtime_ns for title, path in game_frameworks().items() if title in games}
+
+
+def prepare_project(build):
+    frameworks = game_frameworks()
+    if not frameworks:
+        raise Failed("no game frameworks in %s: build a game for iOS in Builds once" % FRAMEWORKS)
+    stamp = {"commit": build["commit"], "frameworks": [[path, os.stat(path).st_mtime_ns] for path in frameworks.values()]}
+    if load(PREPARED, None) == stamp and os.path.isdir(PROJECT):
+        return
+    package = os.path.join(RESOURCES, "frontend-ios")
+    env = dict(os.environ, SHELL_DIR=PROJECT_DIR, DM_SHELL_FRAMEWORKS="\n".join(frameworks.values()), DM_BUNDLE_ID=BUNDLE,
+               DM_TEAM_ID=TEAM, DM_XCODE_DERIVED_DATA=DERIVED, DM_SHELL_PACKAGE=package,
+               FONT_PY=os.path.join(RESOURCES, "python/bin/python3"), LANG="en_US.UTF-8",
+               PATH=os.path.join(RESOURCES, "tools/bin") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+    print("preparing the iPhone app's project from main %s (games %s)..." % (build["commit"][:8], ", ".join(frameworks)), flush=True)
+    log = "/tmp/nx2a-install-prepare.log"
+    with open(log, "w") as out:
+        code = subprocess.run(["/bin/bash", os.path.join(package, "Shell/build_shell.sh"), "--prepare-xcode"],
+                              env=env, stdout=out, stderr=subprocess.STDOUT).returncode
+    if code != 0:
+        raise Failed("the project could not be made (%s)" % last_line(log))
+    save(PREPARED, stamp)
+
+
+def build_unsigned():
+    print("building the iPhone app (unsigned)...", flush=True)
+    log = "/tmp/nx2a-install-build.log"
+    if run_logged(["xcrun", "xcodebuild", "-project", PROJECT, "-scheme", "DmShell", "-configuration", "Release",
+                   "-destination", "generic/platform=iOS", "-derivedDataPath", DERIVED,
+                   "CODE_SIGNING_ALLOWED=NO", "PRODUCT_BUNDLE_IDENTIFIER=" + BUNDLE, "build"], log) != 0:
+        with open(log) as f:
+            errors = [line.strip() for line in f if "error:" in line]
+        raise Failed("the build failed: %s (%s)" % ((errors[-1:] or ["see " + log])[0][:160], log))
+
+
+def built_app(no_build):
+    build = mac_build()
+    if no_build:
+        prepared = load(PREPARED, {}).get("commit")
+        if prepared != build["commit"] or not os.path.isdir(BUILT_APP):
+            raise Failed("the app built for devices is from %s, not %s: run nx2a-install --build" % (
+                (prepared or "nothing")[:8], build["commit"][:8]))
+    else:
+        prepare_project(build)
+        build_unsigned()
+    return build
+
+
+class Signer:
+    """Signs a copy of the built app per game set, once each."""
+
+    def __init__(self, work):
+        self.work = work
+        if not os.path.exists(PROFILE):
+            raise Failed("no provisioning profile at %s" % PROFILE)
+        plist = subprocess.run(["openssl", "smime", "-inform", "der", "-verify", "-noverify", "-in", PROFILE],
+                               capture_output=True).stdout
+        try:
+            self.profile = plistlib.loads(plist)
+        except Exception:
+            raise Failed("the provisioning profile %s does not decode" % PROFILE)
+
+    def check(self, d):
+        if d.udid not in self.profile.get("ProvisionedDevices", []):
+            raise Failed("the profile does not list this device: add it to %s in the developer account" % self.profile.get("Name"))
+        if self.profile["ExpirationDate"].timestamp() < time.time():
+            raise Failed("the profile expired on %s" % self.profile["ExpirationDate"].date())
+
+    def entitlements(self):
+        with open(os.path.join(PROJECT_DIR, "Gen/DmShell.entitlements"), "rb") as f:
+            wanted = plistlib.load(f)
+        team = self.profile["TeamIdentifier"][0]
+        wanted.update({"application-identifier": "%s.%s" % (team, BUNDLE), "com.apple.developer.team-identifier": team,
+                       "get-task-allow": True})
+        allowed = self.profile.get("Entitlements", {})
+        for key, value in wanted.items():
+            if key == "application-identifier":
+                ok = allowed.get(key) in (value, team + ".*")
+            else:
+                ok = key in allowed and (allowed[key] == value or allowed[key] is True or allowed[key] == "*")
+            if not ok:
+                raise Failed("the profile does not allow %s = %r" % (key, value))
+        return wanted
+
+    def app(self, games):
+        folder = os.path.join(self.work, ",".join(sorted(games)))
+        app = os.path.join(folder, "DmShell.app")
+        if os.path.exists(os.path.join(folder, "signed")):
+            return app
+        shutil.rmtree(folder, ignore_errors=True)
+        os.makedirs(folder)
+        subprocess.run(["ditto", BUILT_APP, app], check=True)
+        frameworks = os.path.join(app, "Frameworks")
+        carried = set()
+        for name in os.listdir(frameworks):
+            m = re.fullmatch(r"DmGame([0-9A-F]{16})\.framework", name)
+            if m and m.group(1) not in games:
+                shutil.rmtree(os.path.join(frameworks, name))
+            elif m:
+                carried.add(m.group(1))
+        missing = sorted(set(games) - carried)
+        if missing:
+            raise Failed("the built app has no framework for %s: build it for iOS in Builds" % ", ".join(missing))
+        entitlements = os.path.join(folder, "entitlements.plist")
+        with open(entitlements, "wb") as f:
+            plistlib.dump(self.entitlements(), f)
+        shutil.copy(PROFILE, os.path.join(app, "embedded.mobileprovision"))
+        with open(os.path.join(app, "Info.plist"), "rb") as f:
+            executable = plistlib.load(f)["CFBundleExecutable"]
+        log = os.path.join(folder, "sign.log")
+        with open(log, "w") as out:
+            code = subprocess.run([RCODESIGN, "sign", "--p12-file", P12, "--p12-password-file", P12_PASSWORD,
+                                   "--timestamp-url", "none", *[a for glob in NOT_CODE for a in ("--exclude", glob)],
+                                   "--entitlements-xml-file", "%s:%s" % (executable, entitlements), app],
+                                  stdout=out, stderr=subprocess.STDOUT).returncode
+        if code != 0:
+            raise Failed("signing failed (%s)" % last_line(log))
+        check = subprocess.run(["codesign", "--verify", "--deep", "--strict", app], capture_output=True, text=True)
+        if check.returncode != 0:
+            raise Failed("the signature does not verify: %s" % (check.stderr.strip().splitlines() or ["?"])[-1])
+        open(os.path.join(folder, "signed"), "w").close()
+        return app
+
+
+def history():
+    return load(HISTORY, [])
+
+
+def remember_install(d, build, games):
+    save(HISTORY, history() + [{
+        "device": d.name, "udid": d.udid, "model": d.model, "time": time.strftime("%Y-%m-%d %H:%M:%S %Z"),
+        "commit": build.get("commit", ""), "subject": build.get("subject", ""), "engine": build.get("engine", ""),
+        "games": sorted(games), "frameworks": framework_stamps(games)}])
+
+
+def recorded_games(d):
+    return next((e["games"] for e in reversed(history()) if e["udid"] == d.udid and e.get("games")), None)
+
+
+@dataclass
+class GameSet:
+    games: list
+    chosen: bool
+    note: str = ""
+
+
+def game_set(d, wanted):
+    if wanted:
+        return GameSet(wanted, True)
+    recorded = recorded_games(d)
+    if recorded:
+        return GameSet(recorded, True)
+    return GameSet(sorted(game_frameworks()), False,
+                   "no game set recorded for %s, so it gets every built game (choose with --games)" % d.name)
+
+
+@dataclass
+class Target:
+    device: Device
+    games: GameSet
+    images: list
+    app: bool
+
+
+def install_app(d, games, signer, build):
+    signer.check(d)
+    app = signer.app(games)
+    print("[%s] installing the app over %s (keep it unlocked)..." % (d.name, d.link), flush=True)
+    log = "/tmp/nx2a-install-%s.log" % d.udid
+    start = time.time()
+    if run_logged(["xcrun", "devicectl", "device", "install", "app", "--device", d.udid, app], log) != 0:
+        raise Failed("devicectl could not install the app (%s)" % last_line(log))
+    took = clock(time.time() - start)
+    print("[%s] app installed in %s" % (d.name, took), flush=True)
+    remember_install(d, build, games)
+    return "installed main %s in %s, games %s" % (build["commit"][:8], took, ", ".join(sorted(games)))
+
+
+def carry_out(target, signer, build):
+    if target.games.note:
+        print("[%s] %s" % (target.device.name, target.games.note), flush=True)
+    done = [install_app(target.device, target.games.games, signer, build)] if target.app else []
+    if target.images:
+        try:
+            done.append(copy_images(target.device, target.images))
+        except Failed as e:
+            raise Failed("; ".join(done + [str(e)]))
+    return "; ".join(done) or "nothing to do"
+
+
+def run_targets(targets, build, retried):
+    results = []
+    if not targets:
+        return results
+    work = tempfile.mkdtemp(prefix="nx2a-install-")
+    with open(LOCK, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            signer = Signer(work) if any(t.app for t in targets) else None
+            for t in targets:
+                print("\n[%s] %s, %s" % (t.device.name, t.device.model, t.device.link), flush=True)
+                try:
+                    results.append((t.device.label, carry_out(t, signer, build)))
+                except Failed as e:
+                    results.append((t.device.label, "FAILED: %s%s" % (e, "; the next install tries again" if retried else "")))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    return results
+
+
+def images_of(games, images):
+    return [img for img in images if games.chosen and img.title in games.games]
+
+
+def changed_targets(listed, build, images):
+    last = {entry["udid"]: entry for entry in history()}
+    targets, waiting = [], []
+    for d in listed:
+        entry = last.get(d.udid)
+        if not entry:
+            continue
+        games = game_set(d, None)
+        if entry.get("commit") == build["commit"] and entry.get("games") == sorted(games.games) \
+                and entry.get("frameworks") == framework_stamps(games.games):
+            continue
+        if app_open(d):
+            waiting.append((d.label, "OPEN: the app is open, not installed over it; tried again later"))
+        else:
+            targets.append(Target(d, games, images_of(games, images), True))
+    if not targets:
+        waiting.append(("devices", "every recorded device already has main %s" % build["commit"][:8]))
+    return targets, waiting
+
+
+def named_targets(args, listed, images):
+    if args.all_devices:
+        picked, unknown = [d for d in listed if d.state == "paired"], []
+    else:
+        found = [(want, next((d for d in listed if want.lower() in (d.name.lower(), d.udid.lower())), None))
+                 for want in args.device]
+        picked = [d for _, d in found if d]
+        unknown = [want for want, d in found if not d]
+    wanted = [g.strip().upper() for g in (args.games or "").split(",") if g.strip()]
+    targets = []
+    for d in picked:
+        games = game_set(d, wanted)
+        targets.append(Target(d, games, [] if args.no_images or args.app_only else images_of(games, images), not args.games_only))
+    return targets, [(want, "FAILED: no paired device by that name or UDID") for want in unknown]
+
+
+def ask(items, question):
+    raw = input(question).strip().lower()
+    if raw == "a":
+        return list(items)
+    picked = []
+    for part in filter(None, raw.replace(" ", "").split(",")):
+        if part.isdigit() and 1 <= int(part) <= len(items):
+            picked.append(items[int(part) - 1])
+        else:
+            print("Skipping %r: not a number from the list." % part)
+    return picked
+
+
+def asked_targets(args, listed, images):
+    if not listed:
+        raise Failed("no paired iPhone or iPad: connect one by cable once and tap Trust")
+    print("\nDevices:")
+    for i, d in enumerate(listed, 1):
+        print("  %d) %-16s %-28s %-14s %s" % (i, d.name, d.model, d.link, d.state))
+    picked = ask(listed, "\nInstall on which? (e.g. 1  or  1,2  or  a for all, empty to quit): ")
+    chosen = []
+    if picked and not args.app_only and images:
+        print("\nGames:")
+        for i, img in enumerate(images, 1):
+            known = img.known_id()
+            there = [d.name for d in picked if known and known in copied_ids(d)]
+            print("  %d) %-44s %8s%s" % (i, img.name, size(img.bytes()), ("   already on " + ", ".join(there)) if there else ""))
+        chosen = ask(images, "\nCopy which games? (e.g. 1  or  1,2  or  a for all, empty for none): ")
+    return [Target(d, game_set(d, None), chosen, not args.games_only) for d in picked], []
+
+
+def builds_busy():
+    builders = subprocess.run(["pgrep", "-x", "NSPortBuilder"], capture_output=True, text=True).stdout.split()
+    return any(subprocess.run(["pgrep", "-P", pid], stdout=subprocess.DEVNULL).returncode == 0 for pid in builders)
+
+
+def show_list():
+    images = all_images()
+    print("Game images in the library:" if images else "No game images in the library.")
+    for img in images:
+        print("  %s  %s  (%s)\n    %s" % (img.title, img.name, size(img.bytes()), img.path))
+    names = {img.title: img.name for img in images}
+    installs = history()
+    known = {d.udid: d for d in devices()}
+    for entry in installs:
+        known.setdefault(entry["udid"], Device(entry["udid"], entry["device"], entry.get("model", ""), "not listed", "not connected"))
+    for udid in load(PUSHED, {}):
+        known.setdefault(udid, Device(udid, "?", "", "not listed", "not connected"))
+    for d in known.values():
+        print("\nDevice: %s, %s, %s, %s (%s)" % (d.name, d.model, d.link, d.state, d.udid))
+        mine = [e for e in installs if e["udid"] == d.udid]
+        if mine:
+            e = mine[-1]
+            print("  app: installed %s, main %s %s, engine %s, game set %s (%d install%s recorded)" % (
+                e["time"], (e.get("commit") or "?")[:8], e.get("subject", ""), e.get("engine") or "?",
+                ", ".join(recorded_games(d) or ["none recorded"]), len(mine), "" if len(mine) == 1 else "s"))
+        else:
+            print("  app: no install recorded")
+        titles = list(dict.fromkeys(s.split(":", 1)[0].upper() for s in copied_ids(d) if re.match(r"[0-9A-Fa-f]{16}:", s)))
+        print("  images: " + (", ".join("%s (%s)" % (names.get(t, "?"), t) for t in titles) if titles else "none recorded"))
+
+
+def arguments(argv=None):
+    parser = argparse.ArgumentParser(description="Install NX2Apple Online's iPhone app and games on devices.")
+    parser.add_argument("--device", action="append", default=[], metavar="NAME|UDID", help="a device (repeat for more)")
+    parser.add_argument("--all-devices", action="store_true", help="every paired iPhone and iPad")
+    parser.add_argument("--games", metavar="TITLE_ID[,...]", help="exactly the games the app carries, kept as the device's set; without it the recorded set")
+    parser.add_argument("--no-images", action="store_true", help="with --games: copy no images")
+    parser.add_argument("--app-only", action="store_true", help="the app with the device's game set, no images")
+    parser.add_argument("--games-only", action="store_true", help="copy images only, no app")
+    parser.add_argument("--anyway", action="store_true", help="go on while Builds is building a game")
+    parser.add_argument("--changed", action="store_true", help="every device whose app is from another build, with its recorded games")
+    parser.add_argument("--build", action="store_true", help="only prepare and build the app, no device")
+    parser.add_argument("--no-build", action="store_true", help="use the app already built for this commit")
+    parser.add_argument("--retry-hours", type=float, default=0, help="with --changed: try devices whose app is open again for this long")
+    parser.add_argument("--retry-until", type=int, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--list", action="store_true", help="the library and what each device has")
+    return parser.parse_args(argv)
+
+
+def install(args):
+    interactive = not (args.device or args.all_devices or args.changed or args.build)
+    if not args.games_only and not args.anyway and builds_busy():
+        if not interactive:
+            print("Builds is still building a game: run again when it is done, or add --anyway.")
+            return 1, []
+        if input("Builds is still building a game. Continue anyway? [y/N] ").strip().lower() != "y":
+            return 0, []
+    images = all_images()
+    try:
+        build = None if args.games_only else built_app(args.no_build)
+        if args.build:
+            print("built the iPhone app of main %s" % build["commit"][:8])
+            return 0, []
+        listed = devices()
+        if args.changed:
+            targets, results = changed_targets(listed, build, images)
+        elif interactive:
+            targets, results = asked_targets(args, listed, images)
+        else:
+            targets, results = named_targets(args, listed, images)
+        results += run_targets(targets, build, args.changed)
+    except Failed as e:
+        print("FAILED before any device: %s" % e)
+        return 1, []
+    if results:
+        print()
+    for who, line in results:
+        print("%s: %s" % (who, line))
+    return (1 if any(line.startswith("FAILED") for _, line in results) else 0), results
+
+
+def still_open(results):
+    return any(line.startswith("OPEN") for _, line in results)
+
+
+def retry_until(until):
+    while time.time() < until:
+        time.sleep(RETRY_EVERY)
+        print("\n== %s" % time.strftime("%H:%M"), flush=True)
+        if not still_open(install(arguments(["--changed", "--no-build"]))[1]):
+            break
+    return 0
+
+
+def main():
+    args = arguments()
+    if args.list:
+        show_list()
+        return 0
+    if args.retry_until:
+        return retry_until(args.retry_until)
+    code, results = install(args)
+    if args.changed and args.retry_hours > 0 and still_open(results):
+        until = time.time() + args.retry_hours * 3600
+        with open(RETRY_LOG, "a") as log:
+            subprocess.Popen([sys.executable, os.path.realpath(__file__), "--retry-until", str(int(until))],
+                             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        print("devices: the open ones are tried every %d min until %s (%s)" % (
+            RETRY_EVERY // 60, time.strftime("%H:%M", time.localtime(until)), RETRY_LOG))
+    return code
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print()
+        sys.exit(130)
