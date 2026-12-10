@@ -65,7 +65,7 @@ index c178f7d..6b21c06 100644
  }
  void dm_ldn_leave(const char *why) { ldn_leave(&g_ldn, why); }
 diff --git a/dm/host/hle_net_backend.c b/dm/host/hle_net_backend.c
-index 268ac07..efae7a0 100644
+index 3f3dd33..ca3fdc6 100644
 --- a/dm/host/hle_net_backend.c
 +++ b/dm/host/hle_net_backend.c
 @@ -95,6 +95,7 @@ dm_net_mode_t dm_net_mode(void) {
@@ -444,18 +444,18 @@ index 3b2df27..b242bb0 100644
      return failures != 0;
  }
 diff --git a/dm/host/tests/t_vlan_net.c b/dm/host/tests/t_vlan_net.c
-index 17e293d..17ced28 100644
+index 1c3e8fe..b0c1d9b 100644
 --- a/dm/host/tests/t_vlan_net.c
 +++ b/dm/host/tests/t_vlan_net.c
-@@ -17,6 +17,7 @@ static __thread int g_game_errno;
+@@ -19,6 +19,7 @@ static __thread int g_game_errno;
  static int *game_errno_location(void) { return &g_game_errno; }
  void *guest_sym(const char *name) { return !strcmp(name, "__errno_location") ? (void *)game_errno_location : NULL; }
  
 +
  static int checks, failed;
- #define CHECK(c, what) do { checks++; if (!(c)) { failed++; fprintf(stderr, "FAIL %s:%d %s\n", __FILE__, __LINE__, what); } } while (0)
- 
-@@ -160,6 +161,30 @@ int main(void) {
+ static char g_log[4096];
+ void dm_log(const char *fmt, ...) {
+@@ -190,6 +191,30 @@ int main(void) {
      CHECK(h_sk_Recv(s, data, 2, 0x40) == 2 && !memcmp(data, "yo", 2), "the stream is the player's bytes alone");
      close(named); h_sk_Close(s); h_sk_Close(l);
  
