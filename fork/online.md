@@ -154,6 +154,8 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **region**: The relay's region code from its host name ("use1"), nil when direct or unknown.
 - **regionLabel**: A short place name for the relay region ("EU"), the code itself when it is not one of n0's.
 - **id**: One row per slot: one person can be in a room from two devices.
+- **device**: The member's device (its endpoint id from the room's roster).
+- **ownDevice**: The player's own device a member is on, from the player's device list: its name, ring colour and whether it is this one. Room panels on the Mac and iOS read a member's device here, so two rows of one player show which device each is. Nil for friends.
 - **roomKeepFor**: How long a room outlives an app that ended without leaving it (a crash, iOS stopping the app).
 - **leaveRoomForQuit**: The player quit the app on purpose: their part of the room ends now (a host closes it for everyone, a member leaves), and the next start has no room. Waits briefly so the others hear it before the process ends.
 - **mine**: Two devices of one player in one room: each says which it is ("Livia (iPhone)"); friends never see a suffix otherwise.
