@@ -20,29 +20,6 @@ struct FriendsToolbarLabel: View {
     }
 }
 
-struct RoomGameSection: View {
-    let titleID: String
-    var name = ""
-    let native: Bool
-    var version: String?
-    var play: (() -> Void)?
-    @ObservedObject private var p2p: P2PFriends = .shared
-
-    private func start(_ room: OnlineRoom) {
-        if let play { play() } else { OnlineLinks.playRoom(room) }
-    }
-
-    var body: some View {
-        if native {
-            Section { RoomControls(titleID: titleID, name: name, version: version, play: play) } header: { Text(ShellStrings.text("Play together")) } footer: { RoomFooter(titleID: titleID) }
-            RoomsEntrySection(titleID: titleID, version: version, joined: start)
-        } else {
-            SettingsGroup(title: ShellStrings.text("Play together")) { RoomControls(titleID: titleID, name: name, version: version, play: play) }
-            if RoomControls.offersRooms(p2p, titleID: titleID) { RoomsEntry(titleID: titleID, version: version, joined: start) }
-        }
-    }
-}
-
 struct RoomFooter: View {
     let titleID: String
     @ObservedObject var p2p: P2PFriends = .shared

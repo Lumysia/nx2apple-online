@@ -840,5 +840,6 @@
   "ios.ui.online.friendsRooms.title": "好友房间",
   "ios.ui.online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
   "ios.ui.online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
-  "ios.ui.online.rooms.version.joinNote": "版本不同的游戏可能连不上。"
+  "ios.ui.online.rooms.version.joinNote": "版本不同的游戏可能连不上。",
+  "ios.ui.online.rooms.inRoom": "房间中 · %@"
 }

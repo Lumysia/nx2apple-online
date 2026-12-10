@@ -840,5 +840,6 @@
   "ios.ui.online.friendsRooms.title": "Salas de amigos",
   "ios.ui.online.friendsRooms.note": "Salas que seus amigos e seus outros dispositivos hospedam para este jogo.",
   "ios.ui.online.friendsRooms.none": "Nenhum amigo tem uma sala para este jogo agora.",
-  "ios.ui.online.rooms.version.joinNote": "Versões diferentes do jogo podem não se conectar."
+  "ios.ui.online.rooms.version.joinNote": "Versões diferentes do jogo podem não se conectar.",
+  "ios.ui.online.rooms.inRoom": "Na sala · %@"
 }

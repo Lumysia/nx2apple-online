@@ -865,9 +865,6 @@ def rules(fork):
           '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "OnlineKit", package: "online")],'),
         r('frontend-ios/Package.swift', '.testTarget(name: "ShellUITests", dependencies: ["ShellUI"]),',
           '.testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online"), .product(name: "BurrowModel", package: "apple")]),'),
-        r('frontend-ios/Sources/ShellUI/GameDetailView.swift', '        if askHomeScreen != nil || actions.supportsHomeScreen {\n',
-          '        RoomGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, play: { actions.onPlay(detail.id) })\n'
-          '        if askHomeScreen != nil || actions.supportsHomeScreen {\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', 'import Foundation\nimport Observation\n', 'import Foundation\nimport OnlineKit\nimport Observation\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        var game = baseGame\n        // Remembered when Play is triggered',
           '        var game = baseGame\n'
@@ -997,16 +994,19 @@ def rules(fork):
           '            }\n'
           '            if let settings {\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
-          '            Button(action: launch) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n'),
+          '            Button(action: launch) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
+        r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .accessibilityLabel(game.state.actionTitle + ", " + game.title)\n',
+          '            .accessibilityLabel(OnlinePlayStart.title(game, p2p: p2p) + ", " + game.title)\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '    private func buttons(in namespace: Namespace.ID) -> some View {\n',
-          '    @State private var choosingRoom = false\n\n'
+          '    @State private var choosingRoom = false\n'
+          '    @ObservedObject private var p2p = P2PFriends.shared\n\n'
           '    private var playsOnline: Bool { Self.playsOnline(game.state) }\n\n'
           '    static func playsOnline(_ state: GameState) -> Bool {\n'
           '        if case .playable = state { return true }\n'
           '        return false\n'
           '    }\n\n'
           '    private func launch() {\n'
-          '        if playsOnline, OnlinePlayStart.needsSheet(titleID: game.id) { choosingRoom = true } else { primary() }\n'
+          '        if playsOnline { choosingRoom = true } else { primary() }\n'
           '    }\n\n'
           '    private func buttons(in namespace: Namespace.ID) -> some View {\n'),
         r('frontend/Sources/NXCore/ShellExport.swift', '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n',
