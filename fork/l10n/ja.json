@@ -18,7 +18,7 @@
   "ios.ui.online.error.roomBack": "アプリが閉じたあと、ルームがまた開きました。終わったらここで閉じてください。",
   "ios.ui.online.rooms.deviceHosting": "あなたの %@ がこのゲームのルームを開いています。",
   "ios.ui.online.rooms.openHere": "ルームを開いています",
-  "ios.ui.online.rooms.inRoom": "ルームに参加中",
+  "ios.ui.online.rooms.inRoom": "ルーム参加中 · %@",
   "ios.ui.online.friends.share": "招待リンクを共有",
   "ios.ui.online.rooms.share": "リンクを共有",
   "ios.ui.online.rooms.footerHosting": "フレンドはリンクをタップするか、フレンドリストのあなたの行で「参加」を押せば入れます。",
@@ -841,6 +841,6 @@
   "ios.ui.online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
   "ios.ui.online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。",
   "ios.ui.online.rooms.version.joinNote": "バージョンが違うと接続できないことがあります。",
-  "ios.ui.online.rooms.inRoom": "ルーム参加中 · %@",
-  "ios.ui.online.rooms.code": "ルームコード"
+  "ios.ui.online.rooms.code": "ルームコード",
+  "online.rooms.thisMac": "このMac"
 }

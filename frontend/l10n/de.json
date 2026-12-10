@@ -3662,6 +3662,7 @@
   "online.rooms.restart": "Neu starten",
   "online.rooms.restartNote": "Im Spiel speichern und es dann im Raum neu starten?",
   "online.rooms.restartTitle": "Dieses Spiel wurde offline gestartet",
+  "online.rooms.thisMac": "Dieser Mac",
   "online.rooms.title": "Zusammen spielen",
   "online.rooms.version.differs": "%@ · du %@",
   "online.rooms.version.differsLong": "Die Version dort ist %@, deine ist %@.",

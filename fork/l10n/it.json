@@ -18,7 +18,7 @@
   "ios.ui.online.error.roomBack": "La tua stanza si è riaperta dopo la chiusura dell'app. Chiudila qui quando hai finito.",
   "ios.ui.online.rooms.deviceHosting": "Il tuo %@ ospita una stanza per questo gioco.",
   "ios.ui.online.rooms.openHere": "La tua stanza è aperta",
-  "ios.ui.online.rooms.inRoom": "Sei in una stanza",
+  "ios.ui.online.rooms.inRoom": "Nella stanza · %@",
   "ios.ui.online.friends.share": "Condividi link di invito",
   "ios.ui.online.rooms.share": "Condividi link",
   "ios.ui.online.rooms.footerHosting": "Gli amici toccano il link, o Entra sulla tua riga nella loro lista amici.",
@@ -841,6 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Le stanze che i tuoi amici e i tuoi altri dispositivi ospitano per questo gioco.",
   "ios.ui.online.friendsRooms.none": "Al momento nessun amico ha una stanza per questo gioco.",
   "ios.ui.online.rooms.version.joinNote": "Versioni diverse del gioco potrebbero non collegarsi.",
-  "ios.ui.online.rooms.inRoom": "Nella stanza · %@",
-  "ios.ui.online.rooms.code": "Codice stanza"
+  "ios.ui.online.rooms.code": "Codice stanza",
+  "online.rooms.thisMac": "Questo Mac"
 }

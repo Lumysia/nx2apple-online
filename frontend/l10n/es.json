@@ -3661,6 +3661,7 @@
   "online.rooms.restart": "Reiniciar",
   "online.rooms.restartNote": "¿Guardar en el juego y luego reiniciarlo en la sala?",
   "online.rooms.restartTitle": "Este juego se inició sin conexión",
+  "online.rooms.thisMac": "Este Mac",
   "online.rooms.title": "Jugar juntos",
   "online.rooms.version.differs": "%@ · tú %@",
   "online.rooms.version.differsLong": "Su versión es %@, la tuya es %@.",

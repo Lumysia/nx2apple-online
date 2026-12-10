@@ -18,7 +18,7 @@
   "ios.ui.online.error.roomBack": "Tu sala se volvió a abrir después de que se cerrara la app. Ciérrala aquí cuando termines.",
   "ios.ui.online.rooms.deviceHosting": "Tu %@ tiene una sala abierta de este juego.",
   "ios.ui.online.rooms.openHere": "Tu sala está abierta",
-  "ios.ui.online.rooms.inRoom": "Estás en una sala",
+  "ios.ui.online.rooms.inRoom": "En sala · %@",
   "ios.ui.online.friends.share": "Compartir enlace de invitación",
   "ios.ui.online.rooms.share": "Compartir enlace",
   "ios.ui.online.rooms.footerHosting": "Tus amigos tocan el enlace, o Unirse en tu fila de su lista de amigos.",
@@ -841,6 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
   "ios.ui.online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego.",
   "ios.ui.online.rooms.version.joinNote": "Los juegos con versiones distintas pueden no conectarse.",
-  "ios.ui.online.rooms.inRoom": "En sala · %@",
-  "ios.ui.online.rooms.code": "Código de sala"
+  "ios.ui.online.rooms.code": "Código de sala",
+  "online.rooms.thisMac": "Este Mac"
 }

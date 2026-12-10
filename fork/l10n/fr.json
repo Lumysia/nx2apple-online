@@ -18,7 +18,7 @@
   "ios.ui.online.error.roomBack": "Ton salon s'est rouvert après la fermeture de l'app. Ferme-le ici quand tu as fini.",
   "ios.ui.online.rooms.deviceHosting": "Ton %@ a ouvert un salon pour ce jeu.",
   "ios.ui.online.rooms.openHere": "Ton salon est ouvert",
-  "ios.ui.online.rooms.inRoom": "Tu es dans un salon",
+  "ios.ui.online.rooms.inRoom": "Dans un salon · %@",
   "ios.ui.online.friends.share": "Partager le lien d'invitation",
   "ios.ui.online.rooms.share": "Partager le lien",
   "ios.ui.online.rooms.footerHosting": "Tes amis touchent le lien, ou Rejoindre sur ta ligne dans leur liste d'amis.",
@@ -841,6 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Les salons que tes amis et tes autres appareils hébergent pour ce jeu.",
   "ios.ui.online.friendsRooms.none": "Aucun ami n'a de salon pour ce jeu pour le moment.",
   "ios.ui.online.rooms.version.joinNote": "Des versions différentes du jeu risquent de ne pas se connecter.",
-  "ios.ui.online.rooms.inRoom": "Dans un salon · %@",
-  "ios.ui.online.rooms.code": "Code du salon"
+  "ios.ui.online.rooms.code": "Code du salon",
+  "online.rooms.thisMac": "Ce Mac"
 }

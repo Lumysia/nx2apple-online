@@ -18,7 +18,7 @@
   "ios.ui.online.error.roomBack": "App 关闭后，你的房间又重新开启了。玩完了可以在这里关闭。",
   "ios.ui.online.rooms.deviceHosting": "你的 %@ 正在主持这个游戏的房间。",
   "ios.ui.online.rooms.openHere": "你的房间已开启",
-  "ios.ui.online.rooms.inRoom": "你在房间里",
+  "ios.ui.online.rooms.inRoom": "房间中 · %@",
   "ios.ui.online.friends.share": "分享邀请链接",
   "ios.ui.online.rooms.share": "分享链接",
   "ios.ui.online.rooms.footerHosting": "朋友点开链接，或在好友列表里你的那一行点「加入」就能进来。",
@@ -841,6 +841,6 @@
   "ios.ui.online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
   "ios.ui.online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
   "ios.ui.online.rooms.version.joinNote": "版本不同的游戏可能连不上。",
-  "ios.ui.online.rooms.inRoom": "房间中 · %@",
-  "ios.ui.online.rooms.code": "房间码"
+  "ios.ui.online.rooms.code": "房间码",
+  "online.rooms.thisMac": "这台 Mac"
 }
