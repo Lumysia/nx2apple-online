@@ -10,6 +10,9 @@
                                         for H hours
   nx2a-install --build                  only prepare and build the app
   nx2a-install --list                   the library and what each device has
+  nx2a-install --hold NAME|UDID | --release NAME|UDID
+                                        a held device gets nothing until it is released: --changed, the retry loop and
+                                        --all-devices pass it by, and naming it with --device is refused
 
 The app is made from the NX2Apple Online in /Applications: its iOS project is prepared from that app, built unsigned
 once from its own copy of the app's Swift packages (so it never points into an app that moves) and signed per game set
@@ -61,6 +64,7 @@ QUEUE = home("Library/Application Support/NX2Apple/build-queue.json")
 PUSHED = home(".nx2a-install-pushed.json")
 HASHES = home(".nx2a-install-hashes.json")
 HISTORY = home(".nx2a-install-history.json")
+HOLDS = home(".nx2a-install-holds.json")
 LOCK = "/tmp/nx2a-install.lock"
 RETRY_LOG = "/tmp/nx2a-install-retry.log"
 RETRY_EVERY = 600
@@ -606,6 +610,41 @@ def remember_install(d, build, games):
         "games": sorted(games), "frameworks": framework_stamps(games)}])
 
 
+def holds():
+    return load(HOLDS, {})
+
+
+def held(d):
+    return holds().get(d.udid)
+
+
+def held_line(d):
+    return "HELD since %s: nothing is installed until nx2a-install --release %r" % (held(d)["since"], d.name)
+
+
+def known_devices():
+    known = {d.udid: d for d in devices()}
+    for entry in history():
+        known.setdefault(entry["udid"], Device(entry["udid"], entry["device"], entry.get("model", ""), "not listed", UNREACHABLE))
+    return list(known.values())
+
+
+def set_holds(hold, release):
+    known, marks, code = known_devices(), holds(), 0
+    for want, keep in [(w, True) for w in hold] + [(w, False) for w in release]:
+        d = next((d for d in known if want.lower() in (d.name.lower(), d.udid.lower())), None)
+        if not d:
+            print("%s: no device by that name or UDID" % want)
+            code = 1
+        elif keep:
+            marks[d.udid] = {"device": d.name, "since": time.strftime("%Y-%m-%d %H:%M:%S %Z")}
+            print("%s: held, nothing is installed on it until --release" % d.name)
+        else:
+            print("%s: %s" % (d.name, "released" if marks.pop(d.udid, None) else "was not held"))
+    save(HOLDS, marks)
+    return code
+
+
 def recorded_games(d):
     return next((e["games"] for e in reversed(history()) if e["udid"] == d.udid and e.get("games")), None)
 
@@ -699,13 +738,16 @@ def changed_targets(listed, build, images):
         entry = last.get(d.udid)
         if not entry:
             continue
+        if held(d):
+            waiting.append((d.label, held_line(d)))
+            continue
         games = game_set(d, None)
         if entry.get("commit") == build["commit"] and entry.get("games") == sorted(games.games) \
                 and entry.get("frameworks") == framework_stamps(games.games):
             continue
         targets.append(Target(d, games, images_of(games, images), True))
-    if not targets and not waiting:
-        waiting.append(("devices", "every recorded device already has main %s" % build["commit"][:8]))
+    if not targets:
+        waiting.append(("devices", "every recorded device that is not held already has main %s" % build["commit"][:8]))
     return targets, waiting
 
 
@@ -718,6 +760,8 @@ def named_devices(args, listed):
 
 def named_targets(args, listed, images):
     picked, unknown = named_devices(args, listed)
+    unknown += [(d.label, held_line(d)) for d in picked if held(d)]
+    picked = [d for d in picked if not held(d)]
     wanted = [g.strip().upper() for g in (args.games or "").split(",") if g.strip()]
     targets = []
     for d in picked:
@@ -747,8 +791,11 @@ def asked_targets(args, listed, images):
         raise Failed("no paired iPhone or iPad: connect one by cable once and tap Trust")
     print("\nDevices:")
     for i, d in enumerate(listed, 1):
-        print("  %d) %-16s %-28s %-14s %s" % (i, d.name, d.model, d.link, d.state))
+        print("  %d) %-16s %-28s %-14s %s%s" % (i, d.name, d.model, d.link, d.state, "   held" if held(d) else ""))
     picked = ask(listed, "\nInstall on which? (e.g. 1  or  1,2  or  a for all, empty to quit): ")
+    for d in [d for d in picked if held(d)]:
+        if input("%s is held. Install on it anyway? [y/N] " % d.name).strip().lower() != "y":
+            picked.remove(d)
     if not picked or args.app_only or not images:
         return [Target(d, game_set(d, None), [], not args.games_only) for d in picked], []
     print("\nGames:")
@@ -780,13 +827,13 @@ def show_list():
         print("  %s  %s  (%s)\n    %s" % (img.title, img.name, size(img.bytes()), img.path))
     names = {img.title: img.name for img in images}
     installs = history()
-    known = {d.udid: d for d in devices()}
-    for entry in installs:
-        known.setdefault(entry["udid"], Device(entry["udid"], entry["device"], entry.get("model", ""), "not listed", UNREACHABLE))
+    known = {d.udid: d for d in known_devices()}
     for udid in load(PUSHED, {}):
         known.setdefault(udid, Device(udid, "?", "", "not listed", UNREACHABLE))
     for d in known.values():
         print("\nDevice: %s, %s, %s, %s (%s)" % (d.name, d.model, d.link, d.state, d.udid))
+        if held(d):
+            print("  held since %s: nothing is installed on it until --release" % held(d)["since"])
         mine = [e for e in installs if e["udid"] == d.udid]
         if mine:
             e = mine[-1]
@@ -814,6 +861,8 @@ def arguments(argv=None):
     parser.add_argument("--retry-hours", type=float, default=0, help="with --changed: try devices playing a game, out of reach or whose install failed again for this long")
     parser.add_argument("--retry-until", type=int, default=0, help=argparse.SUPPRESS)
     parser.add_argument("--list", action="store_true", help="the library and what each device has")
+    parser.add_argument("--hold", action="append", default=[], metavar="NAME|UDID", help="install nothing on this device until it is released")
+    parser.add_argument("--release", action="append", default=[], metavar="NAME|UDID", help="install on a held device again")
     return parser.parse_args(argv)
 
 
@@ -881,6 +930,8 @@ def main():
     if args.list:
         show_list()
         return 0
+    if args.hold or args.release:
+        return set_holds(args.hold, args.release)
     if args.retry_until:
         return retry_until(args.retry_until)
     code, results = install(args)
