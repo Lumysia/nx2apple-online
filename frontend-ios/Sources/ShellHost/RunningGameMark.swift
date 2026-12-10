@@ -1,25 +1,19 @@
 import Foundation
 
-/// Documents/game-running.json while a game runs: its title and a heartbeat the app renews while it is in the foreground.
-/// Tools on a Mac read it over the app's data container to tell whether installing now would end a game in play;
-/// a missing file or a heartbeat older than `stale` means no game is running.
+/// Documents/game-running.json while a game session lives in this app process: the game and the process id.
+/// Tools on a Mac read it over the app's data container and treat a game as running while that process is alive, so a
+/// suspended app with a game open counts and a mark left by a process that ended does not.
 public struct RunningGameMark: Codable, Equatable, Sendable {
     public static let fileName = "game-running.json"
-    public static let beat: TimeInterval = 30
-    public static let stale: TimeInterval = 120
 
     public var titleID: String
     public var game: String
-    public var heartbeat: Double
+    public var pid: Int32
 
-    public init(titleID: String, game: String, heartbeat: Date) {
+    public init(titleID: String, game: String, pid: Int32) {
         self.titleID = titleID
         self.game = game
-        self.heartbeat = heartbeat.timeIntervalSince1970
-    }
-
-    public func running(at now: Date) -> Bool {
-        now.timeIntervalSince1970 - heartbeat < Self.stale
+        self.pid = pid
     }
 
     public static func url(in documents: URL) -> URL { documents.appendingPathComponent(fileName) }
@@ -39,38 +33,24 @@ public struct RunningGameMark: Codable, Equatable, Sendable {
     }
 }
 
-/// Keeps the mark for the game being played: written at start, renewed every `beat`, removed when the game ends.
-@MainActor public final class RunningGameHeartbeat {
-    public static let shared = RunningGameHeartbeat()
+/// Writes the mark when a game starts in this process and removes it when the game ends.
+@MainActor public final class RunningGameSession {
+    public static let shared = RunningGameSession()
 
     private let documents: URL
-    private var mark: RunningGameMark?
-    private var timer: Timer?
+    private let pid: Int32
 
-    public init(documents: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]) {
+    public init(documents: URL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0],
+                pid: Int32 = ProcessInfo.processInfo.processIdentifier) {
         self.documents = documents
+        self.pid = pid
     }
 
-    public func started(titleID: String, game: String, now: Date = Date()) {
-        mark = RunningGameMark(titleID: titleID, game: game, heartbeat: now)
-        mark?.write(in: documents)
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: RunningGameMark.beat, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.renew() }
-        }
-    }
-
-    public func renew(now: Date = Date()) {
-        guard var mark else { return }
-        mark.heartbeat = now.timeIntervalSince1970
-        self.mark = mark
-        mark.write(in: documents)
+    public func started(titleID: String, game: String) {
+        RunningGameMark(titleID: titleID, game: game, pid: pid).write(in: documents)
     }
 
     public func ended() {
-        timer?.invalidate()
-        timer = nil
-        mark = nil
         RunningGameMark.clear(in: documents)
     }
 }

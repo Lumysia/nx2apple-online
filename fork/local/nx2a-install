@@ -14,9 +14,9 @@
 The app is made from the NX2Apple Online in /Applications: its iOS project is prepared from that app, built unsigned
 once from its own copy of the app's Swift packages (so it never points into an app that moves) and signed per game set
 with rcodesign, the profile and the development certificate (no keychain). An app is never installed while a game runs
-on the device (the app's Documents/game-running.json with a fresh heartbeat). A game image is copied only when its
-bytes changed since the last copy to that device. devicectl reads a whole file into memory, so an image over 512 MiB
-goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
+on the device (the app's Documents/game-running.json names an app process that is still alive). A game image is copied
+only when its bytes changed since the last copy to that device. devicectl reads a whole file into memory, so an image
+over 512 MiB goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
 """
 import argparse
 import contextlib
@@ -68,7 +68,6 @@ PART = 512 << 20
 LINKS = {"wired": "wired", "localNetwork": "wireless"}
 UNREACHABLE = "not reachable"
 RUNNING_MARK = "game-running.json"
-RUNNING_STALE = 120
 BUILD_STEPS = (("SwiftCompile", "compiling"), ("CompileSwift", "compiling"), ("CompileC", "compiling"),
                ("Ld ", "linking"), ("CopySwiftLibs", "copying"), ("ProcessProductPackaging", "provisioning"),
                ("CodeSign", "signing"), ("Validate", "validating"))
@@ -193,9 +192,14 @@ def game_running(d):
                         "--destination", copy, "--domain-type", "appDataContainer", "--domain-identifier", BUNDLE],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         mark = load(copy, None)
-    if not isinstance(mark, dict) or time.time() - mark.get("heartbeat", 0) >= RUNNING_STALE:
+    if not isinstance(mark, dict) or not app_process_alive(d, mark.get("pid")):
         return None
     return mark.get("game") or mark.get("titleID") or "a game"
+
+
+def app_process_alive(d, pid):
+    running = devicectl("device", "info", "processes", "--device", d.udid).get("runningProcesses", [])
+    return any(p.get("processIdentifier") == pid and "/DmShell.app/" in (p.get("executable") or "") for p in running)
 
 
 class Waiting(Exception):
