@@ -488,12 +488,16 @@ extension P2PFriends {
         notice = .roomClosed
     }
 
-    func offlineGameFriends() -> URL? {
-        guard burrow != nil else {
-            OnlineLog.note("rooms", "offline start: no online player here, the game's friend list stays empty")
-            return nil
+    func offlineIdentity() -> [String: String] {
+        guard burrow != nil, let me else {
+            OnlineLog.note("rooms", "offline start: a local-only player, no network service account and no friends")
+            return [:]
         }
-        return GameFriends.write(list.friends, inRoom: [], in: AppFolders.data(), named: GameFriends.offlineFileName)
+        var environment = ["DM_NSA_ID": VlanBridge.networkAccountID(person: me.id, devices: devices)]
+        if let friends = GameFriends.write(list.friends, inRoom: [], in: AppFolders.data(), named: GameFriends.offlineFileName) {
+            environment["DM_ONLINE_FRIENDS"] = friends.path
+        }
+        return environment
     }
 
     @discardableResult

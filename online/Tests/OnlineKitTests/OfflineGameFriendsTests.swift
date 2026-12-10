@@ -15,7 +15,9 @@ import BurrowModel
         XCTAssertEqual(rows.map { String($0[1]) }, ["1", "0"], "online or offline, never in this room")
     }
 
-    func testAPlayerWithNoOnlineSetupStartsWithNoFriendList() {
-        XCTAssertNil(OnlineLaunch.offline(p2p: P2PFriends.sampleSetup())["DM_ONLINE_FRIENDS"])
+    func testALocalOnlyPlayerStartsWithNoAccountAndNoFriends() {
+        let environment = OnlineLaunch.offline(p2p: P2PFriends.sampleSetup())
+        XCTAssertNil(environment["DM_NSA_ID"], "only an online identity is a linked account")
+        XCTAssertNil(environment["DM_ONLINE_FRIENDS"])
     }
 }

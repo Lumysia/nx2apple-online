@@ -27,8 +27,6 @@ public enum OnlineLaunch {
     }
 
     public static func offline(p2p: P2PFriends = .shared) -> [String: String] {
-        var environment = profile([:])
-        if let friends = p2p.offlineGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
-        return environment
+        profile(p2p.offlineIdentity())
     }
 }
