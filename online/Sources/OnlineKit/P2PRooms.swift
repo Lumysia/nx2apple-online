@@ -654,13 +654,15 @@ public struct OpenRoomOffer: Equatable, Identifiable, Sendable {
     public let ownDevice: Bool
     public let version: String
     public let compat: Compat?
+    public let game: String
 
-    public init(link: String, host: String, ownDevice: Bool, version: String = "", compat: Compat? = nil) {
+    public init(link: String, host: String, ownDevice: Bool, version: String = "", compat: Compat? = nil, game: String = "") {
         self.link = link
         self.host = host
         self.ownDevice = ownDevice
         self.version = version
         self.compat = compat
+        self.game = game
     }
 
     public var joinable: Bool { compat != .theyNeedUpdate && compat != .weNeedUpdate }
@@ -672,7 +674,8 @@ extension P2PFriends {
         let friends = list.sortedFriends.compactMap { friend -> OpenRoomOffer? in
             guard let link = joinableRoom(of: friend),
                   OnlineTitles.playTogether(OnlineRoom.read(link)?.titleID ?? friend.playing.titleID, id) else { return nil }
-            return OpenRoomOffer(link: link, host: friend.displayName, ownDevice: false, version: friend.playing.version, compat: friend.compat)
+            return OpenRoomOffer(link: link, host: friend.displayName, ownDevice: false, version: friend.playing.version, compat: friend.compat,
+                                 game: OnlineLibrary.name(of: friend.playing))
         }
         return ownRoomOffers.filter { OnlineTitles.playTogether(OnlineRoom.read($0.link)?.titleID ?? "", id) && $0.link != room?.link } + friends
     }

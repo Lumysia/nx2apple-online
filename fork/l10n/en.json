@@ -102,7 +102,6 @@
   "online.rooms.joinedNote": "You are in the room. Start the game to play with everyone in it.",
   "online.rooms.play": "Play",
   "online.rooms.friendJoin": "Join",
-  "online.rooms.friendHosting": "%@ is hosting this game.",
   "online.rooms.deviceHosting": "Your %@ is hosting this game.",
   "online.rooms.join": "Join a room",
   "online.rooms.copy": "Copy link",
@@ -401,7 +400,6 @@
   "online.lobby.note": "Rooms anyone playing version %@ of this game can join.",
   "online.lobby.noVersion": "Public rooms are off for this game because its version is unknown. Rooms with a link still work.",
   "online.lobby.looking": "Looking for rooms…",
-  "online.lobby.browse": "Browse public rooms",
   "online.lobby.found": "Rooms found: %@",
   "online.lobby.nothingYet": "Nothing found yet. New rooms show up here while this window is open.",
   "online.lobby.refresh": "Refresh",
@@ -838,5 +836,9 @@
   "ios.ui.online.pkarr.none": "No Pkarr relays. This device is found through the DHT only.",
   "ios.ui.online.pkarr.notAddress": "A Pkarr relay address starts with https://",
   "ios.ui.online.chats.groupNotHere": "A group not on this device yet",
-  "ios.ui.online.chats.stranger": "Not a friend · %@"
+  "ios.ui.online.chats.stranger": "Not a friend · %@",
+  "online.friendsRooms.title": "Friends' rooms",
+  "online.friendsRooms.count": "Friends' rooms (%@)",
+  "online.friendsRooms.note": "Rooms your friends and your other devices host for this game.",
+  "online.friendsRooms.none": "No friend has a room for this game right now."
 }

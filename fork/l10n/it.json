@@ -102,7 +102,6 @@
   "online.rooms.joinedNote": "Sei nella stanza. Avvia il gioco per giocare con tutti.",
   "online.rooms.play": "Gioca",
   "online.rooms.friendJoin": "Entra",
-  "online.rooms.friendHosting": "%@ ospita una stanza per questo gioco.",
   "online.rooms.deviceHosting": "Il tuo %@ ospita una stanza per questo gioco.",
   "online.rooms.join": "Entra in una stanza",
   "online.rooms.copy": "Copia link",
@@ -401,7 +400,6 @@
   "online.lobby.note": "Stanze in cui può entrare chiunque giochi alla versione %@ di questo gioco.",
   "online.lobby.noVersion": "Le stanze pubbliche non sono disponibili per questo gioco perché la sua versione è sconosciuta. Le stanze con link funzionano comunque.",
   "online.lobby.looking": "Ricerca di stanze…",
-  "online.lobby.browse": "Sfoglia le stanze pubbliche",
   "online.lobby.found": "Stanze trovate: %@",
   "online.lobby.nothingYet": "Ancora niente. Le nuove stanze compaiono qui finché questa finestra resta aperta.",
   "online.lobby.refresh": "Aggiorna",
@@ -838,5 +836,9 @@
   "ios.ui.online.pkarr.none": "Nessun relay Pkarr. Questo dispositivo si trova solo tramite la DHT.",
   "ios.ui.online.pkarr.notAddress": "L’indirizzo di un relay Pkarr inizia con https://",
   "ios.ui.online.chats.groupNotHere": "Un gruppo non ancora su questo dispositivo",
-  "ios.ui.online.chats.stranger": "Non è un amico · %@"
+  "ios.ui.online.chats.stranger": "Non è un amico · %@",
+  "online.friendsRooms.title": "Stanze degli amici",
+  "online.friendsRooms.count": "Stanze degli amici (%@)",
+  "online.friendsRooms.note": "Le stanze che i tuoi amici e i tuoi altri dispositivi ospitano per questo gioco.",
+  "online.friendsRooms.none": "Al momento nessun amico ha una stanza per questo gioco."
 }

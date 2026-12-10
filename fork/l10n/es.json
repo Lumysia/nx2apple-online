@@ -102,7 +102,6 @@
   "online.rooms.joinedNote": "Estás en la sala. Inicia el juego para jugar con todos.",
   "online.rooms.play": "Jugar",
   "online.rooms.friendJoin": "Unirse",
-  "online.rooms.friendHosting": "%@ tiene una sala abierta de este juego.",
   "online.rooms.deviceHosting": "Tu %@ tiene una sala abierta de este juego.",
   "online.rooms.join": "Unirse a una sala",
   "online.rooms.copy": "Copiar enlace",
@@ -401,7 +400,6 @@
   "online.lobby.note": "Salas a las que puede unirse cualquiera que juegue la versión %@ de este juego.",
   "online.lobby.noVersion": "Las salas públicas no están disponibles para este juego porque se desconoce su versión. Las salas con enlace siguen funcionando.",
   "online.lobby.looking": "Buscando salas…",
-  "online.lobby.browse": "Ver salas públicas",
   "online.lobby.found": "Salas encontradas: %@",
   "online.lobby.nothingYet": "Aún no hay nada. Las salas nuevas aparecen aquí mientras esta ventana esté abierta.",
   "online.lobby.refresh": "Actualizar",
@@ -838,5 +836,9 @@
   "ios.ui.online.pkarr.none": "Sin relés Pkarr. Este dispositivo solo se encuentra a través de la DHT.",
   "ios.ui.online.pkarr.notAddress": "La dirección de un relé Pkarr empieza por https://",
   "ios.ui.online.chats.groupNotHere": "Un grupo que aún no está en este dispositivo",
-  "ios.ui.online.chats.stranger": "No es tu amigo · %@"
+  "ios.ui.online.chats.stranger": "No es tu amigo · %@",
+  "online.friendsRooms.title": "Salas de amigos",
+  "online.friendsRooms.count": "Salas de amigos (%@)",
+  "online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
+  "online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego."
 }

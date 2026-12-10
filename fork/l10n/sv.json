@@ -102,7 +102,6 @@
   "online.rooms.joinedNote": "Du är med i rummet. Starta spelet för att spela med alla.",
   "online.rooms.play": "Spela",
   "online.rooms.friendJoin": "Gå med",
-  "online.rooms.friendHosting": "%@ har ett rum öppet för det här spelet.",
   "online.rooms.deviceHosting": "Din %@ har ett rum öppet för det här spelet.",
   "online.rooms.join": "Gå med i ett rum",
   "online.rooms.copy": "Kopiera länk",
@@ -401,7 +400,6 @@
   "online.lobby.note": "Rum som alla som spelar version %@ av spelet kan gå med i.",
   "online.lobby.noVersion": "Offentliga rum är avstängda för spelet eftersom versionen är okänd. Rum med länk fungerar fortfarande.",
   "online.lobby.looking": "Letar efter rum …",
-  "online.lobby.browse": "Bläddra bland öppna rum",
   "online.lobby.found": "Hittade rum: %@",
   "online.lobby.nothingYet": "Inget hittat än. Nya rum dyker upp här så länge fönstret är öppet.",
   "online.lobby.refresh": "Uppdatera",
@@ -838,5 +836,9 @@
   "ios.ui.online.pkarr.none": "Inga Pkarr-reläer. Den här enheten hittas bara via DHT.",
   "ios.ui.online.pkarr.notAddress": "En Pkarr-reläadress börjar med https://",
   "ios.ui.online.chats.groupNotHere": "En grupp som inte finns på den här enheten än",
-  "ios.ui.online.chats.stranger": "Inte en vän · %@"
+  "ios.ui.online.chats.stranger": "Inte en vän · %@",
+  "online.friendsRooms.title": "Vänners rum",
+  "online.friendsRooms.count": "Vänners rum (%@)",
+  "online.friendsRooms.note": "Rum som dina vänner och dina andra enheter är värdar för i det här spelet.",
+  "online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu."
 }
