@@ -865,9 +865,6 @@ def rules(fork):
           '.target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", .product(name: "OnlineKit", package: "online")],'),
         r('frontend-ios/Package.swift', '.testTarget(name: "ShellUITests", dependencies: ["ShellUI"]),',
           '.testTarget(name: "ShellUITests", dependencies: ["ShellUI", .product(name: "OnlineKit", package: "online"), .product(name: "BurrowModel", package: "apple")]),'),
-        r('frontend-ios/Sources/ShellUI/GameDetailView.swift', '        if askHomeScreen != nil || actions.supportsHomeScreen {\n',
-          '        RoomGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, play: { actions.onPlay(detail.id) })\n'
-          '        if askHomeScreen != nil || actions.supportsHomeScreen {\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', 'import Foundation\nimport Observation\n', 'import Foundation\nimport OnlineKit\nimport Observation\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel.swift', '        var game = baseGame\n        // Remembered when Play is triggered',
           '        var game = baseGame\n'

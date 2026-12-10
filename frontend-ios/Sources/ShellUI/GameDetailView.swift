@@ -296,8 +296,6 @@ public struct GameDetailView: View {
                 if let summary = detail.playSummary, !summary.isEmpty { playHistoryRow(summary) }
             }
         }
-        RoomGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, version: LobbyVersion.usable(detail.game.version), play: { actions.onPlay(detail.id) })
-        RoomGameSection(titleID: detail.game.id, name: detail.game.title, native: nativeSections, play: { actions.onPlay(detail.id) })
         if askHomeScreen != nil || actions.supportsHomeScreen {
             if nativeSections {
                 Section { homeScreenButton.id("set.homeScreen") }
