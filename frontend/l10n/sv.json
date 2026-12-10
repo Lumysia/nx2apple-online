@@ -2322,6 +2322,7 @@
   "ios.ui.online.room.chat.empty": "Inga meddelanden än. Säg hej till rummet.",
   "ios.ui.online.room.chat.title": "Rummets chatt",
   "ios.ui.online.rooms.close": "Stäng rummet",
+  "ios.ui.online.rooms.code": "Rumskod",
   "ios.ui.online.rooms.copy": "Kopiera länk",
   "ios.ui.online.rooms.deviceHosting": "Din %@ har ett rum öppet för det här spelet.",
   "ios.ui.online.rooms.ended": "Rummet avslutades medan värden var borta.",

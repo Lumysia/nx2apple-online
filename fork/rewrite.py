@@ -700,7 +700,7 @@ def rules(fork):
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '    @State var settingsOpenings = 0\n',
           '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n    @State var profileOpen = false\n    @State var onlineFocus = OnlineFocusScopes()\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '            .toolbar { libraryToolbarItems }\n',
-          '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView(route: FriendsOpener.shared.take()) }\n'
+          '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }\n'
           '            .sheet(isPresented: $profileOpen, onDismiss: runPendingMenuAction) { profileSheet }\n'
           '            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', UPSTREAM_PLAYERS_MENU,

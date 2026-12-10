@@ -841,5 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Rum som dina vänner och dina andra enheter är värdar för i det här spelet.",
   "ios.ui.online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu.",
   "ios.ui.online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas.",
-  "ios.ui.online.rooms.inRoom": "I rum · %@"
+  "ios.ui.online.rooms.inRoom": "I rum · %@",
+  "ios.ui.online.rooms.code": "Rumskod"
 }

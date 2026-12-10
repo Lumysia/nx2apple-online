@@ -2322,6 +2322,7 @@
   "ios.ui.online.room.chat.empty": "Ainda não há mensagens. Diga oi para a sala.",
   "ios.ui.online.room.chat.title": "Chat da sala",
   "ios.ui.online.rooms.close": "Fechar sala",
+  "ios.ui.online.rooms.code": "Código da sala",
   "ios.ui.online.rooms.copy": "Copiar link",
   "ios.ui.online.rooms.deviceHosting": "Seu %@ abriu uma sala deste jogo.",
   "ios.ui.online.rooms.ended": "A sala terminou enquanto o anfitrião estava ausente.",

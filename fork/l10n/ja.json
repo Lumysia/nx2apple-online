@@ -841,5 +841,6 @@
   "ios.ui.online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
   "ios.ui.online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。",
   "ios.ui.online.rooms.version.joinNote": "バージョンが違うと接続できないことがあります。",
-  "ios.ui.online.rooms.inRoom": "ルーム参加中 · %@"
+  "ios.ui.online.rooms.inRoom": "ルーム参加中 · %@",
+  "ios.ui.online.rooms.code": "ルームコード"
 }

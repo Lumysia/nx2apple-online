@@ -2322,6 +2322,7 @@
   "ios.ui.online.room.chat.empty": "Ancora nessun messaggio. Saluta la stanza.",
   "ios.ui.online.room.chat.title": "Chat della stanza",
   "ios.ui.online.rooms.close": "Chiudi stanza",
+  "ios.ui.online.rooms.code": "Codice stanza",
   "ios.ui.online.rooms.copy": "Copia link",
   "ios.ui.online.rooms.deviceHosting": "Il tuo %@ ospita una stanza per questo gioco.",
   "ios.ui.online.rooms.ended": "La stanza è finita mentre chi ospita era assente.",

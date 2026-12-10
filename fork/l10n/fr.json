@@ -841,5 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Les salons que tes amis et tes autres appareils hébergent pour ce jeu.",
   "ios.ui.online.friendsRooms.none": "Aucun ami n'a de salon pour ce jeu pour le moment.",
   "ios.ui.online.rooms.version.joinNote": "Des versions différentes du jeu risquent de ne pas se connecter.",
-  "ios.ui.online.rooms.inRoom": "Dans un salon · %@"
+  "ios.ui.online.rooms.inRoom": "Dans un salon · %@",
+  "ios.ui.online.rooms.code": "Code du salon"
 }

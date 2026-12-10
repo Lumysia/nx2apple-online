@@ -841,5 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
   "ios.ui.online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego.",
   "ios.ui.online.rooms.version.joinNote": "Los juegos con versiones distintas pueden no conectarse.",
-  "ios.ui.online.rooms.inRoom": "En sala · %@"
+  "ios.ui.online.rooms.inRoom": "En sala · %@",
+  "ios.ui.online.rooms.code": "Código de sala"
 }

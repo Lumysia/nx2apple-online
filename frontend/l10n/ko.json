@@ -2322,6 +2322,7 @@
   "ios.ui.online.room.chat.empty": "아직 메시지가 없어요. 방에 인사해 보세요.",
   "ios.ui.online.room.chat.title": "방 채팅",
   "ios.ui.online.rooms.close": "방 닫기",
+  "ios.ui.online.rooms.code": "방 코드",
   "ios.ui.online.rooms.copy": "링크 복사",
   "ios.ui.online.rooms.deviceHosting": "내 %@에서 이 게임의 방을 열었어요.",
   "ios.ui.online.rooms.ended": "방장이 없는 동안 방이 끝났어요.",
