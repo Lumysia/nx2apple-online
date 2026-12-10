@@ -841,5 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Rooms your friends and your other devices host for this game.",
   "ios.ui.online.friendsRooms.none": "No friend has a room for this game right now.",
   "ios.ui.online.rooms.version.joinNote": "Games on different versions may not connect.",
-  "ios.ui.online.rooms.inRoom": "In room · %@"
+  "ios.ui.online.rooms.inRoom": "In room · %@",
+  "ios.ui.online.rooms.code": "Room code"
 }

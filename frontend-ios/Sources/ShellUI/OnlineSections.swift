@@ -20,6 +20,34 @@ struct FriendsToolbarLabel: View {
     }
 }
 
+struct RoomCodeRow: View {
+    let code: String
+    @ObservedObject private var feedback = CopyFeedback.shared
+
+    var body: some View {
+        Button(action: copy) {
+            LabeledContent(ShellStrings.text("Room code")) {
+                HStack(spacing: 6) {
+                    Text(verbatim: code).font(.body.monospaced()).foregroundStyle(.primary)
+                    Image(systemName: feedback.shown == "room.code" ? "checkmark" : "doc.on.doc").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.primary)
+        .accessibilityIdentifier("room.code")
+        .shellTarget("onl.room.code", action: copy)
+    }
+
+    private func copy() {
+        #if os(iOS)
+        UIPasteboard.general.string = code
+        #endif
+        CopyFeedback.shared.flash("room.code")
+    }
+}
+
 struct RoomFooter: View {
     let titleID: String
     @ObservedObject var p2p: P2PFriends = .shared
@@ -44,6 +72,7 @@ struct RoomControls: View {
     var name = ""
     var version: String?
     var play: (() -> Void)?
+    var openChat: () -> Void = {}
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var link = ""
     @State private var opening = false
@@ -103,27 +132,28 @@ struct RoomControls: View {
                     .accessibilityIdentifier("room.member.\(member.slot)")
                     .shellTarget("onl.room.member.\(member.slot)", enabled: !mine) { showing = p2p.person(for: member) }
                 }
-                RoomChatRow(room: room)
+                RoomChatRow(room: room, open: openChat)
                 if room.hosting, !room.isPublic {
-                    Text(verbatim: room.code).font(.body.monospaced())
-                    HStack {
-                        if let url = URL(string: room.link) {
-                            ShareLink(item: url) { Label(ShellStrings.text("Share link"), systemImage: "square.and.arrow.up") }
-                                .onlinePrimaryButton().accessibilityIdentifier("room.share")
-                        }
-                        CopyButton(id: "room.copy", title: ShellStrings.text("Copy link"), copiedTitle: ShellStrings.text("Copied")) { copy(room) }
-                            .buttonStyle(.bordered).accessibilityIdentifier("room.copy")
-                            .shellTarget("onl.room.copy", radius: ShellFocusTarget.capsule) { copy(room) }
+                    RoomCodeRow(code: room.code)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { linkActions(room) }
+                        VStack(spacing: 10) { linkActions(room) }
                     }
                 }
-                HStack {
-                    if let play {
-                        Button(ShellStrings.text("Play"), action: play).buttonStyle(.bordered).accessibilityIdentifier("room.play")
-                            .shellTarget("onl.room.play", radius: ShellFocusTarget.capsule, action: play)
+                if let play {
+                    Button(action: play) {
+                        Label(ShellStrings.text("Play"), systemImage: "play.fill")
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: 26)
                     }
-                    Spacer()
-                    RoomLeaveButton(room: room, p2p: p2p)
+                    .onlinePrimaryButton()
+                    .controlSize(.large)
+                    .accessibilityIdentifier("room.play")
+                    .shellTarget("onl.room.play", radius: ShellFocusTarget.capsule, action: play)
                 }
+                RoomLeaveButton(room: room, p2p: p2p)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
             }
             .sheet(item: $showing) { player in
                 NavigationStack {
@@ -201,6 +231,22 @@ struct RoomControls: View {
 
     @MainActor static func offersRooms(_ p2p: P2PFriends, titleID: String) -> Bool {
         p2p.room(for: titleID) == nil && !p2p.offline && p2p.phase != .needsSetup
+    }
+
+    @ViewBuilder private func linkActions(_ room: OnlineRoom) -> some View {
+        if let url = URL(string: room.link) {
+            ShareLink(item: url) {
+                Label(ShellStrings.text("Share link"), systemImage: "square.and.arrow.up").lineLimit(1).frame(maxWidth: .infinity, minHeight: 22)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("room.share")
+        }
+        CopyButton(id: "room.copy", title: ShellStrings.text("Copy link"), copiedTitle: ShellStrings.text("Copied")) { copy(room) }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 22)
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("room.copy")
+            .shellTarget("onl.room.copy", radius: ShellFocusTarget.capsule) { copy(room) }
     }
 
     private func reopen() { Task { _ = await p2p.reopenEndedRoom() } }
@@ -355,7 +401,7 @@ struct RoomLeaveButton: View {
 
     var body: some View {
         Button(title, role: .destructive, action: end)
-            .buttonStyle(.bordered).accessibilityIdentifier("room.leave")
+            .buttonStyle(.borderless).foregroundStyle(.red).accessibilityIdentifier("room.leave")
             .shellTarget("onl.room.leave", radius: ShellFocusTarget.capsule, action: end)
             .confirmationDialog(ShellStrings.text("The game is still running"), isPresented: $asking, titleVisibility: .visible) {
                 Button(ShellStrings.text("Quit game"), role: .destructive) { p2p.leaveRoom(.quit) }

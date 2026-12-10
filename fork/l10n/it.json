@@ -841,5 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Le stanze che i tuoi amici e i tuoi altri dispositivi ospitano per questo gioco.",
   "ios.ui.online.friendsRooms.none": "Al momento nessun amico ha una stanza per questo gioco.",
   "ios.ui.online.rooms.version.joinNote": "Versioni diverse del gioco potrebbero non collegarsi.",
-  "ios.ui.online.rooms.inRoom": "Nella stanza · %@"
+  "ios.ui.online.rooms.inRoom": "Nella stanza · %@",
+  "ios.ui.online.rooms.code": "Codice stanza"
 }

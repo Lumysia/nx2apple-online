@@ -2,27 +2,6 @@ import BurrowModel
 import OnlineKit
 import SwiftUI
 
-@MainActor final class FriendsOpener {
-    static let shared = FriendsOpener()
-    private var pending: FriendsRoute?
-
-    func take() -> FriendsRoute? {
-        defer { pending = nil }
-        return pending
-    }
-
-    func open(_ route: FriendsRoute) {
-        #if os(iOS)
-        if InGameOnline.shared.inGame {
-            InGameOnline.shared.openPanel(route: route)
-            return
-        }
-        #endif
-        pending = route
-        NotificationCenter.default.post(name: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"), object: nil)
-    }
-}
-
 enum RoomChatPreview {
     static func text(_ room: OnlineRoom) -> String {
         guard let line = room.lines.last else { return ShellStrings.text("No messages yet. Say hi to the room.") }
@@ -73,8 +52,8 @@ struct RoomChatListRow: View {
 
 struct RoomChatRow: View {
     let room: OnlineRoom
+    let open: () -> Void
     @ObservedObject private var seen = RoomChatSeen.shared
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Button(action: open) {
@@ -95,19 +74,6 @@ struct RoomChatRow: View {
         .shellTarget("onl.room.chat", action: open)
     }
 
-    private func open() {
-        #if os(iOS)
-        if InGameOnline.shared.inGame {
-            FriendsOpener.shared.open(.room)
-            return
-        }
-        #endif
-        dismiss()
-        Task {
-            try? await Task.sleep(for: .milliseconds(400))
-            FriendsOpener.shared.open(.room)
-        }
-    }
 }
 
 struct RoomChatPage: View {

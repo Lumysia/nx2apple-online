@@ -2321,6 +2321,7 @@
   "ios.ui.online.room.chat.empty": "No messages yet. Say hi to the room.",
   "ios.ui.online.room.chat.title": "Room chat",
   "ios.ui.online.rooms.close": "Close room",
+  "ios.ui.online.rooms.code": "Room code",
   "ios.ui.online.rooms.copy": "Copy link",
   "ios.ui.online.rooms.deviceHosting": "Your %@ is hosting this game.",
   "ios.ui.online.rooms.ended": "The room ended while the host was away.",

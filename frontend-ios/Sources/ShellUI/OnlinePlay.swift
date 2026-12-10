@@ -8,6 +8,7 @@ struct PlaySheet: View {
     let play: () -> Void
     @ObservedObject private var p2p: P2PFriends = .shared
     @Environment(\.dismiss) private var dismiss
+    @State private var chatting = false
 
     private var inRoom: Bool { p2p.room(for: titleID) != nil }
 
@@ -17,7 +18,7 @@ struct PlaySheet: View {
                 if p2p.phase == .needsSetup && !p2p.offline {
                     PlayerSetupSection(p2p: p2p)
                 } else {
-                    Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom) } footer: { RoomFooter(titleID: titleID) }
+                    Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom, openChat: { chatting = true }) } footer: { RoomFooter(titleID: titleID) }
                     RoomsEntrySection(titleID: titleID, version: LobbyVersion.usable(version), joined: { _ in startInRoom() })
                 }
                 if !inRoom {
@@ -29,6 +30,7 @@ struct PlaySheet: View {
                 }
             }
             .navigationTitle(ShellStrings.text("Play"))
+            .navigationDestination(isPresented: $chatting) { RoomChatPage(friends: .shared) }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(ShellStrings.text("Done")) { dismiss() }
@@ -36,7 +38,7 @@ struct PlaySheet: View {
                 }
             }
         }
-        .onlineSheet("onl.play.done")
+        .onlineSheet("onl.play.done", back: { if chatting { chatting = false } else { dismiss() } })
         .presentationDetents([.medium, .large])
         .task { await p2p.open() }
     }
