@@ -112,8 +112,18 @@ struct RoomControls: View {
                     let mine = room.isMe(member)
                     Button { if !mine { showing = p2p.person(for: member) } } label: {
                         HStack(spacing: 10) {
-                            FriendPicture(player: p2p.person(for: member), friends: .shared, size: 28)
-                            Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
+                            let device = p2p.ownDevice(of: member)
+                            if let device {
+                                DeviceRingPreview(ring: device.color, size: 28)
+                            } else {
+                                FriendPicture(player: p2p.person(for: member), friends: .shared, size: 28)
+                            }
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(member.name.isEmpty ? "…" : member.name).lineLimit(1)
+                                if let label = Self.deviceLabel(of: member, p2p: p2p) {
+                                    Text(verbatim: label).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
                             if member.host { RoomBadge(text: ShellStrings.text("Host")) }
                             if mine { RoomBadge(text: ShellStrings.text("You")) }
                             Spacer()
@@ -231,6 +241,11 @@ struct RoomControls: View {
 
     @MainActor static func offersRooms(_ p2p: P2PFriends, titleID: String) -> Bool {
         p2p.room(for: titleID) == nil && !p2p.offline && p2p.phase != .needsSetup
+    }
+
+    static func deviceLabel(of member: RoomMember, p2p: P2PFriends) -> String? {
+        guard let label = p2p.ownDevice(of: member)?.label.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty else { return nil }
+        return label
     }
 
     @ViewBuilder private func linkActions(_ room: OnlineRoom) -> some View {
