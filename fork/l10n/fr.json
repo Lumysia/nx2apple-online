@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "L'hôte a fermé le salon.",
   "ios.ui.online.error.needsPlayer": "Crée d'abord ton joueur. Dès qu'il est prêt, tu rejoins le salon et le jeu démarre.",
   "ios.ui.online.error.roomBack": "Ton salon s'est rouvert après la fermeture de l'app. Ferme-le ici quand tu as fini.",
-  "ios.ui.online.rooms.friendHosting": "%@ a ouvert un salon pour ce jeu.",
   "ios.ui.online.rooms.deviceHosting": "Ton %@ a ouvert un salon pour ce jeu.",
   "ios.ui.online.rooms.openHere": "Ton salon est ouvert",
   "ios.ui.online.rooms.inRoom": "Tu es dans un salon",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "Le salon s'est terminé pendant l'absence de l'hôte.",
   "online.rooms.reopen": "Ouvrir un nouveau salon",
   "ios.ui.online.rooms.reopen": "Ouvrir un nouveau salon",
-  "ios.ui.online.lobby.browse": "Parcourir les salons publics",
   "ios.ui.online.lobby.found": "Salons trouvés : %@",
   "ios.ui.online.lobby.nothingYet": "Rien pour l’instant. Les nouveaux salons apparaissent ici tant que cette fenêtre est ouverte.",
   "ios.ui.online.rooms.version.same": "Même version que la vôtre",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "Salons d'amis",
   "online.friendsRooms.count": "Salons d'amis (%@)",
   "online.friendsRooms.note": "Les salons que tes amis et tes autres appareils hébergent pour ce jeu.",
-  "online.friendsRooms.none": "Aucun ami n'a de salon pour ce jeu pour le moment."
+  "online.friendsRooms.none": "Aucun ami n'a de salon pour ce jeu pour le moment.",
+  "ios.ui.online.friendsRooms.title": "Salons d'amis",
+  "ios.ui.online.friendsRooms.count": "Salons d'amis (%@)",
+  "ios.ui.online.friendsRooms.note": "Les salons que tes amis et tes autres appareils hébergent pour ce jeu.",
+  "ios.ui.online.friendsRooms.none": "Aucun ami n'a de salon pour ce jeu pour le moment.",
+  "ios.ui.online.rooms.version.joinNote": "Des versions différentes du jeu risquent de ne pas se connecter."
 }

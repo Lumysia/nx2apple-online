@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "Värden stängde rummet.",
   "ios.ui.online.error.needsPlayer": "Skapa din spelare först. När den är klar går du in i rummet och spelet startar.",
   "ios.ui.online.error.roomBack": "Ditt rum öppnades igen efter att appen stängdes. Stäng det här när du är klar.",
-  "ios.ui.online.rooms.friendHosting": "%@ har ett rum öppet för det här spelet.",
   "ios.ui.online.rooms.deviceHosting": "Din %@ har ett rum öppet för det här spelet.",
   "ios.ui.online.rooms.openHere": "Ditt rum är öppet",
   "ios.ui.online.rooms.inRoom": "Du är i ett rum",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "Rummet avslutades medan värden var borta.",
   "online.rooms.reopen": "Öppna ett nytt rum",
   "ios.ui.online.rooms.reopen": "Öppna ett nytt rum",
-  "ios.ui.online.lobby.browse": "Bläddra bland öppna rum",
   "ios.ui.online.lobby.found": "Hittade rum: %@",
   "ios.ui.online.lobby.nothingYet": "Inget hittat än. Nya rum dyker upp här så länge fönstret är öppet.",
   "ios.ui.online.rooms.version.same": "Samma version som din",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "Vänners rum",
   "online.friendsRooms.count": "Vänners rum (%@)",
   "online.friendsRooms.note": "Rum som dina vänner och dina andra enheter är värdar för i det här spelet.",
-  "online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu."
+  "online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu.",
+  "ios.ui.online.friendsRooms.title": "Vänners rum",
+  "ios.ui.online.friendsRooms.count": "Vänners rum (%@)",
+  "ios.ui.online.friendsRooms.note": "Rum som dina vänner och dina andra enheter är värdar för i det här spelet.",
+  "ios.ui.online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu.",
+  "ios.ui.online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas."
 }

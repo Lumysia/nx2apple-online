@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "房主关闭了房间。",
   "ios.ui.online.error.needsPlayer": "请先创建你的玩家。创建好后会马上进入房间并开始游戏。",
   "ios.ui.online.error.roomBack": "App 关闭后，你的房间又重新开启了。玩完了可以在这里关闭。",
-  "ios.ui.online.rooms.friendHosting": "%@ 正在主持这个游戏的房间。",
   "ios.ui.online.rooms.deviceHosting": "你的 %@ 正在主持这个游戏的房间。",
   "ios.ui.online.rooms.openHere": "你的房间已开启",
   "ios.ui.online.rooms.inRoom": "你在房间里",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "房主离开期间房间已结束。",
   "online.rooms.reopen": "开一个新房间",
   "ios.ui.online.rooms.reopen": "开一个新房间",
-  "ios.ui.online.lobby.browse": "浏览公开房间",
   "ios.ui.online.lobby.found": "找到的房间：%@",
   "ios.ui.online.lobby.nothingYet": "还没找到。窗口开着时，新房间会出现在这里。",
   "ios.ui.online.rooms.version.same": "与你的版本相同",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "好友房间",
   "online.friendsRooms.count": "好友房间（%@）",
   "online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
-  "online.friendsRooms.none": "现在没有好友在开这个游戏的房间。"
+  "online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
+  "ios.ui.online.friendsRooms.title": "好友房间",
+  "ios.ui.online.friendsRooms.count": "好友房间（%@）",
+  "ios.ui.online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
+  "ios.ui.online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
+  "ios.ui.online.rooms.version.joinNote": "版本不同的游戏可能连不上。"
 }

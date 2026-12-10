@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "ホストがルームを閉じました。",
   "ios.ui.online.error.needsPlayer": "まずプレイヤーを作成してください。準備ができしだいルームに入り、ゲームが始まります。",
   "ios.ui.online.error.roomBack": "アプリが閉じたあと、ルームがまた開きました。終わったらここで閉じてください。",
-  "ios.ui.online.rooms.friendHosting": "%@ がこのゲームのルームを開いています。",
   "ios.ui.online.rooms.deviceHosting": "あなたの %@ がこのゲームのルームを開いています。",
   "ios.ui.online.rooms.openHere": "ルームを開いています",
   "ios.ui.online.rooms.inRoom": "ルームに参加中",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "ホストの不在中にルームが終了しました。",
   "online.rooms.reopen": "新しいルームを開く",
   "ios.ui.online.rooms.reopen": "新しいルームを開く",
-  "ios.ui.online.lobby.browse": "公開ルームを探す",
   "ios.ui.online.lobby.found": "見つかったルーム：%@",
   "ios.ui.online.lobby.nothingYet": "まだ見つかりません。このウィンドウを開いている間、新しいルームはここに表示されます。",
   "ios.ui.online.rooms.version.same": "あなたと同じバージョン",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "フレンドのルーム",
   "online.friendsRooms.count": "フレンドのルーム (%@)",
   "online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
-  "online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。"
+  "online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。",
+  "ios.ui.online.friendsRooms.title": "フレンドのルーム",
+  "ios.ui.online.friendsRooms.count": "フレンドのルーム (%@)",
+  "ios.ui.online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
+  "ios.ui.online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。",
+  "ios.ui.online.rooms.version.joinNote": "バージョンが違うと接続できないことがあります。"
 }

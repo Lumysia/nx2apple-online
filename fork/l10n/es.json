@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "El anfitrión cerró la sala.",
   "ios.ui.online.error.needsPlayer": "Primero crea tu jugador. En cuanto esté listo, entrarás en la sala y empezará el juego.",
   "ios.ui.online.error.roomBack": "Tu sala se volvió a abrir después de que se cerrara la app. Ciérrala aquí cuando termines.",
-  "ios.ui.online.rooms.friendHosting": "%@ tiene una sala abierta de este juego.",
   "ios.ui.online.rooms.deviceHosting": "Tu %@ tiene una sala abierta de este juego.",
   "ios.ui.online.rooms.openHere": "Tu sala está abierta",
   "ios.ui.online.rooms.inRoom": "Estás en una sala",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "La sala terminó mientras el anfitrión no estaba.",
   "online.rooms.reopen": "Abrir una sala nueva",
   "ios.ui.online.rooms.reopen": "Abrir una sala nueva",
-  "ios.ui.online.lobby.browse": "Ver salas públicas",
   "ios.ui.online.lobby.found": "Salas encontradas: %@",
   "ios.ui.online.lobby.nothingYet": "Aún no hay nada. Las salas nuevas aparecen aquí mientras esta ventana esté abierta.",
   "ios.ui.online.rooms.version.same": "La misma versión que la tuya",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "Salas de amigos",
   "online.friendsRooms.count": "Salas de amigos (%@)",
   "online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
-  "online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego."
+  "online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego.",
+  "ios.ui.online.friendsRooms.title": "Salas de amigos",
+  "ios.ui.online.friendsRooms.count": "Salas de amigos (%@)",
+  "ios.ui.online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
+  "ios.ui.online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego.",
+  "ios.ui.online.rooms.version.joinNote": "Los juegos con versiones distintas pueden no conectarse."
 }

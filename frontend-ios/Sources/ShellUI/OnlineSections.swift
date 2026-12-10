@@ -171,19 +171,6 @@ struct RoomControls: View {
                     .accessibilityIdentifier("room.reopen")
                     .shellTarget("onl.room.reopen", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule, action: reopen)
             }
-            ForEach(p2p.roomOffers(titleID: titleID)) { offer in
-                HStack {
-                    Text(offer.ownDevice ? ShellStrings.text("Your \(offer.host) is hosting this game.") : ShellStrings.text("\(offer.host) is hosting this game."))
-                    Spacer()
-                    if let compat = offer.compat, !offer.joinable {
-                        Text(compat.text(with: offer.host)).font(.footnote).foregroundStyle(.orange).accessibilityIdentifier("room.offer.update")
-                    } else {
-                        Button(ShellStrings.text("Join")) { join(offer.link) }.onlinePrimaryButton().disabled(p2p.roomBusy)
-                            .accessibilityIdentifier("room.offer")
-                            .shellTarget("onl.room.offer.\(offer.id)", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(offer.link) }
-                    }
-                }
-            }
             if opening {
                 OpenRoomForm(titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
             } else {
@@ -200,6 +187,7 @@ struct RoomControls: View {
             if let notice = p2p.notice, notice != .roomClosed || p2p.endedRoomTitle == nil {
                 Text(notice.text).font(.footnote).foregroundStyle(.secondary)
             }
+            RoomsEntry(titleID: titleID, version: version, joined: start)
         }
     }
 
@@ -208,6 +196,10 @@ struct RoomControls: View {
     private func opened(_ room: OnlineRoom) {
         opening = false
         if !room.isPublic { copy(room) }
+        start(room)
+    }
+
+    private func start(_ room: OnlineRoom) {
         if let play { play() } else { OnlineLinks.playRoom(room) }
     }
 

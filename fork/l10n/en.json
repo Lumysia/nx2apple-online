@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "The host closed the room.",
   "ios.ui.online.error.needsPlayer": "Make your player first. As soon as it is ready you join the room and the game starts.",
   "ios.ui.online.error.roomBack": "Your room opened again after the app closed. Close it here when you are done.",
-  "ios.ui.online.rooms.friendHosting": "%@ is hosting this game.",
   "ios.ui.online.rooms.deviceHosting": "Your %@ is hosting this game.",
   "ios.ui.online.rooms.openHere": "Your room is open",
   "ios.ui.online.rooms.inRoom": "You are in a room",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "The room ended while the host was away.",
   "online.rooms.reopen": "Open a new room",
   "ios.ui.online.rooms.reopen": "Open a new room",
-  "ios.ui.online.lobby.browse": "Browse public rooms",
   "ios.ui.online.lobby.found": "Rooms found: %@",
   "ios.ui.online.lobby.nothingYet": "Nothing found yet. New rooms show up here while this window is open.",
   "ios.ui.online.rooms.version.same": "Same version as yours",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "Friends' rooms",
   "online.friendsRooms.count": "Friends' rooms (%@)",
   "online.friendsRooms.note": "Rooms your friends and your other devices host for this game.",
-  "online.friendsRooms.none": "No friend has a room for this game right now."
+  "online.friendsRooms.none": "No friend has a room for this game right now.",
+  "ios.ui.online.friendsRooms.title": "Friends' rooms",
+  "ios.ui.online.friendsRooms.count": "Friends' rooms (%@)",
+  "ios.ui.online.friendsRooms.note": "Rooms your friends and your other devices host for this game.",
+  "ios.ui.online.friendsRooms.none": "No friend has a room for this game right now.",
+  "ios.ui.online.rooms.version.joinNote": "Games on different versions may not connect."
 }
