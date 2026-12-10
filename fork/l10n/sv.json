@@ -835,7 +835,6 @@
   "ios.ui.online.chats.groupNotHere": "En grupp som inte finns på den här enheten än",
   "ios.ui.online.chats.stranger": "Inte en vän · %@",
   "online.friendsRooms.title": "Vänners rum",
-  "online.friendsRooms.count": "Vänners rum (%@)",
   "online.friendsRooms.note": "Rum som dina vänner och dina andra enheter är värdar för i det här spelet.",
   "online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu.",
   "ios.ui.online.friendsRooms.title": "Vänners rum",

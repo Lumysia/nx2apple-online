@@ -835,7 +835,6 @@
   "ios.ui.online.chats.groupNotHere": "Un groupe pas encore sur cet appareil",
   "ios.ui.online.chats.stranger": "Pas un ami · %@",
   "online.friendsRooms.title": "Salons d'amis",
-  "online.friendsRooms.count": "Salons d'amis (%@)",
   "online.friendsRooms.note": "Les salons que tes amis et tes autres appareils hébergent pour ce jeu.",
   "online.friendsRooms.none": "Aucun ami n'a de salon pour ce jeu pour le moment.",
   "ios.ui.online.friendsRooms.title": "Salons d'amis",

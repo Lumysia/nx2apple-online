@@ -835,7 +835,6 @@
   "ios.ui.online.chats.groupNotHere": "Un grupo que aún no está en este dispositivo",
   "ios.ui.online.chats.stranger": "No es tu amigo · %@",
   "online.friendsRooms.title": "Salas de amigos",
-  "online.friendsRooms.count": "Salas de amigos (%@)",
   "online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
   "online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego.",
   "ios.ui.online.friendsRooms.title": "Salas de amigos",
