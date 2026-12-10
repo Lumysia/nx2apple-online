@@ -182,7 +182,7 @@ index af74c66..55b0a19 100644
  __attribute__((weak)) void dm_ssl_apple_teardown(void) {}
  void dm_net_teardown(void) {
 diff --git a/dm/host/hle_net_backend.c b/dm/host/hle_net_backend.c
-index 295eba6..268ac07 100644
+index fb7b852..3f3dd33 100644
 --- a/dm/host/hle_net_backend.c
 +++ b/dm/host/hle_net_backend.c
 @@ -8,7 +8,7 @@
