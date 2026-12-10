@@ -835,7 +835,6 @@
   "ios.ui.online.chats.groupNotHere": "A group not on this device yet",
   "ios.ui.online.chats.stranger": "Not a friend · %@",
   "online.friendsRooms.title": "Friends' rooms",
-  "online.friendsRooms.count": "Friends' rooms (%@)",
   "online.friendsRooms.note": "Rooms your friends and your other devices host for this game.",
   "online.friendsRooms.none": "No friend has a room for this game right now.",
   "ios.ui.online.friendsRooms.title": "Friends' rooms",

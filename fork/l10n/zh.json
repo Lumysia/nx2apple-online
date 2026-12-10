@@ -835,7 +835,6 @@
   "ios.ui.online.chats.groupNotHere": "尚未同步到这台设备的群组",
   "ios.ui.online.chats.stranger": "非好友 · %@",
   "online.friendsRooms.title": "好友房间",
-  "online.friendsRooms.count": "好友房间（%@）",
   "online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
   "online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
   "ios.ui.online.friendsRooms.title": "好友房间",

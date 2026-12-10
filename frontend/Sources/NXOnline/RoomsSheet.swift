@@ -21,13 +21,9 @@ struct RoomsEntry: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            HStack(spacing: DS.Space.s) {
-                Button { browse(.friends) } label: { Label(friendsTitle, systemImage: "person.2") }
-                    .padTarget("rooms.browse.friends", scope: "main") { browse(.friends) }
-                if version != nil {
-                    Button { browse(.publicRooms) } label: { Label(loc.t("online.lobby.title"), systemImage: "globe") }
-                        .padTarget("rooms.browse", scope: "main") { browse(.publicRooms) }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Space.s) { buttons }
+                VStack(spacing: DS.Space.s) { buttons }
             }
             if version == nil {
                 Text(loc.t("online.lobby.noVersion")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
@@ -36,9 +32,30 @@ struct RoomsEntry: View {
         }
     }
 
-    private var friendsTitle: String {
-        let count = p2p.rooms(.friends, titleID: titleID).count
-        return count > 0 ? String(format: loc.t("online.friendsRooms.count"), String(count)) : loc.t("online.friendsRooms.title")
+    @ViewBuilder private var buttons: some View {
+        button(loc.t("online.friendsRooms.title"), "person.2", count: p2p.rooms(.friends, titleID: titleID).count, source: .friends,
+               target: "rooms.browse.friends")
+        if version != nil {
+            button(loc.t("online.lobby.title"), "globe", count: 0, source: .publicRooms, target: "rooms.browse")
+        }
+    }
+
+    private func button(_ title: String, _ symbol: String, count: Int, source: RoomsSource, target: String) -> some View {
+        Button { browse(source) } label: {
+            HStack(spacing: DS.Space.xs) {
+                Image(systemName: symbol)
+                Text(title).lineLimit(1).fixedSize()
+                if count > 0 {
+                    Text(verbatim: String(count))
+                        .font(DS.Font.footnote.weight(.semibold)).monospacedDigit()
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(DS.Color.accent.opacity(0.25), in: Capsule())
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .accessibilityLabel(count > 0 ? title + ", " + String(count) : title)
+        .padTarget(target, scope: "main") { browse(source) }
     }
 }
 

@@ -835,7 +835,6 @@
   "ios.ui.online.chats.groupNotHere": "まだこのデバイスにないグループ",
   "ios.ui.online.chats.stranger": "フレンドではありません · %@",
   "online.friendsRooms.title": "フレンドのルーム",
-  "online.friendsRooms.count": "フレンドのルーム (%@)",
   "online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
   "online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。",
   "ios.ui.online.friendsRooms.title": "フレンドのルーム",
