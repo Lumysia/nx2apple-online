@@ -3661,6 +3661,7 @@
   "online.rooms.restart": "Relancer",
   "online.rooms.restartNote": "Sauvegarder dans le jeu, puis le relancer dans le salon ?",
   "online.rooms.restartTitle": "Ce jeu a été lancé hors ligne",
+  "online.rooms.thisMac": "Ce Mac",
   "online.rooms.title": "Jouer ensemble",
   "online.rooms.version.differs": "%@ · vous %@",
   "online.rooms.version.differsLong": "Sa version est %@, la vôtre est %@.",

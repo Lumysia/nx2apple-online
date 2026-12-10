@@ -3661,6 +3661,7 @@
   "online.rooms.restart": "다시 시작",
   "online.rooms.restartNote": "게임에서 저장한 뒤 방에서 다시 시작할까요?",
   "online.rooms.restartTitle": "이 게임은 오프라인으로 시작됐어요",
+  "online.rooms.thisMac": "이 Mac",
   "online.rooms.title": "함께 하기",
   "online.rooms.version.differs": "%@ · 나 %@",
   "online.rooms.version.differsLong": "상대 버전은 %@, 내 버전은 %@예요.",

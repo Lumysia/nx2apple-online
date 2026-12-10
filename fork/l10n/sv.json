@@ -18,7 +18,7 @@
   "ios.ui.online.error.roomBack": "Ditt rum öppnades igen efter att appen stängdes. Stäng det här när du är klar.",
   "ios.ui.online.rooms.deviceHosting": "Din %@ har ett rum öppet för det här spelet.",
   "ios.ui.online.rooms.openHere": "Ditt rum är öppet",
-  "ios.ui.online.rooms.inRoom": "Du är i ett rum",
+  "ios.ui.online.rooms.inRoom": "I rum · %@",
   "ios.ui.online.friends.share": "Dela inbjudningslänk",
   "ios.ui.online.rooms.share": "Dela länk",
   "ios.ui.online.rooms.footerHosting": "Vännerna trycker på länken, eller på Gå med på din rad i sin vänlista.",
@@ -841,6 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Rum som dina vänner och dina andra enheter är värdar för i det här spelet.",
   "ios.ui.online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu.",
   "ios.ui.online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas.",
-  "ios.ui.online.rooms.inRoom": "I rum · %@",
-  "ios.ui.online.rooms.code": "Rumskod"
+  "ios.ui.online.rooms.code": "Rumskod",
+  "online.rooms.thisMac": "Den här Macen"
 }

@@ -268,10 +268,20 @@ package struct PlayTogetherPanel: View {
                     let known = p2p.person(member.person)
                     Button { OnlineNavigation.shared.openProfile(p2p.person(for: member)) } label: {
                         HStack(spacing: DS.Space.s) {
-                            FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: known?.color ?? Look.color(forKey: member.person),
-                                         emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.look.emoji(Look.animal(forKey: member.person)),
-                                         status: member.connected ? .online : .offline, size: 28)
-                            Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                            if let device = p2p.ownDevice(of: member) {
+                                DeviceRingPreview(ring: device.color, size: 28)
+                            } else {
+                                FriendAvatar(url: p2p.picture(of: known?.avatar), name: member.name, color: known?.color ?? Look.color(forKey: member.person),
+                                             emoji: known.map(\.avatarEmoji) ?? AvatarAnimals.look.emoji(Look.animal(forKey: member.person)),
+                                             status: member.connected ? .online : .offline, size: 28)
+                            }
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(member.name.isEmpty ? "…" : member.name).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
+                                if let device = p2p.ownDevice(of: member) {
+                                    Text(device.this ? loc.t("online.rooms.thisMac") : device.label)
+                                        .font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                                }
+                            }
                         }
                         .contentShape(Rectangle())
                     }

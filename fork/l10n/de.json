@@ -18,7 +18,7 @@
   "ios.ui.online.error.roomBack": "Dein Raum ist nach dem Schließen der App wieder offen. Schließ ihn hier, wenn du fertig bist.",
   "ios.ui.online.rooms.deviceHosting": "Dein %@ hostet dieses Spiel.",
   "ios.ui.online.rooms.openHere": "Dein Raum ist offen",
-  "ios.ui.online.rooms.inRoom": "Du bist in einem Raum",
+  "ios.ui.online.rooms.inRoom": "Im Raum · %@",
   "ios.ui.online.friends.share": "Einladungslink teilen",
   "ios.ui.online.rooms.share": "Link teilen",
   "ios.ui.online.rooms.footerHosting": "Freunde tippen auf den Link oder auf Beitreten in deiner Zeile ihrer Freundesliste.",
@@ -841,6 +841,6 @@
   "ios.ui.online.friendsRooms.note": "Räume, die deine Freunde und deine anderen Geräte für dieses Spiel hosten.",
   "ios.ui.online.friendsRooms.none": "Gerade hat kein Freund einen Raum für dieses Spiel.",
   "ios.ui.online.rooms.version.joinNote": "Spiele mit verschiedenen Versionen verbinden sich vielleicht nicht.",
-  "ios.ui.online.rooms.inRoom": "Im Raum · %@",
-  "ios.ui.online.rooms.code": "Raumcode"
+  "ios.ui.online.rooms.code": "Raumcode",
+  "online.rooms.thisMac": "Dieser Mac"
 }

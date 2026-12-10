@@ -3661,6 +3661,7 @@
   "online.rooms.restart": "Starta om",
   "online.rooms.restartNote": "Spara i spelet och starta sedan om det i rummet?",
   "online.rooms.restartTitle": "Det här spelet startades offline",
+  "online.rooms.thisMac": "Den här Macen",
   "online.rooms.title": "Spela tillsammans",
   "online.rooms.version.differs": "%@ · du %@",
   "online.rooms.version.differsLong": "Deras version är %@, din är %@.",
