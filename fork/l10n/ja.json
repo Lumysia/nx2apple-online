@@ -102,7 +102,6 @@
   "online.rooms.joinedNote": "ルームに参加しています。ゲームを起動すると全員と遊べます。",
   "online.rooms.play": "プレイ",
   "online.rooms.friendJoin": "参加",
-  "online.rooms.friendHosting": "%@ がこのゲームのルームを開いています。",
   "online.rooms.deviceHosting": "あなたの %@ がこのゲームのルームを開いています。",
   "online.rooms.join": "ルームに参加",
   "online.rooms.copy": "リンクをコピー",
@@ -401,7 +400,6 @@
   "online.lobby.note": "このゲームのバージョン %@ を遊んでいる人ならだれでも参加できるルームです。",
   "online.lobby.noVersion": "このゲームはバージョンが分からないため、公開ルームは使えません。リンクで参加するルームはそのまま使えます。",
   "online.lobby.looking": "ルームを探しています…",
-  "online.lobby.browse": "公開ルームを探す",
   "online.lobby.found": "見つかったルーム：%@",
   "online.lobby.nothingYet": "まだ見つかりません。このウィンドウを開いている間、新しいルームはここに表示されます。",
   "online.lobby.refresh": "更新",
@@ -838,5 +836,9 @@
   "ios.ui.online.pkarr.none": "Pkarr リレーはありません。このデバイスは DHT だけで見つけられます。",
   "ios.ui.online.pkarr.notAddress": "Pkarr リレーのアドレスは https:// で始まります",
   "ios.ui.online.chats.groupNotHere": "まだこのデバイスにないグループ",
-  "ios.ui.online.chats.stranger": "フレンドではありません · %@"
+  "ios.ui.online.chats.stranger": "フレンドではありません · %@",
+  "online.friendsRooms.title": "フレンドのルーム",
+  "online.friendsRooms.count": "フレンドのルーム (%@)",
+  "online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
+  "online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。"
 }

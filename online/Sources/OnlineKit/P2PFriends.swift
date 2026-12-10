@@ -112,7 +112,8 @@ public final class P2PFriends: Friends {
         ownRoomOffers = devices.compactMap { device in
             guard !device.this, case .active(_, let room?) = device.presence else { return nil }
             let game = OnlinePresence(device.presence)
-            return OpenRoomOffer(link: room, host: device.label, ownDevice: true, version: game.version, compat: device.compat)
+            return OpenRoomOffer(link: room, host: device.label, ownDevice: true, version: game.version, compat: device.compat,
+                                 game: OnlineLibrary.name(of: game))
         }
         for presence in devices.map(\.presence) + list.friends.map(\.presence) {
             let game = OnlinePresence(presence)

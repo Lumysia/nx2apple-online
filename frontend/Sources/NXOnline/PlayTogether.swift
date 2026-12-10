@@ -13,7 +13,7 @@ package struct PlayTogether<Label: View>: View {
     @EnvironmentObject private var loc: Localizer
     @EnvironmentObject private var pad: PadFocus
     @State private var open = false
-    @State private var browsing = false
+    @State private var browsing: RoomsSource?
     private let titleID: String
     private let name: String
     private let version: String?
@@ -51,14 +51,15 @@ package struct PlayTogether<Label: View>: View {
             .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
                 PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: play, browse: browse)
             }
-            .sheet(isPresented: $browsing) {
-                if let version = LobbyVersion.usable(version) {
-                    PublicRoomsSheet(p2p: p2p, titleID: titleID, version: version, joined: { browsing = false; play() }, close: { browsing = false })
+            .sheet(isPresented: Binding(get: { browsing != nil }, set: { if !$0 { browsing = nil } })) {
+                if let source = browsing {
+                    RoomsSheet(p2p: p2p, source: source, titleID: titleID, version: LobbyVersion.usable(version),
+                               joined: { browsing = nil; play() }, close: { browsing = nil })
                         .environmentObject(loc)
                         .environmentObject(pad)
                 }
             }
-            .onChange(of: browsing) { value in pad.scope = value ? "publicrooms" : "main" }
+            .onChange(of: browsing) { value in pad.scope = value == nil ? "main" : "publicrooms" }
             .onReceive(PlayRequests.shared.$titleID) { asked in
                 guard asked == titleID.uppercased() else { return }
                 PlayRequests.shared.answered()
@@ -66,9 +67,9 @@ package struct PlayTogether<Label: View>: View {
             }
     }
 
-    private func browse() {
+    private func browse(_ source: RoomsSource) {
         open = false
-        browsing = true
+        browsing = source
     }
 }
 
@@ -85,10 +86,10 @@ package struct PlayTogetherPanel: View {
     let name: String
     let version: String?
     let play: () -> Void
-    let browse: () -> Void
+    let browse: (RoomsSource) -> Void
 
     @MainActor package init(titleID: String, name: String, version: String? = nil, p2p: P2PFriends = .shared, play: @escaping () -> Void,
-                            browse: @escaping () -> Void) {
+                            browse: @escaping (RoomsSource) -> Void) {
         self.titleID = titleID
         self.name = name
         self.version = LobbyVersion.usable(version)
@@ -180,30 +181,6 @@ package struct PlayTogetherPanel: View {
 
     private var start: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            ForEach(p2p.roomOffers(titleID: titleID)) { offer in
-                HStack(spacing: DS.Space.s) {
-                    VStack(alignment: .leading, spacing: DS.Space.xxs) {
-                        Text(String(format: loc.t(offer.ownDevice ? "online.rooms.deviceHosting" : "online.rooms.friendHosting"), offer.host))
-                            .font(DS.Font.callout).foregroundStyle(DS.Color.textPrimary).fixedSize(horizontal: false, vertical: true)
-                        RoomVersionLabel(match: OnlineLibrary.versionMatch(titleID: titleID, theirs: offer.version))
-                    }
-                    Spacer(minLength: DS.Space.s)
-                    if let compat = offer.compat, !offer.joinable {
-                        Text(loc.update(compat, with: offer.host)).font(DS.Font.footnote).foregroundStyle(DS.Color.statusWarning)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Button(loc.t("online.rooms.friendJoin")) { join(offer.link) }
-                            .disabled(p2p.roomBusy)
-                            .padTarget("rooms.offer.\(offer.link)", scope: "main", enabled: !p2p.roomBusy) { join(offer.link) }
-                    }
-                }
-            }
-            if p2p.roomOffers(titleID: titleID).contains(where: {
-                if case .different = OnlineLibrary.versionMatch(titleID: titleID, theirs: $0.version) { true } else { false }
-            }) {
-                Text(loc.t("online.rooms.version.joinNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             if opening {
                 OpenRoomForm(p2p: p2p, titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
                     .transition(.opacity)
@@ -223,7 +200,7 @@ package struct PlayTogetherPanel: View {
                     .padTarget("rooms.join", scope: "main", enabled: !p2p.roomBusy, activate: join)
             }
             Divider().padding(.vertical, DS.Space.xs)
-            PublicRoomsEntry(version: version, browse: browse)
+            RoomsEntry(p2p: p2p, titleID: titleID, version: version, browse: browse)
         }
     }
 

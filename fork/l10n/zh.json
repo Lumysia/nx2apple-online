@@ -102,7 +102,6 @@
   "online.rooms.joinedNote": "你已在房间里。启动游戏就能和房间里的所有人一起玩。",
   "online.rooms.play": "开始游戏",
   "online.rooms.friendJoin": "加入",
-  "online.rooms.friendHosting": "%@ 正在主持这个游戏的房间。",
   "online.rooms.deviceHosting": "你的 %@ 正在主持这个游戏的房间。",
   "online.rooms.join": "加入房间",
   "online.rooms.copy": "复制链接",
@@ -401,7 +400,6 @@
   "online.lobby.note": "任何玩这个游戏 %@ 版本的人都能加入的房间。",
   "online.lobby.noVersion": "无法确定这个游戏的版本，所以公开房间不可用。通过链接加入的房间仍然可以使用。",
   "online.lobby.looking": "正在查找房间…",
-  "online.lobby.browse": "浏览公开房间",
   "online.lobby.found": "找到的房间：%@",
   "online.lobby.nothingYet": "还没找到。窗口开着时，新房间会出现在这里。",
   "online.lobby.refresh": "刷新",
@@ -838,5 +836,9 @@
   "ios.ui.online.pkarr.none": "没有 Pkarr 中继，只通过 DHT 找到这台设备。",
   "ios.ui.online.pkarr.notAddress": "Pkarr 中继地址以 https:// 开头",
   "ios.ui.online.chats.groupNotHere": "尚未同步到这台设备的群组",
-  "ios.ui.online.chats.stranger": "非好友 · %@"
+  "ios.ui.online.chats.stranger": "非好友 · %@",
+  "online.friendsRooms.title": "好友房间",
+  "online.friendsRooms.count": "好友房间（%@）",
+  "online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
+  "online.friendsRooms.none": "现在没有好友在开这个游戏的房间。"
 }
