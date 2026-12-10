@@ -80,6 +80,10 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **note**: One line per link and per reason a link did nothing, in the unified log (subsystem NX2Apple, category links): `log show --last 10m --predicate 'subsystem == "NX2Apple" AND category == "links"'`.
 - **refreshLinksKey**: `nx2a-online://refresh/<title ID>` works only on a Mac that opted in, as it starts a build: `defaults write io.github.lumysia.nx2apple-online allowRefreshLinks -bool true`.
 
+## `online/Sources/OnlineKit/OnlineLog.swift`
+
+- **file**: Where the online notes (rooms, links, lobby) are also written, one timestamped line each. On iOS it is the app's `Documents/online-log.txt`, and the run before is kept as `online-log.prev.txt`, beside the game's `log.txt` and the shell's `shell-log.txt`, so a room's state can be read from the device afterwards. On the Mac the notes go only to the unified log (subsystem NX2Apple).
+
 ## `online/Sources/OnlineKit/OnlineNotice.swift`
 
 - **Notice**: The room notices, next to BurrowModel's own.
