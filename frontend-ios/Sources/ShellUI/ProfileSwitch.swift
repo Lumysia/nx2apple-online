@@ -20,7 +20,7 @@ public final class ProfileSwitch: ObservableObject {
     public func start(settings: ShellSettingsStore, defaultName: String, rename: @escaping (Int, String) -> Bool = { _, _ in false }) {
         AvatarAnimals.word = { ShellStrings.setting($0) }
         AvatarAnimals.namePattern = { ShellStrings.setting("%1$@ %2$@") }
-        guard !attached, NSClassFromString("XCTestCase") == nil, settings.defaults === UserDefaults.standard else { return }
+        guard !attached, NSClassFromString("XCTestCase") == nil, Self.follows(settings) else { return }
         attached = true
         profiles.renamePlayer = { [weak settings] id, name in
             guard let settings, let slot = settings.players.first(where: { $0.id == id })?.slot else { return }
@@ -38,13 +38,19 @@ public final class ProfileSwitch: ObservableObject {
         guard attached else { return }
         let ids = Set(players.map(\.id))
         let gone = profiles.known.map(\.id).filter { !ids.contains($0) && $0 != OnlineProfiles.defaultID }
-        profiles.update(players.map { OnlineProfiles.Known(id: $0.id, slot: $0.slot, name: $0.name.isEmpty ? defaultName : $0.name) })
+        profiles.update(Self.known(players, defaultName: defaultName))
         let active = (players.first { $0.slot == activeSlot } ?? players.first)?.id ?? OnlineProfiles.defaultID
         let profiles = profiles
         Task {
             for id in gone { await profiles.remove(id) }
             await profiles.switchTo(active)
         }
+    }
+
+    static func follows(_ settings: ShellSettingsStore) -> Bool { settings === ShellSettingsStore.current }
+
+    static func known(_ players: [ShellPlayerProfile], defaultName: String) -> [OnlineProfiles.Known] {
+        players.map { OnlineProfiles.Known(id: $0.id, slot: $0.slot, name: $0.name.isEmpty ? defaultName : $0.name) }
     }
 
     var title: String {
