@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "Chi ospita ha chiuso la stanza.",
   "ios.ui.online.error.needsPlayer": "Prima crea il tuo giocatore. Appena è pronto entri nella stanza e il gioco parte.",
   "ios.ui.online.error.roomBack": "La tua stanza si è riaperta dopo la chiusura dell'app. Chiudila qui quando hai finito.",
-  "ios.ui.online.rooms.friendHosting": "%@ ospita una stanza per questo gioco.",
   "ios.ui.online.rooms.deviceHosting": "Il tuo %@ ospita una stanza per questo gioco.",
   "ios.ui.online.rooms.openHere": "La tua stanza è aperta",
   "ios.ui.online.rooms.inRoom": "Sei in una stanza",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "La stanza è finita mentre chi ospita era assente.",
   "online.rooms.reopen": "Apri una nuova stanza",
   "ios.ui.online.rooms.reopen": "Apri una nuova stanza",
-  "ios.ui.online.lobby.browse": "Sfoglia le stanze pubbliche",
   "ios.ui.online.lobby.found": "Stanze trovate: %@",
   "ios.ui.online.lobby.nothingYet": "Ancora niente. Le nuove stanze compaiono qui finché questa finestra resta aperta.",
   "ios.ui.online.rooms.version.same": "Stessa versione della tua",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "Stanze degli amici",
   "online.friendsRooms.count": "Stanze degli amici (%@)",
   "online.friendsRooms.note": "Le stanze che i tuoi amici e i tuoi altri dispositivi ospitano per questo gioco.",
-  "online.friendsRooms.none": "Al momento nessun amico ha una stanza per questo gioco."
+  "online.friendsRooms.none": "Al momento nessun amico ha una stanza per questo gioco.",
+  "ios.ui.online.friendsRooms.title": "Stanze degli amici",
+  "ios.ui.online.friendsRooms.count": "Stanze degli amici (%@)",
+  "ios.ui.online.friendsRooms.note": "Le stanze che i tuoi amici e i tuoi altri dispositivi ospitano per questo gioco.",
+  "ios.ui.online.friendsRooms.none": "Al momento nessun amico ha una stanza per questo gioco.",
+  "ios.ui.online.rooms.version.joinNote": "Versioni diverse del gioco potrebbero non collegarsi."
 }

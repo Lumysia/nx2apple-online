@@ -16,7 +16,6 @@
   "ios.ui.online.error.roomClosed": "방장이 방을 닫았어요.",
   "ios.ui.online.error.needsPlayer": "먼저 플레이어를 만들어 주세요. 준비되면 바로 방에 들어가고 게임이 시작돼요.",
   "ios.ui.online.error.roomBack": "앱이 닫힌 뒤 방이 다시 열렸어요. 다 끝나면 여기서 닫아 주세요.",
-  "ios.ui.online.rooms.friendHosting": "%@ 님이 이 게임의 방을 열었어요.",
   "ios.ui.online.rooms.deviceHosting": "내 %@에서 이 게임의 방을 열었어요.",
   "ios.ui.online.rooms.openHere": "내 방이 열려 있어요",
   "ios.ui.online.rooms.inRoom": "방에 들어와 있어요",
@@ -763,7 +762,6 @@
   "ios.ui.online.rooms.ended": "방장이 없는 동안 방이 끝났어요.",
   "online.rooms.reopen": "새 방 열기",
   "ios.ui.online.rooms.reopen": "새 방 열기",
-  "ios.ui.online.lobby.browse": "공개 방 둘러보기",
   "ios.ui.online.lobby.found": "찾은 방: %@",
   "ios.ui.online.lobby.nothingYet": "아직 찾은 방이 없어요. 이 창이 열려 있는 동안 새 방이 여기에 나타나요.",
   "ios.ui.online.rooms.version.same": "내 버전과 같아요",
@@ -840,5 +838,10 @@
   "online.friendsRooms.title": "친구의 방",
   "online.friendsRooms.count": "친구의 방 (%@)",
   "online.friendsRooms.note": "친구와 내 다른 기기가 이 게임으로 연 방입니다.",
-  "online.friendsRooms.none": "지금은 이 게임의 방을 연 친구가 없어요."
+  "online.friendsRooms.none": "지금은 이 게임의 방을 연 친구가 없어요.",
+  "ios.ui.online.friendsRooms.title": "친구의 방",
+  "ios.ui.online.friendsRooms.count": "친구의 방 (%@)",
+  "ios.ui.online.friendsRooms.note": "친구와 내 다른 기기가 이 게임으로 연 방입니다.",
+  "ios.ui.online.friendsRooms.none": "지금은 이 게임의 방을 연 친구가 없어요.",
+  "ios.ui.online.rooms.version.joinNote": "버전이 다르면 연결되지 않을 수 있어요."
 }
