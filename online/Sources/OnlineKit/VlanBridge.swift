@@ -105,11 +105,6 @@ final class VlanBridge: @unchecked Sendable {
         return environment
     }
 
-    var person: String? {
-        let mine = room.slot()
-        return room.members().first(where: { $0.slot == mine })?.person
-    }
-
     static func networkAccountID(person: String, device: String? = nil) -> String {
         let text = device.map { person + ":" + $0 } ?? person
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325

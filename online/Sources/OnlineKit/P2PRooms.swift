@@ -387,9 +387,7 @@ extension P2PFriends {
     }
 
     func gameEnvironment(_ bridge: VlanBridge) -> [String: String] {
-        var environment = bridge.environment
-        if let person = bridge.person { environment["DM_NSA_ID"] = VlanBridge.networkAccountID(person: person, devices: devices) }
-        if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
+        var environment = bridge.environment.merging(identityEnvironment()) { _, identity in identity }
         let key = me?.id ?? name
         let animal: String = {
             if case .preset(let preset)? = avatar { return preset }
@@ -488,15 +486,13 @@ extension P2PFriends {
         notice = .roomClosed
     }
 
-    func offlineIdentity() -> [String: String] {
+    func identityEnvironment() -> [String: String] {
         guard burrow != nil, let me else {
-            OnlineLog.note("rooms", "offline start: a local-only player, no network service account and no friends")
+            OnlineLog.note("rooms", "a local-only player: the game gets no network service account and no friends")
             return [:]
         }
         var environment = ["DM_NSA_ID": VlanBridge.networkAccountID(person: me.id, devices: devices)]
-        if let friends = GameFriends.write(list.friends, inRoom: [], in: AppFolders.data(), named: GameFriends.offlineFileName) {
-            environment["DM_ONLINE_FRIENDS"] = friends.path
-        }
+        if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
         return environment
     }
 

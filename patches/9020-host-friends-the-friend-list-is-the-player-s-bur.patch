@@ -1,35 +1,40 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lumysia <40706446+Lumysia@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 06:12:09 -0500
-Subject: [PATCH] Answer friend lists from the room's Burrow friends
+Subject: [PATCH] host/friends: the friend list is the player's Burrow friends
+
+With an online identity the game's friend list is the player's Burrow friends,
+from the file the app writes (DM_ONLINE_FRIENDS), in a room and offline, as a
+Switch shows its cached list. A local-only player has none.
 
 Upstream-Status: fork-only
-Reason: NX2Apple Online's room server
+Reason: NX2Apple Online: friends in game, as on a Switch with a linked account
 Issue: Lumysia/nx2apple-online#19
 
 ---
- dm/host/hle_friends.c    |  3 +-
- dm/host/hle_nettrace.c   |  3 +-
- dm/host/hle_offline.c    |  6 ++--
- dm/host/hle_online.c     | 77 ++++++++++++++++++++++++++++++++++++++++
- dm/host/online.h         |  2 ++
- dm/host/tests/t_online.c | 28 +++++++++++++++
- 6 files changed, 114 insertions(+), 5 deletions(-)
+ dm/host/hle_friends.c                |  3 +-
+ dm/host/hle_nettrace.c               |  3 +-
+ dm/host/hle_offline.c                | 10 ++--
+ dm/host/hle_online.c                 | 79 ++++++++++++++++++++++++++++
+ dm/host/online.h                     |  2 +
+ dm/host/tests/t_online.c             | 31 +++++++++++
+ dm/host/tests/t_server_environment.c |  1 +
+ 7 files changed, 122 insertions(+), 7 deletions(-)
 
 diff --git a/dm/host/hle_friends.c b/dm/host/hle_friends.c
-index 3326091..0358f74 100644
+index 3b912f0..79d4a7a 100644
 --- a/dm/host/hle_friends.c
 +++ b/dm/host/hle_friends.c
-@@ -20,7 +20,8 @@ HLE_FORCE("_ZNK2nn7friends12AsyncContext9GetResultEv", "async result always fail
+@@ -21,7 +21,8 @@ HLE_FORCE("_ZNK2nn7friends12AsyncContext9GetResultEv", "async result always fail
  HLE_FORCE("_ZN2nn7friends12AsyncContext6CancelEv", "async context has nothing to cancel (cut)", Result, h_fr_AcCancel, void *self) { (void)self; return RES_OK; }
  // Lists / profiles / play history
  HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendEiiRKNS0_12FriendFilterE", "friend list is empty (cut)", Result, h_fr_GetFriendList, int *count, void *out, int off, int n, const void *filt) {
 -    (void)out; (void)off; (void)n; (void)filt; if (count) *count = 0; return RES_FAIL;
-+    if (dm_online_enabled()) return dm_online_friends(count, out, off, n, filt, 0) ? RES_FAIL : RES_OK;
++    if (dm_account_identity()) return dm_online_friends(count, out, off, n, filt, 0) ? RES_FAIL : RES_OK;
 +    if (count) *count = 0; return RES_FAIL;
  }
- HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsureNoUid, void *ctx) { (void)ctx; return dm_online_enabled() ? RES_OK : RES_FAIL; }
- HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPb", "friend list unavailable (cut)", Result, h_fr_ListAvailNoUid, uint8_t *out) { if (out) *out = (uint8_t)dm_online_enabled(); return RES_OK; }
+ HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsureNoUid, void *ctx) { (void)ctx; return dm_account_identity() ? RES_OK : RES_FAIL; }
+ HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPb", "friend list unavailable (cut)", Result, h_fr_ListAvailNoUid, uint8_t *out) { if (out) *out = (uint8_t)(dm_account_identity() != 0); return RES_OK; }
 diff --git a/dm/host/hle_nettrace.c b/dm/host/hle_nettrace.c
 index 98fd3db..7389f20 100644
 --- a/dm/host/hle_nettrace.c
@@ -52,31 +57,35 @@ index 98fd3db..7389f20 100644
      frame[26] = e->entry->result; frame[27] = frame[28] = frame[29] = 0;
      if (g_nt_call) LOG("trace: %s answered by the local play table %s", e->name, g_lp.version);
 diff --git a/dm/host/hle_offline.c b/dm/host/hle_offline.c
-index 4db12df..a46ed66 100644
+index b821873..c30a034 100644
 --- a/dm/host/hle_offline.c
 +++ b/dm/host/hle_offline.c
-@@ -131,13 +131,13 @@ HLE_FORCE("_ZN2nn3nsd35GetApplicationServerEnvironmentTypeEv", "server environme
+@@ -132,15 +132,15 @@ HLE_FORCE("_ZN2nn3nsd35GetApplicationServerEnvironmentTypeEv", "server environme
  // ---------- friends: newer SDK overloads ----------
  HLE_FORCE("_ZN2nn7friends12SetAllocatorEPFPvmEPFvS1_mE", "friends library allocator; no session is created, ignored", void, h_fr_SetAlloc, void *a, void *f) { (void)a; (void)f; }
  HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendERKNS_7account3UidEiiRKNS0_12FriendFilterE", "friend list is empty (cut)", Result, h_fr_List2,
 -          int *count, void *out, const void *uid, int off, int n, const void *filt) { (void)out; (void)uid; (void)off; (void)n; (void)filt; if (count) *count = 0; return RES_FAIL; }
-+          int *count, void *out, const void *uid, int off, int n, const void *filt) { (void)uid; if (dm_online_enabled()) return dm_online_friends(count, out, off, n, filt, 0) ? RES_FAIL : RES_OK; if (count) *count = 0; return RES_FAIL; }
++          int *count, void *out, const void *uid, int off, int n, const void *filt) { (void)uid; if (dm_account_identity()) return dm_online_friends(count, out, off, n, filt, 0) ? RES_FAIL : RES_OK; if (count) *count = 0; return RES_FAIL; }
  // Super Kirby Clash (SDK 7.4) requests account IDs rather than Friend objects. These
  // overloads need the same offline cut: no service connection, no entries, and failure.
  HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS_7account23NetworkServiceAccountIdEiiRKNS0_12FriendFilterE", "friend ID list is empty (cut)", Result, h_fr_IdList,
 -          int *count, void *out, int off, int n, const void *filt) { (void)out; (void)off; (void)n; (void)filt; if (count) *count = 0; return RES_FAIL; }
-+          int *count, void *out, int off, int n, const void *filt) { if (dm_online_enabled()) return dm_online_friends(count, out, off, n, filt, 1) ? RES_FAIL : RES_OK; if (count) *count = 0; return RES_FAIL; }
++          int *count, void *out, int off, int n, const void *filt) { if (dm_account_identity()) return dm_online_friends(count, out, off, n, filt, 1) ? RES_FAIL : RES_OK; if (count) *count = 0; return RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS_7account23NetworkServiceAccountIdERKNS2_3UidEiiRKNS0_12FriendFilterE", "friend ID list is empty (cut)", Result, h_fr_IdList2,
 -          int *count, void *out, const void *uid, int off, int n, const void *filt) { (void)out; (void)uid; (void)off; (void)n; (void)filt; if (count) *count = 0; return RES_FAIL; }
-+          int *count, void *out, const void *uid, int off, int n, const void *filt) { (void)uid; if (dm_online_enabled()) return dm_online_friends(count, out, off, n, filt, 1) ? RES_FAIL : RES_OK; if (count) *count = 0; return RES_FAIL; }
- HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPbRKNS_7account3UidE", "friend list unavailable (cut)", Result, h_fr_ListAvail, uint8_t *out, const void *uid) { (void)uid; *out = (uint8_t)dm_online_enabled(); return RES_OK; }
- HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextERKNS_7account3UidE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsure, void *ctx, const void *uid) { (void)ctx; (void)uid; return dm_online_enabled() ? RES_OK : RES_FAIL; }
+-HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPbRKNS_7account3UidE", "friend list unavailable (cut)", Result, h_fr_ListAvail, uint8_t *out, const void *uid) { (void)uid; *out = (uint8_t)dm_online_enabled(); return RES_OK; }
+-HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextERKNS_7account3UidE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsure, void *ctx, const void *uid) { (void)ctx; (void)uid; return dm_online_enabled() ? RES_OK : RES_FAIL; }
++          int *count, void *out, const void *uid, int off, int n, const void *filt) { (void)uid; if (dm_account_identity()) return dm_online_friends(count, out, off, n, filt, 1) ? RES_FAIL : RES_OK; if (count) *count = 0; return RES_FAIL; }
++HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPbRKNS_7account3UidE", "friend list unavailable (cut)", Result, h_fr_ListAvail, uint8_t *out, const void *uid) { (void)uid; *out = (uint8_t)(dm_account_identity() != 0); return RES_OK; }
++HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextERKNS_7account3UidE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsure, void *ctx, const void *uid) { (void)ctx; (void)uid; return dm_account_identity() ? RES_OK : RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends12AsyncContext7HasDoneEPb", "async context: always done", Result, h_fr_AcHasDone, void *self, uint8_t *done) { (void)self; *done = 1; return RES_OK; }
+ HLE_FORCE("_ZN2nn7friends14AddPlayHistoryERKNS_7account3UidERKNS0_26PlayHistoryRegistrationKeyERKNS0_15InAppScreenNameESA_", "play history is not kept; accepted in network mode, else not registered (cut)",
+           Result, h_fr_PlayHist2, const void *uid, const void *key, const void *a, const void *b) { (void)uid; (void)key; (void)a; (void)b; return dm_net_enabled() ? RES_OK : RES_FAIL; }
 diff --git a/dm/host/hle_online.c b/dm/host/hle_online.c
-index 3c96698..a5d9d2a 100644
+index 12b3713..7c3ae3b 100644
 --- a/dm/host/hle_online.c
 +++ b/dm/host/hle_online.c
-@@ -230,3 +230,80 @@ uint32_t dm_online_id_token(uint64_t id, uint64_t device, uint64_t *n, char *buf
+@@ -231,3 +231,82 @@ uint32_t dm_online_id_token(uint64_t id, uint64_t device, uint64_t *n, char *buf
          LOG("[net] online: id token for %016llx, version %s", (unsigned long long)id, version);
      return 0;
  }
@@ -148,6 +157,8 @@ index 3c96698..a5d9d2a 100644
 +        }
 +        written++;
 +    }
++    static int told;
++    if (!told) { told = 1; LOG("[net] the friend list: %d friends of the player's online identity", total); }
 +    pthread_mutex_unlock(&lock);
 +    *count = written;
 +    return 0;
@@ -155,7 +166,7 @@ index 3c96698..a5d9d2a 100644
 +
 +int dm_online_owns(const char *name) {
 +    static const char list[] = "_ZN2nn7friends13GetFriendList";
-+    return name && dm_online_enabled() && !strncmp(name, list, sizeof list - 1);
++    return name && dm_account_identity() && !strncmp(name, list, sizeof list - 1);
 +}
 diff --git a/dm/host/online.h b/dm/host/online.h
 index b6d3fea..05a3487 100644
@@ -171,7 +182,7 @@ index b6d3fea..05a3487 100644
  DM_ONLINE_FN(size_t, dm_online_ca_der, (const uint8_t **der), { if (der) *der = NULL; return 0; })
  DM_ONLINE_FN(uint32_t, dm_online_builtin_size, (uint32_t *out), { if (out) *out = 0; return 1; })
 diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
-index c4ceca9..189b639 100644
+index 0097ed2..b847ded 100644
 --- a/dm/host/tests/t_online.c
 +++ b/dm/host/tests/t_online.c
 @@ -1,3 +1,7 @@
@@ -182,7 +193,7 @@ index c4ceca9..189b639 100644
  #include "../hle_online.c"
  
  static dm_net_mode_t g_mode = DM_NET_VLAN;
-@@ -47,6 +51,30 @@ int main(void) {
+@@ -48,6 +52,33 @@ int main(void) {
      char fq[256];
      CHECK(!strcmp(dm_online_fqdn("g2035bb00-%.s.n.srv.nintendo.net", fq, sizeof fq), "g2035bb00-lp1.s.n.srv.nintendo.net"), "TLS gets the server name with the environment in place of %");
      CHECK(!strcmp(dm_online_fqdn("example.com", fq, sizeof fq), "example.com"), "a name without % stays as it is");
@@ -193,6 +204,7 @@ index c4ceca9..189b639 100644
 +        fputs("a1b2c3d4e5f60718\t2\t1\tSelina\n00000000000000aa\t1\t0\tKaito\nbad\n00000000000000bb\t0\t0\t\n", ff);
 +        fclose(ff);
 +        setenv("DM_ONLINE_FRIENDS", friends, 1);
++        setenv("DM_NSA_ID", "00000000000000a0", 1);
 +        static uint8_t list[4 * 0x200];
 +        uint8_t any[16] = {0}, in_room[16] = {2}, favorites[16] = {0};
 +        favorites[4] = 1;
@@ -208,8 +220,22 @@ index c4ceca9..189b639 100644
 +        CHECK(dm_online_owns("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendERKNS_7account3UidEiiRKNS0_12FriendFilterE") && !dm_online_owns("_ZN2nn4nifm10InitializeEv"),
 +              "in a room the friend list is the room's, not the local play table's");
 +        unsetenv("DM_ONLINE_FRIENDS");
++        unsetenv("DM_NSA_ID");
++        CHECK(!dm_account_identity() && !dm_online_owns("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendEiiRKNS0_12FriendFilterE"), "a local-only player has no friend list");
 +        unlink(friends);
 +    }
      CHECK(!strcmp(route("cdn.%.example.org"), "cdn.lp1.example.org"), "another name gets the placeholder filled and keeps its host");
      CHECK(!strcmp(route("example.com"), "example.com"), "any other name is left alone");
      CHECK(!strcmp(route("notnintendo.net"), "notnintendo.net"), "a name that only ends like Nintendo's is left alone");
+diff --git a/dm/host/tests/t_server_environment.c b/dm/host/tests/t_server_environment.c
+index d7ab920..a3e64a9 100644
+--- a/dm/host/tests/t_server_environment.c
++++ b/dm/host/tests/t_server_environment.c
+@@ -1,6 +1,7 @@
+ // Offline service takeovers are looked up by their SDK names in the real swforce registrations. A missing or misspelled name would let the SDK call its own service client.
+ #define DM_LOG_IMPL
+ #include "../hle_offline.c"
++uint64_t dm_account_identity(void) { return 0; }
+ #include <mach-o/getsect.h>
+ #include <stdarg.h>
+ 

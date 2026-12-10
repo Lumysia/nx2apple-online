@@ -22,7 +22,7 @@ Issue: Lumysia/nx2apple-online#282
 
 ---
  dm/host/hle_ldn.c          | 13 ++++--
- dm/host/hle_net_backend.c  |  3 +-
+ dm/host/hle_net_backend.c  |  1 +
  dm/host/hle_net_vlan.c     | 90 ++++++++++++++++++++++++++++----------
  dm/host/hle_online.c       |  2 +-
  dm/host/net_socket.h       |  3 +-
@@ -30,8 +30,8 @@ Issue: Lumysia/nx2apple-online#282
  dm/host/tests/t_ldn.c      | 10 +++++
  dm/host/tests/t_online.c   |  6 +++
  dm/host/tests/t_vlan.c     | 51 +++++++++++++++++++++
- dm/host/tests/t_vlan_net.c | 26 +++++++++++
- 10 files changed, 176 insertions(+), 29 deletions(-)
+ dm/host/tests/t_vlan_net.c | 25 +++++++++++
+ 10 files changed, 174 insertions(+), 28 deletions(-)
 
 diff --git a/dm/host/hle_ldn.c b/dm/host/hle_ldn.c
 index c178f7d..6b21c06 100644
@@ -65,16 +65,14 @@ index c178f7d..6b21c06 100644
  }
  void dm_ldn_leave(const char *why) { ldn_leave(&g_ldn, why); }
 diff --git a/dm/host/hle_net_backend.c b/dm/host/hle_net_backend.c
-index 85914de..15bc6f4 100644
+index 268ac07..efae7a0 100644
 --- a/dm/host/hle_net_backend.c
 +++ b/dm/host/hle_net_backend.c
-@@ -95,7 +95,8 @@ dm_net_mode_t dm_net_mode(void) {
+@@ -95,6 +95,7 @@ dm_net_mode_t dm_net_mode(void) {
      return g_net_mode;
  }
  int dm_net_enabled(void) { return dm_net_mode() != DM_NET_OFF; }
--int dm_account_room_nsa(void) { return dm_net_vlan(); }
 +int dm_net_room_gone(void) { return dm_net_vlan() && dm_vlan_config(NULL, NULL); }
-+int dm_account_room_nsa(void) { return dm_net_vlan() && !dm_net_room_gone(); }
  
  // Never call net_error while holding a host mutex: dm_sk_set_errno writes guest *__errno_location().
  static int net_error(int e) { dm_sk_set_errno(e); return -1; }
@@ -269,10 +267,10 @@ index 040dc5d..c96bd5f 100644
      return 0;
  }
 diff --git a/dm/host/hle_online.c b/dm/host/hle_online.c
-index 56e9645..e500343 100644
+index a0f9520..d8019aa 100644
 --- a/dm/host/hle_online.c
 +++ b/dm/host/hle_online.c
-@@ -47,7 +47,7 @@ int dm_online_enabled(void) {
+@@ -48,7 +48,7 @@ int dm_online_enabled(void) {
          if (v) LOG("[net] online: in-game online goes to the room server at %s", server);
          atomic_store(&known, v);
      }
@@ -346,7 +344,7 @@ index 0c41c64..a7bbd4b 100644
  
      CHECK(atomic_load(&g_ap_signals) > 0 && atomic_load(&g_sta1_signals) > 0 && atomic_load(&g_sta2_signals) > 0,
 diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
-index 3edde75..39f22ce 100644
+index 58c828e..1c585b0 100644
 --- a/dm/host/tests/t_online.c
 +++ b/dm/host/tests/t_online.c
 @@ -6,6 +6,8 @@
@@ -356,9 +354,9 @@ index 3edde75..39f22ce 100644
 +static int g_room_gone;
 +int dm_net_room_gone(void) { return g_room_gone; }
  
+ uint64_t dm_account_identity(void) { const char *s = getenv("DM_NSA_ID"); return s ? strtoull(s, NULL, 16) : 0; }
  static int checks, fails;
- #define CHECK(c, s) do { checks++; int ok = !!(c); fails += !ok; printf("%s %s\n", ok ? "✓" : "✗", s); } while (0)
-@@ -41,6 +43,10 @@ int main(void) {
+@@ -42,6 +44,10 @@ int main(void) {
      setenv("DM_ROOM_NAT", "10.13.255.253", 1);
      setenv("DM_ROOM_NAT_ALT", "10.13.255.254", 1);
      CHECK(dm_online_enabled(), "a room with a room server turns online on");
@@ -446,19 +444,18 @@ index 3b2df27..b242bb0 100644
      return failures != 0;
  }
 diff --git a/dm/host/tests/t_vlan_net.c b/dm/host/tests/t_vlan_net.c
-index 17e293d..b1f1545 100644
+index 17e293d..17ced28 100644
 --- a/dm/host/tests/t_vlan_net.c
 +++ b/dm/host/tests/t_vlan_net.c
-@@ -17,6 +17,8 @@ static __thread int g_game_errno;
+@@ -17,6 +17,7 @@ static __thread int g_game_errno;
  static int *game_errno_location(void) { return &g_game_errno; }
  void *guest_sym(const char *name) { return !strcmp(name, "__errno_location") ? (void *)game_errno_location : NULL; }
  
-+int dm_account_room_nsa(void);
 +
  static int checks, failed;
  #define CHECK(c, what) do { checks++; if (!(c)) { failed++; fprintf(stderr, "FAIL %s:%d %s\n", __FILE__, __LINE__, what); } } while (0)
  
-@@ -160,6 +162,30 @@ int main(void) {
+@@ -160,6 +161,30 @@ int main(void) {
      CHECK(h_sk_Recv(s, data, 2, 0x40) == 2 && !memcmp(data, "yo", 2), "the stream is the player's bytes alone");
      close(named); h_sk_Close(s); h_sk_Close(l);
  
@@ -468,7 +465,7 @@ index 17e293d..b1f1545 100644
 +    sendto(g_relay, change, sizeof change, 0, (struct sockaddr *)&box, sizeof box);
 +    for (int i = 0; i < 200 && dm_net_local_play(); i++) dm_guest_sleep_ns(10000000);
 +    CHECK(dm_net_vlan() && dm_net_room_gone() && !dm_net_local_play(), "the room is left while the game runs: no local play");
-+    CHECK(dm_net_ipconfig(NULL, NULL) < 0 && !nifm_available() && !dm_account_room_nsa(), "no interface, no network for nifm, no network account");
++    CHECK(dm_net_ipconfig(NULL, NULL) < 0 && !nifm_available(), "no interface, no network for nifm");
 +    u = h_sk_Socket(2, 2, 0);
 +    address(to, "10.13.0.9", htons(5000));
 +    CHECK(u >= 0 && h_nsk_SendTo(u, "gone", 4, 0, to, 16) == -1, "a send to a player fails");
@@ -479,7 +476,7 @@ index 17e293d..b1f1545 100644
 +    sendto(bridge, change, sizeof change, 0, (struct sockaddr *)&box, sizeof box);
 +    CHECK(readable(bridge, 2000) && recv(bridge, buf, sizeof buf, 0) == DM_VLAN_HEADER && !dm_vlan_header_read(buf, &kind, NULL, NULL, NULL) && kind == DM_VLAN_HELLO,
 +          "another room's bridge hears the inbox's hello");
-+    CHECK(dm_net_local_play() && !dm_net_room_gone() && dm_account_room_nsa(), "local play again, without restarting the game");
++    CHECK(dm_net_local_play() && !dm_net_room_gone(), "local play again, without restarting the game");
 +    address(na, "0.0.0.0", 0); n = sizeof na;
 +    CHECK(h_sk_Bind(u, na, 16) == 0 && h_sk_GetSockName(u, na, &n) == 0 && addr_of(na) == ip("10.13.0.5"), "the socket is on the new room's address");
 +    CHECK(h_nsk_SendTo(u, "back", 4, 0, to, 16) == 4 && readable(bridge, 2000) && recv(bridge, buf, sizeof buf, 0) == DM_VLAN_HEADER + 4 &&

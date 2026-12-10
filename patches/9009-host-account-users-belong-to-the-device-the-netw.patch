@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lumysia <40706446+Lumysia@users.noreply.github.com>
-Date: Mon, 7 Dec 2026 08:25:36 -0500
+Date: Mon, 7 Dec 2026 05:24:30 -0500
 Subject: [PATCH] host/account: users belong to the device, the network account
  to the player
 
@@ -8,27 +8,32 @@ The upper half of the local users' UIDs is a random value made once per device
 (HOME/Library/Application Support/NX2Apple/device-uid, never synced; DM_DEVICE_UID
 overrides), so two devices of one player are two consoles to a game, as on hardware.
 Saves follow the user slot, not the UID, so a save from another device opens as after
-a cloud restore. In a room the network service account id is DM_NSA_ID when the
-launcher gives it (the same on each of a player's devices), else derived from the UID.
+a cloud restore.
+
+The network service account is the player's online identity (dm_account_identity,
+DM_NSA_ID, the same on each of their devices), in a room and offline alike, as a
+Nintendo Account linked on a Switch: it is available and has that id, while nifm still
+says whether there is a network. Games such as Clubhouse Games grey out local play
+without one and skip their friend list. A local-only player has none.
 
 Upstream-Status: fork-only
-Reason: Rooms: two devices of one player must be different users to a game, while their network account stays the player's
+Reason: two devices of one player must be different users to a game, while their network account stays the player's, in a room and offline
 Issue: Lumysia/nx2apple-online#19
 
 ---
- dm/host/account_users.h      |  8 ++++++-
- dm/host/hle_account.c        | 14 +++++++++--
- dm/host/hle_account_users.c  | 45 ++++++++++++++++++++++++++++++++++++
+ dm/host/account_users.h      | 12 ++++++++-
+ dm/host/hle_account.c        | 28 +++++++++++++++----
+ dm/host/hle_account_users.c  | 52 ++++++++++++++++++++++++++++++++++++
  dm/host/tests/Makefile       |  6 +++++
- dm/host/tests/t_device_uid.c | 40 ++++++++++++++++++++++++++++++++
- 5 files changed, 110 insertions(+), 3 deletions(-)
+ dm/host/tests/t_device_uid.c | 40 +++++++++++++++++++++++++++
+ 5 files changed, 132 insertions(+), 6 deletions(-)
  create mode 100644 dm/host/tests/t_device_uid.c
 
 diff --git a/dm/host/account_users.h b/dm/host/account_users.h
-index 9b522a6..b7a36ee 100644
+index 9b522a6..a43c090 100644
 --- a/dm/host/account_users.h
 +++ b/dm/host/account_users.h
-@@ -8,7 +8,13 @@
+@@ -8,7 +8,17 @@
  #define DM_USERS 8
  #define DM_NICK_MAX 32   // nn::account::Nickname max UTF-8 bytes (excluding NUL)
  #define DM_UID0 UINT64_C(0x78626c0000000001)
@@ -39,15 +44,24 @@ index 9b522a6..b7a36ee 100644
 +// every game on one device, started from the launcher or not, sees the same users. DM_DEVICE_UID (16 hex digits, not 0) overrides it. Saves follow the user
 +// slot, not the UID, so a save made on another device opens as after a cloud restore on a console.
 +uint64_t dm_uid_hi(void);
++// The player's online identity: DM_NSA_ID (16 hex digits), which NX2Apple Online derives from their Burrow identity, so it is the same on each of their
++// devices. It is their linked account, in a room and offline alike, as a Nintendo Account on a Switch: the network service account and the friend lists
++// answer from it. 0 for a local-only player, who has neither
++uint64_t dm_account_identity(void);
 +#define DM_UID1 dm_uid_hi()
  static inline int dm_uid_user(const void *uid) {
      if (!uid) return -1;
      uint64_t v[2]; memcpy(v, uid, sizeof v);
 diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
-index f15a39a..288a33f 100644
+index 7b2de2a..736ea2e 100644
 --- a/dm/host/hle_account.c
 +++ b/dm/host/hle_account.c
-@@ -9,7 +9,6 @@
+@@ -5,11 +5,11 @@
+ #include "nextendo.h"
+ #include "front.h"
+ #include "account_users.h"
++#include <stdatomic.h>
+ 
  typedef struct { uint64_t v[2]; } Uid;
  typedef struct { uint64_t v[3]; } UserHandle;
  _Static_assert(sizeof(Uid) == 16 && sizeof(UserHandle) == 24, "account ABI");
@@ -55,7 +69,7 @@ index f15a39a..288a33f 100644
  static Uid user_uid(int i) { return (Uid){{DM_UID0 + (uint64_t)i, DM_UID1}}; }
  #define RES_ACC_CANCELED (124u | 1u << 9)
  
-@@ -87,7 +86,7 @@ static Result select_user(Uid *out, const uint8_t *settings, int creator) {
+@@ -87,7 +87,7 @@ static Result select_user(Uid *out, const uint8_t *settings, int creator) {
      // qualification is required and the game forbids unqualified users.
      if (settings && settings[0x81] && !settings[0x84]) return RES_FAIL;
      if (!creator && settings && settings[0x80] && !settings[0x83] && !excluded &&
@@ -64,27 +78,46 @@ index f15a39a..288a33f 100644
      int fresh = -1;
      for (int i = 1; i < DM_USERS; i++) if (!((users | excluded) & (1u << i))) { fresh = i; break; }
      front_user choices[DM_USERS]; int n = 0;
-@@ -177,7 +176,18 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nick
- // Classics grey out local play without one and never reach nn::ldn. Its ID is the user's UID folded to 64 bits, so it stays the same between runs and differs between players
- // (Ryujinx answers 0xcafe for everyone). Only availability and the ID: tokens, the Nintendo Account and the online services stay cut, so a game's online mode still fails
- __attribute__((weak)) int dm_account_room_nsa(void) { return 0; }
-+// The network service account belongs to the player, not the device: DM_NSA_ID (16 hex digits), which the launcher derives from the player's Burrow identity, is the
-+// same on each of their devices and differs between players, as a Nintendo Account linked on several consoles. Other user slots fold their slot in. Without it the
-+// ID is made from the UID as before.
- static uint64_t room_nsa_id(const UserHandle *h) {
-+    const char *s = getenv("DM_NSA_ID");
-+    char *end = NULL;
-+    uint64_t player = s && *s ? strtoull(s, &end, 16) : 0;
-+    if (player && end && !*end) {
-+        int slot = dm_uid_user(h);
-+        uint64_t v = player ^ (uint64_t)(slot > 0 ? slot : 0);
-+        return v ? v : 1;
-+    }
-     uint64_t v = (h ? h->v[0] * 0x9e3779b97f4a7c15ull ^ h->v[1] : 0x6e7832612d726f6dull) ^ 0x6e7832612d726f6dull;
-     v ^= v >> 31; v *= 0xbf58476d1ce4e5b9ull; v ^= v >> 29;
-     return v ? v : 1;
+@@ -173,8 +173,22 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nick
+ // ---------- Online accounts: cut ----------
+ // The host has only local accounts. Return the result of cancelling the SDK account applet,
+ // ResultCancelledByUser (2124-0001). See "The network account check is cancelled offline" in docs/reference/services.md.
+-HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "offline network account check returns applet cancellation", Result, h_acc_EnsureNsa, const UserHandle *h) { (void)h; return dm_nextendo_enabled() ? RES_OK : RES_ACC_CANCELED; }
+-HLE_FORCE("_ZN2nn7account26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountIdERKNS0_10UserHandleE", "network service account, out of scope; cut", Result, h_acc_GetNsaId, void *id, const UserHandle *h) { (void)h; if (dm_nextendo_enabled() && id) { uint64_t v = dm_nextendo_account_id(); memcpy(id, &v, sizeof v); return RES_OK; } return RES_FAIL; }
++// A player with an online identity (dm_account_identity, DM_NSA_ID) has a network service account, in a room and offline, as on a console with a linked
++// Nintendo Account: games such as Clubhouse Games: 51 Worldwide Classics grey out local play without one and never reach nn::ldn, and skip their friend list.
++// A local-only player has none. Its ID is the player's, so it is the same on each of their devices and differs between players, as a Nintendo Account linked on
++// several consoles; other user slots fold their slot in (Ryujinx answers 0xcafe for everyone). Only availability and the ID: tokens, the Nintendo Account and the
++// online services stay cut outside a room with a room server, and nifm still says whether there is a network
++static uint64_t nsa_id(const UserHandle *h) {
++    int slot = dm_uid_user(h);
++    uint64_t v = dm_account_identity() ^ (uint64_t)(slot > 0 ? slot : 0);
++    return v ? v : 1;
++}
++HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "network account check: available with the player's online identity, applet cancellation for a local-only player", Result, h_acc_EnsureNsa, const UserHandle *h) { (void)h; return dm_nextendo_enabled() || dm_account_identity() ? RES_OK : RES_ACC_CANCELED; }
++HLE_FORCE("_ZN2nn7account26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountIdERKNS0_10UserHandleE", "network service account: the player's, with their online identity", Result, h_acc_GetNsaId, void *id, const UserHandle *h) {
++    if (dm_nextendo_enabled() && id) { uint64_t v = dm_nextendo_account_id(); memcpy(id, &v, sizeof v); return RES_OK; }
++    if (dm_account_identity() && id) { uint64_t v = nsa_id(h); memcpy(id, &v, sizeof v); return RES_OK; }
++    return RES_FAIL;
++}
+ HLE_FORCE("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10UserHandleE", "network service account token, out of scope; cut", Result, h_acc_LoadTok, uint64_t *n, char *buf, uint64_t sz, const UserHandle *h) {
+     (void)h; if (dm_nextendo_enabled()) return dm_nextendo_id_token(n, buf, sz) ? RES_FAIL : RES_OK;
+     if (n) *n = 0; return RES_FAIL;
+@@ -249,7 +263,11 @@ HLE_FORCE("_ZN2nn7account27StoreSaveDataThumbnailImageERKNS0_3UidEPKvm", "save-d
+     (void)uid; (void)img; (void)n; return RES_OK;
+ }
+ HLE_FORCE("_ZN2nn7account28DeleteSaveDataThumbnailImageERKNS0_3UidE", "save-data thumbnail; the host keeps none", Result, h_acc_DeleteThumb, const Uid *uid) { (void)uid; return RES_OK; }
+-HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account, out of scope; always unavailable", Result, h_acc_NsaAvail, uint8_t *out, const UserHandle *h) { (void)h; *out = (uint8_t)dm_nextendo_enabled(); return RES_OK; }
++HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account: available with the player's online identity", Result, h_acc_NsaAvail, uint8_t *out, const UserHandle *h) { (void)h; *out = (uint8_t)(dm_nextendo_enabled() || dm_account_identity());
++    static _Atomic int told;
++    if (*out && !atomic_exchange(&told, 1)) LOG("account: the network service account is the player's online identity");
++    return RES_OK;
++}
+ HLE_FORCE("_ZN2nn7account9CloseUserERKNS0_10UserHandleE", "close exactly this session; other opens remain live", void, h_acc_CloseUser, const UserHandle *h) {
+     if (!h) return;
+     int user = dm_uid_user(h);
 diff --git a/dm/host/hle_account_users.c b/dm/host/hle_account_users.c
-index 5d0572d..4a68bab 100644
+index 5d0572d..c34d72b 100644
 --- a/dm/host/hle_account_users.c
 +++ b/dm/host/hle_account_users.c
 @@ -7,6 +7,7 @@
@@ -95,7 +128,7 @@ index 5d0572d..4a68bab 100644
  #include <unistd.h>
  
  #define ALOG(...) do { fprintf(stderr, "[dm] " __VA_ARGS__); fputc('\n', stderr); } while (0)
-@@ -337,3 +338,47 @@ void dm_account_users_teardown(void) {
+@@ -337,3 +338,54 @@ void dm_account_users_teardown(void) {
      g_bad_user_logged[0] = 0;
      pthread_mutex_unlock(&g_users_lock);
  }
@@ -133,6 +166,13 @@ index 5d0572d..4a68bab 100644
 +    unlink(tmp);
 +    return v;
 +}
++uint64_t dm_account_identity(void) {
++    const char *s = getenv("DM_NSA_ID");
++    char *end = NULL;
++    uint64_t id = s && *s ? strtoull(s, &end, 16) : 0;
++    return end && !*end ? id : 0;
++}
++
 +uint64_t dm_uid_hi(void) {
 +    static _Atomic uint64_t hi;
 +    uint64_t v = hi;
