@@ -6,15 +6,17 @@
                [--games TITLE_ID[,...] [--no-images] | --app-only | --games-only] [--anyway]
   nx2a-install --changed [--device NAME|UDID ...] [--no-build] [--retry-hours H]
                                         every (or each named) device whose app is from another build, with its games;
-                                        a device whose app is open or whose install failed is tried again every 10 min
+                                        a device playing a game, out of reach or whose install failed is tried again every 10 min
                                         for H hours
   nx2a-install --build                  only prepare and build the app
   nx2a-install --list                   the library and what each device has
 
 The app is made from the NX2Apple Online in /Applications: its iOS project is prepared from that app, built unsigned
-once from its own copy of the app's Swift packages (so it never points into an app that moves) and signed per game set with rcodesign, the profile and the development certificate (no keychain). A game image
-is copied only when its bytes changed since the last copy to that device. devicectl reads a whole file into memory, so
-an image over 512 MiB goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
+once from its own copy of the app's Swift packages (so it never points into an app that moves) and signed per game set
+with rcodesign, the profile and the development certificate (no keychain). An app is never installed while a game runs
+on the device (the app's Documents/game-running.json with a fresh heartbeat). A game image is copied only when its
+bytes changed since the last copy to that device. devicectl reads a whole file into memory, so an image over 512 MiB
+goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
 """
 import argparse
 import contextlib
@@ -64,6 +66,9 @@ RETRY_LOG = "/tmp/nx2a-install-retry.log"
 RETRY_EVERY = 600
 PART = 512 << 20
 LINKS = {"wired": "wired", "localNetwork": "wireless"}
+UNREACHABLE = "not reachable"
+RUNNING_MARK = "game-running.json"
+RUNNING_STALE = 120
 BUILD_STEPS = (("SwiftCompile", "compiling"), ("CompileSwift", "compiling"), ("CompileC", "compiling"),
                ("Ld ", "linking"), ("CopySwiftLibs", "copying"), ("ProcessProductPackaging", "provisioning"),
                ("CodeSign", "signing"), ("Validate", "validating"))
@@ -173,7 +178,7 @@ def devices():
         transport = connection.get("transportType")
         found.append(Device(hardware.get("udid", ""), d.get("deviceProperties", {}).get("name", "?"),
                             hardware.get("marketingName", hardware.get("productType", "")),
-                            connection.get("pairingState", "?"), LINKS.get(transport, transport or "not connected")))
+                            connection.get("pairingState", "?"), LINKS.get(transport, transport or UNREACHABLE)))
     return found
 
 
@@ -181,9 +186,28 @@ def has_app(d):
     return bool(devicectl("device", "info", "apps", "--device", d.udid, "--bundle-id", BUNDLE).get("apps"))
 
 
-def app_open(d):
-    running = devicectl("device", "info", "processes", "--device", d.udid).get("runningProcesses", [])
-    return any("/DmShell.app/" in (p.get("executable") or "") for p in running)
+def game_running(d):
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = os.path.join(tmp, RUNNING_MARK)
+        subprocess.run(["xcrun", "devicectl", "device", "copy", "from", "--device", d.udid, "--source", "Documents/" + RUNNING_MARK,
+                        "--destination", copy, "--domain-type", "appDataContainer", "--domain-identifier", BUNDLE],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        mark = load(copy, None)
+    if not isinstance(mark, dict) or time.time() - mark.get("heartbeat", 0) >= RUNNING_STALE:
+        return None
+    return mark.get("game") or mark.get("titleID") or "a game"
+
+
+class Waiting(Exception):
+    pass
+
+
+def ready_for_app(d):
+    if d.link == UNREACHABLE:
+        raise Waiting("AWAY: the Mac cannot reach it now (not on the Mac's Wi-Fi or cable, or asleep); tried again when it can")
+    game = game_running(d)
+    if game:
+        raise Waiting("PLAYING: %s is running on it, not installed over it; tried again when the game ends" % game)
 
 
 def files_in(d, folder):
@@ -629,6 +653,8 @@ def carry_out(target, signer, build):
     for img in target.images:
         if img.title not in games:
             print("[%s] %s: not copied, the app does not carry %s" % (d.name, img.name, img.title), flush=True)
+    if target.app:
+        ready_for_app(d)
     done = [install_app(d, games, signer, build)] if target.app else []
     if images:
         try:
@@ -649,6 +675,8 @@ def run_targets(targets, build, retried):
             print("\n[%s] %s, %s" % (t.device.name, t.device.model, t.device.link), flush=True)
             try:
                 results.append((t.device.label, carry_out(t, signer, build)))
+            except Waiting as e:
+                results.append((t.device.label, str(e)))
             except Failed as e:
                 results.append((t.device.label, "FAILED: %s%s" % (e, "; tried again later" if retried else "")))
     finally:
@@ -671,10 +699,7 @@ def changed_targets(listed, build, images):
         if entry.get("commit") == build["commit"] and entry.get("games") == sorted(games.games) \
                 and entry.get("frameworks") == framework_stamps(games.games):
             continue
-        if app_open(d):
-            waiting.append((d.label, "OPEN: the app is open, not installed over it; tried again later"))
-        else:
-            targets.append(Target(d, games, images_of(games, images), True))
+        targets.append(Target(d, games, images_of(games, images), True))
     if not targets and not waiting:
         waiting.append(("devices", "every recorded device already has main %s" % build["commit"][:8]))
     return targets, waiting
@@ -753,9 +778,9 @@ def show_list():
     installs = history()
     known = {d.udid: d for d in devices()}
     for entry in installs:
-        known.setdefault(entry["udid"], Device(entry["udid"], entry["device"], entry.get("model", ""), "not listed", "not connected"))
+        known.setdefault(entry["udid"], Device(entry["udid"], entry["device"], entry.get("model", ""), "not listed", UNREACHABLE))
     for udid in load(PUSHED, {}):
-        known.setdefault(udid, Device(udid, "?", "", "not listed", "not connected"))
+        known.setdefault(udid, Device(udid, "?", "", "not listed", UNREACHABLE))
     for d in known.values():
         print("\nDevice: %s, %s, %s, %s (%s)" % (d.name, d.model, d.link, d.state, d.udid))
         mine = [e for e in installs if e["udid"] == d.udid]
@@ -782,7 +807,7 @@ def arguments(argv=None):
     parser.add_argument("--changed", action="store_true", help="every device whose app is from another build, with its recorded games")
     parser.add_argument("--build", action="store_true", help="only prepare and build the app, no device")
     parser.add_argument("--no-build", action="store_true", help="use the app already built for this commit")
-    parser.add_argument("--retry-hours", type=float, default=0, help="with --changed: try devices whose app is open or whose install failed again for this long")
+    parser.add_argument("--retry-hours", type=float, default=0, help="with --changed: try devices playing a game, out of reach or whose install failed again for this long")
     parser.add_argument("--retry-until", type=int, default=0, help=argparse.SUPPRESS)
     parser.add_argument("--list", action="store_true", help="the library and what each device has")
     return parser.parse_args(argv)
@@ -835,7 +860,7 @@ def locked():
 
 
 def worth_retrying(results):
-    return any(line.startswith(("OPEN", "FAILED", "BUSY")) for _, line in results)
+    return any(line.startswith(("PLAYING", "AWAY", "FAILED", "BUSY")) for _, line in results)
 
 
 def retry_until(until):
@@ -860,7 +885,7 @@ def main():
         with open(RETRY_LOG, "a") as log:
             subprocess.Popen([sys.executable, os.path.realpath(__file__), "--retry-until", str(int(until))],
                              stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-        print("devices: the open or failed ones are tried again every %d min until %s (%s)" % (
+        print("devices: the ones waiting or failed are tried again every %d min until %s (%s)" % (
             RETRY_EVERY // 60, time.strftime("%H:%M", time.localtime(until)), RETRY_LOG))
     return code
 
