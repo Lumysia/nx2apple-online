@@ -17,6 +17,7 @@ is copied only when its bytes changed since the last copy to that device. device
 an image over 512 MiB goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
 """
 import argparse
+import contextlib
 import fcntl
 import hashlib
 import json
@@ -42,7 +43,6 @@ PROJECT = os.path.join(PROJECT_DIR, "DmShell.xcodeproj")
 PREPARED = os.path.join(PROJECT_DIR, ".nx2a-prepared.json")
 FRAMEWORKS = os.path.join(SHELL, "frameworks")
 SOURCES = os.path.join(SHELL, "sources")
-PACKAGES = ("frontend-ios", "online", "burrow")
 DERIVED = os.path.join(SHELL, "derived-data")
 BUILT_APP = os.path.join(DERIVED, "Build/Products/Release-iphoneos/DmShell.app")
 BUNDLE = "io.github.lumysia.nx2apple-online.shell"
@@ -436,10 +436,11 @@ def prepare_project(build):
     stamp = {"commit": build["commit"], "sources": SOURCES,
              "frameworks": [[path, os.stat(path).st_mtime_ns] for path in frameworks.values()]}
     if load(PREPARED, None) == stamp and os.path.isdir(PROJECT) and os.path.isdir(package):
-        return
+        return stamp
     copy_sources()
     env = dict(os.environ, SHELL_DIR=PROJECT_DIR, DM_SHELL_FRAMEWORKS="\n".join(frameworks.values()), DM_BUNDLE_ID=BUNDLE,
                DM_TEAM_ID=TEAM, DM_XCODE_DERIVED_DATA=DERIVED, DM_SHELL_PACKAGE=package,
+               DM_ENGINE_DIR=os.path.join(RESOURCES, "engine"),
                FONT_PY=os.path.join(RESOURCES, "python/bin/python3"), LANG="en_US.UTF-8",
                PATH=os.path.join(RESOURCES, "tools/bin") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
     print("preparing the iPhone app's project from main %s (games %s)..." % (build["commit"][:8], ", ".join(frameworks)), flush=True)
@@ -449,13 +450,20 @@ def prepare_project(build):
                               env=env, stdout=out, stderr=subprocess.STDOUT).returncode
     if code != 0:
         raise Failed("the project could not be made (%s)" % last_line(log))
-    save(PREPARED, stamp)
+    return stamp
 
 
 def copy_sources():
     shutil.rmtree(SOURCES, ignore_errors=True)
-    for name in PACKAGES:
-        subprocess.run(["ditto", os.path.join(RESOURCES, name), os.path.join(SOURCES, name)], check=True)
+    pending, copied = ["frontend-ios"], set()
+    while pending:
+        package = os.path.normpath(pending.pop())
+        if package in copied:
+            continue
+        copied.add(package)
+        subprocess.run(["ditto", os.path.join(RESOURCES, package), os.path.join(SOURCES, package)], check=True)
+        with open(os.path.join(SOURCES, package, "Package.swift")) as f:
+            pending += [os.path.join(package, path) for path in re.findall(r'\.package\(\s*path:\s*"([^"]+)"', f.read())]
 
 
 def build_unsigned():
@@ -476,8 +484,11 @@ def make_app(build, no_build):
             raise Failed("the app built for devices is from %s, not %s: run nx2a-install --build" % (
                 (prepared or "nothing")[:8], build["commit"][:8]))
     else:
-        prepare_project(build)
+        stamp = prepare_project(build)
+        if os.path.exists(PREPARED):
+            os.remove(PREPARED)
         build_unsigned()
+        save(PREPARED, stamp)
 
 
 class Signer:
@@ -632,18 +643,16 @@ def run_targets(targets, build, retried):
     if not targets:
         return results
     work = tempfile.mkdtemp(prefix="nx2a-install-")
-    with open(LOCK, "w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        try:
-            signer = Signer(work) if any(t.app for t in targets) else None
-            for t in targets:
-                print("\n[%s] %s, %s" % (t.device.name, t.device.model, t.device.link), flush=True)
-                try:
-                    results.append((t.device.label, carry_out(t, signer, build)))
-                except Failed as e:
-                    results.append((t.device.label, "FAILED: %s%s" % (e, "; tried again later" if retried else "")))
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
+    try:
+        signer = Signer(work) if any(t.app for t in targets) else None
+        for t in targets:
+            print("\n[%s] %s, %s" % (t.device.name, t.device.model, t.device.link), flush=True)
+            try:
+                results.append((t.device.label, carry_out(t, signer, build)))
+            except Failed as e:
+                results.append((t.device.label, "FAILED: %s%s" % (e, "; tried again later" if retried else "")))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     return results
 
 
@@ -792,7 +801,8 @@ def install(args):
     try:
         build = None if args.games_only else mac_build()
         if args.build:
-            make_app(build, False)
+            with locked():
+                make_app(build, False)
             print("built the iPhone app of main %s" % build["commit"][:8])
             return 0, []
         listed = devices()
@@ -804,17 +814,24 @@ def install(args):
             targets, results = asked_targets(args, listed, images)
         else:
             targets, results = named_targets(args, listed, images)
-        if any(t.app for t in targets):
-            make_app(build, args.no_build)
-        results += run_targets(targets, build, args.changed)
+        with locked():
+            if any(t.app for t in targets):
+                make_app(build, args.no_build)
+            results += run_targets(targets, build, args.changed)
     except Failed as e:
-        print("FAILED before any device: %s" % e)
-        return 1, []
+        results = [("devices", "FAILED before any device: %s" % e)]
     if results:
         print()
     for who, line in results:
         print("%s: %s" % (who, line))
     return (1 if any(line.startswith("FAILED") for _, line in results) else 0), results
+
+
+@contextlib.contextmanager
+def locked():
+    with open(LOCK, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
 
 
 def worth_retrying(results):
