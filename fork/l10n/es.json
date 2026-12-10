@@ -23,7 +23,6 @@
   "ios.ui.online.rooms.share": "Compartir enlace",
   "ios.ui.online.rooms.footerHosting": "Tus amigos tocan el enlace, o Unirse en tu fila de su lista de amigos.",
   "ios.ui.online.rooms.host": "Abrir una sala",
-  "ios.ui.online.rooms.joinButton": "Unirse y jugar",
   "ios.ui.online.rooms.footer": "Abre una sala y envía el enlace: tus amigos lo tocan para jugar contigo.",
   "ios.ui.online.rooms.friendJoin": "Unirse",
   "ios.ui.online.rooms.players": "%@ jugadores más conectados",
@@ -840,7 +839,6 @@
   "online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
   "online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego.",
   "ios.ui.online.friendsRooms.title": "Salas de amigos",
-  "ios.ui.online.friendsRooms.count": "Salas de amigos (%@)",
   "ios.ui.online.friendsRooms.note": "Salas que tus amigos y tus otros dispositivos alojan para este juego.",
   "ios.ui.online.friendsRooms.none": "Ahora mismo ningún amigo tiene una sala para este juego.",
   "ios.ui.online.rooms.version.joinNote": "Los juegos con versiones distintas pueden no conectarse."
