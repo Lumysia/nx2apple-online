@@ -133,11 +133,13 @@ public struct RoomMember: Equatable, Sendable, Identifiable {
     public var host: Bool
     public var connected: Bool
     public var slot: UInt16
+    public var device: String
     public var link: RoomLink?
 
-    public init(person: String, name: String, host: Bool, connected: Bool, slot: UInt16 = 0) {
+    public init(person: String, name: String, host: Bool, connected: Bool, slot: UInt16 = 0, device: String = "") {
         self.person = person
         self.slot = slot
+        self.device = device
         self.name = name
         self.host = host
         self.connected = connected
@@ -161,6 +163,10 @@ extension P2PFriends {
     public func room(for titleID: String) -> OnlineRoom? {
         guard let room, room.isFor(titleID) else { return nil }
         return room
+    }
+
+    public func ownDevice(of member: RoomMember) -> OwnDevice? {
+        devices.first { $0.device == member.device }
     }
 
     public var roomBusy: Bool { roomActivity != .idle }
@@ -506,7 +512,8 @@ extension P2PFriends {
         guard let room else { return nil }
         let known = room.everyone
         let everyone = opened.members().map { member -> RoomMember in
-            var row = RoomMember(person: member.person, name: member.name, host: member.host, connected: member.connected, slot: member.slot)
+            var row = RoomMember(person: member.person, name: member.name, host: member.host, connected: member.connected, slot: member.slot,
+                                 device: member.device)
             row.link = member.link.map(RoomLink.init) ?? (member.host ? nil : known.first { $0.slot == member.slot }?.link)
             return row
         }
