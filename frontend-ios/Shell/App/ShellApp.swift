@@ -81,7 +81,7 @@ struct EngineGameLauncher: GameLauncher {
         dm_shell_present_game()
         InGameOnline.shared.setGameInput = { dm_shell_set_game_input($0 ? 1 : 0) }
         InGameOnline.shared.gameDidStart()
-        RunningGameHeartbeat.shared.started(titleID: game.titleID, game: game.name)
+        RunningGameSession.shared.started(titleID: game.titleID, game: game.name)
     }
 }
 
@@ -110,7 +110,7 @@ private func withCStrings<R>(_ strings: [String], _ body: (UnsafePointer<UnsafeP
 
     @MainActor @objc static func gameDidEnd() {
         InGameOnline.shared.gameDidEnd()
-        RunningGameHeartbeat.shared.ended()
+        RunningGameSession.shared.ended()
         activeModel?.endActiveSession()
     }
 
