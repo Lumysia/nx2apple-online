@@ -2333,7 +2333,7 @@
   "ios.ui.online.rooms.host": "Ouvrir un salon",
   "ios.ui.online.rooms.hostAway": "Hôte absent, en attente",
   "ios.ui.online.rooms.hostBadge": "Hôte",
-  "ios.ui.online.rooms.inRoom": "Tu es dans un salon",
+  "ios.ui.online.rooms.inRoom": "Dans un salon · %@",
   "ios.ui.online.rooms.keepOffline": "Continuer hors ligne",
   "ios.ui.online.rooms.later": "Plus tard",
   "ios.ui.online.rooms.leave": "Quitter le salon",

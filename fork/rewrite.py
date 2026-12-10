@@ -994,16 +994,19 @@ def rules(fork):
           '            }\n'
           '            if let settings {\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
-          '            Button(action: launch) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n'),
+          '            Button(action: launch) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
+        r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .accessibilityLabel(game.state.actionTitle + ", " + game.title)\n',
+          '            .accessibilityLabel(OnlinePlayStart.title(game, p2p: p2p) + ", " + game.title)\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '    private func buttons(in namespace: Namespace.ID) -> some View {\n',
-          '    @State private var choosingRoom = false\n\n'
+          '    @State private var choosingRoom = false\n'
+          '    @ObservedObject private var p2p = P2PFriends.shared\n\n'
           '    private var playsOnline: Bool { Self.playsOnline(game.state) }\n\n'
           '    static func playsOnline(_ state: GameState) -> Bool {\n'
           '        if case .playable = state { return true }\n'
           '        return false\n'
           '    }\n\n'
           '    private func launch() {\n'
-          '        if playsOnline, OnlinePlayStart.needsSheet(titleID: game.id) { choosingRoom = true } else { primary() }\n'
+          '        if playsOnline { choosingRoom = true } else { primary() }\n'
           '    }\n\n'
           '    private func buttons(in namespace: Namespace.ID) -> some View {\n'),
         r('frontend/Sources/NXCore/ShellExport.swift', '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n',

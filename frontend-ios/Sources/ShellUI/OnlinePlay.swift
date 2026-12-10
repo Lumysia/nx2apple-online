@@ -81,5 +81,8 @@ struct PlayOfflineButton: View {
 }
 
 enum OnlinePlayStart {
-    @MainActor static func needsSheet(titleID: String) -> Bool { P2PFriends.shared.room(for: titleID) == nil }
+    @MainActor static func title(_ game: GameTile, p2p: P2PFriends) -> String {
+        guard GameLaunchActions.playsOnline(game.state), let room = p2p.room(for: game.id) else { return game.state.actionTitle }
+        return ShellStrings.text("In room · \(String(room.everyone.count))")
+    }
 }
