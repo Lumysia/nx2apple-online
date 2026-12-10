@@ -675,7 +675,7 @@ def changed_targets(listed, build, images):
             waiting.append((d.label, "OPEN: the app is open, not installed over it; tried again later"))
         else:
             targets.append(Target(d, games, images_of(games, images), True))
-    if not targets:
+    if not targets and not waiting:
         waiting.append(("devices", "every recorded device already has main %s" % build["commit"][:8]))
     return targets, waiting
 
