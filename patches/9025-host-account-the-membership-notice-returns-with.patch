@@ -1,24 +1,24 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lumysia <40706446+Lumysia@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 12:51:35 -0500
-Subject: [PATCH] host/account: the membership notice returns online and in a
- room; the handle's session word audit
+Subject: [PATCH] host/account: the membership notice returns with an online
+ identity; the handle's session word audit
 
 ShowLicenseRequirementsForNetworkService, with and without an error code, returns at once
-online and in a room, where there is no membership to ask for, and fails otherwise.
-The reference entry records why the handle's third word stays a token and which account
-calls read it: in the four local SDKs every one is now taken over.
+for a player with an online identity, where there is no membership to ask for, and fails
+otherwise. The reference entry records why the handle's third word stays a token and which
+account calls read it: in the four local SDKs every one is now taken over.
 
 Upstream-Status: pending
-Reason: Room server NPLN: membership notice in a room; UserHandle session word audit
+Reason: membership notice with an online identity; UserHandle session word audit
 Issue: Lumysia/nx2apple-online#19
 
 ---
- dm/games/0100A3D008C5C000/README.md | 1 +
- dm/host/hle_account.c               | 8 +++++++-
- dm/host/tests/t_account_online.c    | 5 ++++-
- docs/reference/services.md          | 8 ++++++++
- 4 files changed, 20 insertions(+), 2 deletions(-)
+ dm/games/0100A3D008C5C000/README.md |  1 +
+ dm/host/hle_account.c               |  8 +++++++-
+ dm/host/tests/t_account_online.c    | 17 ++++++++++++++++-
+ docs/reference/services.md          |  8 ++++++++
+ 4 files changed, 32 insertions(+), 2 deletions(-)
 
 diff --git a/dm/games/0100A3D008C5C000/README.md b/dm/games/0100A3D008C5C000/README.md
 index df46a6b..85c5652 100644
@@ -33,17 +33,17 @@ index df46a6b..85c5652 100644
  
  - [StandardAllocators over 12 to 62 GB of address space](../../../docs/reference/memory.md#standardallocators-over-12-to-62-gb-of-address-space).
 diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
-index 4b612f9..838f864 100644
+index edc72f3..9f39795 100644
 --- a/dm/host/hle_account.c
 +++ b/dm/host/hle_account.c
-@@ -206,7 +206,13 @@ HLE_FORCE("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10Us
-     if (dm_online_enabled()) return dm_online_id_token(room_nsa_id(h), dm_uid_hi(), n, buf, sz) ? RES_FAIL : RES_OK;
+@@ -197,7 +197,13 @@ HLE_FORCE("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10Us
+     if (dm_online_enabled()) return dm_online_id_token(nsa_id(h), dm_uid_hi(), n, buf, sz) ? RES_FAIL : RES_OK;
      if (n) *n = 0; return RES_FAIL;
  }
 -HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleE", "online membership notice applet, out of scope; cut", Result, h_acc_ShowLic, const UserHandle *h) { (void)h; return RES_FAIL; }
-+// The membership notice applet: online and in a room there is no membership to ask for, so the applet returns at once
-+HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleE", "online membership notice applet; nothing to show online or in a room, cut otherwise", Result, h_acc_ShowLic, const UserHandle *h) {
-+    (void)h; return dm_online_enabled() || dm_account_room_nsa() ? RES_OK : RES_FAIL;
++// The membership notice applet: with an online identity there is no membership to ask for, so the applet returns at once
++HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleE", "online membership notice applet; nothing to show with an online identity, cut otherwise", Result, h_acc_ShowLic, const UserHandle *h) {
++    (void)h; return dm_account_identity() ? RES_OK : RES_FAIL;
 +}
 +HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleERKNS_3err9ErrorCodeE", "online membership notice applet for an error; as without one", Result, h_acc_ShowLicErr, const UserHandle *h, const void *err) {
 +    (void)err; return h_acc_ShowLic(h);
@@ -52,10 +52,10 @@ index 4b612f9..838f864 100644
  HLE_FORCE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAccountInfoERKNS0_10UserHandleEPvm", "cached Nintendo Account info: none linked, fails", Result, h_acc_LoadNaInfo,
            void *info, const UserHandle *h, void *buf, uint64_t sz) { (void)info; (void)h; (void)buf; (void)sz; return RES_FAIL; }
 diff --git a/dm/host/tests/t_account_online.c b/dm/host/tests/t_account_online.c
-index 22de85c..d37ef4b 100644
+index 22de85c..6f45c8c 100644
 --- a/dm/host/tests/t_account_online.c
 +++ b/dm/host/tests/t_account_online.c
-@@ -21,10 +21,13 @@ int main(void) {
+@@ -21,10 +21,14 @@ int main(void) {
      UserHandle h = {{0, 0, UINT64_C(0x5553455200000001)}};
      uint8_t ctx[0x40] = {0};
      char tok[64]; uint64_t n = 0;
@@ -64,17 +64,29 @@ index 22de85c..d37ef4b 100644
      assert(h_acc_LicenseAsync(ctx, &h) == RES_FAIL);
      assert(h_acc_LicenseKind(ctx) == 0);
 +    assert(h_acc_ShowLic(&h) == RES_FAIL && h_acc_ShowLicErr(&h, err) == RES_FAIL);
++    setenv("DM_NSA_ID", "00000000000000a0", 1);
      online = 1;
 +    assert(h_acc_ShowLic(&h) == RES_OK && h_acc_ShowLicErr(&h, err) == RES_OK);
      assert(h_acc_EnsureNsa(&h) == RES_OK);
      assert(h_acc_EnsureTokAsync(ctx, &h) == RES_OK);
      assert(h_acc_LoadTok(&n, tok, sizeof tok, &h) == RES_OK && n == 3);
-@@ -34,6 +37,6 @@ int main(void) {
+@@ -34,6 +38,17 @@ int main(void) {
      assert(h_acc_AcGetRes(ctx) == RES_OK);
      assert(h_acc_LicenseKind(ctx) == 1);
      for (size_t i = 0; i < sizeof ctx; i++) assert(!ctx[i]);
 -    puts("t_account_online: licence check passes online, fails offline");
-+    puts("t_account_online: licence check and notice pass online, fail offline");
++    online = 0;
++    uint8_t avail = 0;
++    uint64_t id = 0;
++    assert(h_acc_NsaAvail(&avail, &h) == RES_OK && avail);
++    assert(h_acc_EnsureNsa(&h) == RES_OK && h_acc_GetNsaId(&id, &h) == RES_OK && id && id <= 0xff);
++    assert(h_acc_LoadTok(&n, tok, sizeof tok, &h) == RES_FAIL);
++    setenv("DM_NSA_ID", "not hex", 1);
++    assert(!dm_account_identity());
++    unsetenv("DM_NSA_ID");
++    assert(h_acc_NsaAvail(&avail, &h) == RES_OK && !avail && h_acc_EnsureNsa(&h) != RES_OK && h_acc_GetNsaId(&id, &h) == RES_FAIL);
++    assert(h_acc_ShowLic(&h) == RES_FAIL);
++    puts("t_account_online: the account follows the online identity, in a room and offline (a token only with the room server); a local-only player has none");
      return 0;
  }
 diff --git a/docs/reference/services.md b/docs/reference/services.md

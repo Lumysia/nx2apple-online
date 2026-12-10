@@ -14,7 +14,6 @@
     "9001-virtual-lan.patch",
     "9002-host-net-trace-the-game-s-network-service-calls.patch",
     "9003-tools-tests-wait-for-a-test-disk-image-to-take-w.patch",
-    "9004-host-account-a-network-service-account-in-a-room.patch",
     "9005-tools-tests-library-tests-copy-the-app-from-an-u.patch",
     "9006-host-net-a-local-play-answer-table-read-at-start.patch",
     "9007-host-net-the-traced-imports-come-from-a-list-in.patch",
@@ -30,12 +29,12 @@
     "9017-host-net-a-room-s-games-reach-the-room-server-by.patch",
     "9018-host-ssl-say-why-tls-with-the-room-server-ended.patch",
     "9019-host-ssl-the-tls-server-name-gets-the-environmen.patch",
-    "9020-answer-friend-lists-from-the-room-s-burrow-frien.patch",
+    "9020-host-friends-the-friend-list-is-the-player-s-bur.patch",
     "9021-host-online-the-id-token-names-the-game-s-applic.patch",
     "9022-host-account-answer-the-online-licence-check-wit.patch",
-    "9023-host-friends-in-a-room-the-blocked-list-and-onli.patch",
-    "9024-host-friends-a-room-answers-profile-lists-from-t.patch",
-    "9025-host-account-the-membership-notice-returns-onlin.patch",
+    "9023-host-friends-the-blocked-list-answers-with-an-on.patch",
+    "9024-host-friends-profile-lists-answer-from-the-playe.patch",
+    "9025-host-account-the-membership-notice-returns-with.patch",
     "9026-host-online-the-built-in-authority-is-the-room-c.patch",
     "9027-host-bcat-a-delivery-sync-in-a-room-is-done-with.patch",
     "9028-host-bcat-serve-the-player-s-copy-of-the-deliver.patch",
@@ -43,9 +42,7 @@
     "9030-host-a-retired-big-stack-is-unmapped-only-after.patch",
     "9031-front-ios-a-shell-panel-over-the-game-can-hold-t.patch",
     "9032-host-net-a-running-game-s-network-follows-its-ro.patch",
-    "9033-host-oe-a-hot-device-runs-the-game-in-normal-per.patch",
-    "9034-host-friends-an-offline-start-answers-the-friend.patch",
-    "9035-host-account-a-player-with-an-online-identity-ha.patch"
+    "9033-host-oe-a-hot-device-runs-the-game-in-normal-per.patch"
   ],
   "skipped_releases": [
     "v1.5.3"

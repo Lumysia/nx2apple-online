@@ -19,30 +19,30 @@ Issue: Lumysia/nx2apple-online#19
 
 ---
  dm/host/hle_account.c                    |  15 ++--
- dm/host/hle_friends.c                    |   8 +-
+ dm/host/hle_friends.c                    |   9 +-
  dm/host/hle_misc.c                       |   6 +-
  dm/host/hle_net.c                        |   6 +-
- dm/host/hle_net_backend.c                |   3 +-
+ dm/host/hle_net_backend.c                |   5 +-
  dm/host/hle_net_resolve.c                |   4 +-
- dm/host/hle_offline.c                    |   8 +-
- dm/host/{hle_nextendo.c => hle_online.c} | 103 ++++++++++++-----------
+ dm/host/hle_offline.c                    |   9 +-
+ dm/host/{hle_nextendo.c => hle_online.c} | 104 +++++++++++++----------
  dm/host/hle_sdk16.c                      |   4 +-
  dm/host/hle_ssl_apple.m                  |  11 +--
  dm/host/hle_time.c                       |   4 +-
  dm/host/nextendo.h                       |  18 ----
  dm/host/online.h                         |  18 ++++
  dm/host/tests/Makefile                   |  12 +--
- dm/host/tests/t_nextendo.c               |  80 ------------------
- dm/host/tests/t_online.c                 |  70 +++++++++++++++
- 16 files changed, 182 insertions(+), 188 deletions(-)
- rename dm/host/{hle_nextendo.c => hle_online.c} (64%)
+ dm/host/tests/t_nextendo.c               |  80 -----------------
+ dm/host/tests/t_online.c                 |  71 ++++++++++++++++
+ 16 files changed, 187 insertions(+), 189 deletions(-)
+ rename dm/host/{hle_nextendo.c => hle_online.c} (63%)
  delete mode 100644 dm/host/nextendo.h
  create mode 100644 dm/host/online.h
  delete mode 100644 dm/host/tests/t_nextendo.c
  create mode 100644 dm/host/tests/t_online.c
 
 diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
-index 7d2607e..995d755 100644
+index 8d36f2e..653b71f 100644
 --- a/dm/host/hle_account.c
 +++ b/dm/host/hle_account.c
 @@ -2,7 +2,7 @@
@@ -53,8 +53,8 @@ index 7d2607e..995d755 100644
 +#include "online.h"
  #include "front.h"
  #include "account_users.h"
- 
-@@ -167,7 +167,7 @@ HLE_FORCE("_ZN2nn7account9GetUserIdEPNS0_3UidERKNS0_10UserHandleE", "gets the Ui
+ #include <stdatomic.h>
+@@ -168,7 +168,7 @@ HLE_FORCE("_ZN2nn7account9GetUserIdEPNS0_3UidERKNS0_10UserHandleE", "gets the Ui
  HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nickname or Player / Player N (DM_NICK overrides user 1)", Result, h_acc_GetNick, char *nick, const Uid *uid) {
      int i = dm_account_user(uid); if (i < 0) return RES_FAIL;
      user_nickname(nick, i);
@@ -63,24 +63,24 @@ index 7d2607e..995d755 100644
      const char *room = i == dm_account_preselected_user() ? getenv("DM_ROOM_NICK") : NULL;   // the playing profile's name (the launcher keeps it to 32 bytes)
      if (room && *room && dm_account_nick_valid(room)) online = room;
      if (online) { memset(nick, 0, 33); snprintf(nick, 33, "%s", online); }
-@@ -197,14 +197,13 @@ static uint64_t room_nsa_id(const UserHandle *h) {
-     v ^= v >> 31; v *= 0xbf58476d1ce4e5b9ull; v ^= v >> 29;
+@@ -188,14 +188,13 @@ static uint64_t nsa_id(const UserHandle *h) {
+     uint64_t v = dm_account_identity() ^ (uint64_t)(slot > 0 ? slot : 0);
      return v ? v : 1;
  }
--HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "offline network account check returns applet cancellation; available in a room", Result, h_acc_EnsureNsa, const UserHandle *h) { (void)h; return dm_nextendo_enabled() || dm_account_room_nsa() ? RES_OK : RES_ACC_CANCELED; }
-+HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "offline network account check returns applet cancellation; available in a room", Result, h_acc_EnsureNsa, const UserHandle *h) { (void)h; return dm_online_enabled() || dm_account_room_nsa() ? RES_OK : RES_ACC_CANCELED; }
- HLE_FORCE("_ZN2nn7account26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountIdERKNS0_10UserHandleE", "network service account, out of scope; cut; a stable ID per user in a room", Result, h_acc_GetNsaId, void *id, const UserHandle *h) {
+-HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "network account check: available with the player's online identity, applet cancellation for a local-only player", Result, h_acc_EnsureNsa, const UserHandle *h) { (void)h; return dm_nextendo_enabled() || dm_account_identity() ? RES_OK : RES_ACC_CANCELED; }
++HLE_FORCE("_ZN2nn7account36EnsureNetworkServiceAccountAvailableERKNS0_10UserHandleE", "network account check: available with the player's online identity, applet cancellation for a local-only player", Result, h_acc_EnsureNsa, const UserHandle *h) { (void)h; return dm_account_identity() ? RES_OK : RES_ACC_CANCELED; }
+ HLE_FORCE("_ZN2nn7account26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountIdERKNS0_10UserHandleE", "network service account: the player's, with their online identity", Result, h_acc_GetNsaId, void *id, const UserHandle *h) {
 -    if (dm_nextendo_enabled() && id) { uint64_t v = dm_nextendo_account_id(); memcpy(id, &v, sizeof v); return RES_OK; }
-     if (dm_account_room_nsa() && id) { uint64_t v = room_nsa_id(h); memcpy(id, &v, sizeof v); return RES_OK; }
+     if (dm_account_identity() && id) { uint64_t v = nsa_id(h); memcpy(id, &v, sizeof v); return RES_OK; }
      return RES_FAIL;
  }
  HLE_FORCE("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10UserHandleE", "network service account token, out of scope; cut", Result, h_acc_LoadTok, uint64_t *n, char *buf, uint64_t sz, const UserHandle *h) {
 -    (void)h; if (dm_nextendo_enabled()) return dm_nextendo_id_token(n, buf, sz) ? RES_FAIL : RES_OK;
-+    if (dm_online_enabled()) return dm_online_id_token(room_nsa_id(h), dm_uid_hi(), n, buf, sz) ? RES_FAIL : RES_OK;
++    if (dm_online_enabled()) return dm_online_id_token(nsa_id(h), dm_uid_hi(), n, buf, sz) ? RES_FAIL : RES_OK;
      if (n) *n = 0; return RES_FAIL;
  }
  HLE_FORCE("_ZN2nn7account40ShowLicenseRequirementsForNetworkServiceERKNS0_10UserHandleE", "online membership notice applet, out of scope; cut", Result, h_acc_ShowLic, const UserHandle *h) { (void)h; return RES_FAIL; }
-@@ -219,9 +218,9 @@ HLE_FORCE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAc
+@@ -210,9 +209,9 @@ HLE_FORCE("_ZN2nn7account29LoadCachedNintendoAccountInfoEPNS0_25CachedNintendoAc
  // in main (main+0x5b64f0), which the D1Ev takeover below never sees. A host constructor that wrote no memory left the allocator's bytes in the vtable word,
  // and that call jumped through them (docs/reference/services.md, "An account AsyncContext needs its SDK constructor").
  // NintendoAccountAuthorizationRequestContext has no vtable: its constructor writes no memory, and its contents are read and written only by the interfaces below.
@@ -92,34 +92,35 @@ index 7d2607e..995d755 100644
  HLE_FORCE("_ZN2nn7account42NintendoAccountAuthorizationRequestContextC1Ev", "Nintendo Account authorization, out of scope; the constructor writes no memory", void, h_acc_NaCtor, void *self) { (void)self; }
  HLE_FORCE("_ZN2nn7account42NintendoAccountAuthorizationRequestContextD1Ev", "Nintendo Account authorization, out of scope", void, h_acc_NaDtor, void *self) { (void)self; }
  HLE_FORCE("_ZN2nn7account41CreateNintendoAccountAuthorizationRequestEPNS0_42NintendoAccountAuthorizationRequestContextERKNS0_10UserHandleERKNS0_45NintendoAccountAuthorizationRequestParametersEPvm",
-@@ -298,7 +297,7 @@ HLE_FORCE("_ZN2nn7account27StoreSaveDataThumbnailImageERKNS0_3UidEPKvm", "save-d
+@@ -289,7 +288,7 @@ HLE_FORCE("_ZN2nn7account27StoreSaveDataThumbnailImageERKNS0_3UidEPKvm", "save-d
      (void)uid; (void)img; (void)n; return RES_OK;
  }
  HLE_FORCE("_ZN2nn7account28DeleteSaveDataThumbnailImageERKNS0_3UidE", "save-data thumbnail; the host keeps none", Result, h_acc_DeleteThumb, const Uid *uid) { (void)uid; return RES_OK; }
--HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account, out of scope; unavailable outside a room", Result, h_acc_NsaAvail, uint8_t *out, const UserHandle *h) { (void)h; *out = (uint8_t)(dm_nextendo_enabled() || dm_account_room_nsa()); return RES_OK; }
-+HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account, out of scope; unavailable outside a room", Result, h_acc_NsaAvail, uint8_t *out, const UserHandle *h) { (void)h; *out = (uint8_t)(dm_online_enabled() || dm_account_room_nsa()); return RES_OK; }
- HLE_FORCE("_ZN2nn7account9CloseUserERKNS0_10UserHandleE", "close exactly this session; other opens remain live", void, h_acc_CloseUser, const UserHandle *h) {
-     if (!h) return;
-     int user = dm_uid_user(h);
+-HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account: available with the player's online identity", Result, h_acc_NsaAvail, uint8_t *out, const UserHandle *h) { (void)h; *out = (uint8_t)(dm_nextendo_enabled() || dm_account_identity());
++HLE_FORCE("_ZN2nn7account32IsNetworkServiceAccountAvailableEPbRKNS0_10UserHandleE", "network service account: available with the player's online identity", Result, h_acc_NsaAvail, uint8_t *out, const UserHandle *h) { (void)h; *out = (uint8_t)(dm_account_identity() != 0);
+     static _Atomic int told;
+     if (*out && !atomic_exchange(&told, 1)) LOG("account: the network service account is the player's online identity");
+     return RES_OK;
 diff --git a/dm/host/hle_friends.c b/dm/host/hle_friends.c
-index 46c2251..3326091 100644
+index 46c2251..3b912f0 100644
 --- a/dm/host/hle_friends.c
 +++ b/dm/host/hle_friends.c
-@@ -2,7 +2,7 @@
+@@ -2,7 +2,8 @@
  // Not cut: the getters of Friend / Profile / FriendPresence and the constructors of Friend / Profile / UserPresence (they only read and write the game's own objects and do not go through the service).
  // Unless stated otherwise (presence and the notification queue are local and succeed), Result returns RES_FAIL; bool returns false; event pointers get a SystemEvent that is bound to a kernel event and never fires.
  #include "hle.h"
 -#include "nextendo.h"
++#include "account_users.h"
 +#include "online.h"
  #include "net_socket.h"
  #include <pthread.h>
  #include <stdlib.h>
-@@ -16,14 +16,14 @@ HLE_FORCE("_ZN2nn7friends10InitializeEv", "connects to the friends service (cut)
+@@ -16,14 +17,14 @@ HLE_FORCE("_ZN2nn7friends10InitializeEv", "connects to the friends service (cut)
  HLE_FORCE("_ZN2nn7friends12AsyncContextC1Ev", "async context creates no session (cut)", void, h_fr_AcCtor, void *self) { (void)self; }
  HLE_FORCE("_ZN2nn7friends12AsyncContextD1Ev", "async context has no session to close (cut)", void, h_fr_AcDtor, void *self) { (void)self; }
  HLE_FORCE("_ZN2nn7friends12AsyncContext14GetSystemEventEPNS_2os11SystemEventE", "completion event fires immediately (cut)", Result, h_fr_AcGetEv, void *self, void *ev) { (void)self; hle_signal_system_event(ev); return RES_OK; }
 -HLE_FORCE("_ZNK2nn7friends12AsyncContext9GetResultEv", "async result always fails (cut)", Result, h_fr_AcResult, const void *self) { (void)self; return dm_nextendo_enabled() ? RES_OK : RES_FAIL; }
-+HLE_FORCE("_ZNK2nn7friends12AsyncContext9GetResultEv", "async result always fails (cut)", Result, h_fr_AcResult, const void *self) { (void)self; return dm_online_enabled() ? RES_OK : RES_FAIL; }
++HLE_FORCE("_ZNK2nn7friends12AsyncContext9GetResultEv", "async result always fails (cut)", Result, h_fr_AcResult, const void *self) { (void)self; return dm_account_identity() ? RES_OK : RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends12AsyncContext6CancelEv", "async context has nothing to cancel (cut)", Result, h_fr_AcCancel, void *self) { (void)self; return RES_OK; }
  // Lists / profiles / play history
  HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendEiiRKNS0_12FriendFilterE", "friend list is empty (cut)", Result, h_fr_GetFriendList, int *count, void *out, int off, int n, const void *filt) {
@@ -127,8 +128,8 @@ index 46c2251..3326091 100644
  }
 -HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsureNoUid, void *ctx) { (void)ctx; return dm_nextendo_enabled() ? RES_OK : RES_FAIL; }
 -HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPb", "friend list unavailable (cut)", Result, h_fr_ListAvailNoUid, uint8_t *out) { if (out) *out = (uint8_t)dm_nextendo_enabled(); return RES_OK; }
-+HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsureNoUid, void *ctx) { (void)ctx; return dm_online_enabled() ? RES_OK : RES_FAIL; }
-+HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPb", "friend list unavailable (cut)", Result, h_fr_ListAvailNoUid, uint8_t *out) { if (out) *out = (uint8_t)dm_online_enabled(); return RES_OK; }
++HLE_FORCE("_ZN2nn7friends25EnsureFriendListAvailableEPNS0_12AsyncContextE", "friend list (cut): the request fails at once", Result, h_fr_ListEnsureNoUid, void *ctx) { (void)ctx; return dm_account_identity() ? RES_OK : RES_FAIL; }
++HLE_FORCE("_ZN2nn7friends27CheckFriendListAvailabilityEPb", "friend list unavailable (cut)", Result, h_fr_ListAvailNoUid, uint8_t *out) { if (out) *out = (uint8_t)(dm_account_identity() != 0); return RES_OK; }
  // Blocked users, SDK 4's overload without a Uid: an empty list and success. Dark Souls Remastered asks after the opening movie and turns a failure into an error for the error applet
  // (main+0x8ff9f0). The Uid overload below reports a failure, which DRAGON QUEST XI S takes as it is
  HLE_FORCE("_ZN2nn7friends18GetBlockedUserListEPiPNS_7account23NetworkServiceAccountIdEii", "blocked user list is empty (cut)", Result, h_fr_GetBlocked4, int *count, void *out, int off, int n) {
@@ -157,7 +158,7 @@ index b5beaeb..66e3769 100644
  // The permission query answers as TryBegin / IsFreeCommunicationAvailable do: offline they refuse so games stay on their single-player paths (DRAGON QUEST XI S, Fire Emblem Engage, PR #38);
  // when the player enables network mode (DM_NETWORK=lan / online), free communication is permitted without a parental-controls restriction (issues #892, #3597)
 diff --git a/dm/host/hle_net.c b/dm/host/hle_net.c
-index 078ebc1..ef80e23 100644
+index af74c66..55b0a19 100644
 --- a/dm/host/hle_net.c
 +++ b/dm/host/hle_net.c
 @@ -1,7 +1,7 @@
@@ -169,7 +170,7 @@ index 078ebc1..ef80e23 100644
  #include "hle_net.h"
  #include "net_socket.h"
  #include <pthread.h>
-@@ -616,8 +616,8 @@ HLE_FORCE("_ZN2nn3ssl10InitializeEv", "ssl initialization reference", Result, h_
+@@ -645,8 +645,8 @@ HLE_FORCE("_ZN2nn3ssl10InitializeEv", "ssl initialization reference", Result, h_
  HLE_FORCE("_ZN2nn3ssl10InitializeEj", "ssl initialization reference", Result, h_ssl_InitLimitCpp, unsigned limit) { (void)limit; return ssl_init(); }
  HLE_FORCE("_ZN2nn3ssl8FinalizeEv", "releases an ssl initialization reference", Result, h_ssl_FinCpp, void) { return ssl_finalize(); }
  SSF("_ZN2nn3ssl7Context19RegisterInternalPkiEPmNS1_11InternalPkiE", h_ssl_CtxRegPki, void *self, uint64_t *id, int p) { (void)self; (void)id; (void)p; return RES_FAIL; }
@@ -181,7 +182,7 @@ index 078ebc1..ef80e23 100644
  __attribute__((weak)) void dm_ssl_apple_teardown(void) {}
  void dm_net_teardown(void) {
 diff --git a/dm/host/hle_net_backend.c b/dm/host/hle_net_backend.c
-index 79b961d..0ceb605 100644
+index 295eba6..268ac07 100644
 --- a/dm/host/hle_net_backend.c
 +++ b/dm/host/hle_net_backend.c
 @@ -8,7 +8,7 @@
@@ -193,7 +194,7 @@ index 79b961d..0ceb605 100644
  #include "hle_net.h"
  #include "net_socket.h"
  #include "net_vlan.h"
-@@ -78,7 +78,6 @@ static const dm_lan_hooks_t *net_lan_hooks(void) {
+@@ -78,8 +78,7 @@ static const dm_lan_hooks_t *net_lan_hooks(void) {
  }
  static void net_read_mode(void) {
      const char *s = getenv("DM_NETWORK");
@@ -202,6 +203,7 @@ index 79b961d..0ceb605 100644
 +    if (s && !strcmp(s, "lan")) g_net_mode = DM_NET_LAN;
      else if (s && !strcmp(s, "online")) g_net_mode = DM_NET_ONLINE;
      else if (s && !strcmp(s, "vlan") && !dm_vlan_config(NULL, NULL)) g_net_mode = DM_NET_VLAN;
+     else g_net_mode = DM_NET_OFF;
 diff --git a/dm/host/hle_net_resolve.c b/dm/host/hle_net_resolve.c
 index 846ef3a..eae9a20 100644
 --- a/dm/host/hle_net_resolve.c
@@ -225,19 +227,20 @@ index 846ef3a..eae9a20 100644
      if (inet_pton(AF_INET, name, &literal) == 1) { addresses[0] = literal.s_addr; *count = 1; return 0; }
      if (!dm_net_online_enabled()) return NX_ENETDOWN;
 diff --git a/dm/host/hle_offline.c b/dm/host/hle_offline.c
-index 8a8e3d1..4db12df 100644
+index 8a8e3d1..b821873 100644
 --- a/dm/host/hle_offline.c
 +++ b/dm/host/hle_offline.c
-@@ -2,7 +2,7 @@
+@@ -2,7 +2,8 @@
  // Only entry points that go to a service are hooked; library functions that only read and write the game's own buffers (prepo Add / Array / Struct, err ErrorResultVariant, friends getters, socket byte-order conversion) keep running in the SDK.
  // Return convention as in hle_friends.c: Result returns RES_FAIL ("saved / submitted" kinds return RES_OK so the game does not retry); bool returns false; events get a bound SystemEvent that never fires.
  #include "hle.h"
 -#include "nextendo.h"
++#include "account_users.h"
 +#include "online.h"
  #include "hle_net.h"
  #include "net_socket.h"
  
-@@ -105,7 +105,7 @@ HLE_FORCE("_ZN2nn8irsensor30GetImageTransferProcessorStateEPNS0_27ImageTransferP
+@@ -105,7 +106,7 @@ HLE_FORCE("_ZN2nn8irsensor30GetImageTransferProcessorStateEPNS0_27ImageTransferP
  HLE_FORCE("_ZN2nn3ssl7Context15ImportClientPkiEPmPKcS4_jj", "SSL (cut)", Result, h_ssl_ImpCli, void *self, uint64_t *id, const char *a, const char *b, unsigned x, unsigned y) { (void)self; (void)a; (void)b; (void)x; (void)y; if (id) *id = 0; return RES_FAIL; }
  HLE_FORCE("_ZN2nn3ssl7Context9ImportCrlEPmPKcj", "SSL (cut)", Result, h_ssl_ImpCrl, void *self, uint64_t *id, const char *a, unsigned n) { (void)self; (void)a; (void)n; if (id) *id = 0; return RES_FAIL; }
  HLE_FORCE("_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS0_26BuiltInCertificateInfoBaseEPhjPNS0_15CaCertificateIdEj", "SSL (cut)", Result, h_ssl_Certs,
@@ -246,7 +249,7 @@ index 8a8e3d1..4db12df 100644
  
  // ---------- nifm / nsd: offline unless DM_NETWORK=lan, which reports the host interface and opens nothing offline ----------
  HLE_FORCE("_ZN2nn4nifm19SetLocalNetworkModeEb", "offline: ignored; network mode: marks local network mode active", void, h_nifm_LocalMode, unsigned on) { dm_nifm_set_local_mode((on & 0xff) != 0); }
-@@ -138,8 +138,8 @@ HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS_7account23NetworkServiceAccountId
+@@ -138,8 +139,8 @@ HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS_7account23NetworkServiceAccountId
            int *count, void *out, int off, int n, const void *filt) { (void)out; (void)off; (void)n; (void)filt; if (count) *count = 0; return RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends13GetFriendListEPiPNS_7account23NetworkServiceAccountIdERKNS2_3UidEiiRKNS0_12FriendFilterE", "friend ID list is empty (cut)", Result, h_fr_IdList2,
            int *count, void *out, const void *uid, int off, int n, const void *filt) { (void)out; (void)uid; (void)off; (void)n; (void)filt; if (count) *count = 0; return RES_FAIL; }
@@ -258,22 +261,24 @@ index 8a8e3d1..4db12df 100644
  HLE_FORCE("_ZN2nn7friends14AddPlayHistoryERKNS_7account3UidERKNS0_26PlayHistoryRegistrationKeyERKNS0_15InAppScreenNameESA_", "play history is not kept; accepted in network mode, else not registered (cut)",
            Result, h_fr_PlayHist2, const void *uid, const void *key, const void *a, const void *b) { (void)uid; (void)key; (void)a; (void)b; return dm_net_enabled() ? RES_OK : RES_FAIL; }
 diff --git a/dm/host/hle_nextendo.c b/dm/host/hle_online.c
-similarity index 64%
+similarity index 63%
 rename from dm/host/hle_nextendo.c
 rename to dm/host/hle_online.c
-index 9a71bff..5d34ea4 100644
+index 9a71bff..0b07ab0 100644
 --- a/dm/host/hle_nextendo.c
 +++ b/dm/host/hle_online.c
-@@ -1,5 +1,6 @@
+@@ -1,6 +1,8 @@
 -#define DM_NEXTENDO_IMPL
 -#include "nextendo.h"
 +#define DM_ONLINE_IMPL
 +#include "online.h"
 +#include "net_socket.h"
  #include "hle.h"
++#include "account_users.h"
  #include <ctype.h>
  #include <pthread.h>
-@@ -9,7 +10,9 @@
+ #include <stdatomic.h>
+@@ -9,7 +11,9 @@
  #include <string.h>
  #include <time.h>
  
@@ -284,7 +289,7 @@ index 9a71bff..5d34ea4 100644
      "-----BEGIN CERTIFICATE-----\n"
      "MIIDTTCCAjWgAwIBAgIUE3VUzsBqRzJr4mmR57zFDNFE8QkwDQYJKoZIhvcNAQEL\n"
      "BQAwNjEhMB8GA1UEAwwYTmludGVuZG8gQ2xhc3MgMiBDQSAtIEczMREwDwYDVQQK\n"
-@@ -36,12 +39,17 @@ static const char *env_or(const char *name, const char *fallback) {
+@@ -36,12 +40,17 @@ static const char *env_or(const char *name, const char *fallback) {
      return v && *v ? v : fallback;
  }
  
@@ -305,7 +310,7 @@ index 9a71bff..5d34ea4 100644
          atomic_store(&known, v);
      }
      return v;
-@@ -52,23 +60,38 @@ static int under(const char *s, size_t n, const char *domain) {
+@@ -52,23 +61,38 @@ static int under(const char *s, size_t n, const char *domain) {
      return n >= k && !memcmp(s + n - k, domain, k) && (n == k || s[n - k - 1] == '.');
  }
  
@@ -351,7 +356,7 @@ index 9a71bff..5d34ea4 100644
      static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
      static char seen[32][96];
      static int nseen;
-@@ -77,7 +100,7 @@ const char *dm_nextendo_route(const char *name, char *buf, size_t cap) {
+@@ -77,7 +101,7 @@ const char *dm_nextendo_route(const char *name, char *buf, size_t cap) {
      for (int i = 0; i < nseen && fresh; i++) fresh = strncmp(seen[i], low, sizeof seen[i] - 1) != 0;
      if (fresh && nseen < 32) snprintf(seen[nseen++], sizeof seen[0], "%s", low);
      pthread_mutex_unlock(&lock);
@@ -360,7 +365,7 @@ index 9a71bff..5d34ea4 100644
      return buf;
  }
  
-@@ -101,35 +124,30 @@ static size_t pem_to_der(const char *pem, uint8_t *out, size_t cap) {
+@@ -101,35 +125,30 @@ static size_t pem_to_der(const char *pem, uint8_t *out, size_t cap) {
      return len;
  }
  
@@ -407,7 +412,7 @@ index 9a71bff..5d34ea4 100644
      memset(info, 0, sizeof *info);
      info->id = ids && count ? *(const uint32_t *)ids : 0;
      info->size = (uint32_t)n;
-@@ -139,11 +157,6 @@ uint32_t dm_nextendo_builtin_certs(void **out, uint8_t *buf, unsigned cap, const
+@@ -139,11 +158,6 @@ uint32_t dm_nextendo_builtin_certs(void **out, uint8_t *buf, unsigned cap, const
      return 0;
  }
  
@@ -419,7 +424,7 @@ index 9a71bff..5d34ea4 100644
  static size_t b64url(const uint8_t *in, size_t n, char *out) {
      static const char k[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
      size_t o = 0;
-@@ -165,26 +178,27 @@ static int json_safe(const char *s) {
+@@ -165,26 +179,27 @@ static int json_safe(const char *s) {
  
  static void display_version(char out[17]) {
      memset(out, 0, 17);
@@ -453,7 +458,7 @@ index 9a71bff..5d34ea4 100644
      if (cn <= 0 || cn >= (int)sizeof claims) return 1;
      static const char header[] = "{\"alg\":\"RS256\",\"typ\":\"JWT\"}";
      uint8_t sig[64];
-@@ -200,11 +214,6 @@ uint32_t dm_nextendo_id_token(uint64_t *n, char *buf, uint64_t cap) {
+@@ -200,11 +215,6 @@ uint32_t dm_nextendo_id_token(uint64_t *n, char *buf, uint64_t cap) {
      if (n) *n = o;
      static _Atomic int said;
      if (!atomic_exchange(&said, 1))
@@ -705,15 +710,16 @@ index 604be93..0000000
 -}
 diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
 new file mode 100644
-index 0000000..b88451e
+index 0000000..1cc35fe
 --- /dev/null
 +++ b/dm/host/tests/t_online.c
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,71 @@
 +#include "../hle_online.c"
 +
 +static dm_net_mode_t g_mode = DM_NET_VLAN;
 +dm_net_mode_t dm_net_mode(void) { return g_mode; }
 +
++uint64_t dm_account_identity(void) { const char *s = getenv("DM_NSA_ID"); return s ? strtoull(s, NULL, 16) : 0; }
 +static int checks, fails;
 +#define CHECK(c, s) do { checks++; int ok = !!(c); fails += !ok; printf("%s %s\n", ok ? "✓" : "✗", s); } while (0)
 +

@@ -27,6 +27,6 @@ public enum OnlineLaunch {
     }
 
     public static func offline(p2p: P2PFriends = .shared) -> [String: String] {
-        profile(p2p.offlineIdentity())
+        profile(p2p.identityEnvironment())
     }
 }

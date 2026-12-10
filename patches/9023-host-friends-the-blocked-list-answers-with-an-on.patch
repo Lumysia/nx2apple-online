@@ -1,29 +1,27 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lumysia <40706446+Lumysia@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 12:34:39 -0500
-Subject: [PATCH] host friends: in a room the blocked list and online play
- sessions answer as with a linked account
+Subject: [PATCH] host/friends: the blocked list answers with an online
+ identity, online play sessions in a room
 
-In a room the game's friend list comes from the room, but the blocked
-list still failed and DeclareOpenOnlinePlaySession was refused, so a
-game that checks both before its online menu stopped there. In a room
-the blocked list is available and empty and a session opens and closes;
-outside a room nothing changes.
+With an online identity the blocked list is available and empty, in a room and
+offline, so a game that checks it beside its friend list goes on. An online play
+session opens and closes only in a room. A local-only player keeps the cut answers.
 
 Upstream-Status: pending
-Reason: Online play in rooms: friends services around the room friend list (placeholder audit)
+Reason: friends services around the friend list (placeholder audit)
 Issue: Lumysia/nx2apple-online#19
 
 ---
  dm/host/hle_friends.c     | 20 ++++++++++----------
- dm/host/tests/t_friends.c | 17 +++++++++++++++++
- 2 files changed, 27 insertions(+), 10 deletions(-)
+ dm/host/tests/t_friends.c | 26 ++++++++++++++++++++++++++
+ 2 files changed, 36 insertions(+), 10 deletions(-)
 
 diff --git a/dm/host/hle_friends.c b/dm/host/hle_friends.c
-index 0358f74..af19090 100644
+index 79d4a7a..2b67265 100644
 --- a/dm/host/hle_friends.c
 +++ b/dm/host/hle_friends.c
-@@ -31,12 +31,12 @@ HLE_FORCE("_ZN2nn7friends18GetBlockedUserListEPiPNS_7account23NetworkServiceAcco
+@@ -32,12 +32,12 @@ HLE_FORCE("_ZN2nn7friends18GetBlockedUserListEPiPNS_7account23NetworkServiceAcco
      (void)out; (void)off; (void)n; if (count) *count = 0; return RES_OK;
  }
  // Blocked-user list availability (SUPER BOMBERMAN R 2 1.0.0 calls EnsureBlockedUserListAvailable(ctx) at the title screen, aborting 0xe15 when the SDK opens friend:u)
@@ -31,22 +29,22 @@ index 0358f74..af19090 100644
 -HLE_FORCE("_ZN2nn7friends30EnsureBlockedUserListAvailableEPNS0_12AsyncContextERKNS_7account3UidE", "blocked user list (cut): the request fails at once",
 -          Result, h_fr_BlockedEnsure, void *ctx, const void *uid) { (void)ctx; (void)uid; return RES_FAIL; }
 -HLE_FORCE("_ZN2nn7friends32CheckBlockedUserListAvailabilityEPb", "blocked user list unavailable (cut)", Result, h_fr_BlockedAvailNoUid, uint8_t *out) { if (out) *out = 0; return RES_OK; }
-+HLE_FORCE("_ZN2nn7friends30EnsureBlockedUserListAvailableEPNS0_12AsyncContextE", "blocked user list (cut): the request fails at once; in a room it is there (empty)", Result, h_fr_BlockedEnsureNoUid, void *ctx) { (void)ctx; return dm_online_enabled() ? RES_OK : RES_FAIL; }
-+HLE_FORCE("_ZN2nn7friends30EnsureBlockedUserListAvailableEPNS0_12AsyncContextERKNS_7account3UidE", "blocked user list (cut): the request fails at once; in a room it is there (empty)",
-+          Result, h_fr_BlockedEnsure, void *ctx, const void *uid) { (void)ctx; (void)uid; return dm_online_enabled() ? RES_OK : RES_FAIL; }
-+HLE_FORCE("_ZN2nn7friends32CheckBlockedUserListAvailabilityEPb", "blocked user list unavailable (cut)", Result, h_fr_BlockedAvailNoUid, uint8_t *out) { if (out) *out = (uint8_t)dm_online_enabled(); return RES_OK; }
++HLE_FORCE("_ZN2nn7friends30EnsureBlockedUserListAvailableEPNS0_12AsyncContextE", "blocked user list (cut): the request fails at once; with an online identity it is there (empty)", Result, h_fr_BlockedEnsureNoUid, void *ctx) { (void)ctx; return dm_account_identity() ? RES_OK : RES_FAIL; }
++HLE_FORCE("_ZN2nn7friends30EnsureBlockedUserListAvailableEPNS0_12AsyncContextERKNS_7account3UidE", "blocked user list (cut): the request fails at once; with an online identity it is there (empty)",
++          Result, h_fr_BlockedEnsure, void *ctx, const void *uid) { (void)ctx; (void)uid; return dm_account_identity() ? RES_OK : RES_FAIL; }
++HLE_FORCE("_ZN2nn7friends32CheckBlockedUserListAvailabilityEPb", "blocked user list unavailable (cut)", Result, h_fr_BlockedAvailNoUid, uint8_t *out) { if (out) *out = (uint8_t)(dm_account_identity() != 0); return RES_OK; }
  HLE_FORCE("_ZN2nn7friends32CheckBlockedUserListAvailabilityEPbRKNS_7account3UidE", "blocked user list unavailable (cut)", Result, h_fr_BlockedAvail, uint8_t *out, const void *uid) {
 -    (void)uid; if (out) *out = 0; return RES_OK;
-+    (void)uid; if (out) *out = (uint8_t)dm_online_enabled(); return RES_OK;
++    (void)uid; if (out) *out = (uint8_t)(dm_account_identity() != 0); return RES_OK;
  }
  HLE_FORCE("_ZN2nn7friends14GetProfileListEPNS0_12AsyncContextEPNS0_7ProfileERKNS_7account3UidEPKNS5_23NetworkServiceAccountIdEi", "profile query fails (cut)",
            Result, h_fr_GetProfileList, void *ctx, void *out, const void *uid, const void *ids, int n) { (void)ctx; (void)out; (void)uid; (void)ids; (void)n; return RES_FAIL; }
-@@ -123,12 +123,12 @@ HLE_FORCE("_ZN2nn7friends25StartSendingFriendRequestERKNS_7account3UidERKNS1_23N
+@@ -124,12 +124,12 @@ HLE_FORCE("_ZN2nn7friends25StartSendingFriendRequestERKNS_7account3UidERKNS1_23N
            Result, h_fr_StartSend, const void *uid, const void *nsa, const void *mine, const void *theirs) { (void)uid; (void)nsa; (void)mine; (void)theirs; return RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends33ShowMethodsOfSendingFriendRequestERKNS_7account3UidE", "send friend request applet (cut)", Result, h_fr_ShowSend, const void *uid) { (void)uid; return RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends18GetBlockedUserListEPiPNS_7account23NetworkServiceAccountIdERKNS2_3UidEii", "blocked user list is empty (cut)",
 -          Result, h_fr_GetBlocked, int *count, void *out, const void *uid, int off, int n) { (void)out; (void)uid; (void)off; (void)n; if (count) *count = 0; return RES_FAIL; }
-+          Result, h_fr_GetBlocked, int *count, void *out, const void *uid, int off, int n) { (void)out; (void)uid; (void)off; (void)n; if (count) *count = 0; return dm_online_enabled() ? RES_OK : RES_FAIL; }
++          Result, h_fr_GetBlocked, int *count, void *out, const void *uid, int off, int n) { (void)out; (void)uid; (void)off; (void)n; if (count) *count = 0; return dm_account_identity() ? RES_OK : RES_FAIL; }
  // Online play sessions (DRAGON QUEST XI S)
 -HLE_FORCE("_ZN2nn7friends28DeclareOpenOnlinePlaySessionERKNS_7account3UidE", "online play session unavailable (cut)", Result, h_fr_OpenSession, const void *uid) { (void)uid; return RES_FAIL; }
 -HLE_FORCE("_ZN2nn7friends28DeclareOpenOnlinePlaySessionEv", "online play session unavailable (cut)", Result, h_fr_OpenSessionNoUid, void) { return RES_FAIL; }
@@ -60,16 +58,17 @@ index 0358f74..af19090 100644
  // Returning failure here can stop a game's startup; see services.md, "Friends presence is accepted offline".
  HLE_FORCE("_ZN2nn7friends12UserPresence10InitializeERKNS_7account3UidE", "presence accepted, not published (cut)", Result, h_fr_UpInit, void *self, const void *uid) { (void)self; (void)uid; return RES_OK; }
 diff --git a/dm/host/tests/t_friends.c b/dm/host/tests/t_friends.c
-index 4503b80..d12e847 100644
+index 4503b80..9c8e91c 100644
 --- a/dm/host/tests/t_friends.c
 +++ b/dm/host/tests/t_friends.c
-@@ -1,7 +1,13 @@
+@@ -1,7 +1,14 @@
  // friends service unit test: presence is accepted (Twelve Minutes stops its start-up on a failed UserPresence::Initialize, seedds/nxnative#217) and the notification queue opens
  // empty (Beach Buggy Racing 2 stops its start-up on a failed NotificationQueue::Initialize),
  // while the calls that would reach the service still fail. Expected results are hand-written, not taken from the implementation.
 +#define DM_ONLINE_IMPL   // the online layer is the test's: g_room says whether the game plays in a room
  #include "../hle_friends.c"
 +static int g_room;
++static int g_identity;
 +int dm_online_enabled(void) { return g_room; }
 +uint32_t dm_online_friends(int *count, void *out, int offset, int max, const void *filter, int ids) {
 +    (void)out; (void)offset; (void)max; (void)filter; (void)ids; if (count) *count = 0; return 0;
@@ -77,7 +76,7 @@ index 4503b80..d12e847 100644
  #include <mach-o/getsect.h>
  void hle_bind_system_event(void *g, int autoclear) { (void)g; (void)autoclear; }
  void hle_signal_system_event(void *g) { (void)g; }
-@@ -124,6 +130,17 @@ int main(void) {
+@@ -124,6 +131,25 @@ int main(void) {
          CHECK(bl_avail(&avail, uid) == RES_OK && avail == 0, "CheckBlockedUserListAvailability with Uid reports unavailable");
          CHECK(bl_avail(NULL, uid) == RES_OK, "CheckBlockedUserListAvailability with Uid tolerates null");
      }
@@ -92,6 +91,14 @@ index 4503b80..d12e847 100644
 +    CHECK(h_fr_OpenSession(uid) == RES_OK && h_fr_CloseSession(uid) == RES_OK, "in a room an online play session opens and closes");
 +    CHECK(h_fr_OpenSessionNoUid() == RES_OK && h_fr_CloseSessionNoUid() == RES_OK, "in a room the no-Uid session calls succeed");
 +    g_room = 0;
++    // Offline with an online identity: the friend list and its neighbours answer as on a console without a network;
++    // an online play session still cannot be declared
++    g_identity = 1;
++    { uint8_t avail = 0; CHECK(h_fr_ListAvailNoUid(&avail) == RES_OK && avail == 1, "offline with an online identity the friend list is available"); }
++    CHECK(h_fr_ListEnsureNoUid(ctx) == RES_OK && h_fr_AcResult(ctx) == RES_OK, "offline with an online identity EnsureFriendListAvailable succeeds");
++    { int n = 7; uint8_t ids[64]; CHECK(h_fr_GetBlocked(&n, ids, uid, 0, 8) == RES_OK && n == 0, "offline with an online identity the blocked list is empty"); }
++    CHECK(h_fr_OpenSession(uid) != RES_OK && h_fr_OpenSessionNoUid() != RES_OK, "offline no online play session is declared");
++    g_identity = 0;
      printf("t_friends: %d checks, %d failed\n", checks, fails);
      return fails != 0;
  }

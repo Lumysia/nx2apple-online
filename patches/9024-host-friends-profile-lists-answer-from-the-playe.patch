@@ -1,43 +1,46 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lumysia <40706446+Lumysia@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 12:39:14 -0500
-Subject: [PATCH] host/friends: a room answers profile lists from the player's
- friends
+Subject: [PATCH] host/friends: profile lists answer from the player's friends
 
-GetProfileList (both overloads) failed in a room, so a game that shows the people it met or its friends by account id showed nothing. In a room it now fills each Profile from the friends file the app writes (DM_ONLINE_FRIENDS, the same one the friend list reads): a friend gets their name, anyone else a valid profile with an empty name.
+GetProfileList (both overloads) failed, so a game that shows the people it met or
+its friends by account id showed nothing. With an online identity it now fills each
+Profile from the friends file the app writes; someone who is not a friend gets a
+valid profile with no name.
 
 Upstream-Status: fork-only
-Reason: NX2Apple Online's room server
+Reason: NX2Apple Online: friends in game, as on a Switch with a linked account
 Issue: Lumysia/nx2apple-online#19
+
 ---
  dm/host/hle_friends.c     |  4 ++--
  dm/host/hle_online.c      | 20 ++++++++++++++++++++
  dm/host/online.h          |  1 +
- dm/host/tests/t_friends.c |  1 +
- dm/host/tests/t_online.c  |  5 +++++
- 5 files changed, 29 insertions(+), 2 deletions(-)
+ dm/host/tests/t_friends.c |  2 ++
+ dm/host/tests/t_online.c  | 10 ++++++++++
+ 5 files changed, 35 insertions(+), 2 deletions(-)
 
 diff --git a/dm/host/hle_friends.c b/dm/host/hle_friends.c
-index af19090..694ad4f 100644
+index 2b67265..bb3decc 100644
 --- a/dm/host/hle_friends.c
 +++ b/dm/host/hle_friends.c
-@@ -39,9 +39,9 @@ HLE_FORCE("_ZN2nn7friends32CheckBlockedUserListAvailabilityEPbRKNS_7account3UidE
-     (void)uid; if (out) *out = (uint8_t)dm_online_enabled(); return RES_OK;
+@@ -40,9 +40,9 @@ HLE_FORCE("_ZN2nn7friends32CheckBlockedUserListAvailabilityEPbRKNS_7account3UidE
+     (void)uid; if (out) *out = (uint8_t)(dm_account_identity() != 0); return RES_OK;
  }
  HLE_FORCE("_ZN2nn7friends14GetProfileListEPNS0_12AsyncContextEPNS0_7ProfileERKNS_7account3UidEPKNS5_23NetworkServiceAccountIdEi", "profile query fails (cut)",
 -          Result, h_fr_GetProfileList, void *ctx, void *out, const void *uid, const void *ids, int n) { (void)ctx; (void)out; (void)uid; (void)ids; (void)n; return RES_FAIL; }
-+          Result, h_fr_GetProfileList, void *ctx, void *out, const void *uid, const void *ids, int n) { (void)ctx; (void)uid; if (dm_online_enabled()) return dm_online_profiles(out, ids, n) ? RES_FAIL : RES_OK; (void)out; (void)ids; (void)n; return RES_FAIL; }
++          Result, h_fr_GetProfileList, void *ctx, void *out, const void *uid, const void *ids, int n) { (void)ctx; (void)uid; if (dm_account_identity()) return dm_online_profiles(out, ids, n) ? RES_FAIL : RES_OK; (void)out; (void)ids; (void)n; return RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends14GetProfileListEPNS0_12AsyncContextEPNS0_7ProfileEPKNS_7account23NetworkServiceAccountIdEi", "profile query fails (cut)",
 -          Result, h_fr_GetProfileListNoUid, void *ctx, void *out, const void *ids, int n) { (void)ctx; (void)out; (void)ids; (void)n; return RES_FAIL; }
-+          Result, h_fr_GetProfileListNoUid, void *ctx, void *out, const void *ids, int n) { (void)ctx; if (dm_online_enabled()) return dm_online_profiles(out, ids, n) ? RES_FAIL : RES_OK; (void)out; (void)ids; (void)n; return RES_FAIL; }
++          Result, h_fr_GetProfileListNoUid, void *ctx, void *out, const void *ids, int n) { (void)ctx; if (dm_account_identity()) return dm_online_profiles(out, ids, n) ? RES_FAIL : RES_OK; (void)out; (void)ids; (void)n; return RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends16UpdateFriendInfoEPNS0_6FriendERKNS_7account3UidEPKNS3_23NetworkServiceAccountIdEi", "friend info update fails (cut)",
            Result, h_fr_UpdateFriendInfo, void *f, const void *uid, const void *ids, int n) { (void)f; (void)uid; (void)ids; (void)n; return RES_FAIL; }
  HLE_FORCE("_ZN2nn7friends16UpdateFriendInfoEPNS0_6FriendEPKNS_7account23NetworkServiceAccountIdEi", "friend info update fails (cut)",
 diff --git a/dm/host/hle_online.c b/dm/host/hle_online.c
-index 3e7b8cf..5743601 100644
+index 05d2cdf..2d31895 100644
 --- a/dm/host/hle_online.c
 +++ b/dm/host/hle_online.c
-@@ -306,6 +306,26 @@ uint32_t dm_online_friends(int *count, void *out, int offset, int max, const voi
+@@ -309,6 +309,26 @@ uint32_t dm_online_friends(int *count, void *out, int offset, int max, const voi
      return 0;
  }
  
@@ -63,7 +66,7 @@ index 3e7b8cf..5743601 100644
 +
  int dm_online_owns(const char *name) {
      static const char list[] = "_ZN2nn7friends13GetFriendList";
-     return name && dm_online_enabled() && !strncmp(name, list, sizeof list - 1);
+     return name && dm_account_identity() && !strncmp(name, list, sizeof list - 1);
 diff --git a/dm/host/online.h b/dm/host/online.h
 index 05a3487..e1aa2c7 100644
 --- a/dm/host/online.h
@@ -77,22 +80,23 @@ index 05a3487..e1aa2c7 100644
  DM_ONLINE_FN(const char *, dm_online_fqdn, (const char *name, char *buf, size_t cap), { (void)buf; (void)cap; return name; })
  DM_ONLINE_FN(size_t, dm_online_ca_der, (const uint8_t **der), { if (der) *der = NULL; return 0; })
 diff --git a/dm/host/tests/t_friends.c b/dm/host/tests/t_friends.c
-index d12e847..63263c2 100644
+index 9c8e91c..dcc5346 100644
 --- a/dm/host/tests/t_friends.c
 +++ b/dm/host/tests/t_friends.c
-@@ -5,6 +5,7 @@
- #include "../hle_friends.c"
+@@ -6,6 +6,8 @@
  static int g_room;
+ static int g_identity;
  int dm_online_enabled(void) { return g_room; }
++uint64_t dm_account_identity(void) { return g_room || g_identity ? 0xa0 : 0; }
 +uint32_t dm_online_profiles(void *out, const uint64_t *ids, int count) { (void)out; (void)ids; (void)count; return 1; }
  uint32_t dm_online_friends(int *count, void *out, int offset, int max, const void *filter, int ids) {
      (void)out; (void)offset; (void)max; (void)filter; (void)ids; if (count) *count = 0; return 0;
  }
 diff --git a/dm/host/tests/t_online.c b/dm/host/tests/t_online.c
-index 834c2ef..c9d8365 100644
+index 73a3932..9677c5c 100644
 --- a/dm/host/tests/t_online.c
 +++ b/dm/host/tests/t_online.c
-@@ -72,6 +72,11 @@ int main(void) {
+@@ -74,6 +74,16 @@ int main(void) {
          CHECK(!dm_online_friends(&count, list, 1, 4, any, 1) && count == 2 && (memcpy(&id, list, 8), id == 0xaa), "account ids from an offset");
          CHECK(dm_online_owns("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendERKNS_7account3UidEiiRKNS0_12FriendFilterE") && !dm_online_owns("_ZN2nn4nifm10InitializeEv"),
                "in a room the friend list is the room's, not the local play table's");
@@ -101,6 +105,11 @@ index 834c2ef..c9d8365 100644
 +        CHECK(!dm_online_profiles(profiles, asked, 2) && (memcpy(&id, profiles, 8), id == asked[0]) && !strcmp((char *)profiles + 8, "Selina") && profiles[0xd0] == 1,
 +              "a friend's profile has their name");
 +        CHECK((memcpy(&id, profiles + 0x100, 8), id == 0x1234) && !profiles[0x108] && profiles[0x1d0] == 1, "someone who is not a friend gets a valid profile with no name");
++        g_room_gone = 1;
++        CHECK(!dm_online_enabled() && dm_account_identity() == 0xa0 && !dm_online_friends(&count, list, 0, 4, any, 0) && count == 3 &&
++              dm_online_owns("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendERKNS_7account3UidEiiRKNS0_12FriendFilterE"),
++              "offline an online identity keeps the game's friend list");
++        g_room_gone = 0;
          unsetenv("DM_ONLINE_FRIENDS");
-         unlink(friends);
-     }
+         unsetenv("DM_NSA_ID");
+         CHECK(!dm_account_identity() && !dm_online_owns("_ZN2nn7friends13GetFriendListEPiPNS0_6FriendEiiRKNS0_12FriendFilterE"), "a local-only player has no friend list");
