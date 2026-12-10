@@ -488,6 +488,14 @@ extension P2PFriends {
         notice = .roomClosed
     }
 
+    func offlineGameFriends() -> URL? {
+        guard burrow != nil else {
+            OnlineLog.note("rooms", "offline start: no online player here, the game's friend list stays empty")
+            return nil
+        }
+        return GameFriends.write(list.friends, inRoom: [], in: AppFolders.data(), named: GameFriends.offlineFileName)
+    }
+
     @discardableResult
     func writeGameFriends() -> URL? {
         let inRoom = Set(room?.everyone.map(\.person) ?? [])

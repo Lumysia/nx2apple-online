@@ -9,7 +9,7 @@ public enum OnlineLaunch {
 
     public static func immediate(titleID: String, p2p: P2PFriends = .shared) -> [String: String]? {
         if let room = p2p.roomEnvironment(titleID: titleID) { return profile(room) }
-        if !p2p.wantsRoom(titleID: titleID) { return offline }
+        if !p2p.wantsRoom(titleID: titleID) { return offline(p2p: p2p) }
         return nil
     }
 
@@ -22,9 +22,13 @@ public enum OnlineLaunch {
         switch await p2p.roomLaunch(titleID: titleID) {
         case .ready(let room): return .ready(profile(room))
         case .lost: return .roomLost
-        case .none: return .ready(offline)
+        case .none: return .ready(offline(p2p: p2p))
         }
     }
 
-    public static var offline: [String: String] { profile([:]) }
+    public static func offline(p2p: P2PFriends = .shared) -> [String: String] {
+        var environment = profile([:])
+        if let friends = p2p.offlineGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
+        return environment
+    }
 }

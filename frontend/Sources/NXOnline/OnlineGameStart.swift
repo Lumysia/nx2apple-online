@@ -20,7 +20,7 @@ package enum OnlineGameStart {
                 go(environment)
             case .roomLost:
                 guard playOffline() else { return }
-                go(OnlineLaunch.offline)
+                go(OnlineLaunch.offline())
             }
             share(titleID)
         }

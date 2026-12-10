@@ -3,6 +3,7 @@ import Foundation
 
 enum GameFriends {
     static let fileName = "game-friends.tsv"
+    static let offlineFileName = "game-friends-offline.tsv"
 
     static func lines(_ friends: [Person], inRoom: Set<String>) -> String {
         friends.compactMap { friend -> String? in
@@ -25,8 +26,8 @@ enum GameFriends {
     }
 
     @discardableResult
-    static func write(_ friends: [Person], inRoom: Set<String>, in folder: URL) -> URL? {
-        let url = folder.appendingPathComponent(fileName)
+    static func write(_ friends: [Person], inRoom: Set<String>, in folder: URL, named name: String = fileName) -> URL? {
+        let url = folder.appendingPathComponent(name)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try Data(lines(friends, inRoom: inRoom).utf8).write(to: url, options: .atomic)

@@ -7,7 +7,7 @@ public enum ShellOnlineLaunch {
     @MainActor public static func environment(titleID: String) async -> [String: String] {
         switch await OnlineLaunch.environment(titleID: titleID) {
         case .ready(let environment): return environment
-        case .roomLost: return OnlineLaunch.offline
+        case .roomLost: return OnlineLaunch.offline()
         }
     }
 }
