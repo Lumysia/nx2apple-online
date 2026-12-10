@@ -458,8 +458,7 @@ def build_unsigned():
         raise Failed("the build failed: %s (%s)" % ((errors[-1:] or ["see " + log])[0][:160], log))
 
 
-def built_app(no_build):
-    build = mac_build()
+def make_app(build, no_build):
     if no_build:
         prepared = load(PREPARED, {}).get("commit")
         if prepared != build["commit"] or not os.path.isdir(BUILT_APP):
@@ -468,7 +467,6 @@ def built_app(no_build):
     else:
         prepare_project(build)
         build_unsigned()
-    return build
 
 
 class Signer:
@@ -602,12 +600,17 @@ def install_app(d, games, signer, build):
 
 
 def carry_out(target, signer, build):
+    d, games = target.device, target.games.games
     if target.games.note:
-        print("[%s] %s" % (target.device.name, target.games.note), flush=True)
-    done = [install_app(target.device, target.games.games, signer, build)] if target.app else []
-    if target.images:
+        print("[%s] %s" % (d.name, target.games.note), flush=True)
+    images = [img for img in target.images if img.title in games]
+    for img in target.images:
+        if img.title not in games:
+            print("[%s] %s: not copied, the app does not carry %s" % (d.name, img.name, img.title), flush=True)
+    done = [install_app(d, games, signer, build)] if target.app else []
+    if images:
         try:
-            done.append(copy_images(target.device, target.images))
+            done.append(copy_images(d, images))
         except Failed as e:
             raise Failed("; ".join(done + [str(e)]))
     return "; ".join(done) or "nothing to do"
@@ -668,8 +671,11 @@ def named_targets(args, listed, images):
     wanted = [g.strip().upper() for g in (args.games or "").split(",") if g.strip()]
     targets = []
     for d in picked:
-        games = game_set(d, wanted)
-        targets.append(Target(d, games, [] if args.no_images or args.app_only else images_of(games, images), not args.games_only))
+        if args.games_only:
+            targets.append(Target(d, game_set(d, None), [img for img in images if img.title in wanted], False))
+        else:
+            games = game_set(d, wanted)
+            targets.append(Target(d, games, [] if args.no_images or args.app_only else images_of(games, images), True))
     return targets, [(want, "FAILED: no paired device by that name or UDID") for want in unknown]
 
 
@@ -693,15 +699,23 @@ def asked_targets(args, listed, images):
     for i, d in enumerate(listed, 1):
         print("  %d) %-16s %-28s %-14s %s" % (i, d.name, d.model, d.link, d.state))
     picked = ask(listed, "\nInstall on which? (e.g. 1  or  1,2  or  a for all, empty to quit): ")
-    chosen = []
-    if picked and not args.app_only and images:
-        print("\nGames:")
-        for i, img in enumerate(images, 1):
-            known = img.known_id()
-            there = [d.name for d in picked if known and known in copied_ids(d)]
-            print("  %d) %-44s %8s%s" % (i, img.name, size(img.bytes()), ("   already on " + ", ".join(there)) if there else ""))
-        chosen = ask(images, "\nCopy which games? (e.g. 1  or  1,2  or  a for all, empty for none): ")
-    return [Target(d, game_set(d, None), chosen, not args.games_only) for d in picked], []
+    if not picked or args.app_only or not images:
+        return [Target(d, game_set(d, None), [], not args.games_only) for d in picked], []
+    print("\nGames:")
+    for i, img in enumerate(images, 1):
+        known = img.known_id()
+        carried = [d.name for d in picked if img.title in (recorded_games(d) or [])]
+        there = [d.name for d in picked if known and known in copied_ids(d)]
+        print("  %d) %-44s %8s%s%s" % (i, img.name, size(img.bytes()),
+                                       ("   carried on " + ", ".join(carried)) if carried else "",
+                                       ("   image on " + ", ".join(there)) if there else ""))
+    question = "\nCopy which games' images? (e.g. 1  or  1,2  or  a for all, empty for none): " if args.games_only else \
+        "\nWhich games should the app carry? Their images are copied when they changed (e.g. 1,2  or  a for all, empty keeps each device's set): "
+    chosen = ask(images, question)
+    if args.games_only or not chosen:
+        return [Target(d, game_set(d, None), chosen, not args.games_only) for d in picked], []
+    games = sorted({img.title for img in chosen})
+    return [Target(d, game_set(d, games), chosen, True) for d in picked], []
 
 
 def builds_busy():
@@ -763,8 +777,9 @@ def install(args):
             return 0, []
     images = all_images()
     try:
-        build = None if args.games_only else built_app(args.no_build)
+        build = None if args.games_only else mac_build()
         if args.build:
+            make_app(build, False)
             print("built the iPhone app of main %s" % build["commit"][:8])
             return 0, []
         listed = devices()
@@ -774,6 +789,8 @@ def install(args):
             targets, results = asked_targets(args, listed, images)
         else:
             targets, results = named_targets(args, listed, images)
+        if any(t.app for t in targets):
+            make_app(build, args.no_build)
         results += run_targets(targets, build, args.changed)
     except Failed as e:
         print("FAILED before any device: %s" % e)
