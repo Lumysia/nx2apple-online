@@ -23,7 +23,6 @@
   "ios.ui.online.rooms.share": "分享链接",
   "ios.ui.online.rooms.footerHosting": "朋友点开链接，或在好友列表里你的那一行点「加入」就能进来。",
   "ios.ui.online.rooms.host": "开房间",
-  "ios.ui.online.rooms.joinButton": "加入并开始",
   "ios.ui.online.rooms.footer": "开房间后把链接发给朋友，点开就能一起玩。",
   "ios.ui.online.rooms.friendJoin": "加入",
   "ios.ui.online.rooms.players": "已连接 %@ 位其他玩家",
@@ -840,7 +839,6 @@
   "online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
   "online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
   "ios.ui.online.friendsRooms.title": "好友房间",
-  "ios.ui.online.friendsRooms.count": "好友房间（%@）",
   "ios.ui.online.friendsRooms.note": "好友和你的其他设备为这个游戏开的房间。",
   "ios.ui.online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
   "ios.ui.online.rooms.version.joinNote": "版本不同的游戏可能连不上。"

@@ -23,7 +23,6 @@
   "ios.ui.online.rooms.share": "링크 공유",
   "ios.ui.online.rooms.footerHosting": "친구는 링크를 누르거나 친구 목록의 내 줄에서 '참가'를 누르면 들어와요.",
   "ios.ui.online.rooms.host": "방 만들기",
-  "ios.ui.online.rooms.joinButton": "참가하고 플레이",
   "ios.ui.online.rooms.footer": "방을 만들고 링크를 보내면 친구가 눌러서 바로 함께 해요.",
   "ios.ui.online.rooms.friendJoin": "참가",
   "ios.ui.online.rooms.players": "다른 플레이어 %@명과 연결됨",
@@ -840,7 +839,6 @@
   "online.friendsRooms.note": "친구와 내 다른 기기가 이 게임으로 연 방입니다.",
   "online.friendsRooms.none": "지금은 이 게임의 방을 연 친구가 없어요.",
   "ios.ui.online.friendsRooms.title": "친구의 방",
-  "ios.ui.online.friendsRooms.count": "친구의 방 (%@)",
   "ios.ui.online.friendsRooms.note": "친구와 내 다른 기기가 이 게임으로 연 방입니다.",
   "ios.ui.online.friendsRooms.none": "지금은 이 게임의 방을 연 친구가 없어요.",
   "ios.ui.online.rooms.version.joinNote": "버전이 다르면 연결되지 않을 수 있어요."

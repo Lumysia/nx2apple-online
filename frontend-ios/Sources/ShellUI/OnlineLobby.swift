@@ -9,6 +9,23 @@ enum LobbyVersion {
     }
 }
 
+struct RoomsEntrySection: View {
+    let titleID: String
+    let version: String?
+    let joined: (OnlineRoom) -> Void
+    @ObservedObject var p2p: P2PFriends = .shared
+
+    var body: some View {
+        if RoomControls.offersRooms(p2p, titleID: titleID) {
+            Section {
+                RoomsEntry(titleID: titleID, version: version, joined: joined)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            }
+        }
+    }
+}
+
 struct RoomsEntry: View {
     let titleID: String
     let version: String?
@@ -16,29 +33,16 @@ struct RoomsEntry: View {
     @ObservedObject var p2p: P2PFriends = .shared
     @State private var browsing: RoomsSource?
 
-    private var friendsTitle: String { Self.friendsTitle(count: p2p.rooms(.friends, titleID: titleID).count) }
-
-    static func friendsTitle(count: Int) -> String {
-        count > 0 ? ShellStrings.text("Friends' rooms (\(String(count)))") : ShellStrings.text("Friends' rooms")
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Button { browsing = .friends } label: { Label(friendsTitle, systemImage: "person.2") }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("rooms.friends")
-                    .shellTarget("onl.rooms.friends", radius: ShellFocusTarget.capsule) { browsing = .friends }
-                if version != nil {
-                    Button { browsing = .publicRooms } label: { Label(ShellStrings.text("Public rooms"), systemImage: "globe") }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("rooms.public")
-                        .shellTarget("onl.rooms.public", radius: ShellFocusTarget.capsule) { browsing = .publicRooms }
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { buttons }
+                VStack(spacing: 10) { buttons }
             }
             if version == nil {
                 Text(ShellStrings.text("Public rooms are off for this game because its version is unknown. Rooms with a link still work."))
                     .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .sheet(isPresented: Binding(get: { browsing != nil }, set: { if !$0 { browsing = nil } })) {
@@ -49,6 +53,35 @@ struct RoomsEntry: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        button(ShellStrings.text("Friends' rooms"), "person.2", count: p2p.rooms(.friends, titleID: titleID).count, source: .friends, id: "friends")
+        if version != nil {
+            button(ShellStrings.text("Public rooms"), "globe", count: 0, source: .publicRooms, id: "public")
+        }
+    }
+
+    private func button(_ title: String, _ symbol: String, count: Int, source: RoomsSource, id: String) -> some View {
+        Button { browsing = source } label: {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                Text(title).lineLimit(1).minimumScaleFactor(0.8)
+                if count > 0 {
+                    Text(verbatim: String(count))
+                        .font(.caption.weight(.semibold)).monospacedDigit()
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(ShellPalette.cream.opacity(0.25), in: Capsule())
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 26)
+        }
+        .buttonStyle(.bordered)
+        .tint(ShellPalette.cream)
+        .controlSize(.large)
+        .accessibilityLabel(count > 0 ? title + ", " + String(count) : title)
+        .accessibilityIdentifier("rooms.\(id)")
+        .shellTarget("onl.rooms.\(id)", radius: ShellFocusTarget.capsule) { browsing = source }
     }
 }
 

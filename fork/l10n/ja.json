@@ -23,7 +23,6 @@
   "ios.ui.online.rooms.share": "リンクを共有",
   "ios.ui.online.rooms.footerHosting": "フレンドはリンクをタップするか、フレンドリストのあなたの行で「参加」を押せば入れます。",
   "ios.ui.online.rooms.host": "ルームを作る",
-  "ios.ui.online.rooms.joinButton": "参加して遊ぶ",
   "ios.ui.online.rooms.footer": "ルームを作ってリンクを送れば、タップするだけで一緒に遊べます。",
   "ios.ui.online.rooms.friendJoin": "参加",
   "ios.ui.online.rooms.players": "ほかのプレイヤー %@ 人と接続中",
@@ -840,7 +839,6 @@
   "online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
   "online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。",
   "ios.ui.online.friendsRooms.title": "フレンドのルーム",
-  "ios.ui.online.friendsRooms.count": "フレンドのルーム (%@)",
   "ios.ui.online.friendsRooms.note": "フレンドとあなたの他のデバイスがこのゲームで開いているルームです。",
   "ios.ui.online.friendsRooms.none": "いまこのゲームのルームを開いているフレンドはいません。",
   "ios.ui.online.rooms.version.joinNote": "バージョンが違うと接続できないことがあります。"

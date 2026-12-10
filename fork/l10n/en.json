@@ -23,7 +23,6 @@
   "ios.ui.online.rooms.share": "Share link",
   "ios.ui.online.rooms.footerHosting": "Friends tap the link, or Join on your row in their friends list.",
   "ios.ui.online.rooms.host": "Open a room",
-  "ios.ui.online.rooms.joinButton": "Join and play",
   "ios.ui.online.rooms.footer": "Open a room and send the link: friends tap it to play with you.",
   "ios.ui.online.rooms.friendJoin": "Join",
   "ios.ui.online.rooms.players": "%@ other players connected",
@@ -840,7 +839,6 @@
   "online.friendsRooms.note": "Rooms your friends and your other devices host for this game.",
   "online.friendsRooms.none": "No friend has a room for this game right now.",
   "ios.ui.online.friendsRooms.title": "Friends' rooms",
-  "ios.ui.online.friendsRooms.count": "Friends' rooms (%@)",
   "ios.ui.online.friendsRooms.note": "Rooms your friends and your other devices host for this game.",
   "ios.ui.online.friendsRooms.none": "No friend has a room for this game right now.",
   "ios.ui.online.rooms.version.joinNote": "Games on different versions may not connect."
