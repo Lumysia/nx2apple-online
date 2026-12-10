@@ -4,14 +4,15 @@
   nx2a-install                          pick devices and games in the terminal
   nx2a-install --device NAME|UDID [--device ...] | --all-devices
                [--games TITLE_ID[,...] [--no-images] | --app-only | --games-only] [--anyway]
-  nx2a-install --changed [--no-build] [--retry-hours H]
-                                        every device whose app is from another build, with the games it has;
-                                        a device whose app is open is tried again every 10 min for H hours
+  nx2a-install --changed [--device NAME|UDID ...] [--no-build] [--retry-hours H]
+                                        every (or each named) device whose app is from another build, with its games;
+                                        a device whose app is open or whose install failed is tried again every 10 min
+                                        for H hours
   nx2a-install --build                  only prepare and build the app
   nx2a-install --list                   the library and what each device has
 
 The app is made from the NX2Apple Online in /Applications: its iOS project is prepared from that app, built unsigned
-once and signed per game set with rcodesign, the profile and the development certificate (no keychain). A game image
+once from its own copy of the app's Swift packages (so it never points into an app that moves) and signed per game set with rcodesign, the profile and the development certificate (no keychain). A game image
 is copied only when its bytes changed since the last copy to that device. devicectl reads a whole file into memory, so
 an image over 512 MiB goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
 """
@@ -40,6 +41,8 @@ PROJECT_DIR = os.path.join(SHELL, "project")
 PROJECT = os.path.join(PROJECT_DIR, "DmShell.xcodeproj")
 PREPARED = os.path.join(PROJECT_DIR, ".nx2a-prepared.json")
 FRAMEWORKS = os.path.join(SHELL, "frameworks")
+SOURCES = os.path.join(SHELL, "sources")
+PACKAGES = ("frontend-ios", "online", "burrow")
 DERIVED = os.path.join(SHELL, "derived-data")
 BUILT_APP = os.path.join(DERIVED, "Build/Products/Release-iphoneos/DmShell.app")
 BUNDLE = "io.github.lumysia.nx2apple-online.shell"
@@ -429,10 +432,12 @@ def prepare_project(build):
     frameworks = game_frameworks()
     if not frameworks:
         raise Failed("no game frameworks in %s: build a game for iOS in Builds once" % FRAMEWORKS)
-    stamp = {"commit": build["commit"], "frameworks": [[path, os.stat(path).st_mtime_ns] for path in frameworks.values()]}
-    if load(PREPARED, None) == stamp and os.path.isdir(PROJECT):
+    package = os.path.join(SOURCES, "frontend-ios")
+    stamp = {"commit": build["commit"], "sources": SOURCES,
+             "frameworks": [[path, os.stat(path).st_mtime_ns] for path in frameworks.values()]}
+    if load(PREPARED, None) == stamp and os.path.isdir(PROJECT) and os.path.isdir(package):
         return
-    package = os.path.join(RESOURCES, "frontend-ios")
+    copy_sources()
     env = dict(os.environ, SHELL_DIR=PROJECT_DIR, DM_SHELL_FRAMEWORKS="\n".join(frameworks.values()), DM_BUNDLE_ID=BUNDLE,
                DM_TEAM_ID=TEAM, DM_XCODE_DERIVED_DATA=DERIVED, DM_SHELL_PACKAGE=package,
                FONT_PY=os.path.join(RESOURCES, "python/bin/python3"), LANG="en_US.UTF-8",
@@ -445,6 +450,12 @@ def prepare_project(build):
     if code != 0:
         raise Failed("the project could not be made (%s)" % last_line(log))
     save(PREPARED, stamp)
+
+
+def copy_sources():
+    shutil.rmtree(SOURCES, ignore_errors=True)
+    for name in PACKAGES:
+        subprocess.run(["ditto", os.path.join(RESOURCES, name), os.path.join(SOURCES, name)], check=True)
 
 
 def build_unsigned():
@@ -630,7 +641,7 @@ def run_targets(targets, build, retried):
                 try:
                     results.append((t.device.label, carry_out(t, signer, build)))
                 except Failed as e:
-                    results.append((t.device.label, "FAILED: %s%s" % (e, "; the next install tries again" if retried else "")))
+                    results.append((t.device.label, "FAILED: %s%s" % (e, "; tried again later" if retried else "")))
         finally:
             shutil.rmtree(work, ignore_errors=True)
     return results
@@ -660,14 +671,15 @@ def changed_targets(listed, build, images):
     return targets, waiting
 
 
+def named_devices(args, listed):
+    if args.all_devices or not args.device:
+        return [d for d in listed if d.state == "paired"], []
+    found = [(want, next((d for d in listed if want.lower() in (d.name.lower(), d.udid.lower())), None)) for want in args.device]
+    return [d for _, d in found if d], [(want, "FAILED: no paired device by that name or UDID") for want, d in found if not d]
+
+
 def named_targets(args, listed, images):
-    if args.all_devices:
-        picked, unknown = [d for d in listed if d.state == "paired"], []
-    else:
-        found = [(want, next((d for d in listed if want.lower() in (d.name.lower(), d.udid.lower())), None))
-                 for want in args.device]
-        picked = [d for _, d in found if d]
-        unknown = [want for want, d in found if not d]
+    picked, unknown = named_devices(args, listed)
     wanted = [g.strip().upper() for g in (args.games or "").split(",") if g.strip()]
     targets = []
     for d in picked:
@@ -676,7 +688,7 @@ def named_targets(args, listed, images):
         else:
             games = game_set(d, wanted)
             targets.append(Target(d, games, [] if args.no_images or args.app_only else images_of(games, images), True))
-    return targets, [(want, "FAILED: no paired device by that name or UDID") for want in unknown]
+    return targets, unknown
 
 
 def ask(items, question):
@@ -761,7 +773,7 @@ def arguments(argv=None):
     parser.add_argument("--changed", action="store_true", help="every device whose app is from another build, with its recorded games")
     parser.add_argument("--build", action="store_true", help="only prepare and build the app, no device")
     parser.add_argument("--no-build", action="store_true", help="use the app already built for this commit")
-    parser.add_argument("--retry-hours", type=float, default=0, help="with --changed: try devices whose app is open again for this long")
+    parser.add_argument("--retry-hours", type=float, default=0, help="with --changed: try devices whose app is open or whose install failed again for this long")
     parser.add_argument("--retry-until", type=int, default=0, help=argparse.SUPPRESS)
     parser.add_argument("--list", action="store_true", help="the library and what each device has")
     return parser.parse_args(argv)
@@ -771,8 +783,9 @@ def install(args):
     interactive = not (args.device or args.all_devices or args.changed or args.build)
     if not args.games_only and not args.anyway and builds_busy():
         if not interactive:
-            print("Builds is still building a game: run again when it is done, or add --anyway.")
-            return 1, []
+            results = [("Builds", "BUSY: still building a game; run again when it is done, or add --anyway")]
+            print("%s: %s" % results[0])
+            return 1, results
         if input("Builds is still building a game. Continue anyway? [y/N] ").strip().lower() != "y":
             return 0, []
     images = all_images()
@@ -784,7 +797,9 @@ def install(args):
             return 0, []
         listed = devices()
         if args.changed:
+            listed, unknown = named_devices(args, listed)
             targets, results = changed_targets(listed, build, images)
+            results += unknown
         elif interactive:
             targets, results = asked_targets(args, listed, images)
         else:
@@ -802,15 +817,15 @@ def install(args):
     return (1 if any(line.startswith("FAILED") for _, line in results) else 0), results
 
 
-def still_open(results):
-    return any(line.startswith("OPEN") for _, line in results)
+def worth_retrying(results):
+    return any(line.startswith(("OPEN", "FAILED", "BUSY")) for _, line in results)
 
 
 def retry_until(until):
     while time.time() < until:
         time.sleep(RETRY_EVERY)
         print("\n== %s" % time.strftime("%H:%M"), flush=True)
-        if not still_open(install(arguments(["--changed", "--no-build"]))[1]):
+        if not worth_retrying(install(arguments(["--changed", "--no-build"]))[1]):
             break
     return 0
 
@@ -823,12 +838,12 @@ def main():
     if args.retry_until:
         return retry_until(args.retry_until)
     code, results = install(args)
-    if args.changed and args.retry_hours > 0 and still_open(results):
+    if args.changed and args.retry_hours > 0 and worth_retrying(results):
         until = time.time() + args.retry_hours * 3600
         with open(RETRY_LOG, "a") as log:
             subprocess.Popen([sys.executable, os.path.realpath(__file__), "--retry-until", str(int(until))],
                              stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-        print("devices: the open ones are tried every %d min until %s (%s)" % (
+        print("devices: the open or failed ones are tried again every %d min until %s (%s)" % (
             RETRY_EVERY // 60, time.strftime("%H:%M", time.localtime(until)), RETRY_LOG))
     return code
 
