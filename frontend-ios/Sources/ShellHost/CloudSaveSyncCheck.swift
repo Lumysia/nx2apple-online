@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import OnlineKit
 import ShellUI
 
 /// Pre-launch cloud save inspection, backup creation and backup restoration for `ShellHost`, matching the binary format and
@@ -136,14 +137,11 @@ public enum CloudSaveSyncCheck {
 
     /// Mirrors `cloud_path_user` in `save_sync.c`: `<folder>/save.dmsync` (slot 1) or `save_user<slot>.dmsync` (slots 2...8),
     /// under `<folder>/<TITLEID>/` unless `folder` is already named `<TITLEID>`.
-    public static func cloudFileURL(folder: URL, titleID: String, slot: Int = 1) -> URL {
+    public static func cloudFileURL(folder: URL, titleID: String, slot: Int = 1, syncUsers: String? = nil) -> URL {
         let upper = titleID.uppercased()
-        let fileName = ShellPlayerValidation.cloudArchiveName(slot: slot)
-        if folder.lastPathComponent.caseInsensitiveCompare(upper) == .orderedSame {
-            return folder.appendingPathComponent(fileName, isDirectory: false)
-        }
-        return folder.appendingPathComponent(upper, isDirectory: true)
-            .appendingPathComponent(fileName, isDirectory: false)
+        let dir = folder.lastPathComponent.caseInsensitiveCompare(upper) == .orderedSame ? folder : folder.appendingPathComponent(upper, isDirectory: true)
+        let fileName = SaveSyncUsers.fileName(slot: slot, value: syncUsers, slotName: ShellPlayerValidation.cloudArchiveName(slot: slot), in: dir)
+        return dir.appendingPathComponent(fileName ?? ShellPlayerValidation.cloudArchiveName(slot: slot), isDirectory: false)
     }
 
     public static func base(save: URL) -> String? {
@@ -189,12 +187,13 @@ public enum CloudSaveSyncCheck {
     /// placeholder with a bounded wait so launch never hangs indefinitely.
     public static func inspect(cloudFolder: URL, titleID: String, appFolder: URL,
                                slot: Int = 1,
+                               syncUsers: String? = nil,
                                downloadTimeout: TimeInterval = 4.0,
                                fileManager fm: FileManager = .default) -> Report {
         let save = saveURL(in: appFolder, slot: slot)
         let local = localSave(save: save, includeDevice: slot == 1) ?? .empty
         let baseHash = base(save: save)
-        let cloudFile = cloudFileURL(folder: cloudFolder, titleID: titleID, slot: slot)
+        let cloudFile = cloudFileURL(folder: cloudFolder, titleID: titleID, slot: slot, syncUsers: syncUsers)
 
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: cloudFolder.path, isDirectory: &isDir), isDir.boolValue else {

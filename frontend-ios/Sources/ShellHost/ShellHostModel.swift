@@ -2036,8 +2036,9 @@ public struct ShellHostConfig: Sendable {
         }
 
         if let cloudFolder = cloud {
+            let syncUsers = OnlineProfiles.shared.launchEnvironment()[SaveSyncUsers.key]
             let report = await Task.detached(priority: .userInitiated) {
-                CloudSaveSyncCheck.inspect(cloudFolder: cloudFolder, titleID: id, appFolder: gameAppFolder, slot: effectivePlayerSlot)
+                CloudSaveSyncCheck.inspect(cloudFolder: cloudFolder, titleID: id, appFolder: gameAppFolder, slot: effectivePlayerSlot, syncUsers: syncUsers)
             }.value
             guard cloudCheckGeneration == checkGeneration, self.entry(id)?.manifest == manifest else { return .failed(nil) }
             if report.outcome.requiresPrompt {

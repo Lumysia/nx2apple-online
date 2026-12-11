@@ -1,6 +1,7 @@
 import SwiftUI
 import NXCore
 import NXLauncher
+import NXOnline
 
 /// Where each game's save stands with the cloud, for console mode's Cloud saves page. Read only: the same files the desktop's Cloud
 /// saves section reads (GameCloudSaves, CloudSaveSync), so nothing here syncs, writes or asks the network. A game syncs itself when it
@@ -79,13 +80,14 @@ enum ConsoleCloudSaves {
         var title: String
         var titleID: String
         var appPath: String
+        var launch: [String: String] = [:]
     }
 
     /// The games this Mac can play (a complete Mac app): only those sync here. An iPhone-only build or a game not built yet has no
     /// save on this Mac to show. In the library's order.
     @MainActor static func inputs(library: GameLibrary) -> [Input] {
         library.games.filter { $0.isReady && !$0.appPath.isEmpty && SaveEngines.forApp($0.appPath).managesSavesInLauncher }
-            .map { Input(id: $0.id.uuidString, title: $0.name, titleID: $0.titleID, appPath: $0.appPath) }
+            .map { Input(id: $0.id.uuidString, title: $0.name, titleID: $0.titleID, appPath: $0.appPath, launch: CloudSaveFile.nextStart) }
     }
 
     /// Every row, read now on the main thread. The reads are small files (env.txt, the save's attributes, the newest log), but a
@@ -94,15 +96,16 @@ enum ConsoleCloudSaves {
 
     /// The rows for the inputs; safe to call on any thread (it only reads files and the game's preferences domain).
     static func rows(_ inputs: [Input]) -> [ConsoleSaveRow] {
-        inputs.map { row(id: $0.id, title: $0.title, saves: GameCloudSaves(titleID: $0.titleID, appPath: $0.appPath)) }
+        inputs.map { row(id: $0.id, title: $0.title, saves: GameCloudSaves(titleID: $0.titleID, appPath: $0.appPath), launch: $0.launch) }
     }
 
     /// One game's row from its cloud saves setting, its folder and its last session's log.
-    static func row(id: String, title: String, saves: GameCloudSaves) -> ConsoleSaveRow {
+    static func row(id: String, title: String, saves: GameCloudSaves, launch: [String: String] = [:]) -> ConsoleSaveRow {
         var row = ConsoleSaveRow(id: id, title: title, status: .off)
         let setting = saves.setting
         guard let folder = setting.folder else { return row }
-        let check = CloudSaveSync.check(folder: folder, titleID: saves.titleID)
+        let check = CloudSaveSync.check(folder: folder, titleID: saves.titleID,
+                                        name: CloudSaveFile.name(folder: folder, titleID: saves.titleID, slot: 1, app: saves.appPath, environment: launch))
         if check == .missing { row.status = .missingFolder; return row }
         let last = saves.lastSession()
         if case .hasSave(let date?) = check { row.updated = date; row.updatedFrom = .cloudSave }

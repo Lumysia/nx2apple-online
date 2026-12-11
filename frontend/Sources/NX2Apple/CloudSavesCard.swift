@@ -3,6 +3,7 @@ import SwiftUI
 import NXCore
 import NXModel
 import NXLauncher
+import NXOnline
 
 /// The Cloud saves section of a game's settings (#499): the folder the game syncs through and where that was set, Choose
 /// folder and Turn off, a notice when the folder cannot be the one another device uses, and what the last session's log says
@@ -53,7 +54,11 @@ struct CloudSavesCard: View {
         let _ = overrides?.revision
         let setting = shownSetting
         let activeSlot = SaveEngines.forApp(game.appPath, titleID: game.titleID) is DmSaveEngine ? (players?.active.effectiveSlot ?? 1) : 1
-        let check = preview?.check ?? setting.folder.map { CloudSaveSync.check(folder: $0, titleID: game.titleID, slot: activeSlot) }
+        let check = preview?.check ?? setting.folder.map {
+            CloudSaveSync.check(folder: $0, titleID: game.titleID, slot: activeSlot,
+                                name: CloudSaveFile.name(folder: $0, titleID: game.titleID, slot: activeSlot, app: game.appPath,
+                                                         environment: CloudSaveFile.nextStart))
+        }
         let plan = engineManaged ? syncPlan(setting: setting) : nil
         if engineManaged || isMacNativeGames {
             VStack(alignment: .leading, spacing: 10) {
@@ -209,7 +214,9 @@ struct CloudSavesCard: View {
         let legacy = (slot == 1 && effective.source == .libraryFolder) ? mac.legacy : nil
         // DmSaveEngine supports independent cloud sync (`save_user<N>.dmsync`) for all slots 1...8.
         let supportsCloudForPlayer = isDm ? true : (activePlayer?.isDefault ?? true)
-        let cloudFile = URL(fileURLWithPath: CloudSaveSync.saveFile(folder: folder, titleID: game.titleID, slot: slot))
+        guard let cloudPath = CloudSaveFile.path(folder: folder, titleID: game.titleID, slot: slot,
+                                                 environment: isDm ? CloudSaveFile.nextStart : [:]) else { return nil }
+        let cloudFile = URL(fileURLWithPath: cloudPath)
         return CloudSaveNow.SyncPlan(
             titleID: game.titleID,
             gameName: game.displayName(loc.lang),

@@ -526,6 +526,103 @@ def profile_rules():
     ]
 
 
+def cloud_save_name_rules():
+    """Saves sync by who plays (engine patch 9013): the game names its cloud file from DM_SAVE_SYNC_USERS, so every check before
+    and after a start finds the file through the same value (OnlineKit SaveSyncUsers, NXOnline CloudSaveFile)."""
+    sync = 'frontend/Sources/NXCore/CloudSaveSync.swift'
+    gate = 'frontend/Sources/NX2Apple/CloudSaveGate.swift'
+    card = 'frontend/Sources/NX2Apple/CloudSavesCard.swift'
+    console = 'frontend/Sources/NX2Apple/ConsoleCloudSaves.swift'
+    desktop = 'frontend/Sources/NX2Apple/LiveConsoleDriver+Desktop.swift'
+    shell = 'frontend-ios/Sources/ShellHost/CloudSaveSyncCheck.swift'
+    model = 'frontend-ios/Sources/ShellHost/ShellHostModel.swift'
+    return [
+        r(sync, '    package static func saveFile(folder: String, titleID: String, slot: Int = 1) -> String {\n'
+                '        let id = titleID.uppercased()\n'
+                '        let name = AccountUsersRegistry.cloudArchiveName(slot: slot)\n'
+                '        return (folder as NSString).lastPathComponent.uppercased() == id ? folder + "/" + name : folder + "/" + id + "/" + name\n'
+                '    }\n',
+          '    package static func saveFile(folder: String, titleID: String, slot: Int = 1, name: String? = nil) -> String {\n'
+          '        titleFolder(folder: folder, titleID: titleID) + "/" + (name ?? AccountUsersRegistry.cloudArchiveName(slot: slot))\n'
+          '    }\n\n'
+          '    package static func titleFolder(folder: String, titleID: String) -> String {\n'
+          '        let id = titleID.uppercased()\n'
+          '        return (folder as NSString).lastPathComponent.uppercased() == id ? folder : folder + "/" + id\n'
+          '    }\n'),
+        r(gate, 'import Foundation\nimport NXCore\n', 'import Foundation\nimport NXCore\nimport NXOnline\n'),
+        r(sync, '    package static func check(folder: String, titleID: String, slot: Int = 1, fm: FileManager = .default) -> FolderCheck {\n',
+          '    package static func check(folder: String, titleID: String, slot: Int = 1, name: String? = nil, fm: FileManager = .default) -> FolderCheck {\n'),
+        r(sync, '        let file = saveFile(folder: folder, titleID: titleID, slot: slot)\n        guard fm.fileExists(atPath: file) else { return .noSave }\n',
+          '        let file = saveFile(folder: folder, titleID: titleID, slot: slot, name: name)\n        guard fm.fileExists(atPath: file) else { return .noSave }\n'),
+        r(card, '        let check = preview?.check ?? setting.folder.map { CloudSaveSync.check(folder: $0, titleID: game.titleID, slot: activeSlot) }\n',
+          '        let check = preview?.check ?? setting.folder.map {\n'
+          '            CloudSaveSync.check(folder: $0, titleID: game.titleID, slot: activeSlot,\n'
+          '                                name: CloudSaveFile.name(folder: $0, titleID: game.titleID, slot: activeSlot, app: game.appPath,\n'
+          '                                                         environment: CloudSaveFile.nextStart))\n'
+          '        }\n'),
+        r(console, 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
+        r(console, '        var appPath: String\n    }\n', '        var appPath: String\n        var launch: [String: String] = [:]\n    }\n'),
+        r(console, '            .map { Input(id: $0.id.uuidString, title: $0.name, titleID: $0.titleID, appPath: $0.appPath) }\n',
+          '            .map { Input(id: $0.id.uuidString, title: $0.name, titleID: $0.titleID, appPath: $0.appPath, launch: CloudSaveFile.nextStart) }\n'),
+        r(console, '        inputs.map { row(id: $0.id, title: $0.title, saves: GameCloudSaves(titleID: $0.titleID, appPath: $0.appPath)) }\n',
+          '        inputs.map { row(id: $0.id, title: $0.title, saves: GameCloudSaves(titleID: $0.titleID, appPath: $0.appPath), launch: $0.launch) }\n'),
+        r(console, '    static func row(id: String, title: String, saves: GameCloudSaves) -> ConsoleSaveRow {\n',
+          '    static func row(id: String, title: String, saves: GameCloudSaves, launch: [String: String] = [:]) -> ConsoleSaveRow {\n'),
+        r(console, '        let check = CloudSaveSync.check(folder: folder, titleID: saves.titleID)\n',
+          '        let check = CloudSaveSync.check(folder: folder, titleID: saves.titleID,\n'
+          '                                        name: CloudSaveFile.name(folder: folder, titleID: saves.titleID, slot: 1, app: saves.appPath, environment: launch))\n'),
+        r(desktop, 'import NXCore\nimport NXModel\n', 'import NXCore\nimport NXModel\nimport NXOnline\n'),
+        r(desktop, '            ? ConsoleCloudSaves.row(id: gameID, title: game.name, saves: GameCloudSaves(titleID: game.titleID, appPath: game.appPath)) : nil\n',
+          '            ? ConsoleCloudSaves.row(id: gameID, title: game.name, saves: GameCloudSaves(titleID: game.titleID, appPath: game.appPath),\n'
+          '                                    launch: CloudSaveFile.nextStart) : nil\n'),
+        r(gate, '            guard let folder = CloudSaveSync.folder(for: environment[engine.syncKey]) else { return nil }\n'
+                '            let save = environment[engine.saveKey].map { URL(fileURLWithPath: $0) } ?? mac.save\n'
+                '            start = CloudSaveStart(titleID: game.titleID, gameName: game.name,\n'
+                '                                   cloudFile: URL(fileURLWithPath: CloudSaveSync.saveFile(folder: folder, titleID: game.titleID)),\n',
+          '            guard let folder = CloudSaveSync.folder(for: environment[engine.syncKey]),\n'
+          '                  let cloudFile = CloudSaveFile.path(folder: folder, titleID: game.titleID, slot: 1, environment: environment) else { return nil }\n'
+          '            let save = environment[engine.saveKey].map { URL(fileURLWithPath: $0) } ?? mac.save\n'
+          '            start = CloudSaveStart(titleID: game.titleID, gameName: game.name,\n'
+          '                                   cloudFile: URL(fileURLWithPath: cloudFile),\n'),
+        r(gate, '            start = CloudSaveStart(titleID: game.titleID, gameName: game.name,\n'
+                '                                   cloudFile: URL(fileURLWithPath: CloudSaveSync.saveFile(folder: folder, titleID: game.titleID, slot: slot)),\n',
+          '            guard let cloudFile = CloudSaveFile.path(folder: folder, titleID: game.titleID, slot: slot,\n'
+          '                                                     environment: engine is DmSaveEngine ? environment : [:]) else { return nil }\n'
+          '            start = CloudSaveStart(titleID: game.titleID, gameName: game.name,\n'
+          '                                   cloudFile: URL(fileURLWithPath: cloudFile),\n'),
+        r(card, 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
+        r(card, '        let cloudFile = URL(fileURLWithPath: CloudSaveSync.saveFile(folder: folder, titleID: game.titleID, slot: slot))\n',
+          '        guard let cloudPath = CloudSaveFile.path(folder: folder, titleID: game.titleID, slot: slot,\n'
+          '                                                 environment: isDm ? CloudSaveFile.nextStart : [:]) else { return nil }\n'
+          '        let cloudFile = URL(fileURLWithPath: cloudPath)\n'),
+        r(shell, 'import Foundation\nimport ShellUI\n', 'import Foundation\nimport OnlineKit\nimport ShellUI\n'),
+        r(shell, '    public static func cloudFileURL(folder: URL, titleID: String, slot: Int = 1) -> URL {\n'
+                 '        let upper = titleID.uppercased()\n'
+                 '        let fileName = ShellPlayerValidation.cloudArchiveName(slot: slot)\n'
+                 '        if folder.lastPathComponent.caseInsensitiveCompare(upper) == .orderedSame {\n'
+                 '            return folder.appendingPathComponent(fileName, isDirectory: false)\n'
+                 '        }\n'
+                 '        return folder.appendingPathComponent(upper, isDirectory: true)\n'
+                 '            .appendingPathComponent(fileName, isDirectory: false)\n'
+                 '    }\n',
+          '    public static func cloudFileURL(folder: URL, titleID: String, slot: Int = 1, syncUsers: String? = nil) -> URL {\n'
+          '        let upper = titleID.uppercased()\n'
+          '        let dir = folder.lastPathComponent.caseInsensitiveCompare(upper) == .orderedSame ? folder : folder.appendingPathComponent(upper, isDirectory: true)\n'
+          '        let fileName = SaveSyncUsers.fileName(slot: slot, value: syncUsers, slotName: ShellPlayerValidation.cloudArchiveName(slot: slot), in: dir)\n'
+          '        return dir.appendingPathComponent(fileName ?? ShellPlayerValidation.cloudArchiveName(slot: slot), isDirectory: false)\n'
+          '    }\n'),
+        r(shell, '                               slot: Int = 1,\n                               downloadTimeout: TimeInterval = 4.0,\n',
+          '                               slot: Int = 1,\n                               syncUsers: String? = nil,\n                               downloadTimeout: TimeInterval = 4.0,\n'),
+        r(shell, '        let cloudFile = cloudFileURL(folder: cloudFolder, titleID: titleID, slot: slot)\n',
+          '        let cloudFile = cloudFileURL(folder: cloudFolder, titleID: titleID, slot: slot, syncUsers: syncUsers)\n'),
+        r(model, '        if let cloudFolder = cloud {\n            let report = await Task.detached(priority: .userInitiated) {\n'
+                 '                CloudSaveSyncCheck.inspect(cloudFolder: cloudFolder, titleID: id, appFolder: gameAppFolder, slot: effectivePlayerSlot)\n',
+          '        if let cloudFolder = cloud {\n            let syncUsers = OnlineProfiles.shared.launchEnvironment()[SaveSyncUsers.key]\n'
+          '            let report = await Task.detached(priority: .userInitiated) {\n'
+          '                CloudSaveSyncCheck.inspect(cloudFolder: cloudFolder, titleID: id, appFolder: gameAppFolder, slot: effectivePlayerSlot, syncUsers: syncUsers)\n'),
+    ]
+
+
 def load(root=ROOT):
     return json.loads((root / 'fork/fork.json').read_text(encoding='utf-8'))
 
@@ -974,6 +1071,7 @@ def rules(fork):
         Copy('frontend-ios/AppIcon.png', 'fork/icon/AppIcon.png'),
         *flaky_wait_rules(),
         *profile_rules(),
+        *cloud_save_name_rules(),
         *ios_profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
           '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)\n'

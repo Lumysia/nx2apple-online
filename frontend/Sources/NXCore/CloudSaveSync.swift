@@ -64,10 +64,13 @@ package enum CloudSaveSync {
 
     /// `<folder>/<TITLE ID>/save.dmsync` (slot 1) or `save_user<slot>.dmsync` (slots 2...8),
     /// or `<folder>/<archive>` when the folder is already named after the title ID.
-    package static func saveFile(folder: String, titleID: String, slot: Int = 1) -> String {
+    package static func saveFile(folder: String, titleID: String, slot: Int = 1, name: String? = nil) -> String {
+        titleFolder(folder: folder, titleID: titleID) + "/" + (name ?? AccountUsersRegistry.cloudArchiveName(slot: slot))
+    }
+
+    package static func titleFolder(folder: String, titleID: String) -> String {
         let id = titleID.uppercased()
-        let name = AccountUsersRegistry.cloudArchiveName(slot: slot)
-        return (folder as NSString).lastPathComponent.uppercased() == id ? folder + "/" + name : folder + "/" + id + "/" + name
+        return (folder as NSString).lastPathComponent.uppercased() == id ? folder : folder + "/" + id
     }
 
     /// The player's env.txt with its first `DM_SAVE_SYNC` line set to `value`, or the line added at the end when it has none.
@@ -86,10 +89,10 @@ package enum CloudSaveSync {
     /// What the folder holds for the game: a notice before the first play, so a wrong folder shows (#490).
     package enum FolderCheck: Equatable { case missing, noSave, hasSave(Date?) }
 
-    package static func check(folder: String, titleID: String, slot: Int = 1, fm: FileManager = .default) -> FolderCheck {
+    package static func check(folder: String, titleID: String, slot: Int = 1, name: String? = nil, fm: FileManager = .default) -> FolderCheck {
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: folder, isDirectory: &isDir), isDir.boolValue else { return .missing }
-        let file = saveFile(folder: folder, titleID: titleID, slot: slot)
+        let file = saveFile(folder: folder, titleID: titleID, slot: slot, name: name)
         guard fm.fileExists(atPath: file) else { return .noSave }
         return .hasSave((try? fm.attributesOfItem(atPath: file))?[.modificationDate] as? Date)
     }

@@ -284,21 +284,19 @@ public final class OnlineProfiles: ObservableObject {
     }
 
     public func saveSyncUsers(slots: [(id: String, slot: Int)]) -> String {
-        var entries = Array(repeating: "", count: 8)
+        var entries = Array(repeating: SaveSyncUsers.Entry.slotName, count: 8)
         for (id, slot) in slots where (1...8).contains(slot) {
-            if !isOnline(id) { entries[slot - 1] = "-"; continue }
+            if !isOnline(id) { entries[slot - 1] = .off; continue }
             guard let person = profiles[id]?.person else { continue }
-            let stem = "p_" + VlanBridge.networkAccountID(person: person)
-            entries[slot - 1] = slot == 1 ? stem + ":save" : stem + ":save_user\(slot)"
+            entries[slot - 1] = .named("p_" + VlanBridge.networkAccountID(person: person), old: slot == 1 ? "save" : "save_user\(slot)")
         }
-        while entries.last == "" { entries.removeLast() }
-        return entries.joined(separator: ",")
+        return SaveSyncUsers.value(entries)
     }
 
     public func gameEnvironment(name: String, slot: Int, slots: [(id: String, slot: Int)]) -> [String: String] {
         var environment: [String: String] = [:]
         let sync = saveSyncUsers(slots: slots)
-        if !sync.isEmpty { environment["DM_SAVE_SYNC_USERS"] = sync }
+        if !sync.isEmpty { environment[SaveSyncUsers.key] = sync }
         environment.merge(RoomProfile.environment(name: name, picture: picture(current), animal: animal(current), color: color(current),
                                                   ring: p2p.devices.first(where: \.this)?.color, in: folder(current))) { _, new in new }
         return environment
