@@ -890,9 +890,9 @@ def rules(fork):
           '        RunningGames.titles = { [config] in config.activeRunningGameID().map { [$0] } ?? [] }\n'
           '        RunningGames.quit = { [config] _ in config.requestStopRunningGame() }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', '                    heroPrimary(game)\n                    heroEngineMenu(game)\n',
-          '                    heroPlay(game)\n                    heroEngineMenu(game)\n                    heroSecondPlay(game)\n'),
+          '                    heroPlay(game)\n                    heroEngineMenu(game)\n                    heroPlayTogether(game)\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'HStack(spacing: 12) { heroPrimary(game); heroEngineMenu(game); heroManage(game) }',
-          'HStack(spacing: 12) { heroPlay(game); heroEngineMenu(game); heroSecondPlay(game); heroManage(game) }'),
+          'HStack(spacing: 12) { heroPlay(game); heroEngineMenu(game); heroPlayTogether(game); heroManage(game) }'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', '    private func heroManage(_ game: LibraryGame) -> some View {\n',
           '    @ViewBuilder private func heroPlay(_ game: LibraryGame) -> some View {\n'
           '        if game.primary == .play && game.isReady && !isLaunchingMacGame(game) {\n'
@@ -913,17 +913,8 @@ def rules(fork):
           '            heroPrimary(game)\n'
           '        }\n'
           '    }\n\n'
-          '    @ViewBuilder private func heroSecondPlay(_ game: LibraryGame) -> some View {\n'
-          '        if game.primary == .play && game.isReady {\n'
-          '            heroSecondary(loc.t("online.playOffline"), symbol: "play", id: "hero.offline", enabled: !launching, help: loc.t("online.playOffline")) {\n'
-          '                primaryAction(game)\n'
-          '            }\n'
-          '        } else {\n'
-          '            heroPlayTogether(game)\n'
-          '        }\n'
-          '    }\n\n'
           '    @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {\n'
-          '        if game.isReady && game.primary != .openOnDevice {\n'
+          '        if game.isReady && game.primary != .openOnDevice && game.primary != .play {\n'
           '            PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {\n'
           '                heroSecondary($0, symbol: "person.2.fill", id: "hero.together", enabled: true, help: loc.t("online.rooms.title"), action: $1)\n'
           '            }\n'
@@ -987,11 +978,6 @@ def rules(fork):
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
           '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)\n'
           '            .sheet(isPresented: $choosingRoom) { PlaySheet(titleID: game.id, name: game.title, version: game.version, play: primary) }\n'
-          '            if playsOnline {\n'
-          '                PlayOfflineButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)\n'
-          '                    .glassEffectID("offline", in: namespace)\n'
-          '                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)\n'
-          '            }\n'
           '            if let settings {\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
           '            Button(action: launch) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
