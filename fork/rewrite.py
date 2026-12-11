@@ -630,7 +630,7 @@ def amiibo_folder_rules():
     return [
         r(start, '        if !NxkitLaunch.isNxkit(app: game.appPath) {\n            environment.merge(MacMenuText.environment(lang: lang)) { $1 }\n',
           '        if !NxkitLaunch.isNxkit(app: game.appPath) {\n            environment.merge(MacMenuText.environment(lang: lang)) { $1 }\n'
-          '            environment["DM_AMIIBO_DIR"] = AmiiboStoreFiles.macFolder(titleID: game.titleID,\n'
+          '            environment["DM_AMIIBO_DIR"] = AmiiboFiles.macFolder(titleID: game.titleID,\n'
           '                                                                      support: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]).path\n'),
         r(plan, '        env["DM_SAVE"] = save.path\n',
           '        env["DM_SAVE"] = save.path\n        env["DM_AMIIBO_DIR"] = gdir.appendingPathComponent("amiibo", isDirectory: true).path\n'),
