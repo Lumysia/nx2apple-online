@@ -38,20 +38,7 @@ struct OnlineMyProfileView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if p2p.ready {
-                    if let phrase = p2p.recoveryPhrase { RecoveryPhraseSection(p2p: p2p, phrase: phrase) }
-                    playerCard
-                    visibilitySection
-                    profilesSection
-                    DevicesSection(p2p: p2p)
-                    ForgetIdentitySection(friends: friends)
-                    OnlineSettingsSection()
-                } else {
-                    profileCard
-                    profilesSection
-                    PlayerGateSections(friends: friends, showsFace: false)
-                    OnlineSettingsSection()
-                }
+                ForEach(MyProfilePart.allCases, id: \.self) { section($0) }
             }
             .onlineForm()
             .onlineTitle(ShellStrings.text("My profile"))
@@ -68,6 +55,41 @@ struct OnlineMyProfileView: View {
         .onlineSheet("onl.profile.done")
         .presentationSizing(.form)
         .presentationDragIndicator(.visible)
+    }
+
+    @ViewBuilder private func section(_ part: MyProfilePart) -> some View {
+        switch part {
+        case .players:
+            profilesSection
+        case .recoveryPhrase:
+            if p2p.ready, let phrase = p2p.recoveryPhrase { RecoveryPhraseSection(p2p: p2p, phrase: phrase) }
+        case .player:
+            if p2p.ready {
+                playerCard
+                visibilitySection
+            } else {
+                profileCard
+                PlayerGateSections(friends: friends, showsFace: false)
+            }
+        case .blocked:
+            if p2p.ready, !friends.blocked.isEmpty {
+                Section {
+                    NavigationLink {
+                        BlockedPlayersView(friends: friends)
+                    } label: {
+                        SettingsLinkRow(title: ShellStrings.text("Blocked players"), symbol: "nosign", value: String(friends.blocked.count))
+                    }
+                    .accessibilityIdentifier("profile.blocked")
+                }
+            }
+        case .thisDevice:
+            if p2p.ready {
+                DevicesSection(p2p: p2p)
+                ForgetIdentitySection(friends: friends)
+            }
+        case .onlineSettings:
+            OnlineSettingsSection()
+        }
     }
 
     private var playerCard: some View {
