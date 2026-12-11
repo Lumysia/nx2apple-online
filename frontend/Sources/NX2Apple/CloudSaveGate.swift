@@ -1,5 +1,6 @@
 import Foundation
 import NXCore
+import NXOnline
 
 /// What the check before a start (#957) needs of a Mac game with cloud saves: the cloud's file, this Mac's save, and whether the
 /// game's engine follows the player's choice.
@@ -51,10 +52,11 @@ struct CloudSaveStart: Equatable {
         let mac = SaveTransfer.macSave(titleID: game.titleID, appPath: game.appPath, engine: engine)
         var start: CloudSaveStart
         if let report = engine.reportCommand(app: game.appPath, wait: reportWait) {
-            guard let folder = CloudSaveSync.folder(for: environment[engine.syncKey]) else { return nil }
+            guard let folder = CloudSaveSync.folder(for: environment[engine.syncKey]),
+                  let cloudFile = CloudSaveFile.path(folder: folder, titleID: game.titleID, slot: 1, environment: environment) else { return nil }
             let save = environment[engine.saveKey].map { URL(fileURLWithPath: $0) } ?? mac.save
             start = CloudSaveStart(titleID: game.titleID, gameName: game.name,
-                                   cloudFile: URL(fileURLWithPath: CloudSaveSync.saveFile(folder: folder, titleID: game.titleID)),
+                                   cloudFile: URL(fileURLWithPath: cloudFile),
                                    save: save, scanned: save, takesChoice: engine.takesChoice(app: game.appPath))
             start.report = report
             start.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
@@ -78,8 +80,10 @@ struct CloudSaveStart: Equatable {
                CloudSaveCheck.localSave(save: legacy, includeDevice: true)?.hash != nil {
                 scanned = legacy
             }
+            guard let cloudFile = CloudSaveFile.path(folder: folder, titleID: game.titleID, slot: slot,
+                                                     environment: engine is DmSaveEngine ? environment : [:]) else { return nil }
             start = CloudSaveStart(titleID: game.titleID, gameName: game.name,
-                                   cloudFile: URL(fileURLWithPath: CloudSaveSync.saveFile(folder: folder, titleID: game.titleID, slot: slot)),
+                                   cloudFile: URL(fileURLWithPath: cloudFile),
                                    save: save, scanned: scanned, takesChoice: engine.takesChoice(app: game.appPath))
             start.includeDevice = includeDevice
         }

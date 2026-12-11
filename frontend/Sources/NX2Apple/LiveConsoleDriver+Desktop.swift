@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import NXCore
 import NXModel
+import NXOnline
 
 /// What console mode takes from the desktop launcher, through the same stores and files the desktop uses, so a change here shows
 /// there and back: a game's mods (GameLibrary.setMod), its cheats (CheatFiles), its options back to the defaults (SavedChoices and
@@ -60,7 +61,8 @@ extension LiveConsoleDriver {
         let settings = state.games[i].settings
         state.games[i].canReset = game.hasLauncherOptions || SavedChoices(app: game.appPath, titleID: game.titleID).hasChoices(settings)
         state.games[i].save = game.isReady
-            ? ConsoleCloudSaves.row(id: gameID, title: game.name, saves: GameCloudSaves(titleID: game.titleID, appPath: game.appPath)) : nil
+            ? ConsoleCloudSaves.row(id: gameID, title: game.name, saves: GameCloudSaves(titleID: game.titleID, appPath: game.appPath),
+                                    launch: CloudSaveFile.nextStart) : nil
     }
 
     /// The cheats file for the build the game has, as CheatsView shows it: headings, always-on rows and switches.
