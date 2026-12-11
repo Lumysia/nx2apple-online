@@ -150,6 +150,7 @@
   "online.mail.noSecurity": "なし",
   "online.mail.saveAccount": "保存",
   "online.mail.stopAccount": "使うのをやめる",
+  "online.mail.stopAsk": "保存したログイン名とパスワードはこのデバイスから削除され、メールは再び chatmail サーバーを通ります。",
   "online.mail.badAddress": "me@example.org のように、アドレス全体を入力してください。",
   "online.mail.badHost": "サーバー名ではありません。mail.example.org のように入力してください。",
   "online.mail.badPort": "ポートは 1〜65535 の数字です。",

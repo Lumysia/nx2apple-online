@@ -31,16 +31,16 @@ struct OpenRoomForm: View {
             if isPublic {
                 if let version {
                     LobbyPlaces(places: $places)
-                    Text(String(format: loc.t("online.lobby.note"), version)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    Text(String(format: loc.t("online.lobby.note"), version)).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                     OnlineField(placeholder: loc.t("online.lobby.notePlaceholder"), text: $note, label: loc.t("online.lobby.noteLabel"), onSubmit: open)
                         .onChange(of: note) { value in if value.count > Self.noteLimit { note = String(value.prefix(Self.noteLimit)) } }
                 } else {
-                    Text(loc.t("online.lobby.noVersion")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    Text(loc.t("online.lobby.noVersion")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text(String(format: loc.t("online.rooms.hostNote"), name)).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                Text(String(format: loc.t("online.rooms.hostNote"), name)).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if failed, let reason = p2p.notice?.reason {

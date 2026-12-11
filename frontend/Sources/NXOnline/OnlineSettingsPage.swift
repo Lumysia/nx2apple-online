@@ -25,6 +25,23 @@ struct OnlineSettingsPage: View {
 
     var body: some View {
         CardPageHeading(loc.t("online.settings.title"), note: loc.t("online.settings.note"))
+        ForEach(OnlineSettingsPart.allCases, id: \.self) { part in
+            section(part)
+        }
+    }
+
+    @ViewBuilder private func section(_ part: OnlineSettingsPart) -> some View {
+        switch part {
+        case .chats: chats
+        case .email: if friends.p2p.ready { EmailCard() }
+        case .networkCheck: networkCheck
+        case .relays: RelayListCard(kind: .relay)
+        case .boards: RelayListCard(kind: .board)
+        case .pkarr: RelayListCard(kind: .pkarr)
+        }
+    }
+
+    private var chats: some View {
         CardGroup(loc.t("online.settings.chats")) {
             CardRow(loc.t("online.settings.readReceipts"), detail: loc.t("online.settings.readReceiptsNote")) {
                 Toggle(loc.t("online.settings.readReceipts"), isOn: Binding(get: { receipts }, set: setReceipts))
@@ -34,7 +51,9 @@ struct OnlineSettingsPage: View {
             }
         }
         .task { receipts = await friends.p2p.readReceipts() }
-        if friends.p2p.ready { EmailCard() }
+    }
+
+    private var networkCheck: some View {
         CardGroup(loc.t("online.networkCheck.title")) {
             CardRow(loc.t("online.networkCheck.title"), detail: loc.t("online.networkCheck.detail")) {
                 HStack(spacing: DS.Space.s) {
@@ -47,7 +66,6 @@ struct OnlineSettingsPage: View {
             if let report { reportBox(report) }
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
-        RelaysCards()
     }
 
     private func setReceipts(_ on: Bool) {

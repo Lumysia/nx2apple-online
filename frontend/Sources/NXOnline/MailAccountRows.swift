@@ -13,6 +13,7 @@ struct MailAccountRows: View {
     @State private var open = false
     @State private var form = MailAccountForm()
     @State private var saving = false
+    @State private var stopping = false
     @State private var shown: MailAccountForm.Problem?
 
     private var saved: MailAccount? { p2p.mail?.account }
@@ -33,16 +34,24 @@ struct MailAccountRows: View {
                 server("IMAP", host: $form.imapHost, port: $form.imapPort, security: $form.imapSecurity, problems: (.imapHost, .imapPort))
                 server("SMTP", host: $form.smtpHost, port: $form.smtpPort, security: $form.smtpSecurity, problems: (.smtpHost, .smtpPort))
                 if let shown { DSRowMessageView(.warning(loc.t(Self.key(shown)))) }
-                HStack(spacing: DS.Space.s) {
-                    if saved != nil {
-                        Button(loc.t("online.mail.stopAccount"), action: stop)
-                            .padTarget("online.mail.stopAccount", scope: "main", activate: stop)
+                if stopping {
+                    DSRowMessageView(.warning(loc.t("online.mail.stopAsk")))
+                    DSSheetConfirmButtons(cancelTitle: loc.t("online.friends.cancel"), confirmTitle: loc.t("online.mail.stopAccount"),
+                                          role: .destructive, scope: "main", cancel: { stopping = false }, confirm: stop)
+                } else {
+                    HStack(spacing: DS.Space.s) {
+                        if saved != nil {
+                            Button(loc.t("online.mail.stopAccount")) { stopping = true }
+                                .buttonStyle(DSDestructiveButtonStyle())
+                                .padTarget("online.mail.stopAccount", scope: "main") { stopping = true }
+                        }
+                        Spacer(minLength: DS.Space.s)
+                        if saving { ProgressView().controlSize(.small) }
+                        Button(action: save) { Text(loc.t("online.mail.saveAccount")).font(DS.Font.bodyStrong).padding(.horizontal, DS.Space.m) }
+                            .buttonStyle(DSPrimaryButtonStyle())
+                            .disabled(saving || p2p.mail == nil)
+                            .padTarget("online.mail.saveAccount", scope: "main", enabled: !saving && p2p.mail != nil, activate: save)
                     }
-                    Spacer(minLength: DS.Space.s)
-                    if saving { ProgressView().controlSize(.small) }
-                    Button(loc.t("online.mail.saveAccount"), action: save)
-                        .disabled(saving || p2p.mail == nil)
-                        .padTarget("online.mail.saveAccount", scope: "main", enabled: !saving && p2p.mail != nil, activate: save)
                 }
             }
             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
@@ -95,6 +104,7 @@ struct MailAccountRows: View {
     }
 
     private func stop() {
+        stopping = false
         Task { await p2p.stopUsingMailAccount(); open = false }
     }
 }

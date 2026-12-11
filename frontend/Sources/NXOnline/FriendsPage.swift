@@ -293,7 +293,7 @@ package struct FriendsPage: View {
                     .help(loc.t("online.friends.decline")).accessibilityLabel(loc.t("online.friends.decline"))
                     .padTarget("friends.decline.\(player.id)", scope: "main") { act(.decline, player) }
                 Button { act(.accept, player) } label: { Image(systemName: "checkmark") }
-                    .buttonStyle(LauncherIconButtonStyle(size: 28, selected: true))
+                    .buttonStyle(LauncherIconButtonStyle(size: 28))
                     .help(loc.t("online.friends.accept")).accessibilityLabel(loc.t("online.friends.accept"))
                     .padTarget("friends.accept.\(player.id)", scope: "main") { act(.accept, player) }
             }

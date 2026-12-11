@@ -30,10 +30,10 @@ struct CountBadge: View {
     var body: some View {
         if count > 0 {
             Text(count > 9 ? "9+" : String(count))
-                .font(.system(size: 10, weight: .bold)).monospacedDigit()
-                .foregroundStyle(.white)
+                .font(DS.Font.footnote.weight(.bold)).monospacedDigit()
+                .foregroundStyle(DS.Color.statusErrorOn)
                 .padding(.horizontal, 5).frame(minWidth: 16, minHeight: 16)
-                .background(Color.red, in: Capsule())
+                .background(DS.Color.statusErrorFill, in: Capsule())
                 .accessibilityLabel(String(count))
         }
     }

@@ -3594,6 +3594,7 @@
   "online.mail.starting": "正在连接…",
   "online.mail.status": "状态",
   "online.mail.stopAccount": "停止使用",
+  "online.mail.stopAsk": "保存的登录名和密码会从这台设备上删除，邮件重新通过 chatmail 服务器发送。",
   "online.mail.title": "邮件投递",
   "online.networkCheck.copy": "复制",
   "online.networkCheck.detail": "测试与中继以及每位好友设备之间的连接，需要几秒钟。",

@@ -150,6 +150,7 @@
   "online.mail.noSecurity": "Aucune",
   "online.mail.saveAccount": "Enregistrer",
   "online.mail.stopAccount": "Ne plus l’utiliser",
+  "online.mail.stopAsk": "L’identifiant et le mot de passe enregistrés sont supprimés de cet appareil, et les e-mails repassent par les serveurs chatmail.",
   "online.mail.badAddress": "Saisissez l’adresse complète, comme me@example.org.",
   "online.mail.badHost": "Ce n’est pas un nom de serveur. Saisissez-en un comme mail.example.org.",
   "online.mail.badPort": "Un port est un nombre de 1 à 65535.",

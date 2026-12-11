@@ -24,17 +24,32 @@ package struct MyProfilePage: View {
     package var body: some View {
         LauncherPageScroll(memoryKey: "profile") {
             CardPageHeading(loc.t("profile.title"), note: loc.t("profile.note"))
+            ForEach(MyProfilePart.allCases, id: \.self) { part in
+                section(part)
+            }
+        }
+        .task { await p2p.open() }
+    }
+
+    @ViewBuilder private func section(_ part: MyProfilePart) -> some View {
+        switch part {
+        case .players:
             ProfilesCard()
+        case .recoveryPhrase:
+            if p2p.ready, !p2p.offline, let phrase = p2p.recoveryPhrase { RecoveryPhraseCard(p2p: p2p, phrase: phrase) }
+        case .player:
             if p2p.offline {
                 OfflineProfileCard()
             } else if p2p.ready {
-                if let phrase = p2p.recoveryPhrase { RecoveryPhraseCard(p2p: p2p, phrase: phrase) }
                 profile
-                if !friends.blocked.isEmpty { blocked }
-                ThisDeviceCard(p2p: p2p)
             } else {
                 PlayerSetupCard(p2p: p2p)
             }
+        case .blocked:
+            if p2p.ready, !p2p.offline, !friends.blocked.isEmpty { blocked }
+        case .thisDevice:
+            if p2p.ready, !p2p.offline { ThisDeviceCard(p2p: p2p) }
+        case .onlineSettings:
             CardGroup(loc.t("online.settings.title")) {
                 CardRow(loc.t("online.settings.title"), detail: loc.t("online.settings.note"), open: false) {
                     Button(loc.t("online.settings.open"), action: OnlineNavigation.shared.openSettings)
@@ -43,7 +58,6 @@ package struct MyProfilePage: View {
             }
             .buttonStyle(LauncherSecondaryButtonStyle())
         }
-        .task { await p2p.open() }
     }
 
     private var profile: some View {
@@ -81,6 +95,7 @@ package struct MyProfilePage: View {
                             .disabled(friends.me?.friendCode.isEmpty ?? true)
                             .padTarget("profile.copyCode", scope: "main") { OwnFriendCode.copy(friends) }
                         CopyButton(id: "profile.copy", title: loc.t("online.friends.copy"), copiedTitle: loc.t("online.friends.copied"), action: copyCode)
+                            .buttonStyle(DSPrimaryButtonStyle())
                             .disabled(friends.me == nil)
                             .padTarget("profile.copy", scope: "main", activate: copyCode)
                     }

@@ -3594,6 +3594,7 @@
   "online.mail.starting": "Connexion…",
   "online.mail.status": "État",
   "online.mail.stopAccount": "Ne plus l’utiliser",
+  "online.mail.stopAsk": "L’identifiant et le mot de passe enregistrés sont supprimés de cet appareil, et les e-mails repassent par les serveurs chatmail.",
   "online.mail.title": "Distribution par e-mail",
   "online.networkCheck.copy": "Copier",
   "online.networkCheck.detail": "Teste la connexion aux relais et à chaque appareil de vos amis. Prend quelques secondes.",

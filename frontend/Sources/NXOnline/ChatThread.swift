@@ -80,7 +80,7 @@ struct ChatThread: View {
             if let me = p2p.me { FriendAvatar(me, friends: friends, size: 36) }
             VStack(alignment: .leading, spacing: DS.Space.xxs) {
                 Text(name).font(DS.Font.headline).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
-                Text(loc.t("friends.saved.note")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                Text(loc.t("friends.saved.note")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(2)
             }
             Spacer(minLength: DS.Space.s)
             moreMenu

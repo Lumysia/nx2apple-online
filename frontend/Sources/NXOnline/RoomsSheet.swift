@@ -26,7 +26,7 @@ struct RoomsEntry: View {
                 VStack(spacing: DS.Space.s) { buttons }
             }
             if version == nil {
-                Text(loc.t("online.lobby.noVersion")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                Text(loc.t("online.lobby.noVersion")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

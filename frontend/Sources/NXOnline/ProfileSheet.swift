@@ -51,7 +51,7 @@ struct ProfileSheet: View {
                 ForEach(players.profiles) { profile in card(profile) }
                 addCard
             }
-            Text(loc.t("players.cloudNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+            Text(loc.t("players.cloudNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             CardDivider()
             HStack(spacing: DS.Space.s) {

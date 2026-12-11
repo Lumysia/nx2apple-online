@@ -45,7 +45,7 @@ struct RoomInviteCard: View {
             GameIcon(titleID: invite.titleID, size: 40)
             VStack(alignment: .leading, spacing: DS.Space.xxs) {
                 Text(game).font(DS.Font.bodyStrong).foregroundStyle(DS.Color.textPrimary).lineLimit(1)
-                Text(detail).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(1)
+                Text(detail).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary).lineLimit(2)
             }
             Spacer(minLength: DS.Space.s)
             if case .open = state {
@@ -57,7 +57,7 @@ struct RoomInviteCard: View {
         }
         .padding(DS.Space.s)
         .frame(width: 320, alignment: .leading)
-        .background(DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+        .background(DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .opacity(ended ? 0.55 : 1)
         .accessibilityElement(children: .combine)
     }

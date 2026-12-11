@@ -110,6 +110,7 @@ struct EmailCard: View {
             }
             Spacer(minLength: DS.Space.s)
             Button(loc.t("online.relays.remove")) { remove(server) }
+                .buttonStyle(DSDestructiveButtonStyle())
                 .disabled(!removable)
                 .help(removable ? "" : loc.t("online.mail.keepOne"))
                 .padTarget("online.mail.remove.\(server)", scope: "main", enabled: removable) { remove(server) }
