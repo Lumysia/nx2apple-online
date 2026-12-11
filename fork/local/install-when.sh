@@ -1,7 +1,7 @@
 #!/bin/bash
 # The install gate when it can run: after the named PRs are on origin/main (if any), when no game is running, the gate and the
 # build under the build lock, then the install once the lock is free (waiting for a game to close or the launcher to quit holds
-# up no one's build). Detach it; its log starts with "<marker>: HH:MM ...", and the install ends with
+# up no one's build; a launcher busy building a game is asked again every 2 min for the waiter's hours). Detach it; its log starts with "<marker>: HH:MM ...", and the install ends with
 # "local-build: installed as ..." (success) or EXIT without it.
 # The iPhones and iPads follow when .local/settings.sh names how: NXO_DEVICE_BUILD builds their app from the Mac app just
 # built, under the lock (NX2A_MAC_APP and NX2A_BUILD_RECORD name it), and NXO_DEVICE_INSTALL installs it once the Mac app is in.
@@ -44,8 +44,15 @@ NXO_LOCK_PRIORITY=install bash "$here/run-locked.sh" "$step" "$log"
 rm -f "$step"
 if [ -s "$built" ]; then
     say "built, the build lock is free; installing once no game runs and the launcher quits"
-    out=$(cd "$root" && bash fork/local/local-build.sh --install-built 2>&1 | grep -E "^local-build|error|fatal" | tail -30)
-    echo "$out"
+    until=$(( $(date +%s) + hours * 3600 ))
+    while :; do
+        out=$(cd "$root" && bash fork/local/local-build.sh --install-built 2>&1 | grep -E "^local-build|error|fatal" | tail -30)
+        echo "$out"
+        echo "$out" | grep -qE "^local-build: the launcher (is building a game|did not quit)" || break
+        [ "$(date +%s)" -ge "$until" ] && { say "the launcher stayed busy for $hours h, the build stays in .local/app"; break; }
+        say "the launcher is busy, the install tries again in 2 min"
+        sleep 120
+    done
     [ -f "$settings" ] && . "$settings"
     if [ -n "${NXO_DEVICE_INSTALL:-}" ] && echo "$out" | grep -q "^local-build: installed as"; then
         say "the iPhones and iPads whose app is older, one at a time"
