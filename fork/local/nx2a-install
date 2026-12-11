@@ -23,6 +23,10 @@ with rcodesign, the profile and the development certificate (no keychain). An ap
 on the device (the app's Documents/game-running.json names an app process that is still alive). A game image is copied
 only when its bytes changed since the last copy to that device. devicectl reads a whole file into memory, so an image
 over 512 MiB goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
+
+The player's own system data on this Mac (DM_SYSTEM_DIR, by default ~/Library/Application Support/nxnative/system:
+sysdata/<system data ID>/ and save/) goes to the app's Documents/system on every device it installs to, each folder
+only when its bytes changed since the last copy to that device. --games-only with no games sends only that.
 """
 import argparse
 import contextlib
@@ -66,6 +70,8 @@ BUILD_RECORD = os.environ.get("NX2A_BUILD_RECORD", os.path.join(REPO, ".local/in
 QUEUE = home("Library/Application Support/NX2Apple/build-queue.json")
 PUSHED = home(".nx2a-install-pushed.json")
 HASHES = home(".nx2a-install-hashes.json")
+SYSTEM_DIR = os.environ.get("DM_SYSTEM_DIR", home("Library/Application Support/nxnative/system"))
+SYSTEM_PARTS = ("sysdata", "save")
 HISTORY = home(".nx2a-install-history.json")
 HOLDS = home(".nx2a-install-holds.json")
 LOCK = "/tmp/nx2a-install.lock"
@@ -441,6 +447,34 @@ def copy_images(d, images):
     return line
 
 
+def system_parts(root=SYSTEM_DIR):
+    found = []
+    for kind in SYSTEM_PARTS:
+        folder = os.path.join(root, kind)
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            path = os.path.join(folder, name)
+            if not name.startswith(".") and (os.path.isdir(path) or kind == "save"):
+                found.append(Image("system/%s/%s" % (kind, name), "%s/%s" % (kind, name), path))
+    return found
+
+
+def copy_system(d, parts):
+    copied = kept = 0
+    for part in parts:
+        stamp = part.content_id()
+        if stamp in copied_ids(d):
+            kept += 1
+            continue
+        dest = "Documents/" + part.title
+        print("[%s] system data %s (%s) -> %s" % (d.name, part.name, size(part.bytes()), dest), flush=True)
+        transfer = Transfer(d, part.bytes())
+        transfer.copy(part.path, dest, part.bytes())
+        transfer.finish()
+        remember_copy(d, stamp)
+        copied += 1
+    return "system data %d copied, %d unchanged" % (copied, kept)
+
+
 def mac_build():
     record = load(BUILD_RECORD, {})
     if not record.get("commit"):
@@ -701,11 +735,14 @@ def carry_out(target, signer, build):
     if target.app:
         ready_for_app(d)
     done = [install_app(d, games, signer, build)] if target.app else []
-    if images:
-        try:
+    try:
+        if images:
             done.append(copy_images(d, images))
-        except Failed as e:
-            raise Failed("; ".join(done + [str(e)]))
+        parts = system_parts()
+        if parts and has_app(d):
+            done.append(copy_system(d, parts))
+    except Failed as e:
+        raise Failed("; ".join(done + [str(e)]))
     return "; ".join(done) or "nothing to do"
 
 

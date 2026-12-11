@@ -1,6 +1,7 @@
 import importlib.machinery
 import importlib.util
 import os
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,6 +33,46 @@ class GameSetFromTheDevice(unittest.TestCase):
         self.assertEqual(TOOL.game_set(None, []), [CLUBHOUSE])
         TOOL.device_games = lambda d: []
         self.assertEqual(TOOL.game_set(None, None), [], "no data on the device: the caller asks or skips")
+
+
+class SystemData(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, self.root)
+        for name, value in (("HASHES", "hashes.json"), ("PUSHED", "pushed.json")):
+            self.addCleanup(setattr, TOOL, name, getattr(TOOL, name))
+            setattr(TOOL, name, os.path.join(self.root, value))
+        self.system = os.path.join(self.root, "system")
+        self.write("sysdata/0100000000000802/ShapeHigh.dat", b"shape")
+        self.write("sysdata/0100000000000802/NXTextureLowSRGB.dat", b"texture")
+        self.write("sysdata/.DS_Store", b"x")
+        self.write("save/8000000000000030/data.bin", b"miis")
+        self.sent = []
+        real = TOOL.Transfer.copy
+        self.addCleanup(setattr, TOOL.Transfer, "copy", real)
+        TOOL.Transfer.copy = lambda transfer, source, dest, length, what="": self.sent.append((os.path.relpath(source, self.system), dest))
+
+    def write(self, relative, data):
+        path = os.path.join(self.system, relative)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
+
+    def test_each_system_data_folder_goes_once_and_again_only_when_its_bytes_change(self):
+        device = TOOL.Device("UDID-1", "Phone", "iPhone", "paired", "wired")
+        parts = TOOL.system_parts(self.system)
+        self.assertEqual([p.name for p in parts], ["sysdata/0100000000000802", "save/8000000000000030"])
+        self.assertEqual(TOOL.copy_system(device, parts), "system data 2 copied, 0 unchanged")
+        self.assertEqual(self.sent, [("sysdata/0100000000000802", "Documents/system/sysdata/0100000000000802"),
+                                     ("save/8000000000000030", "Documents/system/save/8000000000000030")])
+        self.assertEqual(TOOL.copy_system(device, TOOL.system_parts(self.system)), "system data 0 copied, 2 unchanged")
+        self.write("sysdata/0100000000000802/ShapeHigh.dat", b"shape, newer firmware")
+        self.assertEqual(TOOL.copy_system(device, TOOL.system_parts(self.system)), "system data 1 copied, 1 unchanged")
+        other = TOOL.Device("UDID-2", "Tablet", "iPad", "paired", "wireless")
+        self.assertEqual(TOOL.copy_system(other, TOOL.system_parts(self.system)), "system data 2 copied, 0 unchanged")
+
+    def test_no_system_folder_sends_nothing(self):
+        self.assertEqual(TOOL.system_parts(os.path.join(self.root, "missing")), [])
 
 
 if __name__ == "__main__":
