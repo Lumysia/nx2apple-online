@@ -131,23 +131,23 @@ package struct PlayTogetherPanel: View {
 
     private var steps: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
-            Text(loc.t("online.rooms.title")).font(DS.Font.headline)
+            Text(loc.t("online.rooms.play")).font(DS.Font.headline)
             switch PlayTogetherStep.of(p2p, titleID: titleID) {
             case .inRoom(let room):
                 current(room)
             case .offline:
                 Text(loc.t("profiles.offline.rooms")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: DS.Space.s) {
-                    Button(loc.t("profiles.goOnline"), action: goOnline)
+                pair {
+                    Button(action: goOnline) { wideLabel(loc.t("profiles.goOnline"), "wifi") }
                         .padTarget("rooms.goOnline", scope: "main", activate: goOnline)
                     playOffline
                 }
             case .needsPlayer:
                 Text(loc.t("rooms.needsPlayer")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: DS.Space.s) {
-                    Button(loc.t("rooms.createPlayer")) { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
+                pair {
+                    Button { NotificationCenter.default.post(name: .openFriendsTab, object: nil) } label: { wideLabel(loc.t("rooms.createPlayer"), "person.crop.circle.badge.plus") }
                         .padTarget("rooms.friends", scope: "main") { NotificationCenter.default.post(name: .openFriendsTab, object: nil) }
                     playOffline
                 }
@@ -165,8 +165,19 @@ package struct PlayTogetherPanel: View {
     }
 
     private var playOffline: some View {
-        Button(loc.t("online.playOffline"), action: play)
+        Button(action: play) { wideLabel(loc.t("online.playOffline"), "wifi.slash") }
             .padTarget("rooms.playOffline", scope: "main", activate: play)
+    }
+
+    private func wideLabel(_ title: String, _ symbol: String) -> some View {
+        Label(title, systemImage: symbol).frame(maxWidth: .infinity)
+    }
+
+    private func pair<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ViewThatFits(in: .horizontal) {
+            EqualPair(spacing: DS.Space.s) { content() }
+            VStack(spacing: DS.Space.s) { content() }
+        }
     }
 
     private func leave() {
@@ -197,19 +208,17 @@ package struct PlayTogetherPanel: View {
             OpenRoomForm(p2p: p2p, titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
                 .transition(.opacity)
         } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: DS.Space.s) { startButtons }.fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: DS.Space.s) { startButtons }
-            }
+            pair { startButtons }
         }
     }
 
     @ViewBuilder private var startButtons: some View {
-        Button { opening = true } label: { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill").frame(maxHeight: .infinity) }
+        Button { opening = true } label: { StartLabel(title: loc.t("online.rooms.title"), symbol: "person.2.fill") }
             .buttonStyle(LauncherActionButtonStyle())
             .disabled(p2p.roomBusy)
             .padTarget("rooms.open", scope: "main", enabled: !p2p.roomBusy) { opening = true }
-        Button(action: play) { Text(loc.t("online.playOffline")).frame(maxHeight: .infinity) }
+        Button(action: play) { StartLabel(title: loc.t("online.playOffline"), symbol: "wifi.slash") }
+            .buttonStyle(LauncherSecondaryButtonStyle(height: LauncherHeroAction.height))
             .padTarget("rooms.playOffline", scope: "main", activate: play)
     }
 
@@ -430,5 +439,42 @@ struct RoomVersionLabel: View {
         .help(help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(help)
+    }
+}
+
+private struct StartLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        HStack(spacing: LauncherHeroAction.iconSpacing) {
+            Image(systemName: symbol).frame(width: LauncherHeroAction.iconSlot)
+            Text(title)
+        }
+        .font(.manrope(16, .semibold))
+        .padding(.horizontal, DS.Space.l)
+        .frame(maxWidth: .infinity, minHeight: LauncherHeroAction.height, maxHeight: LauncherHeroAction.height)
+    }
+}
+
+private struct EqualPair: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let gaps = spacing * CGFloat(max(0, subviews.count - 1))
+        let natural = (subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0) * CGFloat(subviews.count) + gaps
+        let width = proposal.width.map { $0.isFinite ? $0 : natural } ?? natural
+        let cell = (width - gaps) / CGFloat(max(1, subviews.count))
+        let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: cell, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let count = CGFloat(max(1, subviews.count))
+        let cell = (bounds.width - spacing * (count - 1)) / count
+        for (index, subview) in subviews.enumerated() {
+            subview.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (cell + spacing), y: bounds.minY),
+                          proposal: ProposedViewSize(width: cell, height: bounds.height))
+        }
     }
 }
