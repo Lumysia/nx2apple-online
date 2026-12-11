@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 13:04:40 -0500
+Subject: [PATCH] host/mac, ios: the amiibo menus list the launcher's folder
+ (DM_AMIIBO_DIR)
+
+The in-game amiibo list looked in an amiibo folder beside the save
+(the parent of DM_SAVE). The launchers keep each game's dumps elsewhere
+(the Mac in nxnative/<title ID>/amiibo, the iPhone shell in the game's
+folder), so with the save in a library folder the Mac menu listed
+nothing. The launcher now names the folder in DM_AMIIBO_DIR and both
+menus read it; an iOS app on its own still uses Documents/amiibo.
+
+Upstream-Status: fork-only
+Reason: One source for a game's amiibo folder: the launcher that stores the dumps
+Issue: Lumysia/nx2apple-online#19
+---
+ dm/host/front_mac_live_settings_mac.inc |  8 +++-----
+ dm/ios/Sources/front_ios.m              | 16 ++++++----------
+ 2 files changed, 9 insertions(+), 15 deletions(-)
+
+diff --git a/dm/host/front_mac_live_settings_mac.inc b/dm/host/front_mac_live_settings_mac.inc
+index e43e299..df3897c 100644
+--- a/dm/host/front_mac_live_settings_mac.inc
++++ b/dm/host/front_mac_live_settings_mac.inc
+@@ -278,11 +278,9 @@ static void dm_mac_fps_init(void) {
+ static DmSettingsMenuDelegate *g_settings_menu;
+ 
+ static NSString *dm_mac_amiibo_dir(void) {
+-    const char *saveEnv = getenv("DM_SAVE");
+-    if (!saveEnv || !*saveEnv) return nil;
+-    NSString *parent = [@(saveEnv) stringByDeletingLastPathComponent];
+-    if (parent.length == 0 || [parent isEqualToString:@"/"]) return nil;
+-    NSString *dir = [parent stringByAppendingPathComponent:@"amiibo"];
++    const char *dirEnv = getenv("DM_AMIIBO_DIR");
++    if (!dirEnv || !*dirEnv) return nil;
++    NSString *dir = @(dirEnv);
+     BOOL isDir = NO;
+     if ([NSFileManager.defaultManager fileExistsAtPath:dir isDirectory:&isDir] && isDir) {
+         return dir;
+diff --git a/dm/ios/Sources/front_ios.m b/dm/ios/Sources/front_ios.m
+index 161bf72..cf034e5 100644
+--- a/dm/ios/Sources/front_ios.m
++++ b/dm/ios/Sources/front_ios.m
+@@ -1745,16 +1745,12 @@ static void amiibo_record_recent(NSString *fileName) {
+ static NSString *amiibo_resolve_dir_path(void) {
+     NSFileManager *fm = NSFileManager.defaultManager;
+     NSString *preferred = nil;
+-    const char *saveEnv = getenv("DM_SAVE");
+-    if (saveEnv && *saveEnv) {
+-        NSString *savePath = @(saveEnv);
+-        NSString *parent = savePath.stringByDeletingLastPathComponent;
+-        if (parent.length > 0 && ![parent isEqualToString:@"/"]) {
+-            preferred = [parent stringByAppendingPathComponent:@"amiibo"];
+-            BOOL isDir = NO;
+-            if ([fm fileExistsAtPath:preferred isDirectory:&isDir] && isDir) {
+-                return preferred;
+-            }
++    const char *dirEnv = getenv("DM_AMIIBO_DIR");
++    if (dirEnv && *dirEnv) {
++        preferred = @(dirEnv);
++        BOOL isDir = NO;
++        if ([fm fileExistsAtPath:preferred isDirectory:&isDir] && isDir) {
++            return preferred;
+         }
+     }
+     NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;

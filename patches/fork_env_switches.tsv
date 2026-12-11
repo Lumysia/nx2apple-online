@@ -1,4 +1,5 @@
 name	class	meaning
+DM_AMIIBO_DIR	path	The game's amiibo folder, where the launcher keeps its dumps (the Mac: Application Support/nxnative/<TITLE ID>/amiibo, the iOS shell: the game's folder's amiibo): the in-game amiibo menus list it. Unset on the Mac lists none; an iOS app on its own uses Documents/amiibo.
 DM_AMIIBO_MENU_TEXT	switch	JSON object of localized strings passed by the shared iOS shell to `GameMenu.swift` for the in-game Amiibo submenu and file picker alerts, falling back to English when unset
 DM_AUDIO_MIX	player	`1` mixes iOS game audio with other apps (`AVAudioSessionCategoryOptionMixWithOthers`), `0` or unset stops other apps while keeping `AVAudioSessionCategoryPlayback` active on the silent switch
 DM_BC6H_RGB9E5	player	On GPUs without native BC support (`DM_TEST_NO_BC=1` or Apple8 and older), decodes BC6H (HDR) textures into RGB9E5Float, 4 bytes per pixel, instead of RGBA16Float, 8 bytes (on by default, `=0` keeps RGBA16Float): half the memory, negative values become 0 and each colour keeps 9 bits of mantissa

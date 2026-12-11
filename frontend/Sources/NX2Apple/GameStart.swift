@@ -40,6 +40,8 @@ enum GameStart {
         environment["DM_HOME_QUIT_TEXT"] = HomeButtonHint.promptText(gameName: game.displayName(lang), labels: labels, homeMenu: homeMenu)   // the game's Home button quit prompt in the launcher's language (#336)
         if !NxkitLaunch.isNxkit(app: game.appPath) {
             environment.merge(MacMenuText.environment(lang: lang)) { $1 }
+            environment["DM_AMIIBO_DIR"] = AmiiboStoreFiles.macFolder(titleID: game.titleID,
+                                                                      support: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]).path
         }
         // Console mode's game: the Home menu's Back to console mode, which pauses it in the background (#952). The desktop's Play passes none.
         if homeMenu { environment.merge(HomeButtonHint.homeMenuEnvironment(launcherBundleID: launcherBundleID)) { $1 } }
