@@ -29,7 +29,7 @@ struct AddFriendView: View {
                         .onChange(of: code) { _, new in if !new.isEmpty { sentTo = nil } }
                         .accessibilityIdentifier("friends.code")
                     Button(isLink ? ShellStrings.text("Send request") : ShellStrings.text("Find"), action: go)
-                        .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                        .buttonStyle(.bordered).controlSize(.small)
                         .disabled(!canGo)
                         .accessibilityIdentifier("friends.send")
                         .shellTarget("onl.friends.send", enabled: canGo, radius: ShellFocusTarget.capsule, action: go)
@@ -96,7 +96,7 @@ struct AddFriendView: View {
                 .accessibilityIdentifier("friends.found.cancel")
                 .shellTarget("onl.friends.found.cancel", radius: ShellFocusTarget.capsule) { found = nil }
             Button(ShellStrings.text("Send request")) { send(player) }
-                .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                .onlinePrimaryButton().controlSize(.small)
                 .accessibilityIdentifier("friends.found.send")
                 .shellTarget("onl.friends.found.send", radius: ShellFocusTarget.capsule) { send(player) }
         }

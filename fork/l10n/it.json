@@ -844,5 +844,6 @@
   "ios.ui.online.friendsRooms.none": "Al momento nessun amico ha una stanza per questo gioco.",
   "ios.ui.online.rooms.version.joinNote": "Versioni diverse del gioco potrebbero non collegarsi.",
   "ios.ui.online.rooms.code": "Codice stanza",
-  "online.rooms.thisMac": "Questo Mac"
+  "online.rooms.thisMac": "Questo Mac",
+  "ios.ui.online.mail.stopConfirm": "Smettere di usare questo account email? Il login e la password salvati vengono eliminati da questo dispositivo."
 }

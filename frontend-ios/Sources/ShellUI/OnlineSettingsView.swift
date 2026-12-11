@@ -20,6 +20,7 @@ struct OnlineSettingsView: View {
                 } footer: {
                     Text(ShellStrings.text("Friends see when you read their messages, and you see when they read yours. Off for one, off for both."))
                 }
+                EmailSettingsSections(p2p: p2p)
                 Section {
                     Button { checkingNetwork = true } label: {
                         Label(ShellStrings.text("Network check"), systemImage: "network").labelStyle(SettingsRowLabelStyle())
@@ -28,7 +29,6 @@ struct OnlineSettingsView: View {
                     .shellTarget("onl.settings.network") { checkingNetwork = true }
                 }
                 ForEach(Relays.Kind.allCases, id: \.self) { RelayListSection(kind: $0) }
-                EmailSettingsSections(p2p: p2p)
             }
             .onlineForm()
             .onlineTitle(ShellStrings.text("Online settings"))
@@ -114,7 +114,7 @@ struct RelayListSection: View {
                     .accessibilityIdentifier("\(name).address")
                 if checking { ProgressView() }
                 Button(checking ? ShellStrings.text("Checking…") : ShellStrings.text("Add")) { add(anyway: false) }
-                    .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                    .buttonStyle(.bordered).controlSize(.small)
                     .disabled(!canAdd)
                     .accessibilityIdentifier("\(name).add")
                     .shellTarget("onl.\(name).add", enabled: canAdd, radius: ShellFocusTarget.capsule) { add(anyway: false) }
@@ -143,7 +143,7 @@ struct RelayListSection: View {
             }
             Spacer(minLength: 8)
             Button(ShellStrings.text("Remove"), role: .destructive) { remove(url) }
-                .buttonStyle(.bordered).controlSize(.small)
+                .onlineDestructiveButton().controlSize(.small)
                 .disabled(!relays.canRemove(kind))
                 .accessibilityIdentifier("\(name).remove.\(url)")
                 .shellTarget("onl.\(name).remove.\(url)", enabled: relays.canRemove(kind), radius: ShellFocusTarget.capsule) { remove(url) }

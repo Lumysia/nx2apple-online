@@ -319,12 +319,9 @@ struct GroupInfoView: View {
 
     private func leaveSection(_ group: ChatGroup) -> some View {
         Section {
-            Button(role: .destructive) { leaving = true } label: {
-                Label(ShellStrings.text("Leave group"), systemImage: "rectangle.portrait.and.arrow.right")
-                    .labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
-            }
-            .accessibilityIdentifier("group.leave")
-            .shellTarget("onl.group.leave") { leaving = true }
+            DestructiveRowButtons(items: [
+                .init(title: ShellStrings.text("Leave group"), symbol: "rectangle.portrait.and.arrow.right", id: "group.leave") { leaving = true },
+            ])
         }
     }
 

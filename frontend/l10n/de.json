@@ -2260,6 +2260,7 @@
   "ios.ui.online.mail.starting": "Verbinden…",
   "ios.ui.online.mail.status": "Status",
   "ios.ui.online.mail.stopAccount": "Nicht mehr verwenden",
+  "ios.ui.online.mail.stopConfirm": "Dieses E-Mail-Konto nicht mehr verwenden? Die gespeicherte Anmeldung und das Passwort werden von diesem Gerät gelöscht.",
   "ios.ui.online.mail.title": "Zustellung per E-Mail",
   "ios.ui.online.me.title": "Mein Profil",
   "ios.ui.online.network.again": "Erneut prüfen",

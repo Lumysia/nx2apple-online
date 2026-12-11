@@ -56641,6 +56641,70 @@
         }
       }
     },
+    "Stop using this email account? Its saved login and password are deleted from this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses E-Mail-Konto nicht mehr verwenden? Die gespeicherte Anmeldung und das Passwort werden von diesem Gerät gelöscht."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop using this email account? Its saved login and password are deleted from this device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Dejar de usar esta cuenta de correo? Su usuario y contraseña guardados se borran de este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne plus utiliser ce compte e-mail ? Son identifiant et son mot de passe enregistrés sont supprimés de cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smettere di usare questo account email? Il login e la password salvati vengono eliminati da questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメールアカウントの使用をやめますか？保存されたログインとパスワードはこのデバイスから削除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 이메일 계정을 그만 사용할까요? 저장된 로그인과 비밀번호가 이 기기에서 삭제됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parar de usar esta conta de e-mail? O login e a senha salvos são apagados deste dispositivo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sluta använda det här e-postkontot? Den sparade inloggningen och lösenordet raderas från den här enheten."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再使用这个邮箱账户？保存的登录名和密码会从这台设备上删除。"
+          }
+        }
+      }
+    },
     "Stretch": {
       "localizations": {
         "de": {

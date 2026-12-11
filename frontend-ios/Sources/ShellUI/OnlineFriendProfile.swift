@@ -116,17 +116,10 @@ struct FriendProfileView: View {
                     .shellTarget("onl.friends.mute") { Task { await p2p.setMuted(!current.muted, for: current) } }
                 }
                 Section {
-                    Button(role: .destructive) { asking = .block } label: {
-                        Label(ShellStrings.text("Block"), systemImage: "nosign").labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
-                    }
-                    .accessibilityIdentifier("profile.block")
-                    .shellTarget("onl.profile.block") { asking = .block }
-                    Button(role: .destructive) { asking = .remove } label: {
-                        Label(ShellStrings.text("Remove friend"), systemImage: "person.badge.minus")
-                            .labelStyle(SettingsRowLabelStyle()).foregroundStyle(.red)
-                    }
-                    .accessibilityIdentifier("profile.remove")
-                    .shellTarget("onl.profile.remove") { asking = .remove }
+                    DestructiveRowButtons(items: [
+                        .init(title: ShellStrings.text("Block"), symbol: "nosign", id: "profile.block") { asking = .block },
+                        .init(title: ShellStrings.text("Remove friend"), symbol: "person.badge.minus", id: "profile.remove") { asking = .remove },
+                    ])
                 }
             }
         }

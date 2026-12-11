@@ -2258,6 +2258,7 @@
   "ios.ui.online.mail.starting": "Connecting…",
   "ios.ui.online.mail.status": "Status",
   "ios.ui.online.mail.stopAccount": "Stop using it",
+  "ios.ui.online.mail.stopConfirm": "Stop using this email account? Its saved login and password are deleted from this device.",
   "ios.ui.online.mail.title": "Email delivery",
   "ios.ui.online.me.title": "My profile",
   "ios.ui.online.network.again": "Check again",

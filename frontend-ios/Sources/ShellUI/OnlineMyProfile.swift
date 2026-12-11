@@ -115,9 +115,7 @@ struct OnlineMyProfileView: View {
                     ShareLink(item: invite) {
                         Label(ShellStrings.text("Share invite link"), systemImage: "square.and.arrow.up").padding(.horizontal, 8)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(ShellPalette.cream)
-                    .foregroundStyle(.black)
+                    .onlinePrimaryButton()
                     .controlSize(.large)
                     .buttonBorderShape(.capsule)
                     .padding(.top, 4)
@@ -155,7 +153,7 @@ struct OnlineMyProfileView: View {
                 .accessibilityIdentifier("profile.name")
             if changed {
                 Button(ShellStrings.text("Save"), action: saveName)
-                    .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                    .buttonStyle(.bordered).controlSize(.small)
                     .accessibilityIdentifier("profile.name.keep")
                     .shellTarget("onl.profile.name.keep", radius: ShellFocusTarget.capsule, action: saveName)
             }

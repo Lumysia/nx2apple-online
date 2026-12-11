@@ -2259,6 +2259,7 @@
   "ios.ui.online.mail.starting": "Connexion…",
   "ios.ui.online.mail.status": "État",
   "ios.ui.online.mail.stopAccount": "Ne plus l’utiliser",
+  "ios.ui.online.mail.stopConfirm": "Ne plus utiliser ce compte e-mail ? Son identifiant et son mot de passe enregistrés sont supprimés de cet appareil.",
   "ios.ui.online.mail.title": "Distribution par e-mail",
   "ios.ui.online.me.title": "Mon profil",
   "ios.ui.online.network.again": "Vérifier à nouveau",

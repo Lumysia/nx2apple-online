@@ -844,5 +844,6 @@
   "ios.ui.online.friendsRooms.none": "No friend has a room for this game right now.",
   "ios.ui.online.rooms.version.joinNote": "Games on different versions may not connect.",
   "ios.ui.online.rooms.code": "Room code",
-  "online.rooms.thisMac": "This Mac"
+  "online.rooms.thisMac": "This Mac",
+  "ios.ui.online.mail.stopConfirm": "Stop using this email account? Its saved login and password are deleted from this device."
 }

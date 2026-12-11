@@ -54,7 +54,7 @@ struct EmailSettingsSections: View {
                     .accessibilityLabel(ShellStrings.text("Email server"))
                     .accessibilityIdentifier("mail.address")
                 Button(ShellStrings.text("Add"), action: add)
-                    .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                    .buttonStyle(.bordered).controlSize(.small)
                     .disabled(!canAdd)
                     .accessibilityIdentifier("mail.add")
                     .shellTarget("onl.mail.add", enabled: canAdd, radius: ShellFocusTarget.capsule, action: add)
@@ -125,7 +125,7 @@ struct EmailSettingsSections: View {
             }
             Spacer(minLength: 8)
             Button(ShellStrings.text("Remove"), role: .destructive) { remove(server) }
-                .buttonStyle(.bordered).controlSize(.small)
+                .onlineDestructiveButton().controlSize(.small)
                 .disabled(!removable)
                 .accessibilityIdentifier("mail.remove.\(server)")
                 .shellTarget("onl.mail.remove.\(server)", enabled: removable, radius: ShellFocusTarget.capsule) { remove(server) }
@@ -156,6 +156,7 @@ struct MailAccountSection: View {
     @State private var form = MailAccountForm()
     @State private var saving = false
     @State private var shown: MailAccountForm.Problem?
+    @State private var stopping = false
     @FocusState private var addressFocused: Bool
 
     private var saved: MailAccount? { p2p.mail?.account }
@@ -199,10 +200,15 @@ struct MailAccountSection: View {
                 }
                 HStack(spacing: 10) {
                     if saved != nil {
-                        Button(ShellStrings.text("Stop using it"), role: .destructive, action: stop)
-                            .buttonStyle(.bordered)
+                        Button(ShellStrings.text("Stop using it"), role: .destructive) { stopping = true }
+                            .onlineDestructiveButton()
                             .accessibilityIdentifier("mail.stopAccount")
-                            .shellTarget("onl.mail.stopAccount", radius: ShellFocusTarget.capsule, action: stop)
+                            .shellTarget("onl.mail.stopAccount", radius: ShellFocusTarget.capsule) { stopping = true }
+                            .confirmationDialog(ShellStrings.text("Stop using this email account? Its saved login and password are deleted from this device."),
+                                                isPresented: $stopping, titleVisibility: .visible) {
+                                Button(ShellStrings.text("Stop using it"), role: .destructive, action: stop)
+                                Button(ShellStrings.text("Cancel"), role: .cancel) {}
+                            }
                     }
                     Spacer(minLength: 8)
                     if saving { ProgressView() }
