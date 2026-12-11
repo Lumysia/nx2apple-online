@@ -623,6 +623,20 @@ def cloud_save_name_rules():
     ]
 
 
+def amiibo_folder_rules():
+    """The in-game amiibo menus list the folder the launcher keeps the game's dumps in, named at launch (DM_AMIIBO_DIR, patch 9034)."""
+    start = 'frontend/Sources/NX2Apple/GameStart.swift'
+    plan = 'frontend-ios/Sources/ShellHost/EngineLaunchPlan.swift'
+    return [
+        r(start, '        if !NxkitLaunch.isNxkit(app: game.appPath) {\n            environment.merge(MacMenuText.environment(lang: lang)) { $1 }\n',
+          '        if !NxkitLaunch.isNxkit(app: game.appPath) {\n            environment.merge(MacMenuText.environment(lang: lang)) { $1 }\n'
+          '            environment["DM_AMIIBO_DIR"] = AmiiboStoreFiles.macFolder(titleID: game.titleID,\n'
+          '                                                                      support: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]).path\n'),
+        r(plan, '        env["DM_SAVE"] = save.path\n',
+          '        env["DM_SAVE"] = save.path\n        env["DM_AMIIBO_DIR"] = gdir.appendingPathComponent("amiibo", isDirectory: true).path\n'),
+    ]
+
+
 def load(root=ROOT):
     return json.loads((root / 'fork/fork.json').read_text(encoding='utf-8'))
 
@@ -1072,6 +1086,7 @@ def rules(fork):
         *flaky_wait_rules(),
         *profile_rules(),
         *cloud_save_name_rules(),
+        *amiibo_folder_rules(),
         *ios_profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
           '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)\n'

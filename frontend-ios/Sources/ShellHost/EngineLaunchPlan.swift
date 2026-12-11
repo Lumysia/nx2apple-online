@@ -79,6 +79,7 @@ public struct EngineLaunchPlan: Equatable, Sendable {
         }
         let save = gdir.appendingPathComponent("save", isDirectory: true), temp = gdir.appendingPathComponent("temp", isDirectory: true)
         env["DM_SAVE"] = save.path
+        env["DM_AMIIBO_DIR"] = gdir.appendingPathComponent("amiibo", isDirectory: true).path
         env["DM_TEMP"] = temp.path
         env["DM_NVN_SHMAP"] = fw.appendingPathComponent(manifest.shaderMap).path
         func isUsableOverrideDirectory(_ url: URL) -> Bool {
