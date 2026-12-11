@@ -45,8 +45,8 @@ Issue: Lumysia/nx2apple-online#19
  dm/host/net_vlan.h         |  36 +++++
  dm/host/tests/Makefile     |  13 ++
  dm/host/tests/t_vlan.c     | 133 +++++++++++++++++++
- dm/host/tests/t_vlan_net.c | 195 +++++++++++++++++++++++++++
- 8 files changed, 895 insertions(+), 34 deletions(-)
+ dm/host/tests/t_vlan_net.c | 196 ++++++++++++++++++++++++++++
+ 8 files changed, 896 insertions(+), 34 deletions(-)
  create mode 100644 dm/host/hle_net_vlan.c
  create mode 100644 dm/host/net_vlan.h
  create mode 100644 dm/host/tests/t_vlan.c
@@ -1180,10 +1180,11 @@ index 0000000..3b2df27
 +}
 diff --git a/dm/host/tests/t_vlan_net.c b/dm/host/tests/t_vlan_net.c
 new file mode 100644
-index 0000000..1c3e8fe
+index 0000000..78e0ba4
 --- /dev/null
 +++ b/dm/host/tests/t_vlan_net.c
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,196 @@
++#define DM_LOG_IMPL
 +#include "../hle_net.c"
 +#include "../net_vlan.h"
 +__thread _Atomic int dm_host_work;
