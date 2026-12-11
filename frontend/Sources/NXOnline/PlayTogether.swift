@@ -181,28 +181,48 @@ package struct PlayTogetherPanel: View {
 
     private var start: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            if opening {
-                OpenRoomForm(p2p: p2p, titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
-                    .transition(.opacity)
-            } else {
-                Button { opening = true } label: { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill") }
-                    .buttonStyle(LauncherActionButtonStyle())
-                    .disabled(p2p.roomBusy)
-                    .padTarget("rooms.open", scope: "main", enabled: !p2p.roomBusy) { opening = true }
+            ForEach(PlayPanelPart.allCases, id: \.self) { part in
+                if part != PlayPanelPart.allCases.first { Divider().padding(.vertical, DS.Space.xs) }
+                switch part {
+                case .start: ways
+                case .rooms: RoomsEntry(p2p: p2p, titleID: titleID, version: version, browse: browse)
+                case .joinByLink: joinByLink
+                }
             }
-            Divider().padding(.vertical, DS.Space.xs)
-            Text(loc.t("online.rooms.joinNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private var ways: some View {
+        if opening {
+            OpenRoomForm(p2p: p2p, titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
+                .transition(.opacity)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Space.s) { startButtons }.fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: DS.Space.s) { startButtons }
+            }
+        }
+    }
+
+    @ViewBuilder private var startButtons: some View {
+        Button { opening = true } label: { LauncherHeroActionLabel(title: loc.t("online.rooms.open"), symbol: "person.2.fill").frame(maxHeight: .infinity) }
+            .buttonStyle(LauncherActionButtonStyle())
+            .disabled(p2p.roomBusy)
+            .padTarget("rooms.open", scope: "main", enabled: !p2p.roomBusy) { opening = true }
+        Button(action: play) { Text(loc.t("online.playOffline")).frame(maxHeight: .infinity) }
+            .padTarget("rooms.playOffline", scope: "main", activate: play)
+    }
+
+    private var joinByLink: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(spacing: DS.Space.s) {
                 OnlineField(placeholder: "nx2a-online://room/…", text: $link, label: loc.t("online.rooms.join"), onSubmit: join)
                 Button(loc.t("online.rooms.joinButton"), action: join)
                     .disabled(p2p.roomBusy || link.trimmingCharacters(in: .whitespaces).isEmpty)
                     .padTarget("rooms.join", scope: "main", enabled: !p2p.roomBusy, activate: join)
             }
-            Divider().padding(.vertical, DS.Space.xs)
-            RoomsEntry(p2p: p2p, titleID: titleID, version: version, browse: browse)
-            Divider().padding(.vertical, DS.Space.xs)
-            playOffline
+            Text(loc.t("online.rooms.joinNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -234,6 +254,7 @@ package struct PlayTogetherPanel: View {
                     .padTarget("rooms.play", scope: "main", activate: play)
                 Spacer(minLength: DS.Space.s)
                 Button(room.hosting ? loc.t("online.rooms.close") : loc.t("online.rooms.leave"), action: leave)
+                    .buttonStyle(DSDestructiveButtonStyle())
                     .padTarget("rooms.leave", scope: "main", activate: leave)
             }
         }

@@ -2335,6 +2335,7 @@
   "ios.ui.online.rooms.hostAway": "房主暂时离开，等待中",
   "ios.ui.online.rooms.hostBadge": "房主",
   "ios.ui.online.rooms.inRoom": "房间中 · %@",
+  "ios.ui.online.rooms.joinNote": "或者粘贴好友发来的房间链接。",
   "ios.ui.online.rooms.keepOffline": "继续离线玩",
   "ios.ui.online.rooms.later": "稍后",
   "ios.ui.online.rooms.leave": "离开房间",

@@ -2335,6 +2335,7 @@
   "ios.ui.online.rooms.hostAway": "Hôte absent, en attente",
   "ios.ui.online.rooms.hostBadge": "Hôte",
   "ios.ui.online.rooms.inRoom": "Dans un salon · %@",
+  "ios.ui.online.rooms.joinNote": "Ou colle le lien du salon qu'un ami t'a envoyé.",
   "ios.ui.online.rooms.keepOffline": "Continuer hors ligne",
   "ios.ui.online.rooms.later": "Plus tard",
   "ios.ui.online.rooms.leave": "Quitter le salon",

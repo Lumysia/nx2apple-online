@@ -30,6 +30,7 @@
   "ios.ui.online.rooms.close": "방 닫기",
   "ios.ui.online.rooms.leave": "방 나가기",
   "ios.ui.online.rooms.paste": "방 링크나 코드 붙여 넣기",
+  "ios.ui.online.rooms.joinNote": "또는 친구가 보낸 방 링크를 붙여 넣으세요.",
   "ios.ui.online.friends.accept": "수락",
   "ios.ui.online.friends.add": "친구 추가",
   "ios.ui.online.friends.addNote": "받은 친구 코드를 입력하거나 초대 링크를 붙여 넣으세요.",

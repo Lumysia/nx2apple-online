@@ -34,10 +34,21 @@ private struct PlayChoices: View {
             if p2p.phase == .needsSetup && !p2p.offline {
                 PlayerSetupSection(p2p: p2p)
             } else {
-                Section { RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom, openChat: { chatting = true }) } footer: { RoomFooter(titleID: titleID) }
-                RoomsEntrySection(titleID: titleID, version: LobbyVersion.usable(version), joined: { _ in startInRoom() })
+                ForEach(PlayPanelPart.allCases, id: \.self) { part in
+                    switch part {
+                    case .start:
+                        Section {
+                            RoomControls(titleID: titleID, name: name, version: LobbyVersion.usable(version), play: startInRoom, offline: start,
+                                         openChat: { chatting = true })
+                        } footer: { RoomFooter(titleID: titleID) }
+                    case .rooms:
+                        RoomsEntrySection(titleID: titleID, version: LobbyVersion.usable(version), joined: { _ in startInRoom() })
+                    case .joinByLink:
+                        RoomJoinSection(titleID: titleID, joined: startInRoom)
+                    }
+                }
             }
-            if !inRoom {
+            if !inRoom && !RoomControls.offersRooms(p2p, titleID: titleID) {
                 Section {
                     Button(action: start) { Label(ShellStrings.text("Play offline"), systemImage: "wifi.slash") }
                         .accessibilityIdentifier("room.playOffline")

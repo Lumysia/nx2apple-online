@@ -2335,6 +2335,7 @@
   "ios.ui.online.rooms.hostAway": "Värden är borta, väntar",
   "ios.ui.online.rooms.hostBadge": "Värd",
   "ios.ui.online.rooms.inRoom": "I rum · %@",
+  "ios.ui.online.rooms.joinNote": "Eller klistra in rumslänken en vän skickade.",
   "ios.ui.online.rooms.keepOffline": "Fortsätt spela offline",
   "ios.ui.online.rooms.later": "Senare",
   "ios.ui.online.rooms.leave": "Lämna rummet",

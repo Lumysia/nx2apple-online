@@ -2335,6 +2335,7 @@
   "ios.ui.online.rooms.hostAway": "Chi ospita è assente, in attesa",
   "ios.ui.online.rooms.hostBadge": "Ospitante",
   "ios.ui.online.rooms.inRoom": "Nella stanza · %@",
+  "ios.ui.online.rooms.joinNote": "Oppure incolla il link della stanza che ti ha mandato un amico.",
   "ios.ui.online.rooms.keepOffline": "Continua offline",
   "ios.ui.online.rooms.later": "Più tardi",
   "ios.ui.online.rooms.leave": "Esci dalla stanza",

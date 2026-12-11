@@ -30,6 +30,7 @@
   "ios.ui.online.rooms.close": "Close room",
   "ios.ui.online.rooms.leave": "Leave room",
   "ios.ui.online.rooms.paste": "Paste a room link or code",
+  "ios.ui.online.rooms.joinNote": "Or paste the room link a friend sent you.",
   "ios.ui.online.friends.accept": "Accept",
   "ios.ui.online.friends.add": "Add a friend",
   "ios.ui.online.friends.addNote": "Type the friend code a friend gave you, or paste their invite link.",

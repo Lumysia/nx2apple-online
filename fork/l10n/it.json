@@ -30,6 +30,7 @@
   "ios.ui.online.rooms.close": "Chiudi stanza",
   "ios.ui.online.rooms.leave": "Esci dalla stanza",
   "ios.ui.online.rooms.paste": "Incolla un link o un codice",
+  "ios.ui.online.rooms.joinNote": "Oppure incolla il link della stanza che ti ha mandato un amico.",
   "ios.ui.online.friends.accept": "Accetta",
   "ios.ui.online.friends.add": "Aggiungi un amico",
   "ios.ui.online.friends.addNote": "Scrivi il codice amico che ti hanno dato o incolla il suo link d'invito.",

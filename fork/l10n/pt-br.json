@@ -30,6 +30,7 @@
   "ios.ui.online.rooms.close": "Fechar sala",
   "ios.ui.online.rooms.leave": "Sair da sala",
   "ios.ui.online.rooms.paste": "Cole um link ou código de sala",
+  "ios.ui.online.rooms.joinNote": "Ou cole o link da sala que um amigo mandou.",
   "ios.ui.online.friends.accept": "Aceitar",
   "ios.ui.online.friends.add": "Adicionar amigo",
   "ios.ui.online.friends.addNote": "Digite o código de amigo que recebeu ou cole o link de convite.",
