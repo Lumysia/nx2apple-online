@@ -78,11 +78,6 @@ struct GameLaunchActions: View {
             .accessibilityIdentifier("state.action")
             .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)
             .sheet(isPresented: $choosingRoom) { PlaySheet(titleID: game.id, name: game.title, version: game.version, play: primary) }
-            if playsOnline {
-                PlayOfflineButton(titleID: game.id, name: game.title, play: primary, focusPrefix: focusPrefix)
-                    .glassEffectID("offline", in: namespace)
-                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
-            }
             if let settings {
                 Button(action: settings) {
                     Label(ShellStrings.text("Game settings"), systemImage: "slider.horizontal.3")

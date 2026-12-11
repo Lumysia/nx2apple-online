@@ -49,7 +49,7 @@ package struct PlayTogether<Label: View>: View {
                 }
             }
             .popover(isPresented: $open, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-                PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: play, browse: browse)
+                PlayTogetherPanel(titleID: titleID, name: name, version: version, p2p: p2p, play: { open = false; play() }, browse: browse)
             }
             .sheet(isPresented: Binding(get: { browsing != nil }, set: { if !$0 { browsing = nil } })) {
                 if let source = browsing {
@@ -201,6 +201,8 @@ package struct PlayTogetherPanel: View {
             }
             Divider().padding(.vertical, DS.Space.xs)
             RoomsEntry(p2p: p2p, titleID: titleID, version: version, browse: browse)
+            Divider().padding(.vertical, DS.Space.xs)
+            playOffline
         }
     }
 

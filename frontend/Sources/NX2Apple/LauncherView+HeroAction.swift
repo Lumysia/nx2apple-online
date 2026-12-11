@@ -113,13 +113,13 @@ extension LauncherView {
                 HStack(spacing: 12) {
                     heroPlay(game)
                     heroEngineMenu(game)
-                    heroSecondPlay(game)
+                    heroPlayTogether(game)
                     if showsRefresh { heroSingleRefreshButton(game, compact: compact) }
                     heroDeviceActions(game)
                     heroManage(game)
                 }.fixedSize(horizontal: true, vertical: false)
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) { heroPlay(game); heroEngineMenu(game); heroSecondPlay(game); heroManage(game) }
+                    HStack(spacing: 12) { heroPlay(game); heroEngineMenu(game); heroPlayTogether(game); heroManage(game) }
                     if showsRefresh { heroSingleRefreshButton(game, compact: compact) }
                     heroDeviceActions(game)
                 }
@@ -148,18 +148,8 @@ extension LauncherView {
         }
     }
 
-    @ViewBuilder private func heroSecondPlay(_ game: LibraryGame) -> some View {
-        if game.primary == .play && game.isReady {
-            heroSecondary(loc.t("online.playOffline"), symbol: "play", id: "hero.offline", enabled: !launching, help: loc.t("online.playOffline")) {
-                primaryAction(game)
-            }
-        } else {
-            heroPlayTogether(game)
-        }
-    }
-
     @ViewBuilder private func heroPlayTogether(_ game: LibraryGame) -> some View {
-        if game.isReady && game.primary != .openOnDevice {
+        if game.isReady && game.primary != .openOnDevice && game.primary != .play {
             PlayTogether(titleID: game.titleID, name: game.displayName(loc.lang), version: game.playVersion, play: { primaryAction(game) }) {
                 heroSecondary($0, symbol: "person.2.fill", id: "hero.together", enabled: true, help: loc.t("online.rooms.title"), action: $1)
             }
