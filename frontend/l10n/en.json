@@ -3593,6 +3593,7 @@
   "online.mail.starting": "Connecting…",
   "online.mail.status": "Status",
   "online.mail.stopAccount": "Stop using it",
+  "online.mail.stopAsk": "The saved login and password are deleted from this device, and email goes through the chatmail servers again.",
   "online.mail.title": "Email delivery",
   "online.networkCheck.copy": "Copy",
   "online.networkCheck.detail": "Tests the connection to the relays and to each of your friends' devices. Takes a few seconds.",

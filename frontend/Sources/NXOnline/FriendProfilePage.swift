@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import NXCore
 import NXLauncher
 import NXModel
@@ -50,13 +51,26 @@ struct FriendProfilePage: View {
             VStack(alignment: .leading, spacing: DS.Space.xs) {
                 Text(player.displayName).font(DS.Font.title).foregroundStyle(DS.Color.textPrimary).lineLimit(2)
                 Text(loc.presence(player.playing)).font(DS.Font.body).foregroundStyle(DS.Color.textSecondary)
-                if !player.friendCode.isEmpty {
-                    Text("\(loc.t("online.friends.code")) \(player.friendCode)").font(DS.Font.callout).monospacedDigit()
-                        .foregroundStyle(DS.Color.textTertiary).textSelection(.enabled)
-                }
+                if !player.friendCode.isEmpty { friendCode(player.friendCode) }
                 if friend != nil { calledName(player) }
             }
         }
+    }
+
+    private func friendCode(_ code: String) -> some View {
+        HStack(spacing: DS.Space.s) {
+            Text(loc.t("online.friends.code")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+            Text(code).font(DS.Font.callout).monospacedDigit().foregroundStyle(DS.Color.textPrimary).textSelection(.enabled)
+            CopyButton(id: "profile.friendCode", title: loc.t("friends.add.copyCode"), copiedTitle: loc.t("online.friends.copied")) { copy(code) }
+                .buttonStyle(LauncherSecondaryButtonStyle())
+                .padTarget("profile.friendCode", scope: "main") { copy(code) }
+        }
+    }
+
+    private func copy(_ code: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(code, forType: .string)
+        CopyFeedback.shared.flash("profile.friendCode")
     }
 
     @ViewBuilder private func calledName(_ player: Person) -> some View {
@@ -96,6 +110,13 @@ struct FriendProfilePage: View {
 
     private func actions(_ player: Person) -> some View {
         HStack(spacing: DS.Space.s) {
+            ForEach(FriendPageAction.allCases, id: \.self) { action($0, player) }
+        }
+    }
+
+    @ViewBuilder private func action(_ action: FriendPageAction, _ player: Person) -> some View {
+        switch action {
+        case .message:
             if friend != nil {
                 let person = player.id
                 Button { OnlineNavigation.shared.openChat(with: person) } label: {
@@ -104,12 +125,14 @@ struct FriendProfilePage: View {
                 .buttonStyle(LauncherActionButtonStyle())
                 .padTarget("profile.message", scope: "main") { OnlineNavigation.shared.openChat(with: person) }
             }
+        case .join:
             if let room = p2p.joinableRoom(of: player) {
                 Button(loc.t("online.rooms.friendJoin")) { join(room) }
                     .buttonStyle(LauncherSecondaryButtonStyle())
                     .disabled(p2p.roomBusy)
                     .padTarget("profile.join", scope: "main", enabled: !p2p.roomBusy) { join(room) }
             }
+        case .playTogether:
             if friend != nil { PlayTogetherMenu(p2p: p2p, conversation: player.id) }
         }
     }
@@ -142,25 +165,38 @@ struct FriendProfilePage: View {
                                           confirm: { act(asking, friend) })
                 } else {
                     HStack(spacing: DS.Space.s) {
-                        Button(loc.t(friend.favorite ? "online.friends.unfavorite" : "online.friends.favorite")) {
-                            Task { await friends.setFavorite(!friend.favorite, for: friend) }
-                        }
-                        .padTarget("profile.favorite", scope: "main") { Task { await friends.setFavorite(!friend.favorite, for: friend) } }
-                        Button(loc.t(friend.muted ? "friends.unmute" : "friends.mute")) {
-                            Task { await p2p.setMuted(!friend.muted, for: friend) }
-                        }
-                        .padTarget("profile.mute", scope: "main") { Task { await p2p.setMuted(!friend.muted, for: friend) } }
+                        ForEach(FriendManageAction.allCases.filter { !$0.destructive }, id: \.self) { manage($0, friend) }
                         Spacer(minLength: DS.Space.s)
-                        Button(loc.t("online.friends.block")) { asking = .block }
-                            .padTarget("profile.block", scope: "main") { asking = .block }
-                        Button(loc.t("online.friends.remove")) { asking = .remove }
-                            .padTarget("profile.remove", scope: "main") { asking = .remove }
+                        ForEach(FriendManageAction.allCases.filter(\.destructive), id: \.self) { manage($0, friend) }
                     }
                 }
             }
             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
         }
         .buttonStyle(LauncherSecondaryButtonStyle())
+    }
+
+    @ViewBuilder private func manage(_ action: FriendManageAction, _ friend: Person) -> some View {
+        switch action {
+        case .favorite:
+            Button(loc.t(friend.favorite ? "online.friends.unfavorite" : "online.friends.favorite")) {
+                Task { await friends.setFavorite(!friend.favorite, for: friend) }
+            }
+            .padTarget("profile.favorite", scope: "main") { Task { await friends.setFavorite(!friend.favorite, for: friend) } }
+        case .mute:
+            Button(loc.t(friend.muted ? "friends.unmute" : "friends.mute")) {
+                Task { await p2p.setMuted(!friend.muted, for: friend) }
+            }
+            .padTarget("profile.mute", scope: "main") { Task { await p2p.setMuted(!friend.muted, for: friend) } }
+        case .block:
+            Button(loc.t("online.friends.block")) { asking = .block }
+                .buttonStyle(DSDestructiveButtonStyle())
+                .padTarget("profile.block", scope: "main") { asking = .block }
+        case .remove:
+            Button(loc.t("online.friends.remove")) { asking = .remove }
+                .buttonStyle(DSDestructiveButtonStyle())
+                .padTarget("profile.remove", scope: "main") { asking = .remove }
+        }
     }
 
     private func act(_ action: FriendAction, _ friend: Person) {

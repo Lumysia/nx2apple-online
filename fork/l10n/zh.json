@@ -150,6 +150,7 @@
   "online.mail.noSecurity": "无",
   "online.mail.saveAccount": "保存",
   "online.mail.stopAccount": "停止使用",
+  "online.mail.stopAsk": "保存的登录名和密码会从这台设备上删除，邮件重新通过 chatmail 服务器发送。",
   "online.mail.badAddress": "请输入完整的地址，比如 me@example.org。",
   "online.mail.badHost": "这不是服务器名称。请输入像 mail.example.org 这样的名称。",
   "online.mail.badPort": "端口是 1 到 65535 之间的数字。",

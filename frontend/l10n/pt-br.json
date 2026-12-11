@@ -3594,6 +3594,7 @@
   "online.mail.starting": "Conectando…",
   "online.mail.status": "Status",
   "online.mail.stopAccount": "Parar de usar",
+  "online.mail.stopAsk": "O login e a senha salvos são apagados deste dispositivo, e o e-mail volta a passar pelos servidores chatmail.",
   "online.mail.title": "Entrega por e-mail",
   "online.networkCheck.copy": "Copiar",
   "online.networkCheck.detail": "Testa a conexão com os relays e com cada dispositivo dos seus amigos. Leva alguns segundos.",

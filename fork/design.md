@@ -34,4 +34,4 @@ Every online screen on the Mac and iOS follows this file. Check a UI change agai
 
 ## Process
 
-Check every UI change against this file. Take one preview snapshot of each screen it changes, and look at it before merging. Don't add UI test suites: Livia tests by hand.
+Check every UI change against this file in code before it merges. Livia looks at the screens after the install. Don't add UI test suites or snapshots: she tests by hand.

@@ -38,6 +38,7 @@ struct PlayerSetupCard: View {
                     VStack(alignment: .leading, spacing: DS.Space.m) {
                         DSRowMessageView(.warning(loc.t("friends.removed")))
                         Button(loc.t("online.friends.forget")) { Task { await p2p.forget() } }
+                            .buttonStyle(DSDestructiveButtonStyle())
                             .padTarget("friends.setup.forget", scope: "main") { Task { await p2p.forget() } }
                     }
                     .padded()
@@ -104,7 +105,8 @@ struct PlayerSetupCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             OnlineField(placeholder: P2PFriends.deviceLabel, text: $deviceName, label: loc.t("friends.setup.deviceName"), onSubmit: link)
                 .frame(maxWidth: 260)
-            Button(loc.t("friends.setup.link"), action: link)
+            Button(action: link) { Text(loc.t("friends.setup.link")).font(DS.Font.bodyStrong).padding(.horizontal, DS.Space.m) }
+                .buttonStyle(DSPrimaryButtonStyle())
                 .disabled(p2p.busy)
                 .padTarget("friends.setup.link", scope: "main", activate: link)
             CardDivider()
@@ -147,7 +149,7 @@ struct LinkingPanel: View {
                     VStack(alignment: .leading, spacing: DS.Space.xs) {
                         Text(loc.t("friends.link.code")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
                         Text(linking.code).font(.system(size: 28, weight: .semibold, design: .monospaced)).textSelection(.enabled)
-                        Text(loc.t("friends.link.codeNote")).font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                        Text(loc.t("friends.link.codeNote")).font(DS.Font.footnote).foregroundStyle(DS.Color.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

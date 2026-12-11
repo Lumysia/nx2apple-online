@@ -3594,6 +3594,7 @@
   "online.mail.starting": "연결 중…",
   "online.mail.status": "상태",
   "online.mail.stopAccount": "사용 중지",
+  "online.mail.stopAsk": "저장된 로그인과 비밀번호가 이 기기에서 삭제되고, 메일은 다시 chatmail 서버를 거쳐요.",
   "online.mail.title": "이메일로 전달",
   "online.networkCheck.copy": "복사",
   "online.networkCheck.detail": "릴레이와 친구들의 각 기기까지의 연결을 테스트합니다. 몇 초 걸립니다.",

@@ -5,16 +5,6 @@ import NXModel
 import BurrowModel
 import OnlineKit
 
-package struct RelaysCards: View {
-    package init() {}
-
-    package var body: some View {
-        RelayListCard(kind: .relay)
-        RelayListCard(kind: .board)
-        RelayListCard(kind: .pkarr)
-    }
-}
-
 struct RelayListCard: View {
     let kind: Relays.Kind
     @ObservedObject private var relays = Relays.shared
@@ -91,6 +81,7 @@ struct RelayListCard: View {
             }
             Spacer(minLength: DS.Space.s)
             Button(loc.t("online.relays.remove")) { remove(url) }
+                .buttonStyle(DSDestructiveButtonStyle())
                 .disabled(!relays.canRemove(kind))
                 .help(relays.canRemove(kind) ? "" : loc.t("online.relays.keepOne"))
                 .padTarget("online.\(name).remove.\(url)", scope: "main", enabled: relays.canRemove(kind)) { remove(url) }

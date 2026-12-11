@@ -75,7 +75,8 @@ struct AddFriendCards: View {
                 Spacer(minLength: DS.Space.s)
                 Button(loc.t("online.friends.cancel")) { found = nil }
                     .padTarget("friends.found.cancel", scope: "main") { found = nil }
-                Button(loc.t("online.friends.send")) { request(player) }
+                Button { request(player) } label: { Text(loc.t("online.friends.send")).font(DS.Font.bodyStrong).padding(.horizontal, DS.Space.m) }
+                    .buttonStyle(DSPrimaryButtonStyle())
                     .disabled(friends.p2p.busy)
                     .padTarget("friends.found.send", scope: "main") { request(player) }
             }

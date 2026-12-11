@@ -150,6 +150,7 @@
   "online.mail.noSecurity": "None",
   "online.mail.saveAccount": "Save",
   "online.mail.stopAccount": "Stop using it",
+  "online.mail.stopAsk": "The saved login and password are deleted from this device, and email goes through the chatmail servers again.",
   "online.mail.badAddress": "Type the whole address, like me@example.org.",
   "online.mail.badHost": "That isn’t a server name. Type one like mail.example.org.",
   "online.mail.badPort": "A port is a number from 1 to 65535.",

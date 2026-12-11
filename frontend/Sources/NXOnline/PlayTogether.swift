@@ -344,9 +344,9 @@ package struct PlayTogetherPanel: View {
             text = String(format: loc.t("online.rooms.linkRelay"), ms)
         }
         let color: Color = switch link.quality {
-        case .good: .green
-        case .ok: .yellow
-        case .poor: .red
+        case .good: DS.Color.statusSuccess
+        case .ok: DS.Color.statusWarning
+        case .poor: DS.Color.statusError
         }
         return HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
@@ -413,9 +413,9 @@ struct RoomVersionLabel: View {
     var body: some View {
         switch match {
         case .same:
-            label(color: .green, text: loc.t("online.rooms.version.same"), help: loc.t("online.rooms.version.same"))
+            label(color: DS.Color.statusSuccess, text: loc.t("online.rooms.version.same"), help: loc.t("online.rooms.version.same"))
         case .different(let theirs, let mine):
-            label(color: .orange, text: String(format: loc.t("online.rooms.version.differs"), theirs, mine),
+            label(color: DS.Color.statusWarning, text: String(format: loc.t("online.rooms.version.differs"), theirs, mine),
                   help: String(format: loc.t("online.rooms.version.differsLong"), theirs, mine))
         case .unknown:
             EmptyView()

@@ -150,6 +150,7 @@
   "online.mail.noSecurity": "Ninguna",
   "online.mail.saveAccount": "Guardar",
   "online.mail.stopAccount": "Dejar de usarla",
+  "online.mail.stopAsk": "El usuario y la contraseña guardados se borran de este dispositivo y el correo vuelve a ir por los servidores chatmail.",
   "online.mail.badAddress": "Escribe la dirección completa, como me@example.org.",
   "online.mail.badHost": "Eso no es un nombre de servidor. Escribe uno como mail.example.org.",
   "online.mail.badPort": "Un puerto es un número del 1 al 65535.",

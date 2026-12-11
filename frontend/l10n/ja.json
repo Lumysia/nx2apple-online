@@ -3593,6 +3593,7 @@
   "online.mail.starting": "接続中…",
   "online.mail.status": "状態",
   "online.mail.stopAccount": "使うのをやめる",
+  "online.mail.stopAsk": "保存したログイン名とパスワードはこのデバイスから削除され、メールは再び chatmail サーバーを通ります。",
   "online.mail.title": "メールで配信",
   "online.networkCheck.copy": "コピー",
   "online.networkCheck.detail": "リレーとフレンドの各デバイスへの接続をテストします。数秒かかります。",

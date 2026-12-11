@@ -150,6 +150,7 @@
   "online.mail.noSecurity": "Ingen",
   "online.mail.saveAccount": "Spara",
   "online.mail.stopAccount": "Sluta använda det",
+  "online.mail.stopAsk": "Den sparade inloggningen och lösenordet raderas från den här enheten, och e-post går via chatmail-servrarna igen.",
   "online.mail.badAddress": "Skriv hela adressen, som me@example.org.",
   "online.mail.badHost": "Det är inte ett servernamn. Skriv ett som mail.example.org.",
   "online.mail.badPort": "En port är ett tal från 1 till 65535.",

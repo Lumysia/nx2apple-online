@@ -150,6 +150,7 @@
   "online.mail.noSecurity": "없음",
   "online.mail.saveAccount": "저장",
   "online.mail.stopAccount": "사용 중지",
+  "online.mail.stopAsk": "저장된 로그인과 비밀번호가 이 기기에서 삭제되고, 메일은 다시 chatmail 서버를 거쳐요.",
   "online.mail.badAddress": "me@example.org처럼 전체 주소를 입력하세요.",
   "online.mail.badHost": "서버 이름이 아니에요. mail.example.org처럼 입력하세요.",
   "online.mail.badPort": "포트는 1부터 65535까지의 숫자예요.",
