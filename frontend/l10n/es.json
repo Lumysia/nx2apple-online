@@ -2259,6 +2259,7 @@
   "ios.ui.online.mail.starting": "Conectando…",
   "ios.ui.online.mail.status": "Estado",
   "ios.ui.online.mail.stopAccount": "Dejar de usarla",
+  "ios.ui.online.mail.stopAsk": "El usuario y la contraseña guardados se borran de este dispositivo y el correo vuelve a ir por los servidores chatmail.",
   "ios.ui.online.mail.title": "Entrega por correo",
   "ios.ui.online.me.title": "Mi perfil",
   "ios.ui.online.network.again": "Comprobar de nuevo",

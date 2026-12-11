@@ -193,7 +193,7 @@ struct RoomsSheet: View {
                     .accessibilityIdentifier("rooms.update.\(room.id)")
             } else {
                 Button(room.full ? ShellStrings.text("Full") : ShellStrings.text("Join")) { join(room) }
-                    .onlinePrimaryButton()
+                    .buttonStyle(.bordered)
                     .disabled(!room.joinable || joining != nil || p2p.roomBusy)
                     .accessibilityLabel(ShellStrings.text("Join \(room.host)'s room"))
                     .accessibilityIdentifier("rooms.join.\(room.id)")

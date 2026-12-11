@@ -58,7 +58,7 @@ struct FriendRow: View {
                    starred: player.favorite, detailLines: 2, friends: friends) {
             if let room {
                 Button(ShellStrings.text("Join")) { join(room) }
-                    .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                    .buttonStyle(.bordered).controlSize(.small)
                     .disabled(friends.p2p.roomBusy)
                     .accessibilityIdentifier("friends.join.\(player.id)")
                     .shellTarget("onl.friends.join.\(player.id)", enabled: !friends.p2p.roomBusy, radius: ShellFocusTarget.capsule) { join(room) }
@@ -113,7 +113,7 @@ struct RequestButtons: View {
             Button { Task { await friends.perform(.accept, on: player) } } label: {
                 Label(ShellStrings.text("Accept"), systemImage: "checkmark")
             }
-            .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black)
+            .buttonStyle(.bordered)
             .accessibilityLabel(ShellStrings.text("Accept"))
             .accessibilityIdentifier("friends.accept.\(player.id)")
             .shellTarget("onl.friends.accept.\(player.id)", radius: ShellFocusTarget.capsule) {

@@ -844,5 +844,6 @@
   "ios.ui.online.friendsRooms.none": "Ingen vän har ett rum för det här spelet just nu.",
   "ios.ui.online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas.",
   "ios.ui.online.rooms.code": "Rumskod",
-  "online.rooms.thisMac": "Den här Macen"
+  "online.rooms.thisMac": "Den här Macen",
+  "ios.ui.online.mail.stopAsk": "Den sparade inloggningen och lösenordet raderas från den här enheten, och e-post går via chatmail-servrarna igen."
 }

@@ -2260,6 +2260,7 @@
   "ios.ui.online.mail.starting": "Verbinden…",
   "ios.ui.online.mail.status": "Status",
   "ios.ui.online.mail.stopAccount": "Nicht mehr verwenden",
+  "ios.ui.online.mail.stopAsk": "Anmeldename und Passwort werden von diesem Gerät gelöscht, und E-Mails laufen wieder über die Chatmail-Server.",
   "ios.ui.online.mail.title": "Zustellung per E-Mail",
   "ios.ui.online.me.title": "Mein Profil",
   "ios.ui.online.network.again": "Erneut prüfen",

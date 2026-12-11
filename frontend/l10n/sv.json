@@ -2259,6 +2259,7 @@
   "ios.ui.online.mail.starting": "Ansluter…",
   "ios.ui.online.mail.status": "Status",
   "ios.ui.online.mail.stopAccount": "Sluta använda det",
+  "ios.ui.online.mail.stopAsk": "Den sparade inloggningen och lösenordet raderas från den här enheten, och e-post går via chatmail-servrarna igen.",
   "ios.ui.online.mail.title": "Leverans via e-post",
   "ios.ui.online.me.title": "Min profil",
   "ios.ui.online.network.again": "Kontrollera igen",

@@ -44,9 +44,9 @@ struct ForgetIdentitySection: View {
     var body: some View {
         if canForget {
             Section {
-                Button(ShellStrings.text("Forget this identity"), role: .destructive) { forgetting = true }
-                    .accessibilityIdentifier("friends.forget")
-                    .shellTarget("onl.friends.forget") { forgetting = true }
+                DestructiveRowButtons(items: [
+                    .init(title: ShellStrings.text("Forget this identity"), symbol: "person.crop.circle.badge.xmark", id: "friends.forget") { forgetting = true },
+                ])
             } footer: {
                 Text(ShellStrings.text("Connections that cannot go direct use public relays. You can change them in Settings, under Relays."))
             }
@@ -228,12 +228,20 @@ struct LinkingRows: View {
                     Text(ShellStrings.text("Waiting for your other device to confirm…")).foregroundStyle(.secondary)
                 }
             } else {
-                Button(ShellStrings.text("They match")) { p2p.answerLink(true) }
-                    .accessibilityIdentifier("friends.link.same")
-                    .shellTarget("onl.friends.link.same") { p2p.answerLink(true) }
-                Button(ShellStrings.text("They don't match"), role: .destructive) { p2p.answerLink(false) }
-                    .accessibilityIdentifier("friends.link.different")
-                    .shellTarget("onl.friends.link.different") { p2p.answerLink(false) }
+                Button { p2p.answerLink(true) } label: {
+                    Text(ShellStrings.text("They match")).frame(maxWidth: .infinity, minHeight: 26)
+                }
+                .onlinePrimaryButton()
+                .controlSize(.large)
+                .accessibilityIdentifier("friends.link.same")
+                .shellTarget("onl.friends.link.same", radius: ShellFocusTarget.capsule) { p2p.answerLink(true) }
+                Button { p2p.answerLink(false) } label: {
+                    Text(ShellStrings.text("They don't match")).frame(maxWidth: .infinity, minHeight: 26)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .accessibilityIdentifier("friends.link.different")
+                .shellTarget("onl.friends.link.different", radius: ShellFocusTarget.capsule) { p2p.answerLink(false) }
             }
         }
     }

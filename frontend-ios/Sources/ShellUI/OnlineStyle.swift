@@ -32,6 +32,10 @@ extension View {
             .onlineFocus(focus, back: back)
     }
 
+    func onlineDestructiveButton() -> some View {
+        buttonStyle(.borderedProminent).tint(.red)
+    }
+
     func onlineRow(selected: Bool = false) -> some View {
         listRowBackground(selected ? ShellPalette.cream.opacity(0.22) : Color(red: 0.11, green: 0.11, blue: 0.118))
     }
@@ -98,5 +102,39 @@ struct GroupPicture: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+struct DestructiveRowButtons: View {
+    struct Item: Identifiable {
+        let title: String
+        let symbol: String
+        let id: String
+        let action: () -> Void
+    }
+
+    let items: [Item]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { buttons }
+            VStack(spacing: 10) { buttons }
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+    }
+
+    private var buttons: some View {
+        ForEach(items) { item in
+            Button(role: .destructive, action: item.action) {
+                Label(item.title, systemImage: item.symbol)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: 26)
+            }
+            .onlineDestructiveButton()
+            .controlSize(.large)
+            .accessibilityIdentifier(item.id)
+            .shellTarget("onl." + item.id, radius: ShellFocusTarget.capsule, action: item.action)
+        }
     }
 }

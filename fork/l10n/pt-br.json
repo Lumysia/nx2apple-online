@@ -844,5 +844,6 @@
   "ios.ui.online.friendsRooms.none": "Nenhum amigo tem uma sala para este jogo agora.",
   "ios.ui.online.rooms.version.joinNote": "Versões diferentes do jogo podem não se conectar.",
   "ios.ui.online.rooms.code": "Código da sala",
-  "online.rooms.thisMac": "Este Mac"
+  "online.rooms.thisMac": "Este Mac",
+  "ios.ui.online.mail.stopAsk": "O login e a senha salvos são apagados deste dispositivo, e o e-mail volta a passar pelos servidores chatmail."
 }

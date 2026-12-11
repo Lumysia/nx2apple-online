@@ -2259,6 +2259,7 @@
   "ios.ui.online.mail.starting": "연결 중…",
   "ios.ui.online.mail.status": "상태",
   "ios.ui.online.mail.stopAccount": "사용 중지",
+  "ios.ui.online.mail.stopAsk": "저장된 로그인과 비밀번호가 이 기기에서 삭제되고, 메일은 다시 chatmail 서버를 거쳐요.",
   "ios.ui.online.mail.title": "이메일로 전달",
   "ios.ui.online.me.title": "내 프로필",
   "ios.ui.online.network.again": "다시 점검",

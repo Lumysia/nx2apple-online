@@ -237,7 +237,7 @@ struct RoomControls: View {
         } else {
             if let ended = p2p.endedRoomTitle, OnlineTitles.playTogether(ended, titleID) {
                 Text(ShellStrings.text("The room ended while the host was away.")).font(.footnote).foregroundStyle(.secondary)
-                Button(ShellStrings.text("Open a new room"), action: reopen).onlinePrimaryButton().disabled(p2p.roomBusy)
+                Button(ShellStrings.text("Open a new room"), action: reopen).buttonStyle(.bordered).disabled(p2p.roomBusy)
                     .accessibilityIdentifier("room.reopen")
                     .shellTarget("onl.room.reopen", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule, action: reopen)
             }
@@ -245,7 +245,7 @@ struct RoomControls: View {
                 OpenRoomForm(titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
             } else {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { startButtons }.fixedSize(horizontal: false, vertical: true)
+                    EqualRow(spacing: 12) { startButtons }
                     VStack(spacing: 10) { startButtons }
                 }
                 .task { await p2p.open() }
@@ -258,9 +258,7 @@ struct RoomControls: View {
 
     @ViewBuilder private var startButtons: some View {
         Button { opening = true } label: {
-            Label(ShellStrings.text("Open a room"), systemImage: "person.2.fill")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            Label(ShellStrings.text("Play together"), systemImage: "person.2.fill")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .frame(minHeight: 26)
         }
@@ -272,8 +270,6 @@ struct RoomControls: View {
         if let offline {
             Button(action: offline) {
                 Label(ShellStrings.text("Play offline"), systemImage: "wifi.slash")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .frame(minHeight: 26)
             }
@@ -453,7 +449,7 @@ struct RoomLeaveButton: View {
         Button(role: .destructive, action: end) {
             Text(title).lineLimit(1).frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 26 : nil)
         }
-            .buttonStyle(.borderedProminent).tint(.red).controlSize(fills ? .large : .regular).accessibilityIdentifier("room.leave")
+            .onlineDestructiveButton().controlSize(fills ? .large : .regular).accessibilityIdentifier("room.leave")
             .shellTarget("onl.room.leave", radius: ShellFocusTarget.capsule, action: end)
             .confirmationDialog(ShellStrings.text("The game is still running"), isPresented: $asking, titleVisibility: .visible) {
                 Button(ShellStrings.text("Quit game"), role: .destructive) { p2p.leaveRoom(.quit) }

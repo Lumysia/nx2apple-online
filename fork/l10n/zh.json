@@ -844,5 +844,6 @@
   "ios.ui.online.friendsRooms.none": "现在没有好友在开这个游戏的房间。",
   "ios.ui.online.rooms.version.joinNote": "版本不同的游戏可能连不上。",
   "ios.ui.online.rooms.code": "房间码",
-  "online.rooms.thisMac": "这台 Mac"
+  "online.rooms.thisMac": "这台 Mac",
+  "ios.ui.online.mail.stopAsk": "保存的登录名和密码会从这台设备上删除，邮件重新通过 chatmail 服务器发送。"
 }

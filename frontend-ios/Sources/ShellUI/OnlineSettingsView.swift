@@ -10,25 +10,7 @@ struct OnlineSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Toggle(ShellStrings.text("Read receipts"), isOn: Binding(get: { readReceipts }, set: setReadReceipts))
-                        .toggleStyle(NativeCreamToggleStyle())
-                        .accessibilityIdentifier("onlineSettings.readReceipts")
-                        .shellTarget("onl.settings.readReceipts") { setReadReceipts(!readReceipts) }
-                } header: {
-                    Text(ShellStrings.text("Chats"))
-                } footer: {
-                    Text(ShellStrings.text("Friends see when you read their messages, and you see when they read yours. Off for one, off for both."))
-                }
-                Section {
-                    Button { checkingNetwork = true } label: {
-                        Label(ShellStrings.text("Network check"), systemImage: "network").labelStyle(SettingsRowLabelStyle())
-                    }
-                    .accessibilityIdentifier("onlineSettings.network")
-                    .shellTarget("onl.settings.network") { checkingNetwork = true }
-                }
-                ForEach(Relays.Kind.allCases, id: \.self) { RelayListSection(kind: $0) }
-                EmailSettingsSections(p2p: p2p)
+                ForEach(OnlineSettingsPart.allCases, id: \.self) { part($0) }
             }
             .onlineForm()
             .onlineTitle(ShellStrings.text("Online settings"))
@@ -42,6 +24,38 @@ struct OnlineSettingsView: View {
         }
         .onlineSheet("onl.settings.done")
         .presentationSizing(.page)
+    }
+
+    @ViewBuilder private func part(_ part: OnlineSettingsPart) -> some View {
+        switch part {
+        case .chats:
+            Section {
+                Toggle(ShellStrings.text("Read receipts"), isOn: Binding(get: { readReceipts }, set: setReadReceipts))
+                    .toggleStyle(NativeCreamToggleStyle())
+                    .accessibilityIdentifier("onlineSettings.readReceipts")
+                    .shellTarget("onl.settings.readReceipts") { setReadReceipts(!readReceipts) }
+            } header: {
+                Text(ShellStrings.text("Chats"))
+            } footer: {
+                Text(ShellStrings.text("Friends see when you read their messages, and you see when they read yours. Off for one, off for both."))
+            }
+        case .email:
+            EmailSettingsSections(p2p: p2p)
+        case .networkCheck:
+            Section {
+                Button { checkingNetwork = true } label: {
+                    Label(ShellStrings.text("Network check"), systemImage: "network").labelStyle(SettingsRowLabelStyle())
+                }
+                .accessibilityIdentifier("onlineSettings.network")
+                .shellTarget("onl.settings.network") { checkingNetwork = true }
+            }
+        case .relays:
+            RelayListSection(kind: .relay)
+        case .boards:
+            RelayListSection(kind: .board)
+        case .pkarr:
+            RelayListSection(kind: .pkarr)
+        }
     }
 
     private func setReadReceipts(_ on: Bool) {
@@ -114,7 +128,7 @@ struct RelayListSection: View {
                     .accessibilityIdentifier("\(name).address")
                 if checking { ProgressView() }
                 Button(checking ? ShellStrings.text("Checking…") : ShellStrings.text("Add")) { add(anyway: false) }
-                    .buttonStyle(.borderedProminent).tint(ShellPalette.cream).foregroundStyle(.black).controlSize(.small)
+                    .buttonStyle(.bordered).controlSize(.small)
                     .disabled(!canAdd)
                     .accessibilityIdentifier("\(name).add")
                     .shellTarget("onl.\(name).add", enabled: canAdd, radius: ShellFocusTarget.capsule) { add(anyway: false) }
@@ -143,7 +157,7 @@ struct RelayListSection: View {
             }
             Spacer(minLength: 8)
             Button(ShellStrings.text("Remove"), role: .destructive) { remove(url) }
-                .buttonStyle(.bordered).controlSize(.small)
+                .onlineDestructiveButton().controlSize(.small)
                 .disabled(!relays.canRemove(kind))
                 .accessibilityIdentifier("\(name).remove.\(url)")
                 .shellTarget("onl.\(name).remove.\(url)", enabled: relays.canRemove(kind), radius: ShellFocusTarget.capsule) { remove(url) }

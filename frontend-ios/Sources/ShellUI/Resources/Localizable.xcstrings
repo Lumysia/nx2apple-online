@@ -59585,6 +59585,70 @@
         }
       }
     },
+    "The saved login and password are deleted from this device, and email goes through the chatmail servers again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldename und Passwort werden von diesem Gerät gelöscht, und E-Mails laufen wieder über die Chatmail-Server."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved login and password are deleted from this device, and email goes through the chatmail servers again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El usuario y la contraseña guardados se borran de este dispositivo y el correo vuelve a ir por los servidores chatmail."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’identifiant et le mot de passe enregistrés sont supprimés de cet appareil, et les e-mails repassent par les serveurs chatmail."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome utente e password salvati vengono cancellati da questo dispositivo e la posta torna a passare dai server chatmail."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存したログイン名とパスワードはこのデバイスから削除され、メールは再び chatmail サーバーを通ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장된 로그인과 비밀번호가 이 기기에서 삭제되고, 메일은 다시 chatmail 서버를 거쳐요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O login e a senha salvos são apagados deste dispositivo, e o e-mail volta a passar pelos servidores chatmail."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den sparade inloggningen och lösenordet raderas från den här enheten, och e-post går via chatmail-servrarna igen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存的登录名和密码会从这台设备上删除，邮件重新通过 chatmail 服务器发送。"
+          }
+        }
+      }
+    },
     "The size of the on-screen controls. Controls move toward medium when a size does not fit the screen.": {
       "localizations": {
         "de": {
