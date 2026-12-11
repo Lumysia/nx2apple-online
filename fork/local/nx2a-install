@@ -14,6 +14,9 @@
                                         a held device gets nothing until it is released: --changed, the retry loop and
                                         --all-devices pass it by, and naming it with --device is refused
 
+A device's games are the ones whose data is in the app's Documents/games on it, as its library shows; --games names
+them instead (a first install, or adding a game). A game deleted in the app stays off the next install.
+
 The app is made from the NX2Apple Online in /Applications: its iOS project is prepared from that app, built unsigned
 once from its own copy of the app's Swift packages (so it never points into an app that moves) and signed per game set
 with rcodesign, the profile and the development certificate (no keychain). An app is never installed while a game runs
@@ -607,7 +610,7 @@ def remember_install(d, build, games):
     save(HISTORY, history() + [{
         "device": d.name, "udid": d.udid, "model": d.model, "time": time.strftime("%Y-%m-%d %H:%M:%S %Z"),
         "commit": build.get("commit", ""), "subject": build.get("subject", ""), "engine": build.get("engine", ""),
-        "games": sorted(games), "frameworks": framework_stamps(games)}])
+        "frameworks": framework_stamps(games)}])
 
 
 def holds():
@@ -645,31 +648,32 @@ def set_holds(hold, release):
     return code
 
 
-def recorded_games(d):
-    return next((e["games"] for e in reversed(history()) if e["udid"] == d.udid and e.get("games")), None)
+GAME_DATA = re.compile(r"([0-9A-Fa-f]{16})/(?:romfs(?:/.*)?|[^/]+\.img|[^/]+\.img\.nxpart\.\d+\.\d+)", re.I)
 
 
-@dataclass
-class GameSet:
-    games: list
-    chosen: bool
-    note: str = ""
+def games_in(paths):
+    return sorted({m.group(1).upper() for m in map(GAME_DATA.fullmatch, paths) if m})
+
+
+def device_games(d):
+    return games_in(files_in(d, "Documents/games"))
+
+
+def installed_games(d):
+    return sorted(next((e.get("frameworks", {}) for e in reversed(history()) if e["udid"] == d.udid), {}))
 
 
 def game_set(d, wanted):
-    if wanted:
-        return GameSet(wanted, True)
-    recorded = recorded_games(d)
-    if recorded:
-        return GameSet(recorded, True)
-    return GameSet(sorted(game_frameworks()), False,
-                   "no game set recorded for %s, so it gets every built game (choose with --games)" % d.name)
+    return sorted(set(wanted)) if wanted else device_games(d)
+
+
+NO_GAMES = "skipped: no game data on it; name its games with --device %s --games TITLE_ID,..."
 
 
 @dataclass
 class Target:
     device: Device
-    games: GameSet
+    games: list
     images: list
     app: bool
 
@@ -689,9 +693,7 @@ def install_app(d, games, signer, build):
 
 
 def carry_out(target, signer, build):
-    d, games = target.device, target.games.games
-    if target.games.note:
-        print("[%s] %s" % (d.name, target.games.note), flush=True)
+    d, games = target.device, target.games
     images = [img for img in target.images if img.title in games]
     for img in target.images:
         if img.title not in games:
@@ -728,7 +730,7 @@ def run_targets(targets, build, retried):
 
 
 def images_of(games, images):
-    return [img for img in images if games.chosen and img.title in games.games]
+    return [img for img in images if img.title in games]
 
 
 def changed_targets(listed, build, images):
@@ -742,10 +744,10 @@ def changed_targets(listed, build, images):
             waiting.append((d.label, held_line(d)))
             continue
         games = game_set(d, None)
-        if entry.get("commit") == build["commit"] and entry.get("games") == sorted(games.games) \
-                and entry.get("frameworks") == framework_stamps(games.games):
-            continue
-        targets.append(Target(d, games, images_of(games, images), True))
+        if not games:
+            waiting.append((d.label, NO_GAMES % d.name))
+        elif entry.get("commit") != build["commit"] or entry.get("frameworks") != framework_stamps(games):
+            targets.append(Target(d, games, images_of(games, images), True))
     if not targets:
         waiting.append(("devices", "every recorded device that is not held already has main %s" % build["commit"][:8]))
     return targets, waiting
@@ -766,10 +768,13 @@ def named_targets(args, listed, images):
     targets = []
     for d in picked:
         if args.games_only:
-            targets.append(Target(d, game_set(d, None), [img for img in images if img.title in wanted], False))
-        else:
-            games = game_set(d, wanted)
+            targets.append(Target(d, installed_games(d), images_of(wanted or installed_games(d), images), False))
+            continue
+        games = game_set(d, wanted)
+        if games:
             targets.append(Target(d, games, [] if args.no_images or args.app_only else images_of(games, images), True))
+        else:
+            unknown.append((d.label, NO_GAMES % d.name))
     return targets, unknown
 
 
@@ -796,23 +801,31 @@ def asked_targets(args, listed, images):
     for d in [d for d in picked if held(d)]:
         if input("%s is held. Install on it anyway? [y/N] " % d.name).strip().lower() != "y":
             picked.remove(d)
+    on = {d.udid: device_games(d) for d in picked}
     if not picked or args.app_only or not images:
-        return [Target(d, game_set(d, None), [], not args.games_only) for d in picked], []
+        return own_sets(picked, on, [], not args.games_only)
     print("\nGames:")
     for i, img in enumerate(images, 1):
         known = img.known_id()
-        carried = [d.name for d in picked if img.title in (recorded_games(d) or [])]
+        carried = [d.name for d in picked if img.title in on[d.udid]]
         there = [d.name for d in picked if known and known in copied_ids(d)]
         print("  %d) %-44s %8s%s%s" % (i, img.name, size(img.bytes()),
                                        ("   carried on " + ", ".join(carried)) if carried else "",
                                        ("   image on " + ", ".join(there)) if there else ""))
     question = "\nCopy which games' images? (e.g. 1  or  1,2  or  a for all, empty for none): " if args.games_only else \
-        "\nWhich games should the app carry? Their images are copied when they changed (e.g. 1,2  or  a for all, empty keeps each device's set): "
+        "\nWhich games should the app carry? Their images are copied when they changed (e.g. 1,2  or  a for all, empty keeps the games each device has): "
     chosen = ask(images, question)
-    if args.games_only or not chosen:
-        return [Target(d, game_set(d, None), chosen, not args.games_only) for d in picked], []
+    if args.games_only:
+        return [Target(d, installed_games(d), chosen, False) for d in picked], []
+    if not chosen:
+        return own_sets(picked, on, images, True)
     games = sorted({img.title for img in chosen})
-    return [Target(d, game_set(d, games), chosen, True) for d in picked], []
+    return [Target(d, games, chosen, True) for d in picked], []
+
+
+def own_sets(picked, on, images, app):
+    targets = [Target(d, on[d.udid], images_of(on[d.udid], images), app) for d in picked if on[d.udid]]
+    return targets, [(d.label, NO_GAMES % d.name) for d in picked if not on[d.udid]]
 
 
 def builds_busy():
@@ -837,9 +850,11 @@ def show_list():
         mine = [e for e in installs if e["udid"] == d.udid]
         if mine:
             e = mine[-1]
-            print("  app: installed %s, main %s %s, engine %s, game set %s (%d install%s recorded)" % (
+            print("  app: installed %s, main %s %s, engine %s, games %s (%d install%s recorded)" % (
                 e["time"], (e.get("commit") or "?")[:8], e.get("subject", ""), e.get("engine") or "?",
-                ", ".join(recorded_games(d) or ["none recorded"]), len(mine), "" if len(mine) == 1 else "s"))
+                ", ".join(installed_games(d)) or "?", len(mine), "" if len(mine) == 1 else "s"))
+        if d.link != UNREACHABLE:
+            print("  game data on it: " + (", ".join(device_games(d)) or "none"))
         else:
             print("  app: no install recorded")
         titles = list(dict.fromkeys(s.split(":", 1)[0].upper() for s in copied_ids(d) if re.match(r"[0-9A-Fa-f]{16}:", s)))
@@ -850,12 +865,12 @@ def arguments(argv=None):
     parser = argparse.ArgumentParser(description="Install NX2Apple Online's iPhone app and games on devices.")
     parser.add_argument("--device", action="append", default=[], metavar="NAME|UDID", help="a device (repeat for more)")
     parser.add_argument("--all-devices", action="store_true", help="every paired iPhone and iPad")
-    parser.add_argument("--games", metavar="TITLE_ID[,...]", help="exactly the games the app carries, kept as the device's set; without it the recorded set")
+    parser.add_argument("--games", metavar="TITLE_ID[,...]", help="exactly the games the app carries; without it, the games whose data is on the device")
     parser.add_argument("--no-images", action="store_true", help="with --games: copy no images")
-    parser.add_argument("--app-only", action="store_true", help="the app with the device's game set, no images")
+    parser.add_argument("--app-only", action="store_true", help="the app with the games whose data is on the device, no images")
     parser.add_argument("--games-only", action="store_true", help="copy images only, no app")
     parser.add_argument("--anyway", action="store_true", help="go on while Builds is building a game")
-    parser.add_argument("--changed", action="store_true", help="every device whose app is from another build, with its recorded games")
+    parser.add_argument("--changed", action="store_true", help="every device whose app is from another build, with the games whose data is on it")
     parser.add_argument("--build", action="store_true", help="only prepare and build the app, no device")
     parser.add_argument("--no-build", action="store_true", help="use the app already built for this commit")
     parser.add_argument("--retry-hours", type=float, default=0, help="with --changed: try devices playing a game, out of reach or whose install failed again for this long")
