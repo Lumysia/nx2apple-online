@@ -2258,7 +2258,7 @@
   "ios.ui.online.mail.starting": "接続中…",
   "ios.ui.online.mail.status": "状態",
   "ios.ui.online.mail.stopAccount": "使うのをやめる",
-  "ios.ui.online.mail.stopConfirm": "このメールアカウントの使用をやめますか？保存されたログインとパスワードはこのデバイスから削除されます。",
+  "ios.ui.online.mail.stopAsk": "保存したログイン名とパスワードはこのデバイスから削除され、メールは再び chatmail サーバーを通ります。",
   "ios.ui.online.mail.title": "メールで配信",
   "ios.ui.online.me.title": "マイプロフィール",
   "ios.ui.online.network.again": "もう一度確認",

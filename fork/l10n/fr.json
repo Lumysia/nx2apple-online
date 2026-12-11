@@ -845,5 +845,5 @@
   "ios.ui.online.rooms.version.joinNote": "Des versions différentes du jeu risquent de ne pas se connecter.",
   "ios.ui.online.rooms.code": "Code du salon",
   "online.rooms.thisMac": "Ce Mac",
-  "ios.ui.online.mail.stopConfirm": "Ne plus utiliser ce compte e-mail ? Son identifiant et son mot de passe enregistrés sont supprimés de cet appareil."
+  "ios.ui.online.mail.stopAsk": "L’identifiant et le mot de passe enregistrés sont supprimés de cet appareil, et les e-mails repassent par les serveurs chatmail."
 }

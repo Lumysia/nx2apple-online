@@ -845,5 +845,5 @@
   "ios.ui.online.rooms.version.joinNote": "버전이 다르면 연결되지 않을 수 있어요.",
   "ios.ui.online.rooms.code": "방 코드",
   "online.rooms.thisMac": "이 Mac",
-  "ios.ui.online.mail.stopConfirm": "이 이메일 계정을 그만 사용할까요? 저장된 로그인과 비밀번호가 이 기기에서 삭제됩니다."
+  "ios.ui.online.mail.stopAsk": "저장된 로그인과 비밀번호가 이 기기에서 삭제되고, 메일은 다시 chatmail 서버를 거쳐요."
 }

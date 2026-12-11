@@ -10,25 +10,7 @@ struct OnlineSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Toggle(ShellStrings.text("Read receipts"), isOn: Binding(get: { readReceipts }, set: setReadReceipts))
-                        .toggleStyle(NativeCreamToggleStyle())
-                        .accessibilityIdentifier("onlineSettings.readReceipts")
-                        .shellTarget("onl.settings.readReceipts") { setReadReceipts(!readReceipts) }
-                } header: {
-                    Text(ShellStrings.text("Chats"))
-                } footer: {
-                    Text(ShellStrings.text("Friends see when you read their messages, and you see when they read yours. Off for one, off for both."))
-                }
-                EmailSettingsSections(p2p: p2p)
-                Section {
-                    Button { checkingNetwork = true } label: {
-                        Label(ShellStrings.text("Network check"), systemImage: "network").labelStyle(SettingsRowLabelStyle())
-                    }
-                    .accessibilityIdentifier("onlineSettings.network")
-                    .shellTarget("onl.settings.network") { checkingNetwork = true }
-                }
-                ForEach(Relays.Kind.allCases, id: \.self) { RelayListSection(kind: $0) }
+                ForEach(OnlineSettingsPart.allCases, id: \.self) { part($0) }
             }
             .onlineForm()
             .onlineTitle(ShellStrings.text("Online settings"))
@@ -42,6 +24,38 @@ struct OnlineSettingsView: View {
         }
         .onlineSheet("onl.settings.done")
         .presentationSizing(.page)
+    }
+
+    @ViewBuilder private func part(_ part: OnlineSettingsPart) -> some View {
+        switch part {
+        case .chats:
+            Section {
+                Toggle(ShellStrings.text("Read receipts"), isOn: Binding(get: { readReceipts }, set: setReadReceipts))
+                    .toggleStyle(NativeCreamToggleStyle())
+                    .accessibilityIdentifier("onlineSettings.readReceipts")
+                    .shellTarget("onl.settings.readReceipts") { setReadReceipts(!readReceipts) }
+            } header: {
+                Text(ShellStrings.text("Chats"))
+            } footer: {
+                Text(ShellStrings.text("Friends see when you read their messages, and you see when they read yours. Off for one, off for both."))
+            }
+        case .email:
+            EmailSettingsSections(p2p: p2p)
+        case .networkCheck:
+            Section {
+                Button { checkingNetwork = true } label: {
+                    Label(ShellStrings.text("Network check"), systemImage: "network").labelStyle(SettingsRowLabelStyle())
+                }
+                .accessibilityIdentifier("onlineSettings.network")
+                .shellTarget("onl.settings.network") { checkingNetwork = true }
+            }
+        case .relays:
+            RelayListSection(kind: .relay)
+        case .boards:
+            RelayListSection(kind: .board)
+        case .pkarr:
+            RelayListSection(kind: .pkarr)
+        }
     }
 
     private func setReadReceipts(_ on: Bool) {

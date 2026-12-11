@@ -845,5 +845,5 @@
   "ios.ui.online.rooms.version.joinNote": "版本不同的游戏可能连不上。",
   "ios.ui.online.rooms.code": "房间码",
   "online.rooms.thisMac": "这台 Mac",
-  "ios.ui.online.mail.stopConfirm": "不再使用这个邮箱账户？保存的登录名和密码会从这台设备上删除。"
+  "ios.ui.online.mail.stopAsk": "保存的登录名和密码会从这台设备上删除，邮件重新通过 chatmail 服务器发送。"
 }

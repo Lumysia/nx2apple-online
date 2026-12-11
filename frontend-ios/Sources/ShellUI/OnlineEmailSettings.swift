@@ -204,10 +204,11 @@ struct MailAccountSection: View {
                             .onlineDestructiveButton()
                             .accessibilityIdentifier("mail.stopAccount")
                             .shellTarget("onl.mail.stopAccount", radius: ShellFocusTarget.capsule) { stopping = true }
-                            .confirmationDialog(ShellStrings.text("Stop using this email account? Its saved login and password are deleted from this device."),
-                                                isPresented: $stopping, titleVisibility: .visible) {
+                            .confirmationDialog(ShellStrings.text("Stop using it"), isPresented: $stopping, titleVisibility: .visible) {
                                 Button(ShellStrings.text("Stop using it"), role: .destructive, action: stop)
                                 Button(ShellStrings.text("Cancel"), role: .cancel) {}
+                            } message: {
+                                Text(ShellStrings.text("The saved login and password are deleted from this device, and email goes through the chatmail servers again."))
                             }
                     }
                     Spacer(minLength: 8)

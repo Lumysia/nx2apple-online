@@ -845,5 +845,5 @@
   "ios.ui.online.rooms.version.joinNote": "Spiele mit verschiedenen Versionen verbinden sich vielleicht nicht.",
   "ios.ui.online.rooms.code": "Raumcode",
   "online.rooms.thisMac": "Dieser Mac",
-  "ios.ui.online.mail.stopConfirm": "Dieses E-Mail-Konto nicht mehr verwenden? Die gespeicherte Anmeldung und das Passwort werden von diesem Gerät gelöscht."
+  "ios.ui.online.mail.stopAsk": "Anmeldename und Passwort werden von diesem Gerät gelöscht, und E-Mails laufen wieder über die Chatmail-Server."
 }

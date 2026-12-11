@@ -2259,7 +2259,7 @@
   "ios.ui.online.mail.starting": "正在连接…",
   "ios.ui.online.mail.status": "状态",
   "ios.ui.online.mail.stopAccount": "停止使用",
-  "ios.ui.online.mail.stopConfirm": "不再使用这个邮箱账户？保存的登录名和密码会从这台设备上删除。",
+  "ios.ui.online.mail.stopAsk": "保存的登录名和密码会从这台设备上删除，邮件重新通过 chatmail 服务器发送。",
   "ios.ui.online.mail.title": "邮件投递",
   "ios.ui.online.me.title": "我的资料",
   "ios.ui.online.network.again": "重新检测",

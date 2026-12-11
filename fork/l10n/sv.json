@@ -845,5 +845,5 @@
   "ios.ui.online.rooms.version.joinNote": "Olika versioner av spelet kanske inte kan anslutas.",
   "ios.ui.online.rooms.code": "Rumskod",
   "online.rooms.thisMac": "Den här Macen",
-  "ios.ui.online.mail.stopConfirm": "Sluta använda det här e-postkontot? Den sparade inloggningen och lösenordet raderas från den här enheten."
+  "ios.ui.online.mail.stopAsk": "Den sparade inloggningen och lösenordet raderas från den här enheten, och e-post går via chatmail-servrarna igen."
 }

@@ -2259,7 +2259,7 @@
   "ios.ui.online.mail.starting": "Connessione…",
   "ios.ui.online.mail.status": "Stato",
   "ios.ui.online.mail.stopAccount": "Smetti di usarlo",
-  "ios.ui.online.mail.stopConfirm": "Smettere di usare questo account email? Il login e la password salvati vengono eliminati da questo dispositivo.",
+  "ios.ui.online.mail.stopAsk": "Nome utente e password salvati vengono cancellati da questo dispositivo e la posta torna a passare dai server chatmail.",
   "ios.ui.online.mail.title": "Consegna via email",
   "ios.ui.online.me.title": "Il mio profilo",
   "ios.ui.online.network.again": "Controlla di nuovo",
