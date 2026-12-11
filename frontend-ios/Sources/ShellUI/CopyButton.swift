@@ -23,13 +23,15 @@ struct CopyButton: View {
     let id: String
     let title: String
     let copiedTitle: String
+    let fills: Bool
     let action: () -> Void
     @ObservedObject private var feedback = CopyFeedback.shared
 
-    init(id: String, title: String, copiedTitle: String, action: @escaping () -> Void) {
+    init(id: String, title: String, copiedTitle: String, fills: Bool = false, action: @escaping () -> Void) {
         self.id = id
         self.title = title
         self.copiedTitle = copiedTitle
+        self.fills = fills
         self.action = action
     }
 
@@ -37,6 +39,7 @@ struct CopyButton: View {
         let copied = feedback.shown == id
         Button(action: action) {
             Label(copied ? copiedTitle : title, systemImage: copied ? "checkmark" : "doc.on.doc")
+                .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 26 : nil)
         }
     }
 }

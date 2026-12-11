@@ -149,6 +149,10 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **watchLobby**: The patience timer starts with the search, so a search whose watch never starts (the online player stuck opening) still ends in "nothing yet" with Refresh, never an endless spinner. Each step goes to the log (`lobby:`), and Burrow's log says which proxy it uses and each Nostr relay it could not reach.
 - **sortedLobby**: Rooms with places first, then the most players (a game is about to start), then the newest.
 
+## `online/Sources/OnlineKit/PlayPanel.swift`
+
+- **PlayPanelPart**: The order of the Play panel on the Mac and iOS, outside a room: the two ways to start (Open a room, with Play offline beside it), then Friends' rooms and Public rooms, then joining by a pasted link.
+
 ## `online/Sources/OnlineKit/P2PRooms.swift`
 
 - **isPublic**: Listed in the game's public lobby (anyone may join, there is no code or link to share).

@@ -48,6 +48,49 @@ struct RoomCodeRow: View {
     }
 }
 
+struct RoomJoinSection: View {
+    let titleID: String
+    let joined: () -> Void
+    @ObservedObject var p2p: P2PFriends = .shared
+    @State private var link = ""
+
+    private var canJoin: Bool { !p2p.roomBusy && RoomControls.canJoin(link, titleID: titleID) }
+
+    var body: some View {
+        if RoomControls.offersRooms(p2p, titleID: titleID) {
+            Section {
+                HStack(spacing: 10) {
+                    TextField(ShellStrings.text("Paste a room link or code"), text: $link)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                        .onSubmit(join)
+                        .accessibilityIdentifier("room.link")
+                    Button(ShellStrings.text("Join"), action: join)
+                        .buttonStyle(.bordered)
+                        .disabled(!canJoin)
+                        .accessibilityIdentifier("room.join")
+                        .shellTarget("onl.room.join", enabled: canJoin, radius: ShellFocusTarget.capsule, action: join)
+                }
+            } footer: {
+                Text(ShellStrings.text("Or paste the room link a friend sent you.")).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func join() {
+        guard canJoin else { return }
+        let text = link
+        Task {
+            if await p2p.joinRoom(text, titleID: titleID) {
+                link = ""
+                joined()
+            }
+        }
+    }
+}
+
 struct RoomFooter: View {
     let titleID: String
     @ObservedObject var p2p: P2PFriends = .shared
@@ -72,9 +115,9 @@ struct RoomControls: View {
     var name = ""
     var version: String?
     var play: (() -> Void)?
+    var offline: (() -> Void)?
     var openChat: () -> Void = {}
     @ObservedObject var p2p: P2PFriends = .shared
-    @State private var link = ""
     @State private var opening = false
     @State private var showing: Person?
 
@@ -161,8 +204,7 @@ struct RoomControls: View {
                     .accessibilityIdentifier("room.play")
                     .shellTarget("onl.room.play", radius: ShellFocusTarget.capsule, action: play)
                 }
-                RoomLeaveButton(room: room, p2p: p2p)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                RoomLeaveButton(room: room, p2p: p2p, fills: true)
                     .padding(.top, 4)
             }
             .sheet(item: $showing) { player in
@@ -202,32 +244,11 @@ struct RoomControls: View {
             if opening {
                 OpenRoomForm(titleID: titleID, name: name, version: version, cancel: { opening = false }, opened: opened)
             } else {
-                Button { opening = true } label: {
-                    Label(ShellStrings.text("Open a room"), systemImage: "person.2.fill")
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 26)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { startButtons }.fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 10) { startButtons }
                 }
-                .onlinePrimaryButton()
-                .controlSize(.large)
-                .disabled(p2p.roomBusy)
-                .accessibilityIdentifier("room.open")
-                .shellTarget("onl.room.open", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { opening = true }
                 .task { await p2p.open() }
-            }
-            HStack(spacing: 10) {
-                TextField(ShellStrings.text("Paste a room link or code"), text: $link)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    #endif
-                    .onSubmit(join)
-                    .accessibilityIdentifier("room.link")
-                Button(ShellStrings.text("Join"), action: join)
-                    .buttonStyle(.bordered)
-                    .disabled(!canJoin)
-                    .accessibilityIdentifier("room.join")
-                    .shellTarget("onl.room.join", enabled: canJoin, radius: ShellFocusTarget.capsule, action: join)
             }
             if let notice = p2p.notice, notice != .roomClosed || p2p.endedRoomTitle == nil {
                 Text(notice.text).font(.footnote).foregroundStyle(.secondary)
@@ -235,7 +256,33 @@ struct RoomControls: View {
         }
     }
 
-    private var canJoin: Bool { !p2p.roomBusy && Self.canJoin(link, titleID: titleID) }
+    @ViewBuilder private var startButtons: some View {
+        Button { opening = true } label: {
+            Label(ShellStrings.text("Open a room"), systemImage: "person.2.fill")
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minHeight: 26)
+        }
+        .onlinePrimaryButton()
+        .controlSize(.large)
+        .disabled(p2p.roomBusy)
+        .accessibilityIdentifier("room.open")
+        .shellTarget("onl.room.open", enabled: !p2p.roomBusy, radius: ShellFocusTarget.capsule) { opening = true }
+        if let offline {
+            Button(action: offline) {
+                Label(ShellStrings.text("Play offline"), systemImage: "wifi.slash")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(minHeight: 26)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibilityIdentifier("room.playOffline")
+            .shellTarget("onl.play.offline", radius: ShellFocusTarget.capsule, action: offline)
+        }
+    }
 
     static func canJoin(_ text: String, titleID: String) -> Bool { OnlineRoom.read(text, titleID: titleID) != nil }
 
@@ -251,15 +298,16 @@ struct RoomControls: View {
     @ViewBuilder private func linkActions(_ room: OnlineRoom) -> some View {
         if let url = URL(string: room.link) {
             ShareLink(item: url) {
-                Label(ShellStrings.text("Share link"), systemImage: "square.and.arrow.up").lineLimit(1).frame(maxWidth: .infinity, minHeight: 22)
+                Label(ShellStrings.text("Share link"), systemImage: "square.and.arrow.up").lineLimit(1).frame(maxWidth: .infinity, minHeight: 26)
             }
             .buttonStyle(.bordered)
+            .controlSize(.large)
             .accessibilityIdentifier("room.share")
         }
-        CopyButton(id: "room.copy", title: ShellStrings.text("Copy link"), copiedTitle: ShellStrings.text("Copied")) { copy(room) }
+        CopyButton(id: "room.copy", title: ShellStrings.text("Copy link"), copiedTitle: ShellStrings.text("Copied"), fills: true) { copy(room) }
             .lineLimit(1)
-            .frame(maxWidth: .infinity, minHeight: 22)
             .buttonStyle(.bordered)
+            .controlSize(.large)
             .accessibilityIdentifier("room.copy")
             .shellTarget("onl.room.copy", radius: ShellFocusTarget.capsule) { copy(room) }
     }
@@ -274,20 +322,6 @@ struct RoomControls: View {
 
     private func start(_ room: OnlineRoom) {
         if let play { play() } else { OnlineLinks.playRoom(room) }
-    }
-
-    private func join() {
-        guard canJoin else { return }
-        join(link)
-    }
-
-    private func join(_ text: String) {
-        Task {
-            if await p2p.joinRoom(text, titleID: titleID) {
-                link = ""
-                play?()
-            }
-        }
     }
 
     private func copy(_ room: OnlineRoom) {
@@ -410,13 +444,16 @@ struct RoomSayField: View {
 struct RoomLeaveButton: View {
     let room: OnlineRoom
     @ObservedObject var p2p: P2PFriends
+    var fills = false
     @State private var asking = false
 
     private var title: String { room.hosting ? ShellStrings.text("Close room") : ShellStrings.text("Leave room") }
 
     var body: some View {
-        Button(title, role: .destructive, action: end)
-            .buttonStyle(.borderless).foregroundStyle(.red).accessibilityIdentifier("room.leave")
+        Button(role: .destructive, action: end) {
+            Text(title).lineLimit(1).frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 26 : nil)
+        }
+            .buttonStyle(.borderedProminent).tint(.red).controlSize(fills ? .large : .regular).accessibilityIdentifier("room.leave")
             .shellTarget("onl.room.leave", radius: ShellFocusTarget.capsule, action: end)
             .confirmationDialog(ShellStrings.text("The game is still running"), isPresented: $asking, titleVisibility: .visible) {
                 Button(ShellStrings.text("Quit game"), role: .destructive) { p2p.leaveRoom(.quit) }

@@ -30,6 +30,7 @@
   "ios.ui.online.rooms.close": "关闭房间",
   "ios.ui.online.rooms.leave": "离开房间",
   "ios.ui.online.rooms.paste": "粘贴房间链接或房间码",
+  "ios.ui.online.rooms.joinNote": "或者粘贴好友发来的房间链接。",
   "ios.ui.online.friends.accept": "接受",
   "ios.ui.online.friends.add": "添加好友",
   "ios.ui.online.friends.addNote": "输入好友给你的好友码，或粘贴 TA 的邀请链接。",

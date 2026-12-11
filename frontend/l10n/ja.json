@@ -2334,6 +2334,7 @@
   "ios.ui.online.rooms.hostAway": "ホスト不在、待機中",
   "ios.ui.online.rooms.hostBadge": "ホスト",
   "ios.ui.online.rooms.inRoom": "ルーム参加中 · %@",
+  "ios.ui.online.rooms.joinNote": "またはフレンドから届いたルームのリンクを貼り付けてください。",
   "ios.ui.online.rooms.keepOffline": "オフラインで続ける",
   "ios.ui.online.rooms.later": "あとで",
   "ios.ui.online.rooms.leave": "ルームを抜ける",

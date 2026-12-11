@@ -2335,6 +2335,7 @@
   "ios.ui.online.rooms.hostAway": "Anfitrión ausente, esperando",
   "ios.ui.online.rooms.hostBadge": "Anfitrión",
   "ios.ui.online.rooms.inRoom": "En sala · %@",
+  "ios.ui.online.rooms.joinNote": "O pega el enlace de la sala que te envió un amigo.",
   "ios.ui.online.rooms.keepOffline": "Seguir jugando sin conexión",
   "ios.ui.online.rooms.later": "Más tarde",
   "ios.ui.online.rooms.leave": "Salir de la sala",

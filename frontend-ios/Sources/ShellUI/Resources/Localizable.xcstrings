@@ -41153,6 +41153,70 @@
         }
       }
     },
+    "Or paste the room link a friend sent you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder füge den Raum-Link ein, den dir ein Freund geschickt hat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or paste the room link a friend sent you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pega el enlace de la sala que te envió un amigo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou colle le lien du salon qu'un ami t'a envoyé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oppure incolla il link della stanza che ti ha mandato un amico."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "またはフレンドから届いたルームのリンクを貼り付けてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "또는 친구가 보낸 방 링크를 붙여 넣으세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou cole o link da sala que um amigo mandou."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eller klistra in rumslänken en vän skickade."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "或者粘贴好友发来的房间链接。"
+          }
+        }
+      }
+    },
     "Original": {
       "localizations": {
         "de": {

@@ -30,6 +30,7 @@
   "ios.ui.online.rooms.close": "Raum schließen",
   "ios.ui.online.rooms.leave": "Raum verlassen",
   "ios.ui.online.rooms.paste": "Raum-Link oder Code einfügen",
+  "ios.ui.online.rooms.joinNote": "Oder füge den Raum-Link ein, den dir ein Freund geschickt hat.",
   "ios.ui.online.friends.accept": "Annehmen",
   "ios.ui.online.friends.add": "Freund hinzufügen",
   "ios.ui.online.friends.addNote": "Gib den Freundescode deines Freundes ein oder füge seinen Einladungslink ein.",

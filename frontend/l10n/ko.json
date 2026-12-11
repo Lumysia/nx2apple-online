@@ -2335,6 +2335,7 @@
   "ios.ui.online.rooms.hostAway": "방장 부재, 기다리는 중",
   "ios.ui.online.rooms.hostBadge": "방장",
   "ios.ui.online.rooms.inRoom": "방 참여 중 · %@",
+  "ios.ui.online.rooms.joinNote": "또는 친구가 보낸 방 링크를 붙여 넣으세요.",
   "ios.ui.online.rooms.keepOffline": "오프라인으로 계속하기",
   "ios.ui.online.rooms.later": "나중에",
   "ios.ui.online.rooms.leave": "방 나가기",

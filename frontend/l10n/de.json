@@ -2336,6 +2336,7 @@
   "ios.ui.online.rooms.hostAway": "Gastgeber weg, warten",
   "ios.ui.online.rooms.hostBadge": "Gastgeber",
   "ios.ui.online.rooms.inRoom": "Im Raum · %@",
+  "ios.ui.online.rooms.joinNote": "Oder füge den Raum-Link ein, den dir ein Freund geschickt hat.",
   "ios.ui.online.rooms.keepOffline": "Offline weiterspielen",
   "ios.ui.online.rooms.later": "Später",
   "ios.ui.online.rooms.leave": "Raum verlassen",
