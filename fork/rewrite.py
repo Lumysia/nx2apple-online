@@ -709,17 +709,6 @@ def cloud_save_container_rules():
 
 
 
-def cloud_check_name_rules():
-    """The check before a Mac game starts looks for the cloud file under the name the game syncs (DM_SAVE_SYNC_USERS), which the
-    online profiles give. GameStart adds it, so the desktop and the console start check the same file the game then uses."""
-    start = 'frontend/Sources/NX2Apple/GameStart.swift'
-    return [
-        r(start, 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
-        r(start, '                environment.merge(saveEnv) { $1 }\n',
-          '                environment.merge(saveEnv) { $1 }\n                environment.merge(CloudSaveFile.nextStartNames) { $1 }\n'),
-    ]
-
-
 def load(root=ROOT):
     return json.loads((root / 'fork/fork.json').read_text(encoding='utf-8'))
 
@@ -1024,13 +1013,25 @@ def rules(fork):
           '| `NXOnline` | NX2Apple Online\'s views: online play and friends (fork/README.md) | `NXLauncher`, `NXModel`, `NXCore`, OnlineKit, BurrowModel, SwiftUI, AppKit |\n'),
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift', 'import NXLauncher\n', 'import NXLauncher\nimport NXOnline\n'),
         r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift',
-          '                        self.openGame(latest, environment: environment.merging(choice) { $1 }, gameID: gameID, generation: generation)\n',
-          '                        OnlineGameStart.start(latest.titleID) { [weak self] online in\n'
-          '                            guard let self, self.launchGeneration == generation, self.state.startingGameID == gameID else { return }\n'
-          '                            self.openGame(latest, environment: environment.merging(choice) { $1 }.merging(online) { $1 }, gameID: gameID, generation: generation)\n'
-          '                        }\n'),
-        r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'proceed: { startMacGame(game, environment: environment, cloudChoice: $0) },',
-          'proceed: { choice in OnlineGameStart.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },'),
+          '            self.cloudGameID = gameID\n'
+          '            self.cloudGate.begin(game, environment: environment, proceed: { [weak self] choice in   // the cloud\'s save first (LiveConsoleDriver+CloudSave.swift, #957)\n',
+          '            self.cloudGameID = gameID\n'
+          '            OnlineGameStart.start(game.titleID) { [weak self] online in   // the whole start environment, the room and the players\' cloud file names too, before the check reads it\n'
+          '            guard let self, self.state.startingGameID == gameID else { return }\n'
+          '            let environment = environment.merging(online) { $1 }\n'
+          '            self.cloudGate.begin(game, environment: environment, proceed: { [weak self] choice in   // the cloud\'s save first (LiveConsoleDriver+CloudSave.swift, #957)\n'),
+        r('frontend/Sources/NX2Apple/LiveConsoleDriver.swift',
+          '            self.pendingLaunchUpstreamOverride = nil; self.state.returnFromGame()\n        })\n        }\n    }\n',
+          '            self.pendingLaunchUpstreamOverride = nil; self.state.returnFromGame()\n        })\n            }\n        }\n    }\n'),
+        r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift',
+          '                    let environment = macEnvironment(game)   // the cloud check of an engine with its own report runs with it (CloudSaveGate)\n'
+          '                    cloudGate.begin(\n',
+          '                    OnlineGameStart.start(game.titleID) { online in   // the whole start environment, the room and the players\' cloud file names too, before the check reads it\n'
+          '                    let environment = macEnvironment(game).merging(online) { $1 }   // the cloud check of an engine with its own report runs with it (CloudSaveGate)\n'
+          '                    cloudGate.begin(\n'),
+        r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift',
+          '                        ended: { endGameLaunch() }\n                    )\n                },\n',
+          '                        ended: { endGameLaunch() }\n                    )\n                    }\n                },\n'),
         r('.github/workflows/build-mac-app.yml', '      # swift build -c release with the SDK on the link,',
           P2P_STEP + '\n'
           '      # swift build -c release with the SDK on the link,'),
@@ -1173,7 +1174,6 @@ def rules(fork):
         *cloud_save_name_rules(),
         *amiibo_folder_rules(),
         *cloud_save_container_rules(),
-        *cloud_check_name_rules(),
         *ios_profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
           '            Button(action: primary) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
