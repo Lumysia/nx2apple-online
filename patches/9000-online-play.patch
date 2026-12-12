@@ -463,7 +463,7 @@ index 9c82720..8a8e3d1 100644
  HLE_FORCE("_ZN2nn7friends14AddPlayHistoryERKNS_7account3UidERKNS0_26PlayHistoryRegistrationKeyERKNS0_15InAppScreenNameESA_", "play history is not kept; accepted in network mode, else not registered (cut)",
            Result, h_fr_PlayHist2, const void *uid, const void *key, const void *a, const void *b) { (void)uid; (void)key; (void)a; (void)b; return dm_net_enabled() ? RES_OK : RES_FAIL; }
 diff --git a/dm/host/hle_sdk16.c b/dm/host/hle_sdk16.c
-index 20d6296..bc6b1a1 100644
+index 8aa4628..53a3058 100644
 --- a/dm/host/hle_sdk16.c
 +++ b/dm/host/hle_sdk16.c
 @@ -1,6 +1,7 @@
