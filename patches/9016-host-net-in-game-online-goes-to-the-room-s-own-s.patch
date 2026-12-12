@@ -472,7 +472,7 @@ index 9a71bff..0b07ab0 100644
 -    return dm_nextendo_enabled() && name && *name ? name : NULL;
 -}
 diff --git a/dm/host/hle_sdk16.c b/dm/host/hle_sdk16.c
-index 9b6fcb9..6514cba 100644
+index b6a51e8..597cc2e 100644
 --- a/dm/host/hle_sdk16.c
 +++ b/dm/host/hle_sdk16.c
 @@ -1,7 +1,7 @@
@@ -484,7 +484,7 @@ index 9b6fcb9..6514cba 100644
  #include <errno.h>
  #include <fcntl.h>
  #include <pthread.h>
-@@ -51,7 +51,7 @@ HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTaskD1Ev", "network c
+@@ -52,7 +52,7 @@ HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTaskD1Ev", "network c
  HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask10InitializeENS_2os14EventClearModeE", "network clock task init (offline)", Result, h_time_NcInit, void *self, int mode) { (void)self; (void)mode; return RES_OK; }
  HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask9StartTaskEv", "network clock task start: finishes at once with failure", Result, h_time_NcStart, void *self) { (void)self; hle_signal_system_event(g_ev_netclock); return RES_OK; }
  HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask14GetFinishEventEv", "network clock task finish event: already signalled", void *, h_time_NcEvent, void *self) { (void)self; hle_signal_system_event(g_ev_netclock); return g_ev_netclock; }

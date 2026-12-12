@@ -4,19 +4,114 @@ Date: Thu, 3 Dec 2026 01:25:21 +0800
 Subject: [PATCH] host/nfc: use NX2Apple as default amiibo nickname and signal
  late-attached events
 
+A scan is found once, as a player lifts the figure after the game read it:
+a detection the game starts again without stopping the last one waits for
+the next scan (Tears of the Kingdom summoned again and again otherwise).
+DM_AMIIBO_RANDOM_UID=1 (a launcher setting for games that import nn::nfp,
+settings.py condition nfp) gives each scan a random NXP UID, so a game that
+allows each amiibo once a day reads every scan as another amiibo.
+
 Upstream-Status: pending
 Reason: Use NX2Apple as default virtual amiibo nickname and fire late-attached NFP activate/deactivate events
 Issue: none
----
- dm/host/hle_sdk16.c   | 16 +++++++++++++---
- dm/host/tests/t_nfc.c | 30 +++++++++++++++++++++++++++++-
- 2 files changed, 42 insertions(+), 4 deletions(-)
 
+---
+ dm/games/settings.py  |  5 ++++-
+ dm/games/settings.tsv |  2 ++
+ dm/host/hle_sdk16.c   | 36 +++++++++++++++++++++++++++++-------
+ dm/host/tests/t_nfc.c | 43 ++++++++++++++++++++++++++++++++++++++++++-
+ 4 files changed, 77 insertions(+), 9 deletions(-)
+
+diff --git a/dm/games/settings.py b/dm/games/settings.py
+index c686bd28..a5c45013 100644
+--- a/dm/games/settings.py
++++ b/dm/games/settings.py
+@@ -87,7 +87,7 @@ def build(gid, patched, control, other_programs=()):
+     keys = fixups_keys(Path(patched) / 'main.fixups.tsv')
+     mac_mic = platform == 'mac' and nso_syms.audio_input_capable(
+         p for folder in (patched, *other_programs) for p in Path(folder).glob('*.patched.bin'))
+-    vi_hdr, vi_res = [], []   # read once, when a row asks: main is large
++    vi_hdr, vi_res, nfp = [], [], []   # read once, when a row asks: main is large
+     have = nacp.languages(control)
+     langs = [(c, n) for c, n in nacp.LANGUAGES if not have or c in have]   # no list (a dump or a NUP has no control data, none of its packages may): any language may be the game's, as DM_LANG and the NSP script's check take it
+ 
+@@ -102,6 +102,9 @@ def build(gid, patched, control, other_programs=()):
+         if cond == 'vi-hdr':
+             if not vi_hdr: vi_hdr.append(nso_syms.imports_prefix((m for folder in (patched, *other_programs) for m in game_modules(folder)), '_ZN2nn2vi21QueryDisplayHdrStatus'))
+             return vi_hdr[0]
++        if cond == 'nfp':
++            if not nfp: nfp.append(nso_syms.imports_prefix((m for folder in (patched, *other_programs) for m in game_modules(folder)), '_ZN2nn3nfp'))
++            return nfp[0]
+         if cond == 'vi-res':
+             if not vi_res:
+                 found = False
+diff --git a/dm/games/settings.tsv b/dm/games/settings.tsv
+index d13079fd..2b28a7f4 100644
+--- a/dm/games/settings.tsv
++++ b/dm/games/settings.tsv
+@@ -11,6 +11,7 @@
+ #             mac-mic: a Mac app whose modules import a supported audio input open (polling or event-based InputStream, or legacy AudioIn);
+ #             vi-hdr: main or an NRO imports nn::vi::QueryDisplayHdrStatus, as loader.c dm_game_imports reads them (the game can render HDR itself; HDR's Game's HDR is listed only with it);
+ #             vi-res: main or an NRO imports nn::vi::QueryDisplayBufferMaxResolution, or nn::vi::ListDisplays on a Switch 2 SDK (spec: Ounce in sdk / subsdk*, as loader.c dm_sdk_ounce reads them);
++#             nfp: main or an NRO imports nn::nfp (the game reads amiibo);
+ #             platform:<ios | mac>: the app's platform (SETTINGS_PLATFORM, ios when unset), for a switch only that platform's front end reads
+ #   section   Game, Controls or Performance: a heading on the single settings screen. Rows appear in table order within each section
+ #             Reset to tested defaults clears all launcher choices; values fixed by an env file stay
+@@ -57,6 +58,7 @@ DM_NETWORK	toggle	lan/off	0	always	Controls	LAN play	Finds other players on the
+ DM_MIC	toggle	-	0	mac-mic	Controls	Microphone	Lets the game hear your microphone. macOS asks for access when you launch with this enabled.	level=basic
+ DM_MIC_GAIN	range	1:8:0.5	1	mac-mic	Controls	Microphone gain		needs=DM_MIC=1
+ DM_SCREEN_ASPECT	choice	auto=Match screen?platform:ios,portrait-full=Portrait full screen?platform:ios,1.6=MacBook (16:10)?platform:mac,1.43=iPhone Duo screen (1.43:1),0=16:9 (Switch)	auto|0	fixups:SCREEN_ASPECT	Game	Picture shape	Taller shapes render more pixels and can increase GPU time and heat. Portrait full screen extends the portrait picture to the top of the screen past the Dynamic Island.
++DM_AMIIBO_RANDOM_UID	toggle	-	0	nfp	Game	Random amiibo ID	Each scan reads as a new amiibo, for a game that lets each amiibo be used once a day. What the game saved on the amiibo starts empty each time.
+ DM_PRESENT_SNAP	toggle	-	DM_GAME_PRESENT_SNAP	gfxapi:nvn	Performance	Frame buffering	Up to one frame more display latency.
+ DM_PSO_MTL4	toggle	-	DM_GAME_PSO_MTL4|1	gfxapi:nvn	Performance	Metal 4 pipelines	Keeps a pipeline archive; uses more memory.
+ DM_PSO_PREBUILD	toggle	-	1	gfxapi:nvn	Performance	Pipeline prebuild	The first start waits a few minutes for it, once.	needs=DM_PSO_MTL4=1
 diff --git a/dm/host/hle_sdk16.c b/dm/host/hle_sdk16.c
-index 25a47238..5d5d1cf5 100644
+index 25a47238..5e6f67c4 100644
 --- a/dm/host/hle_sdk16.c
 +++ b/dm/host/hle_sdk16.c
-@@ -399,7 +399,7 @@ static void nfp_today(uint8_t *out) {
+@@ -6,6 +6,7 @@
+ #include <pthread.h>
+ #include <pthread/qos.h>
+ #include <stdatomic.h>
++#include <stdlib.h>
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+ #include <time.h>
+@@ -268,7 +269,7 @@ static pthread_mutex_t g_nfp_mu = PTHREAD_MUTEX_INITIALIZER;
+ static int g_nfp_state;
+ static _Atomic int g_nfp_lib;   // the library state GetState answers: 0 uninitialized, 1 initialized
+ static struct {
+-    int present; char name[128]; uint8_t dump[0x60];
++    int present, found; char name[128]; uint8_t dump[0x60];
+     int area_made, area_open, area_dirty; uint32_t area_id; uint8_t area[NFP_AREA_SIZE];
+ } g_tag;
+ static uint64_t g_nfp_ev_on, g_nfp_ev_off;
+@@ -332,14 +333,22 @@ int dm_amiibo_scan(const char *path) {
+         LOG("nfp: %s ignored: %s is still active on the reader (remove it or wait for the game to finish)", path, g_tag.name);
+         pthread_mutex_unlock(&g_nfp_mu); return -1;
+     }
+-    memcpy(g_tag.dump, raw, sizeof raw); g_tag.present = 1;
++    // DM_AMIIBO_RANDOM_UID=1: each scan is a new tag with a random NXP UID (its two check bytes recomputed), so a game that limits
++    // each amiibo to one use a day takes it as another amiibo; the saved application area is keyed by UID and starts empty
++    const char *rnd = getenv("DM_AMIIBO_RANDOM_UID");
++    if (rnd && !strcmp(rnd, "1")) {
++        uint8_t u[7]; arc4random_buf(u, sizeof u); u[0] = 0x04;
++        raw[0] = u[0]; raw[1] = u[1]; raw[2] = u[2]; raw[3] = 0x88 ^ u[0] ^ u[1] ^ u[2];
++        raw[4] = u[3]; raw[5] = u[4]; raw[6] = u[5]; raw[7] = u[6]; raw[8] = u[3] ^ u[4] ^ u[5] ^ u[6];
++    }
++    memcpy(g_tag.dump, raw, sizeof raw); g_tag.present = 1; g_tag.found = 0;
+     const char *base = strrchr(path, '/'); snprintf(g_tag.name, sizeof g_tag.name, "%s", base ? base + 1 : path);
+     char *dot = strrchr(g_tag.name, '.'); if (dot) *dot = 0;
+     nfp_area_load();
+     LOG("nfp: amiibo %s on the reader (model %02x%02x%02x%02x %02x%02x%02x%02x%s)", g_tag.name, raw[0x54], raw[0x55], raw[0x56], raw[0x57], raw[0x58], raw[0x59], raw[0x5A], raw[0x5B],
+         g_tag.area_made ? ", with a saved application area" : "");
+     if (g_nfp_state == NFP_STATE_SEARCH || g_nfp_state == NFP_STATE_REMOVED) {
+-        g_nfp_state = NFP_STATE_FOUND; ev = g_nfp_ev_on;
++        g_nfp_state = NFP_STATE_FOUND; ev = g_nfp_ev_on; g_tag.found = 1;
+         LOG("nfp: amiibo %s found by the game", g_tag.name);
+     }
+     pthread_mutex_unlock(&g_nfp_mu);
+@@ -399,7 +408,7 @@ static void nfp_today(uint8_t *out) {
      uint16_t y = (uint16_t)(tm.tm_year + 1900); memcpy(out, &y, 2); out[2] = (uint8_t)(tm.tm_mon + 1); out[3] = (uint8_t)tm.tm_mday;
  }
  static void nfp_register_info(uint8_t *out) {
@@ -25,7 +120,19 @@ index 25a47238..5d5d1cf5 100644
  }
  
  HLE_FORCE("_ZN2nn3nfp10InitializeEv", "amiibo library init; the host has one NFC device, which finds the amiibo file the player scans", void, h_nfp_Init, void) {
-@@ -456,11 +456,21 @@ HLE_FORCE("_ZN2nn3nfp5MountERKNS0_12DeviceHandleENS0_9ModelTypeENS0_11MountTarge
+@@ -418,7 +427,10 @@ HLE_FORCE("_ZN2nn3nfp14StartDetectionERKNS0_12DeviceHandleE", "start tag detecti
+     uint64_t ev = 0;
+     pthread_mutex_lock(&g_nfp_mu);
+     g_nfp_state = NFP_STATE_SEARCH; g_tag.area_open = 0;
+-    if (g_tag.present) { g_nfp_state = NFP_STATE_FOUND; ev = g_nfp_ev_on; LOG("nfp: amiibo %s found by the game", g_tag.name); }
++    // A scan is found once, as a player lifts the figure after the game read it: a detection the game starts again without stopping
++    // the last one waits for the next scan instead of finding the same amiibo at once (TOTK summons again and again otherwise)
++    if (g_tag.present && !g_tag.found) { g_nfp_state = NFP_STATE_FOUND; ev = g_nfp_ev_on; g_tag.found = 1; LOG("nfp: amiibo %s found by the game", g_tag.name); }
++    else if (g_tag.present) LOG("nfp: amiibo %s was read in this scan already: the detection waits for the next scan", g_tag.name);
+     pthread_mutex_unlock(&g_nfp_mu);
+     if (ev) hle_signal_system_event_binding(ev);
+     return RES_OK;
+@@ -456,11 +468,21 @@ HLE_FORCE("_ZN2nn3nfp5MountERKNS0_12DeviceHandleENS0_9ModelTypeENS0_11MountTarge
  // Breath of the Wild (SDK 20) attaches the tag events and polls them: bound here, signalled when a scanned amiibo is found or taken away (unbound, the SDK's code reads a null pointer at sdk+0x3f2a78)
  HLE_FORCE("_ZN2nn3nfp19AttachActivateEventEPNS_2os15SystemEventTypeERKNS0_12DeviceHandleE", "tag placed event: signalled when a scanned amiibo is found", Result, h_nfp_AttachAct, void *ev, const NfpDeviceHandle *h) { (void)h;
      hle_bind_system_event(ev, 0); uint64_t b = hle_system_event_binding(ev);
@@ -50,7 +157,7 @@ index 25a47238..5d5d1cf5 100644
  HLE_FORCE("_ZN2nn3nfp5MountERKNS0_12DeviceHandleENS0_9ModelTypeE", "mount the scanned amiibo (two arguments)", Result, h_nfp_Mount2, const NfpDeviceHandle *h, int model) { (void)h; (void)model; return nfp_mount(); }
  HLE_FORCE("_ZN2nn3nfp7UnmountERKNS0_12DeviceHandleE", "unmount the amiibo: it stays on the reader, unflushed area writes are dropped", Result, h_nfp_Unmount, const NfpDeviceHandle *h) { (void)h;
 diff --git a/dm/host/tests/t_nfc.c b/dm/host/tests/t_nfc.c
-index 7b67225b..91d0d7be 100644
+index 7b67225b..8814b765 100644
 --- a/dm/host/tests/t_nfc.c
 +++ b/dm/host/tests/t_nfc.c
 @@ -147,7 +147,7 @@ int main(void) {
@@ -62,7 +169,27 @@ index 7b67225b..91d0d7be 100644
          CHECK(open_area(&h, 0x1019C800) == NFP_RES_AREA_NOT_CREATED, "a fresh amiibo has no application area");
          uint8_t info[0x48] = {0}, data[4] = {1, 2, 3, 4}; uint32_t id = 0x1019C800; uint64_t size = 4, huge = (1ull << 32) | 4ull; const void *dp = data;
          memcpy(info, &id, 4); memcpy(info + 8, &dp, 8); memcpy(info + 0x10, &huge, 8);
-@@ -191,7 +191,35 @@ int main(void) {
+@@ -178,6 +178,19 @@ int main(void) {
+         CHECK(device_state(&h) == NFP_STATE_SEARCH, "the next detection needs a new scan");
+         atomic_store(&signal_count, 0);
+         CHECK(dm_amiibo_scan(path) == 1 && device_state(&h) == NFP_STATE_FOUND && atomic_load(&signal_count) == 1 && atomic_load(&last_signalled) == b_on, "a scan during a detection is found at once and signals activate");
++        start(&h);
++        CHECK(device_state(&h) == NFP_STATE_SEARCH, "a detection started again without a stop waits for the next scan, it does not find the same amiibo again");
++        CHECK(dm_amiibo_scan(path) == 1 && device_state(&h) == NFP_STATE_FOUND, "the next scan is found");
++        uint8_t first_uid[7]; nfp_uid(first_uid);
++        dm_amiibo_remove(); start(&h);
++        setenv("DM_AMIIBO_RANDOM_UID", "1", 1);
++        CHECK(dm_amiibo_scan(path) == 1, "a scan with random UIDs");
++        uint8_t uid[7]; nfp_uid(uid);
++        CHECK(memcmp(uid, first_uid, 7) && uid[0] == 0x04 && g_tag.dump[3] == (0x88 ^ uid[0] ^ uid[1] ^ uid[2]) && g_tag.dump[8] == (uid[3] ^ uid[4] ^ uid[5] ^ uid[6]),
++              "DM_AMIIBO_RANDOM_UID=1: the scan is a new NXP tag, its two check bytes recomputed");
++        unsetenv("DM_AMIIBO_RANDOM_UID");
++        dm_amiibo_remove(); start(&h);
++        CHECK(dm_amiibo_scan(path) == 1 && device_state(&h) == NFP_STATE_FOUND, "the dump's own UID again without the switch");
+         CHECK(mount(&h, 0, 3) == RES_OK && open_area(&h, 1) == NFP_RES_WRONG_AREA_ID && open_area(&h, 0x1019C800) == RES_OK, "the saved application area opens by its access ID only");
+         CHECK(get_area(area, &got, &h, sizeof area) == RES_OK && got == 0xD8 && area[0] == 5 && area[1] == 0 && area[3] == 0, "the flushed application area comes back from DM_SYSTEM_DIR/host/amiibo with trailing bytes zeroed");
+         uint32_t id2 = 0x20202020; memcpy(info, &id2, 4);
+@@ -191,7 +204,35 @@ int main(void) {
          CHECK(device_state(&h) == NFP_STATE_INIT && !dm_amiibo_name(name, sizeof name), "finalize clears device state and active tag");
          nfp_init(); atomic_store(&signal_count, 0);
          CHECK(dm_amiibo_scan(path) == 1 && start(&h) == RES_OK && atomic_load(&signal_count) == 0, "finalize cleared old event bindings so later scans do not signal them");
