@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lumysia <40706446+Lumysia@users.noreply.github.com>
 Date: Sat, 5 Dec 2026 00:39:05 -0500
-Subject: [PATCH] host/net: online play (the first form, through an outside service; 9016 moves it into the room)
- (DM_NEXTENDO=1)
+Subject: [PATCH] host/net: online play (the first form, through an outside
+ service; 9016 moves it into the room) (DM_NEXTENDO=1)
 
 Nextendo's parts on top of the DM_NETWORK=online transport, which
 DM_NEXTENDO=1 turns on: Nintendo's server names go to Nextendo's
@@ -149,7 +149,7 @@ index 12578fd..b5beaeb 100644
  // The permission query answers as TryBegin / IsFreeCommunicationAvailable do: offline they refuse so games stay on their single-player paths (DRAGON QUEST XI S, Fire Emblem Engage, PR #38);
  // when the player enables network mode (DM_NETWORK=lan / online), free communication is permitted without a parental-controls restriction (issues #892, #3597)
 diff --git a/dm/host/hle_net.c b/dm/host/hle_net.c
-index 3e0cb89..078ebc1 100644
+index 1fadf62..af74c66 100644
 --- a/dm/host/hle_net.c
 +++ b/dm/host/hle_net.c
 @@ -1,6 +1,7 @@
@@ -160,7 +160,7 @@ index 3e0cb89..078ebc1 100644
  #include "hle_net.h"
  #include "net_socket.h"
  #include <pthread.h>
-@@ -615,8 +616,8 @@ HLE_FORCE("_ZN2nn3ssl10InitializeEv", "ssl initialization reference", Result, h_
+@@ -644,8 +645,8 @@ HLE_FORCE("_ZN2nn3ssl10InitializeEv", "ssl initialization reference", Result, h_
  HLE_FORCE("_ZN2nn3ssl10InitializeEj", "ssl initialization reference", Result, h_ssl_InitLimitCpp, unsigned limit) { (void)limit; return ssl_init(); }
  HLE_FORCE("_ZN2nn3ssl8FinalizeEv", "releases an ssl initialization reference", Result, h_ssl_FinCpp, void) { return ssl_finalize(); }
  SSF("_ZN2nn3ssl7Context19RegisterInternalPkiEPmNS1_11InternalPkiE", h_ssl_CtxRegPki, void *self, uint64_t *id, int p) { (void)self; (void)id; (void)p; return RES_FAIL; }
@@ -463,7 +463,7 @@ index 9c82720..8a8e3d1 100644
  HLE_FORCE("_ZN2nn7friends14AddPlayHistoryERKNS_7account3UidERKNS0_26PlayHistoryRegistrationKeyERKNS0_15InAppScreenNameESA_", "play history is not kept; accepted in network mode, else not registered (cut)",
            Result, h_fr_PlayHist2, const void *uid, const void *key, const void *a, const void *b) { (void)uid; (void)key; (void)a; (void)b; return dm_net_enabled() ? RES_OK : RES_FAIL; }
 diff --git a/dm/host/hle_sdk16.c b/dm/host/hle_sdk16.c
-index f2fb352..4569599 100644
+index 5e6f67c..b6a51e8 100644
 --- a/dm/host/hle_sdk16.c
 +++ b/dm/host/hle_sdk16.c
 @@ -1,6 +1,7 @@
@@ -474,7 +474,7 @@ index f2fb352..4569599 100644
  #include <errno.h>
  #include <fcntl.h>
  #include <pthread.h>
-@@ -50,7 +51,7 @@ HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTaskD1Ev", "network c
+@@ -51,7 +52,7 @@ HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTaskD1Ev", "network c
  HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask10InitializeENS_2os14EventClearModeE", "network clock task init (offline)", Result, h_time_NcInit, void *self, int mode) { (void)self; (void)mode; return RES_OK; }
  HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask9StartTaskEv", "network clock task start: finishes at once with failure", Result, h_time_NcStart, void *self) { (void)self; hle_signal_system_event(g_ev_netclock); return RES_OK; }
  HLE_FORCE("_ZN2nn4time39AsyncEnsureNetworkClockAvailabilityTask14GetFinishEventEv", "network clock task finish event: already signalled", void *, h_time_NcEvent, void *self) { (void)self; hle_signal_system_event(g_ev_netclock); return g_ev_netclock; }
@@ -484,7 +484,7 @@ index f2fb352..4569599 100644
  // The host has none of the original system shared fonts (0 standard / 1 Simplified Chinese / 2 Simplified Chinese extension / 3 Traditional Chinese / 4 Korean / 5 Nintendo extension) and uses stand-ins,
  //   one file per type in $DM_FONT_DIR (font_file), all made by dm/tools/make_shared_fonts.py: types 0-4 are unhinted cuts of one source font (macOS's Arial Unicode), each with its type's characters,
 diff --git a/dm/host/hle_ssl_apple.m b/dm/host/hle_ssl_apple.m
-index 6563a4e..f671912 100644
+index be5797b..f8d7e83 100644
 --- a/dm/host/hle_ssl_apple.m
 +++ b/dm/host/hle_ssl_apple.m
 @@ -9,6 +9,7 @@
@@ -495,7 +495,7 @@ index 6563a4e..f671912 100644
  #include "net_socket.h"
  #include <arpa/inet.h>
  #include <errno.h>
-@@ -525,6 +526,12 @@ static BOOL verify_peer(DmTlsConnection *c) {
+@@ -527,6 +528,12 @@ static BOOL verify_peer(DmTlsConnection *c) {
      dm_host_mutex_lock(&c.context->lock);
      for (NSArray *list in c.context.anchors.allValues) [anchors addObjectsFromArray:list];
      pthread_mutex_unlock(&c.context->lock);
@@ -509,7 +509,7 @@ index 6563a4e..f671912 100644
          status = SecTrustSetAnchorCertificates(trust, (__bridge CFArrayRef)anchors);
          if (!status) status = SecTrustSetAnchorCertificatesOnly(trust, false);
 diff --git a/dm/host/hle_time.c b/dm/host/hle_time.c
-index 225e2cd..ed1e57f 100644
+index a109209..f1a4cfd 100644
 --- a/dm/host/hle_time.c
 +++ b/dm/host/hle_time.c
 @@ -2,6 +2,7 @@
@@ -520,7 +520,7 @@ index 225e2cd..ed1e57f 100644
  #include <CoreFoundation/CoreFoundation.h>
  #include <stdatomic.h>
  #include <time.h>
-@@ -193,7 +194,7 @@ HLE_FORCE("_ZN2nn4time14ToCalendarTimeEPNS0_12CalendarTimeEPNS0_22CalendarAdditi
+@@ -237,7 +238,7 @@ HLE_FORCE("_ZN2nn4time14ToCalendarTimeEPNS0_12CalendarTimeEPNS0_22CalendarAdditi
            Result, h_time_ToCalendarTimeRule, CalendarTime *ct, CalendarAdditionalInfo *ai, const int64_t *pt, const void *rule) { (void)rule; return h_time_ToCalendarTime(ct, ai, pt); }
  // Whether the network clock's last sync is recent enough (the service compares the steady time point of its context with now). The host does not know when its clock last synced,
  // so it never claims it: the answer a Switch gives when its last sync is old
@@ -554,10 +554,10 @@ index 0000000..aa46719
 +DM_NEXTENDO_FN(uint32_t, dm_nextendo_id_token, (uint64_t *n, char *buf, uint64_t cap), { (void)buf; (void)cap; if (n) *n = 0; return 1; })
 +DM_NEXTENDO_FN(const char *, dm_nextendo_nickname, (void), { return NULL; })
 diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
-index 934d40d..ce0f7c6 100644
+index 6b09062..66b0b12 100644
 --- a/dm/host/tests/Makefile
 +++ b/dm/host/tests/Makefile
-@@ -714,3 +714,10 @@ $(B)/t_pad_map: t_pad_map.c ../pad_map.h ../steam_input.h ../dm_input.h | $(B)
+@@ -720,3 +720,10 @@ $(B)/t_pad_map: t_pad_map.c ../pad_map.h ../steam_input.h ../dm_input.h | $(B)
  	$(CLANG) -O1 -Wall -Werror -o $@ t_pad_map.c
  $(B)/t_controllers_mac: t_controllers_mac.m ../home_quit.h ../mac_menu_l10n.h ../pad_hid.h ../pad_hid_mac.h ../pad_gip.h ../pad_gip_mac.h ../pad_pro.h ../pad_apple.h ../input_map.h ../input_preferences_mac.h ../controllers_mac.m ../controllers_mac.h ../pad_jc1.h ../pad_jc1_mac.h ../pad_map.h ../pad_motion.h ../steam_input.h ../pad_slots.h ../front.h ../dm_input.h ../haptics_apple.h ../hle_haptics.h ../dm.h ../motion_apple.h ../motion_pro_mac.h ../motion_pro.h $(GAME_H) | $(B)
  	$(CLANG) $(GINC) -O1 -fobjc-arc -Wall -Werror -Wno-unused-function -o $@ t_controllers_mac.m -framework Cocoa -framework GameController -framework IOKit -framework IOUSBHost
@@ -654,6 +654,3 @@ index 0000000..604be93
 +    printf("%d checks, %d failed\n", checks, fails);
 +    return fails != 0;
 +}
--- 
-2.43.0
-
