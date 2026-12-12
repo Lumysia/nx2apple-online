@@ -2804,6 +2804,8 @@
   "launch.section.Controls": "Controls",
   "launch.section.Game": "Game",
   "launch.section.Performance": "Performance",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "Random amiibo ID",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "Each scan reads as a new amiibo, for a game that lets each amiibo be used once a day. What the game saved on the amiibo starts empty each time.",
   "launch.set.DM_AUDIO_MIX": "Mix with other audio",
   "launch.set.DM_AUDIO_MIX.note": "Plays game audio alongside other apps instead of stopping them.",
   "launch.set.DM_BC6H_RGB9E5": "Downsample HDR textures",

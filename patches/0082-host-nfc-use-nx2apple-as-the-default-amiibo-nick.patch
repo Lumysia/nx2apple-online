@@ -23,15 +23,16 @@ Reason: Use NX2Apple as default virtual amiibo nickname and fire late-attached N
 Issue: none
 
 ---
- dm/games/settings.py          |   5 +-
- dm/games/settings.tsv         |   2 +
- dm/host/dm.h                  |   1 +
- dm/host/hle_sdk16.c           | 177 ++++++++++++++++++++++------------
- dm/host/hle_thread.c          |  20 +++-
- dm/host/tests/t_language.c    |   1 +
- dm/host/tests/t_nfc.c         |  62 ++++++++++--
- dm/host/tests/t_shared_font.c |   1 +
- 8 files changed, 193 insertions(+), 76 deletions(-)
+ dm/games/settings.py             |   5 +-
+ dm/games/settings.tsv            |   2 +
+ dm/host/dm.h                     |   1 +
+ dm/host/hle_sdk16.c              | 177 ++++++++++++++++++++-----------
+ dm/host/hle_thread.c             |  20 +++-
+ dm/host/tests/t_language.c       |   1 +
+ dm/host/tests/t_nfc.c            |  62 +++++++++--
+ dm/host/tests/t_shared_font.c    |   1 +
+ dm/ios/Sources/LauncherRow.swift |   1 +
+ 9 files changed, 194 insertions(+), 76 deletions(-)
 
 diff --git a/dm/games/settings.py b/dm/games/settings.py
 index c686bd28..a5c45013 100644
@@ -592,3 +593,15 @@ index c49ab895..959ac05d 100644
  uint32_t hle_hid_connected_npad(void) { return 0; }
  void dm_host_helper_qos(qos_class_t q) { (void)q; }
  extern const struct mach_header_64 _mh_execute_header;
+diff --git a/dm/ios/Sources/LauncherRow.swift b/dm/ios/Sources/LauncherRow.swift
+index 45dd6b05..809bbb71 100644
+--- a/dm/ios/Sources/LauncherRow.swift
++++ b/dm/ios/Sources/LauncherRow.swift
+@@ -143,6 +143,7 @@ enum Symbols {
+         "DM_VARIABLE_STEP": "speedometer",
+         "DM_PRESENT_INTERVAL": "metronome",
+         "DM_FRAMEGEN": "film.stack",
++        "DM_AMIIBO_RANDOM_UID": "dice",
+         "DM_DYNAMIC_RESOLUTION": "square.resize",
+         "DM_RENDER_SCALE": "arrow.up.left.and.arrow.down.right",
+         "DM_OPMODE": "console.handheld",

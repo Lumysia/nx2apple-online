@@ -18177,6 +18177,70 @@
         }
       }
     },
+    "Each scan reads as a new amiibo, for a game that lets each amiibo be used once a day. What the game saved on the amiibo starts empty each time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Scan gilt als neues amiibo, für Spiele, in denen jedes amiibo nur einmal am Tag nutzbar ist. Was das Spiel auf dem amiibo gespeichert hat, beginnt jedes Mal leer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each scan reads as a new amiibo, for a game that lets each amiibo be used once a day. What the game saved on the amiibo starts empty each time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada escaneo cuenta como un amiibo nuevo, para juegos que permiten usar cada amiibo una vez al día. Lo que el juego guardó en el amiibo empieza vacío cada vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque scan compte comme un nouvel amiibo, pour un jeu qui n’autorise chaque amiibo qu’une fois par jour. Ce que le jeu a enregistré sur l’amiibo repart à vide à chaque fois."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni scansione conta come un nuovo amiibo, per i giochi che consentono di usare ogni amiibo una volta al giorno. Ciò che il gioco ha salvato sull’amiibo riparte vuoto ogni volta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキャンするたびに新しい amiibo として読み取られます。amiibo を 1 日 1 回しか使えないゲーム向けです。ゲームが amiibo に保存したデータは毎回空から始まります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔할 때마다 새 amiibo로 읽힙니다. amiibo를 하루에 한 번만 쓸 수 있는 게임용입니다. 게임이 amiibo에 저장한 내용은 매번 비어 있는 상태로 시작합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada leitura conta como um amiibo novo, para jogos que permitem usar cada amiibo uma vez por dia. O que o jogo salvou no amiibo começa vazio a cada vez."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varje skanning räknas som en ny amiibo, för spel där varje amiibo bara kan användas en gång om dagen. Det spelet sparat på amiibon börjar tomt varje gång."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次扫描都会被当作一个新的 amiibo，适合每个 amiibo 每天只能用一次的游戏。游戏存在 amiibo 上的数据每次都从空白开始。"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "de": {
@@ -46333,6 +46397,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "兔子"
+          }
+        }
+      }
+    },
+    "Random amiibo ID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufällige amiibo-ID"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Random amiibo ID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de amiibo aleatorio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID d’amiibo aléatoire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID amiibo casuale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダムな amiibo ID"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "무작위 amiibo ID"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de amiibo aleatório"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slumpat amiibo-ID"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随机 amiibo ID"
           }
         }
       }

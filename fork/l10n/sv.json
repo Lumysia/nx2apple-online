@@ -296,6 +296,8 @@
   "ios.ui.online.devices.removeAsk": "Ta bort %@ från din spelare?",
   "ios.ui.online.rooms.needsPlayer": "Skapa först din spelare i Vänner, öppna sedan ett rum här.",
   "ios.host.gpuLost": "Grafikprocessorn slutade svara. Öppna spelet igen.",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "Slumpat amiibo-ID",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "Varje skanning räknas som en ny amiibo, för spel där varje amiibo bara kan användas en gång om dagen. Det spelet sparat på amiibon börjar tomt varje gång.",
   "ios.host.cloudFromApp": "Appens mapp i iCloud Drive",
   "profiles.title": "Vem spelar?",
   "profiles.button": "Spelar som %@",

@@ -296,6 +296,8 @@
   "ios.ui.online.devices.removeAsk": "%@을(를) 플레이어에서 제거할까요?",
   "ios.ui.online.rooms.needsPlayer": "먼저 친구에서 플레이어를 만든 다음, 여기서 방을 여세요.",
   "ios.host.gpuLost": "그래픽 프로세서가 응답하지 않습니다. 게임을 다시 여세요.",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "무작위 amiibo ID",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "스캔할 때마다 새 amiibo로 읽힙니다. amiibo를 하루에 한 번만 쓸 수 있는 게임용입니다. 게임이 amiibo에 저장한 내용은 매번 비어 있는 상태로 시작합니다.",
   "ios.host.cloudFromApp": "iCloud Drive에 있는 이 앱의 폴더",
   "profiles.title": "누가 플레이하나요?",
   "profiles.button": "%@(으)로 플레이 중",

@@ -2805,6 +2805,8 @@
   "launch.section.Controls": "Controles",
   "launch.section.Game": "Jogo",
   "launch.section.Performance": "Desempenho",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "ID de amiibo aleatório",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "Cada leitura conta como um amiibo novo, para jogos que permitem usar cada amiibo uma vez por dia. O que o jogo salvou no amiibo começa vazio a cada vez.",
   "launch.set.DM_AUDIO_MIX": "Mixar com outro áudio",
   "launch.set.DM_AUDIO_MIX.note": "Reproduz o áudio do jogo junto com outros apps em vez de interrompê-los.",
   "launch.set.DM_BC6H_RGB9E5": "Reduzir as texturas HDR",

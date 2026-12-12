@@ -2806,6 +2806,8 @@
   "launch.section.Controls": "Steuerung",
   "launch.section.Game": "Spiel",
   "launch.section.Performance": "Leistung",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "Zufällige amiibo-ID",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "Jeder Scan gilt als neues amiibo, für Spiele, in denen jedes amiibo nur einmal am Tag nutzbar ist. Was das Spiel auf dem amiibo gespeichert hat, beginnt jedes Mal leer.",
   "launch.set.DM_AUDIO_MIX": "Mit anderem Ton mischen",
   "launch.set.DM_AUDIO_MIX.note": "Spielt den Spielton zusammen mit anderen Apps ab, statt sie zu stoppen.",
   "launch.set.DM_BC6H_RGB9E5": "HDR-Texturen verkleinern",
