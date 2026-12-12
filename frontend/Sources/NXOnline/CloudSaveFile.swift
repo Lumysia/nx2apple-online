@@ -22,4 +22,7 @@ package enum CloudSaveFile {
 
     /// The environment the next start of a game gets from the online profiles.
     @MainActor package static var nextStart: [String: String] { OnlineProfiles.shared.launchEnvironment() }
+
+    /// The players' cloud file names the next start gets, so the check before it looks for the file the game will sync.
+    @MainActor package static var nextStartNames: [String: String] { nextStart.filter { $0.key == SaveSyncUsers.key } }
 }
