@@ -296,6 +296,8 @@
   "ios.ui.online.devices.removeAsk": "Remover %@ do seu jogador?",
   "ios.ui.online.rooms.needsPlayer": "Primeiro crie seu jogador em Amigos e depois abra uma sala aqui.",
   "ios.host.gpuLost": "O processador gráfico parou de responder. Abra o jogo novamente.",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "ID de amiibo aleatório",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "Cada leitura conta como um amiibo novo, para jogos que permitem usar cada amiibo uma vez por dia. O que o jogo salvou no amiibo começa vazio a cada vez.",
   "ios.host.cloudFromApp": "Pasta deste app no iCloud Drive",
   "profiles.title": "Quem vai jogar?",
   "profiles.button": "Jogando como %@",

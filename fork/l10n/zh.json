@@ -296,6 +296,8 @@
   "ios.ui.online.devices.removeAsk": "把“%@”从你的玩家里移除？",
   "ios.ui.online.rooms.needsPlayer": "先在“好友”里创建你的玩家，再回来这里开房间。",
   "ios.host.gpuLost": "图形处理器已停止响应。请重新打开游戏。",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "随机 amiibo ID",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "每次扫描都会被当作一个新的 amiibo，适合每个 amiibo 每天只能用一次的游戏。游戏存在 amiibo 上的数据每次都从空白开始。",
   "ios.host.cloudFromApp": "本应用在 iCloud 云盘中的文件夹",
   "profiles.title": "谁来玩？",
   "profiles.button": "当前玩家：%@",

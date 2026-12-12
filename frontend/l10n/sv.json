@@ -2805,6 +2805,8 @@
   "launch.section.Controls": "Kontroller",
   "launch.section.Game": "Spel",
   "launch.section.Performance": "Prestanda",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "Slumpat amiibo-ID",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "Varje skanning räknas som en ny amiibo, för spel där varje amiibo bara kan användas en gång om dagen. Det spelet sparat på amiibon börjar tomt varje gång.",
   "launch.set.DM_AUDIO_MIX": "Blanda med annat ljud",
   "launch.set.DM_AUDIO_MIX.note": "Spelar upp spelljud tillsammans med andra appar i stället för att stoppa dem.",
   "launch.set.DM_BC6H_RGB9E5": "Förminska HDR-texturer",

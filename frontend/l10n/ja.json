@@ -2804,6 +2804,8 @@
   "launch.section.Controls": "操作",
   "launch.section.Game": "ゲーム",
   "launch.section.Performance": "パフォーマンス",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "ランダムな amiibo ID",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "スキャンするたびに新しい amiibo として読み取られます。amiibo を 1 日 1 回しか使えないゲーム向けです。ゲームが amiibo に保存したデータは毎回空から始まります。",
   "launch.set.DM_AUDIO_MIX": "ほかの音声とミックス",
   "launch.set.DM_AUDIO_MIX.note": "ほかのアプリを停止せず、ゲームの音声を同時に再生します。",
   "launch.set.DM_BC6H_RGB9E5": "HDRテクスチャを縮小",

@@ -2805,6 +2805,8 @@
   "launch.section.Controls": "Comandi",
   "launch.section.Game": "Gioco",
   "launch.section.Performance": "Prestazioni",
+  "launch.set.DM_AMIIBO_RANDOM_UID": "ID amiibo casuale",
+  "launch.set.DM_AMIIBO_RANDOM_UID.note": "Ogni scansione conta come un nuovo amiibo, per i giochi che consentono di usare ogni amiibo una volta al giorno. Ciò che il gioco ha salvato sull’amiibo riparte vuoto ogni volta.",
   "launch.set.DM_AUDIO_MIX": "Mixa con altro audio",
   "launch.set.DM_AUDIO_MIX.note": "Riproduce l’audio del gioco insieme ad altre app invece di interromperle.",
   "launch.set.DM_BC6H_RGB9E5": "Riduci le texture HDR",

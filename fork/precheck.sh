@@ -8,6 +8,7 @@ step "fork rules" python3 fork/rewrite.py check
 step "fork tests" python3 -m unittest discover -s fork/tests -q
 step "shell catalogs" python3 tools/l10n_shell_catalogs.py --check
 step "Qt localization keys" bash -c 'cd frontend-qt && python3 -m unittest tests.test_localization_keys -q'
+step "launcher texts (Chinese for every setting text)" python3 tools/tests/test_launcher_texts.py
 
 echo "== l10n design rules (no dash or semicolon) and new cognates"
 python3 - <<'EOF' || fail=1
