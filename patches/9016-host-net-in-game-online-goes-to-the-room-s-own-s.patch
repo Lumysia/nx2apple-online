@@ -472,7 +472,7 @@ index 9a71bff..0b07ab0 100644
 -    return dm_nextendo_enabled() && name && *name ? name : NULL;
 -}
 diff --git a/dm/host/hle_sdk16.c b/dm/host/hle_sdk16.c
-index b6a51e8..597cc2e 100644
+index bc6b1a1..3f71275 100644
 --- a/dm/host/hle_sdk16.c
 +++ b/dm/host/hle_sdk16.c
 @@ -1,7 +1,7 @@
