@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Stick del controller Pro",
+  "launch.set.DM_PRO_STICKS.note": "Se uno stick risponde in una sola direzione, scegli HID diretto. Collega un solo controller compatibile con Switch Pro che invii il report 0x30.",
+  "launch.opt.DM_PRO_STICKS.0": "Sistema",
+  "launch.opt.DM_PRO_STICKS.1": "Automatico",
+  "launch.opt.DM_PRO_STICKS.2": "HID diretto",
   "ios.ui.online.sharedID": "Stesso ID utente su tutti i dispositivi",
   "ios.ui.online.sharedIDNote": "Se due dei tuoi dispositivi entrano nella stessa stanza, il gioco li considera un unico giocatore.",
   "ios.ui.online.error.unreachable": "Al momento non si riesce a raggiungere gli altri giocatori. Controlla la connessione.",

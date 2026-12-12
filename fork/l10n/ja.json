@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Pro コントローラーのスティック入力",
+  "launch.set.DM_PRO_STICKS.note": "一方向にしか動かない場合は「HID 生データ」を選択してください。0x30 レポートを送信する Switch Pro 互換コントローラーを 1 台だけ接続してください。",
+  "launch.opt.DM_PRO_STICKS.0": "システム",
+  "launch.opt.DM_PRO_STICKS.1": "自動",
+  "launch.opt.DM_PRO_STICKS.2": "HID 生データ",
   "ios.ui.online.sharedID": "すべてのデバイスで同じユーザーIDを使う",
   "ios.ui.online.sharedIDNote": "自分のデバイス2台で同じルームに入ると、ゲームでは同じプレイヤーとして扱われます。",
   "ios.ui.online.error.unreachable": "今はほかのプレイヤーにつながりません。接続を確認してください。",

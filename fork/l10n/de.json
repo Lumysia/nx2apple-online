@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Pro-Controller-Sticks",
+  "launch.set.DM_PRO_STICKS.note": "Wenn ein Stick nur in eine Richtung reagiert, wähle HID-Rohdaten. Verbinde nur einen Switch-Pro-kompatiblen Controller, der Bericht 0x30 sendet.",
+  "launch.opt.DM_PRO_STICKS.0": "Vom System",
+  "launch.opt.DM_PRO_STICKS.1": "Automatisch",
+  "launch.opt.DM_PRO_STICKS.2": "HID-Rohdaten",
   "ios.ui.online.sharedID": "Gleiche Benutzer-ID auf allen Geräten",
   "ios.ui.online.sharedIDNote": "Wenn zwei deiner Geräte demselben Raum beitreten, erkennt das Spiel sie als einen Spieler.",
   "ios.ui.online.error.unreachable": "Andere Spieler sind gerade nicht erreichbar. Prüf die Verbindung.",

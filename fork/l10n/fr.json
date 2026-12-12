@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Sticks de la manette Pro",
+  "launch.set.DM_PRO_STICKS.note": "Si un stick ne répond que dans un sens, choisissez HID brut. Connectez une seule manette compatible Switch Pro qui envoie le rapport 0x30.",
+  "launch.opt.DM_PRO_STICKS.0": "Système",
+  "launch.opt.DM_PRO_STICKS.1": "Automatique",
+  "launch.opt.DM_PRO_STICKS.2": "HID brut",
   "ios.ui.online.sharedID": "Même identifiant sur tous les appareils",
   "ios.ui.online.sharedIDNote": "Si deux de tes appareils rejoignent le même salon, le jeu les considère comme un seul joueur.",
   "ios.ui.online.error.unreachable": "Les autres joueurs sont injoignables pour le moment. Vérifie la connexion.",

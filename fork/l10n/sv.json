@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Pro-kontrollens spakar",
+  "launch.set.DM_PRO_STICKS.note": "Om en spak bara reagerar åt ett håll väljer du Rå HID. Anslut bara en Switch Pro-kompatibel kontroll som skickar rapport 0x30.",
+  "launch.opt.DM_PRO_STICKS.0": "Via systemet",
+  "launch.opt.DM_PRO_STICKS.1": "Automatisk",
+  "launch.opt.DM_PRO_STICKS.2": "Rå HID",
   "ios.ui.online.sharedID": "Samma användar-ID på alla enheter",
   "ios.ui.online.sharedIDNote": "Om två av dina enheter går med i samma rum ser spelet dem som en enda spelare.",
   "ios.ui.online.error.unreachable": "Andra spelare går inte att nå just nu. Kontrollera anslutningen.",

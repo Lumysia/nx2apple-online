@@ -21057,6 +21057,70 @@
         }
       }
     },
+    "For a Switch Pro-compatible controller, choose Raw HID if a stick only moves in one direction. Requires a single matching controller sending report 0x30.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn ein Stick nur in eine Richtung reagiert, wähle HID-Rohdaten. Verbinde nur einen Switch-Pro-kompatiblen Controller, der Bericht 0x30 sendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a Switch Pro-compatible controller, choose Raw HID if a stick only moves in one direction. Requires a single matching controller sending report 0x30."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si una palanca solo responde en una dirección, elige HID directo. Conecta un solo mando compatible con Switch Pro que envíe el informe 0x30."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si un stick ne répond que dans un sens, choisissez HID brut. Connectez une seule manette compatible Switch Pro qui envoie le rapport 0x30."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se uno stick risponde in una sola direzione, scegli HID diretto. Collega un solo controller compatibile con Switch Pro che invii il report 0x30."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一方向にしか動かない場合は「HID 生データ」を選択してください。0x30 レポートを送信する Switch Pro 互換コントローラーを 1 台だけ接続してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스틱이 한 방향으로만 움직이면 원시 HID를 선택하세요. 0x30 보고서를 보내는 Switch Pro 호환 컨트롤러를 하나만 연결하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se um analógico só responder em uma direção, escolha HID direto. Conecte apenas um controle compatível com Switch Pro que envie o relatório 0x30."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om en spak bara reagerar åt ett håll väljer du Rå HID. Anslut bara en Switch Pro-kompatibel kontroll som skickar rapport 0x30."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果摇杆只能往一个方向移动，请选「原始 HID」。需只连接一只支持 0x30 报告的 Switch Pro 兼容手柄。"
+          }
+        }
+      }
+    },
     "For a bug report": {
       "localizations": {
         "de": {
@@ -45697,6 +45761,70 @@
         }
       }
     },
+    "Pro Controller sticks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-Controller-Sticks"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Controller sticks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palancas del mando Pro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sticks de la manette Pro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stick del controller Pro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro コントローラーのスティック入力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 컨트롤러 스틱 입력"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analógicos do controle Pro"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro-kontrollens spakar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro 手柄摇杆来源"
+          }
+        }
+      }
+    },
     "Profile": {
       "localizations": {
         "de": {
@@ -46525,6 +46653,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "随机 amiibo ID"
+          }
+        }
+      }
+    },
+    "Raw HID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID-Rohdaten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raw HID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID directo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID brut"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID diretto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID 生データ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원시 HID"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HID direto"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rå HID"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始 HID"
           }
         }
       }
@@ -57661,6 +57853,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在从你的其他设备同步"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom System"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Système"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Via systemet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统"
           }
         }
       }

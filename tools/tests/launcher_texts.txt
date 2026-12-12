@@ -50,6 +50,7 @@ Dynamic resolution
 Each scan reads as a new amiibo, for a game that lets each amiibo be used once a day. What the game saved on the amiibo starts empty each time.
 Encode thread
 Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.
+For a Switch Pro-compatible controller, choose Raw HID if a stick only moves in one direction. Requires a single matching controller sending report 0x30.
 Frame buffering
 Frame generation
 Frame rate
@@ -113,7 +114,9 @@ Portrait
 Portrait full screen
 Portuguese
 Press a button to join
+Pro Controller sticks
 Random amiibo ID
+Raw HID
 Recommended
 Relative to Fit, in landscape.
 Render scale
@@ -140,6 +143,7 @@ Standard
 Startup shader limit
 Suspends the game, graphics, and audio until its window is active again.
 Switch 2 controllers
+System
 TV resolution
 Taller shapes render more pixels and can increase GPU time and heat. Portrait full screen extends the portrait picture to the top of the screen past the Dynamic Island.
 Texture filtering

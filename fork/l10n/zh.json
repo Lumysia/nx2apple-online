@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Pro 手柄摇杆来源",
+  "launch.set.DM_PRO_STICKS.note": "如果摇杆只能往一个方向移动，请选「原始 HID」。需只连接一只支持 0x30 报告的 Switch Pro 兼容手柄。",
+  "launch.opt.DM_PRO_STICKS.0": "系统",
+  "launch.opt.DM_PRO_STICKS.1": "自动",
+  "launch.opt.DM_PRO_STICKS.2": "原始 HID",
   "ios.ui.online.sharedID": "在所有设备上使用相同的用户 ID",
   "ios.ui.online.sharedIDNote": "如果你的两台设备加入同一个房间，游戏会把它们视为同一名玩家。",
   "ios.ui.online.error.unreachable": "暂时连不上其他玩家，请检查网络。",
