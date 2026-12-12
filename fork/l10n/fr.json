@@ -1,4 +1,6 @@
 {
+  "ios.ui.online.sharedID": "Même identifiant sur tous les appareils",
+  "ios.ui.online.sharedIDNote": "Si deux de tes appareils rejoignent le même salon, le jeu les considère comme un seul joueur.",
   "ios.ui.online.error.unreachable": "Les autres joueurs sont injoignables pour le moment. Vérifie la connexion.",
   "ios.ui.online.error.noRoom": "Aucun salon n'est ouvert avec ce lien pour l'instant. Demande un nouveau lien à l'hôte.",
   "ios.ui.online.rooms.title": "Jouer ensemble",

@@ -1,4 +1,6 @@
 {
+  "ios.ui.online.sharedID": "Mismo ID de usuario en todos los dispositivos",
+  "ios.ui.online.sharedIDNote": "Si dos de tus dispositivos entran en la misma sala, el juego los reconoce como un solo jugador.",
   "ios.ui.online.error.unreachable": "Ahora mismo no se puede contactar con otros jugadores. Revisa la conexión.",
   "ios.ui.online.error.noRoom": "Ahora no hay ninguna sala abierta con este enlace. Pide uno nuevo al anfitrión.",
   "ios.ui.online.rooms.title": "Jugar juntos",

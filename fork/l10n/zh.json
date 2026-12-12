@@ -1,4 +1,6 @@
 {
+  "ios.ui.online.sharedID": "在所有设备上使用相同的用户 ID",
+  "ios.ui.online.sharedIDNote": "如果你的两台设备加入同一个房间，游戏会把它们视为同一名玩家。",
   "ios.ui.online.error.unreachable": "暂时连不上其他玩家，请检查网络。",
   "ios.ui.online.error.noRoom": "现在没有这个链接对应的房间。请房主重新发一个。",
   "ios.ui.online.rooms.title": "一起玩",

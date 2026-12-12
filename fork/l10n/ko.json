@@ -1,4 +1,6 @@
 {
+  "ios.ui.online.sharedID": "모든 기기에서 같은 사용자 ID 사용",
+  "ios.ui.online.sharedIDNote": "내 기기 두 대가 같은 방에 들어가면 게임에서 한 명의 플레이어로 인식합니다.",
   "ios.ui.online.error.unreachable": "지금은 다른 플레이어와 연결할 수 없습니다. 연결을 확인하세요.",
   "ios.ui.online.error.noRoom": "지금 이 링크로 열린 방이 없어요. 방장에게 새 링크를 받아 주세요.",
   "ios.ui.online.rooms.title": "함께 하기",

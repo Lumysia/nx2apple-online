@@ -991,13 +991,14 @@ public struct ShellHostConfig: Sendable {
         }
         resolvedProfiles[entry.id] = profile
         var cloud: String?
+        var cloudFolder: URL?
         var cloudNote = ""
         var cloudFromShell = false
         switch cloudSaves(entry.id) {
-        case .own(let url): cloud = url.lastPathComponent
+        case .own(let url): cloudFolder = url; cloud = url.lastPathComponent
         case .stale: cloudNote = hostText("The folder you chose before is no longer readable. Please choose it again.")
-        case .shell(let url): cloud = hostText("\(url.lastPathComponent) (from Settings)"); cloudFromShell = true
-        case .standard: cloud = hostText("This app's folder in iCloud Drive")
+        case .shell(let url): cloudFolder = url; cloud = hostText("\(url.lastPathComponent) (from Settings)"); cloudFromShell = true
+        case .standard(let url): cloudFolder = url; cloud = hostText("This app's folder in iCloud Drive")
         case .off, .none: break
         }
         let latestBackup = latestBackups[entry.id]
@@ -1012,7 +1013,7 @@ public struct ShellHostConfig: Sendable {
         return GameDetail(
             game: tile, sections: snapshot.sections,
             dataSource: dataSource(data), dataNote: dataNote(for: entry.id, data: data, found: data.found, readiness: readiness),
-            cloudSaves: cloud, cloudNote: cloudNote, dlc: dlc(data), hasModifiedSettings: snapshot.hasModifiedSettings,
+            cloudSaves: cloud, cloudFolder: cloudFolder, cloudNote: cloudNote, dlc: dlc(data), hasModifiedSettings: snapshot.hasModifiedSettings,
             dataFromShell: data.source == .shell, cloudFromShell: cloudFromShell,
             cloudCanUseShell: shellFolder && !cloudFromShell,
             latestSaveBackup: latestBackup, playSummary: playSummary, cheatsSummary: cheatsSummary,

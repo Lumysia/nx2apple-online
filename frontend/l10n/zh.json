@@ -2385,6 +2385,8 @@
   "ios.ui.online.setup.removed": "这台设备已从你的玩家里移除。在下面忘记它，就能重新开始。",
   "ios.ui.online.setup.retry": "重试",
   "ios.ui.online.setup.title": "你的玩家",
+  "ios.ui.online.sharedID": "在所有设备上使用相同的用户 ID",
+  "ios.ui.online.sharedIDNote": "如果你的两台设备加入同一个房间，游戏会把它们视为同一名玩家。",
   "ios.ui.online.sync.continue": "继续",
   "ios.ui.online.sync.count": "%@ / %@ 条消息",
   "ios.ui.online.sync.skip": "不等了，直接继续",

@@ -2385,6 +2385,8 @@
   "ios.ui.online.setup.removed": "Den här enheten har tagits bort från din spelare. Glöm den nedan för att börja om.",
   "ios.ui.online.setup.retry": "Försök igen",
   "ios.ui.online.setup.title": "Din spelare",
+  "ios.ui.online.sharedID": "Samma användar-ID på alla enheter",
+  "ios.ui.online.sharedIDNote": "Om två av dina enheter går med i samma rum ser spelet dem som en enda spelare.",
   "ios.ui.online.sync.continue": "Fortsätt",
   "ios.ui.online.sync.count": "%@ av %@ meddelanden",
   "ios.ui.online.sync.skip": "Fortsätt utan att vänta",

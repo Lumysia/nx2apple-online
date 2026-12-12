@@ -2384,6 +2384,8 @@
   "ios.ui.online.setup.removed": "このデバイスはプレイヤーから削除されました。下の操作でこのデバイスの情報を消去すると、最初からやり直せます。",
   "ios.ui.online.setup.retry": "もう一度試す",
   "ios.ui.online.setup.title": "あなたのプレイヤー",
+  "ios.ui.online.sharedID": "すべてのデバイスで同じユーザーIDを使う",
+  "ios.ui.online.sharedIDNote": "自分のデバイス2台で同じルームに入ると、ゲームでは同じプレイヤーとして扱われます。",
   "ios.ui.online.sync.continue": "続ける",
   "ios.ui.online.sync.count": "%@ / %@ 件のメッセージ",
   "ios.ui.online.sync.skip": "待たずに続ける",

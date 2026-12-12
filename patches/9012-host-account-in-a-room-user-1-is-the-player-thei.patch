@@ -12,25 +12,24 @@ Reason: Rooms: players saw no names or pictures of each other in local play
 Issue: Lumysia/nx2apple-online#19
 
 ---
- dm/host/hle_account.c     | 30 ++++++++++++++++++++++++++++--
+ dm/host/hle_account.c     | 29 +++++++++++++++++++++++++++--
  dm/host/tests/t_account.c | 14 ++++++++++++++
- 2 files changed, 42 insertions(+), 2 deletions(-)
+ 2 files changed, 41 insertions(+), 2 deletions(-)
 
 diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
-index 288a33f..120b8b5 100644
+index 0ecb86a..e0d6df4 100644
 --- a/dm/host/hle_account.c
 +++ b/dm/host/hle_account.c
-@@ -10,6 +10,9 @@ typedef struct { uint64_t v[2]; } Uid;
+@@ -11,6 +11,8 @@ typedef struct { uint64_t v[2]; } Uid;
  typedef struct { uint64_t v[3]; } UserHandle;
  _Static_assert(sizeof(Uid) == 16 && sizeof(UserHandle) == 24, "account ABI");
- static Uid user_uid(int i) { return (Uid){{DM_UID0 + (uint64_t)i, DM_UID1}}; }
-+// User 1's UID (its upper half is the device's, so it is made at run time, not a constant).
+ static Uid user_uid(int i) { Uid uid; dm_user_uid(i, uid.v); return uid; }
 +static const Uid *first_uid(void) { static Uid u; u = user_uid(0); return &u; }
 +#define k_uid (*first_uid())
  #define RES_ACC_CANCELED (124u | 1u << 9)
  
  // The SDK's third handle word owns a session. Give each open a unique token:
-@@ -165,6 +168,8 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nick
+@@ -166,6 +168,8 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nick
      int i = dm_account_user(uid); if (i < 0) return RES_FAIL;
      user_nickname(nick, i);
      const char *online = i == 0 ? dm_nextendo_nickname() : NULL;
@@ -39,7 +38,7 @@ index 288a33f..120b8b5 100644
      if (online) { memset(nick, 0, 33); snprintf(nick, 33, "%s", online); }
      return RES_OK;
  }
-@@ -262,9 +267,30 @@ static const char k_profile_jpeg[] =
+@@ -248,9 +252,30 @@ static const char k_profile_jpeg[] =
      "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
      "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
      "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x3f\xff\xd9";

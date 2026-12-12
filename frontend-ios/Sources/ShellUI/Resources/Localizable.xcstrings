@@ -26433,6 +26433,70 @@
         }
       }
     },
+    "If two of your devices join the same room, the game sees them as one player.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn zwei deiner Geräte demselben Raum beitreten, erkennt das Spiel sie als einen Spieler."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If two of your devices join the same room, the game sees them as one player."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si dos de tus dispositivos entran en la misma sala, el juego los reconoce como un solo jugador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si deux de tes appareils rejoignent le même salon, le jeu les considère comme un seul joueur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se due dei tuoi dispositivi entrano nella stessa stanza, il gioco li considera un unico giocatore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のデバイス2台で同じルームに入ると、ゲームでは同じプレイヤーとして扱われます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 기기 두 대가 같은 방에 들어가면 게임에서 한 명의 플레이어로 인식합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se dois dos seus dispositivos entrarem na mesma sala, o jogo vai reconhecê-los como um único jogador."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om två av dina enheter går med i samma rum ser spelet dem som en enda spelare."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你的两台设备加入同一个房间，游戏会把它们视为同一名玩家。"
+          }
+        }
+      }
+    },
     "Import": {
       "localizations": {
         "de": {
@@ -52157,6 +52221,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已有同名"
+          }
+        }
+      }
+    },
+    "Same user ID on every device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleiche Benutzer-ID auf allen Geräten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same user ID on every device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mismo ID de usuario en todos los dispositivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Même identifiant sur tous les appareils"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stesso ID utente su tutti i dispositivi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのデバイスで同じユーザーIDを使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 기기에서 같은 사용자 ID 사용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesmo ID de usuário em todos os dispositivos"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samma användar-ID på alla enheter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在所有设备上使用相同的用户 ID"
           }
         }
       }
