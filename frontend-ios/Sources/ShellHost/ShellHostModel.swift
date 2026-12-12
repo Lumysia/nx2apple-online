@@ -2038,8 +2038,9 @@ public struct ShellHostConfig: Sendable {
             game.usesEmbeddedShaderTrailer = true
         }
 
+        game.online = await ShellOnlineLaunch.environment(titleID: id)
         if let cloudFolder = cloud {
-            let syncUsers = OnlineProfiles.shared.launchEnvironment()[SaveSyncUsers.key]
+            let syncUsers = game.online[SaveSyncUsers.key]
             let report = await Task.detached(priority: .userInitiated) {
                 CloudSaveSyncCheck.inspect(cloudFolder: cloudFolder, titleID: id, appFolder: gameAppFolder, slot: effectivePlayerSlot, syncUsers: syncUsers)
             }.value

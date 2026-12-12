@@ -222,6 +222,7 @@ public struct EngineLaunchPlan: Equatable, Sendable {
             env["DM_SCREEN_ASPECT"] = "1.333"
         }
 
+        env.merge(game.online) { _, online in online }
         return EngineLaunchPlan(
             environment: env,
             arguments: ["dmhost", fw.appendingPathComponent("dm", isDirectory: true).path] + manifest.modules,
