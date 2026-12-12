@@ -617,7 +617,8 @@ def cloud_save_name_rules():
           '        let cloudFile = cloudFileURL(folder: cloudFolder, titleID: titleID, slot: slot, syncUsers: syncUsers)\n'),
         r(model, '        if let cloudFolder = cloud {\n            let report = await Task.detached(priority: .userInitiated) {\n'
                  '                CloudSaveSyncCheck.inspect(cloudFolder: cloudFolder, titleID: id, appFolder: gameAppFolder, slot: effectivePlayerSlot)\n',
-          '        if let cloudFolder = cloud {\n            let syncUsers = OnlineProfiles.shared.launchEnvironment()[SaveSyncUsers.key]\n'
+          '        game.online = await ShellOnlineLaunch.environment(titleID: id)\n'
+          '        if let cloudFolder = cloud {\n            let syncUsers = game.online[SaveSyncUsers.key]\n'
           '            let report = await Task.detached(priority: .userInitiated) {\n'
           '                CloudSaveSyncCheck.inspect(cloudFolder: cloudFolder, titleID: id, appFolder: gameAppFolder, slot: effectivePlayerSlot, syncUsers: syncUsers)\n'),
     ]
@@ -1174,6 +1175,12 @@ def rules(fork):
         *cloud_save_name_rules(),
         *amiibo_folder_rules(),
         *cloud_save_container_rules(),
+        r('frontend-ios/Sources/ShellHost/GameLauncher.swift', '    public var cloudSavesURL: URL?\n',
+          '    public var cloudSavesURL: URL?\n'
+          '    /// The online part of the start (the room, the players\' cloud file names), put together once before the cloud check: the check reads it and the plan merges it last, so the room\'s values win.\n'
+          '    public var online: [String: String] = [:]\n'),
+        r('frontend-ios/Sources/ShellHost/EngineLaunchPlan.swift', '        return EngineLaunchPlan(\n            environment: env,\n',
+          '        env.merge(game.online) { _, online in online }\n        return EngineLaunchPlan(\n            environment: env,\n'),
         *ios_profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
           '            Button(action: primary) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
@@ -1227,11 +1234,6 @@ def rules(fork):
         r('frontend/Sources/NXCore/ShellExport.swift', '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n',
           '        ShellLocalPackages.link(project: proj, package: shellPackage(resources: resources, repo: repo, fm: fm), fm: fm)\n'
           '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n'),
-        r('frontend-ios/Shell/App/ShellApp.swift',
-          '        let plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)\n',
-          '        var plan = EngineLaunchPlan.make(game: game, appResources: Bundle.main.resourceURL ?? bundleURL, documents: documents, envFileText: envFile)\n'
-          '        // A room open for this game puts it on the room\'s virtual LAN, as on the Mac; the room\'s values win.\n'
-          '        plan.environment.merge(await ShellOnlineLaunch.environment(titleID: game.titleID)) { _, online in online }\n'),
         r('frontend-ios/Shell/App/ShellApp.swift', '        dm_shell_present_game()\n',
           '        dm_shell_present_game()\n'
           '        InGameOnline.shared.setGameInput = { dm_shell_set_game_input($0 ? 1 : 0) }\n'

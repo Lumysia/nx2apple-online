@@ -22,6 +22,8 @@ public struct LaunchableGame: Equatable, Sendable {
     public var environment: [String: String]
     /// The picked cloud-save folder, when cloud saves are on.
     public var cloudSavesURL: URL?
+    /// The online part of the start (the room, the players' cloud file names), put together once before the cloud check: the check reads it and the plan merges it last, so the room's values win.
+    public var online: [String: String] = [:]
     /// Shell-level fallback defaults applied after per-game `env.txt` and before the shared `env.txt`.
     public var shellEnvironment: [String: String] = [:]
     /// Keys in `environment` that came only from shell defaults because the game made no choice of its own.
