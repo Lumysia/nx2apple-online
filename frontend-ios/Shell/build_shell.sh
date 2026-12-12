@@ -18,6 +18,7 @@
 #   DM_XCODE_DERIVED_DATA  derived data (default SHELL_DIR/dd), FONT_PY / STD_FONT as for build_ipa.sh
 #   DM_GAMES_DIR         passed through, for a provisional game profile
 #   DM_ENTITLEMENTS      empty: no Increased Memory Limit request in the prepared project (default: requested, as build_ipa.sh does)
+#   DM_ICLOUD_CONTAINER  the app's own iCloud container, when the signing profile carries one: cloud saves default to it
 set -u
 SHELL_ROOT=$(cd "$(dirname "$0")" && pwd) || exit 1
 DEFAULT_PKG=$(cd "$SHELL_ROOT/.." && pwd) || exit 1
@@ -121,6 +122,17 @@ COMMIT=$(git -C "$DM" rev-parse --short=12 HEAD 2> /dev/null) && { [ -z "$(git -
   /usr/libexec/PlistBuddy -c "Add :DMCommit string $COMMIT" Gen/Info.plist > /dev/null || die "DMCommit"; t "source: $COMMIT"; }
 /usr/libexec/PlistBuddy -c "Add :DMChain string $V" Gen/Info.plist > /dev/null || die "DMChain"
 /usr/libexec/PlistBuddy -c "Add :DMForkPatches string $DM_FORK_PATCHES" Gen/Info.plist > /dev/null || die "DMForkPatches"
+if [ -n "${DM_ICLOUD_CONTAINER:-}" ]; then
+  for key in icloud-container-identifiers ubiquity-container-identifiers; do
+    /usr/libexec/PlistBuddy -c "Add :com.apple.developer.$key array" -c "Add :com.apple.developer.$key:0 string $DM_ICLOUD_CONTAINER" Gen/DmShell.entitlements > /dev/null || die "iCloud entitlements"
+  done
+  /usr/libexec/PlistBuddy -c "Add :com.apple.developer.icloud-services array" -c "Add :com.apple.developer.icloud-services:0 string CloudDocuments" Gen/DmShell.entitlements > /dev/null || die "iCloud entitlements"
+  /usr/libexec/PlistBuddy -c "Add :NSUbiquitousContainers dict" -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER dict" \
+    -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER:NSUbiquitousContainerIsDocumentScopePublic bool true" \
+    -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER:NSUbiquitousContainerName string $DM_SHELL_NAME" \
+    -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER:NSUbiquitousContainerSupportedFolderLevels string Any" Gen/Info.plist > /dev/null || die "NSUbiquitousContainers"
+  t "iCloud container: $DM_ICLOUD_CONTAINER (cloud saves default to it)"
+fi
 if [ "$MODE" = --prepare-xcode ]; then
   t "Xcode project: $S/DmShell.xcodeproj (scheme DmShell)"
   t "Xcode derived data: $DD"

@@ -296,6 +296,7 @@
   "ios.ui.online.devices.removeAsk": "%@을(를) 플레이어에서 제거할까요?",
   "ios.ui.online.rooms.needsPlayer": "먼저 친구에서 플레이어를 만든 다음, 여기서 방을 여세요.",
   "ios.host.gpuLost": "그래픽 프로세서가 응답하지 않습니다. 게임을 다시 여세요.",
+  "ios.host.cloudFromApp": "iCloud Drive에 있는 이 앱의 폴더",
   "profiles.title": "누가 플레이하나요?",
   "profiles.button": "%@(으)로 플레이 중",
   "profiles.online": "온라인",

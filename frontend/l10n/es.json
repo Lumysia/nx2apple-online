@@ -1587,6 +1587,7 @@
   "ios.host.cloudBackupLatest": "Última copia de seguridad local: %@",
   "ios.host.cloudBackupRestored": "Se restauró la copia de seguridad de guardado de %@. Tu partida anterior se respaldó primero.",
   "ios.host.cloudFolderUnreachable": "No se pudo acceder a la carpeta de guardados en la nube en este dispositivo.",
+  "ios.host.cloudFromApp": "Carpeta de esta app en iCloud Drive",
   "ios.host.cloudUnreadableFile": "El archivo de guardado en iCloud Drive está dañado o incompleto.",
   "ios.host.cloudWrongTitle": "El archivo de guardado en iCloud Drive pertenece a otro juego.",
   "ios.host.codeMissing": "Falta el código del juego",

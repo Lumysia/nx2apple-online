@@ -19,7 +19,8 @@ them instead (a first install, or adding a game). A game deleted in the app stay
 
 The app is made from the NX2Apple Online in /Applications: its iOS project is prepared from that app, built unsigned
 once from its own copy of the app's Swift packages (so it never points into an app that moves) and signed per game set
-with rcodesign, the profile and the development certificate (no keychain). An app is never installed while a game runs
+with rcodesign, the profile and the development certificate (no keychain). When the profile carries an iCloud container, the app is built with it, and every game's cloud saves
+default to it (OnlineKit CloudSaveContainer). An app is never installed while a game runs
 on the device (the app's Documents/game-running.json names an app process that is still alive). A game image is copied
 only when its bytes changed since the last copy to that device. devicectl reads a whole file into memory, so an image
 over 512 MiB goes as <name>.nxpart.<index>.<count> parts that the app joins at its next start.
@@ -497,18 +498,35 @@ def framework_stamps(games):
     return {title: os.stat(path).st_mtime_ns for title, path in game_frameworks().items() if title in games}
 
 
+def read_profile():
+    if not os.path.exists(PROFILE):
+        raise Failed("no provisioning profile at %s" % PROFILE)
+    plist = subprocess.run(["openssl", "smime", "-inform", "der", "-verify", "-noverify", "-in", PROFILE],
+                           capture_output=True).stdout
+    try:
+        return plistlib.loads(plist)
+    except Exception:
+        raise Failed("the provisioning profile %s does not decode" % PROFILE)
+
+
+def icloud_container(profile):
+    containers = profile.get("Entitlements", {}).get("com.apple.developer.ubiquity-container-identifiers", [])
+    return next((c for c in containers if "*" not in c), "")
+
+
 def prepare_project(build):
     frameworks = game_frameworks()
     if not frameworks:
         raise Failed("no game frameworks in %s: build a game for iOS in Builds once" % FRAMEWORKS)
     package = os.path.join(SOURCES, "frontend-ios")
-    stamp = {"commit": build["commit"], "sources": SOURCES,
+    container = icloud_container(read_profile())
+    stamp = {"commit": build["commit"], "sources": SOURCES, "icloud": container,
              "frameworks": [[path, os.stat(path).st_mtime_ns] for path in frameworks.values()]}
     if load(PREPARED, None) == stamp and os.path.isdir(PROJECT) and os.path.isdir(package):
         return stamp
     copy_sources()
     env = dict(os.environ, SHELL_DIR=PROJECT_DIR, DM_SHELL_FRAMEWORKS="\n".join(frameworks.values()), DM_BUNDLE_ID=BUNDLE,
-               DM_TEAM_ID=TEAM, DM_XCODE_DERIVED_DATA=DERIVED, DM_SHELL_PACKAGE=package,
+               DM_TEAM_ID=TEAM, DM_XCODE_DERIVED_DATA=DERIVED, DM_SHELL_PACKAGE=package, DM_ICLOUD_CONTAINER=container,
                DM_ENGINE_DIR=os.path.join(RESOURCES, "engine"),
                FONT_PY=os.path.join(RESOURCES, "python/bin/python3"), LANG="en_US.UTF-8",
                PATH=os.path.join(RESOURCES, "tools/bin") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
@@ -565,14 +583,7 @@ class Signer:
 
     def __init__(self, work):
         self.work = work
-        if not os.path.exists(PROFILE):
-            raise Failed("no provisioning profile at %s" % PROFILE)
-        plist = subprocess.run(["openssl", "smime", "-inform", "der", "-verify", "-noverify", "-in", PROFILE],
-                               capture_output=True).stdout
-        try:
-            self.profile = plistlib.loads(plist)
-        except Exception:
-            raise Failed("the provisioning profile %s does not decode" % PROFILE)
+        self.profile = read_profile()
 
     def check(self, d):
         if d.udid not in self.profile.get("ProvisionedDevices", []):
@@ -590,6 +601,8 @@ class Signer:
         for key, value in wanted.items():
             if key == "application-identifier":
                 ok = allowed.get(key) in (value, team + ".*")
+            elif isinstance(value, list) and isinstance(allowed.get(key), list):
+                ok = set(value) <= set(allowed[key])
             else:
                 ok = key in allowed and (allowed[key] == value or allowed[key] is True or allowed[key] == "*")
             if not ok:

@@ -305,6 +305,7 @@ public struct ShellHostConfig: Sendable {
         }
         RunningGames.titles = { [config] in config.activeRunningGameID().map { [$0] } ?? [] }
         RunningGames.quit = { [config] _ in config.requestStopRunningGame() }
+        CloudSaveFolder.shared.start { [weak self] in self?.refreshAll() }
         let watcher = GameDirectoryWatcher(
             appDataRoot: config.appDataRoot,
             hotFrameworksRoot: config.hotFrameworksRoot,
@@ -838,7 +839,7 @@ public struct ShellHostConfig: Sendable {
         return s
     }
 
-    enum CloudSaves { case off, own(URL), stale, shell(URL), none }
+    enum CloudSaves { case off, own(URL), stale, shell(URL), standard(URL), none }
 
     /// Where the game's cloud saves go: off when the player turned them off for the game, then the game's own folder,
     /// then the shell settings' folder.
@@ -849,6 +850,7 @@ public struct ShellHostConfig: Sendable {
         case .stale: return .stale
         case .none:
             if case .url(let url) = shellCloud.resolve() { return .shell(url) }
+            if let url = CloudSaveFolder.shared.documents { return .standard(url) }
             return .none
         }
     }
@@ -995,6 +997,7 @@ public struct ShellHostConfig: Sendable {
         case .own(let url): cloud = url.lastPathComponent
         case .stale: cloudNote = hostText("The folder you chose before is no longer readable. Please choose it again.")
         case .shell(let url): cloud = hostText("\(url.lastPathComponent) (from Settings)"); cloudFromShell = true
+        case .standard: cloud = hostText("This app's folder in iCloud Drive")
         case .off, .none: break
         }
         let latestBackup = latestBackups[entry.id]
@@ -2006,7 +2009,7 @@ public struct ShellHostConfig: Sendable {
         }
         var cloud: URL?
         switch cloudSaves(id) {
-        case .own(let url), .shell(let url): cloud = url
+        case .own(let url), .shell(let url), .standard(let url): cloud = url
         case .off, .stale, .none: break
         }
         let currentPlayers = shellSettings.players

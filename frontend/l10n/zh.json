@@ -1587,6 +1587,7 @@
   "ios.host.cloudBackupLatest": "最近本地备份：%@",
   "ios.host.cloudBackupRestored": "已恢复 %@ 的存档备份，恢复前的存档也已先行备份。",
   "ios.host.cloudFolderUnreachable": "在此设备上无法访问云存档文件夹。",
+  "ios.host.cloudFromApp": "本应用在 iCloud 云盘中的文件夹",
   "ios.host.cloudUnreadableFile": "iCloud Drive 中的存档文件已损坏或不完整。",
   "ios.host.cloudWrongTitle": "iCloud Drive 中的存档文件属于另一款游戏。",
   "ios.host.codeMissing": "游戏代码缺失",

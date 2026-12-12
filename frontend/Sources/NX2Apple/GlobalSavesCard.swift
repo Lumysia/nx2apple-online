@@ -13,16 +13,17 @@ struct GlobalSavesCard: View {
     @EnvironmentObject var loc: Localizer
 
     private var global: SaveGlobalSettings { settings.global }
+    private var cloudOn: Bool { SaveLocations.globalCloudFolder(global) != nil }
 
     var body: some View {
         let _ = settings.revision
         CardGroup(loc.t("savesloc.globalGroup"), footnote: loc.t("savesloc.globalNote")) {
-            CardRow(loc.t("cloud.title"), detail: cloudDetail, dot: global.cloudOn ? LauncherPalette.ready : LauncherPalette.unbuilt) {
+            CardRow(loc.t("cloud.title"), detail: cloudDetail, dot: cloudOn ? LauncherPalette.ready : LauncherPalette.unbuilt) {
                 // One action in the column (Use iCloud Drive or Turn off), Choose folder in the "…" before it, as every Settings row.
                 DSOverflowMenu(label: loc.t("cloud.choose"), options: [("choose", loc.t("cloud.choose"))], padID: "saves.global.choose") { _ in
                     chooseCloud()
                 }
-                Button(loc.t(global.cloudOn ? "cloud.turnOff" : "savesloc.useICloud")) { toggleCloud() }
+                Button(loc.t(cloudOn ? "cloud.turnOff" : "savesloc.useICloud")) { toggleCloud() }
                     .padTarget("saves.global.cloud", scope: "main") { toggleCloud() }
             }
             CardDivider()
@@ -40,14 +41,14 @@ struct GlobalSavesCard: View {
     }
 
     private var cloudDetail: String {
-        guard global.cloudOn, let folder = global.cloudFolder else { return loc.t("cloud.off") }
+        guard let folder = SaveLocations.globalCloudFolder(global) else { return loc.t("cloud.off") }
         return CloudSavesCard.shown(CloudSaveSync.folder(for: folder, home: home) ?? folder, home: home)
     }
 
     /// Turning it on without a folder chosen yet uses iCloud Drive, the folder the iPhone shell offers too.
     private func toggleCloud() {
         var value = global
-        if value.cloudOn { value.cloudOn = false }
+        if cloudOn { value.cloudFolder = SaveLocations.globalCloudFolder(value); value.cloudOn = false }
         else { value.cloudOn = true; value.cloudFolder = value.cloudFolder ?? "icloud" }
         settings.setGlobal(value)
     }
