@@ -66,6 +66,11 @@ struct CloudSavesCard: View {
                 if engineManaged {
                     VStack(alignment: .leading, spacing: 0) {
                         folderRow(setting)
+                        if let folder = setting.folder, SaveEngines.forApp(game.appPath, titleID: game.titleID) is DmSaveEngine {
+                            CloudUserIDToggle(folder: URL(fileURLWithPath: folder), titleID: game.titleID,
+                                              title: loc.t("ios.ui.online.sharedID"), note: loc.t("ios.ui.online.sharedIDNote"))
+                                .padding(.horizontal, 18)
+                        }
                         if let check, let notice = notice(check) {
                             Divider().opacity(0.25).padding(.leading, 18)
                             notice

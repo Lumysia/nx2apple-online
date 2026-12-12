@@ -2,6 +2,8 @@ import Foundation
 import NXCore
 import OnlineKit
 
+package typealias CloudUserIDToggle = SharedUserIDToggle
+
 /// The cloud file a game's save syncs with, named the way the game itself names it from `DM_SAVE_SYNC_USERS`.
 package enum CloudSaveFile {
     /// nil when the slot's save does not sync (its profile plays on this device only).

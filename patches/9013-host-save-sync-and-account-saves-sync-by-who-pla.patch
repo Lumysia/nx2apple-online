@@ -15,15 +15,15 @@ Reason: Profiles: saves sync by the profile's online identity, and games see the
 Issue: Lumysia/nx2apple-online#19
 
 ---
- dm/host/hle_account.c        |  4 +--
- dm/host/save_sync.c          | 53 +++++++++++++++++++++++++++++++++---
- dm/host/tests/Makefile       |  6 ++++
- dm/host/tests/t_sync_users.c | 34 +++++++++++++++++++++++
- 4 files changed, 91 insertions(+), 6 deletions(-)
+ dm/host/hle_account.c        |  4 +-
+ dm/host/save_sync.c          | 91 ++++++++++++++++++++++++++++++++++++++++----
+ dm/host/tests/Makefile       |  6 +++
+ dm/host/tests/t_sync_users.c | 46 ++++++++++++++++++++++
+ 4 files changed, 138 insertions(+), 9 deletions(-)
  create mode 100644 dm/host/tests/t_sync_users.c
 
 diff --git a/dm/host/hle_account.c b/dm/host/hle_account.c
-index 120b8b5..7d2607e 100644
+index e0d6df4..a108536 100644
 --- a/dm/host/hle_account.c
 +++ b/dm/host/hle_account.c
 @@ -168,7 +168,7 @@ HLE_FORCE("_ZN2nn7account11GetNicknameEPNS0_8NicknameERKNS0_3UidE", "stored nick
@@ -35,7 +35,7 @@ index 120b8b5..7d2607e 100644
      if (room && *room && dm_account_nick_valid(room)) online = room;
      if (online) { memset(nick, 0, 33); snprintf(nick, 33, "%s", online); }
      return RES_OK;
-@@ -288,7 +288,7 @@ static const uint8_t *room_picture(size_t *len) {
+@@ -273,7 +273,7 @@ static const uint8_t *room_picture(size_t *len) {
  }
  HLE_FORCE("_ZN2nn7account16LoadProfileImageEPmPvmRKNS0_3UidE", "user profile image: the local user's, a plain 256x256 JPEG", Result, h_acc_LoadImage, uint64_t *n, void *buf, uint64_t sz, const Uid *uid) {
      const uint8_t *image = (const uint8_t *)k_profile_jpeg; uint64_t len = sizeof k_profile_jpeg - 1;
@@ -45,7 +45,7 @@ index 120b8b5..7d2607e 100644
      if (buf) memcpy(buf, image, sz < len ? sz : len);
      if (n) *n = len; return RES_OK;
 diff --git a/dm/host/save_sync.c b/dm/host/save_sync.c
-index b9ce23e..546dbd5 100644
+index b9ce23e..81b6b0e 100644
 --- a/dm/host/save_sync.c
 +++ b/dm/host/save_sync.c
 @@ -791,9 +791,42 @@ static void keep_start_copy_n(const char *save, int nfolders, const ss_meta *kno
@@ -86,13 +86,14 @@ index b9ce23e..546dbd5 100644
 +    return 1;
 +}
  // A DM_SAVE_SYNC value → <folder>/<title ID>/save.dmsync (user 0) or save_user<N>.dmsync (users 1..7); 0 when sync is off
- static int cloud_path_user(const char *v, const char *title, int user, char *out, size_t n) {
+-static int cloud_path_user(const char *v, const char *title, int user, char *out, size_t n) {
 -    char dir[PATH_MAX], id[24], fname[32];
++static int cloud_path_user(const char *v, const char *title, int user, char *out, size_t n, int uid) {
 +    char dir[PATH_MAX], id[24], fname[64];
      if (!v || !*v || !strcmp(v, "0") || user < 0 || user >= SS_USERS) return 0;
      if (!strcmp(v, "icloud")) {
  #if TARGET_OS_OSX
-@@ -813,12 +846,24 @@ static int cloud_path_user(const char *v, const char *title, int user, char *out
+@@ -813,14 +846,29 @@ static int cloud_path_user(const char *v, const char *title, int user, char *out
      size_t L = strlen(dir); while (L > 1 && dir[L - 1] == '/') dir[--L] = 0;
      upper_title(title, id, sizeof id);
      if (!*id || strchr(id, '/')) return 0;
@@ -100,7 +101,10 @@ index b9ce23e..546dbd5 100644
 +    char stem[48], old[48];
 +    int named = user_sync_stem(user, stem, sizeof stem, old, sizeof old);
 +    if (named < 0) return 0;   // this user's profile plays on this device only
-+    if (named) snprintf(fname, sizeof fname, "%s.dmsync", stem);
++    if (uid) {
++        if (!named || strncmp(stem, "p_", 2) || strlen(stem) != 18 || strspn(stem + 2, "0123456789abcdefABCDEF") != 16) return 0;
++        snprintf(fname, sizeof fname, "%s.uid", stem);
++    } else if (named) snprintf(fname, sizeof fname, "%s.dmsync", stem);
 +    else if (user == 0) snprintf(fname, sizeof fname, "save.dmsync");
      else snprintf(fname, sizeof fname, "save_user%d.dmsync", user + 1);
      // The game's own folder chosen instead of the one above it (a picker shows <folder>/<title ID> once another device has synced): taken as it is, not given a second <title ID>
@@ -111,15 +115,63 @@ index b9ce23e..546dbd5 100644
 +    if (!strcasecmp(last ? last + 1 : dir, id)) snprintf(base, sizeof base, "%s", dir);
 +    else snprintf(base, sizeof base, "%s/%s", dir, id);
 +    if (snprintf(out, n, "%s/%s", base, fname) >= (int)n) return 0;
-+    if (named && old[0]) {
++    if (!uid && named && old[0]) {
 +        char was[PATH_MAX]; struct stat st;
 +        snprintf(was, sizeof was, "%s/%s.dmsync", base, old);
 +        if (stat(out, &st) && errno == ENOENT && !stat(was, &st) && !rename(was, out)) SLOG("the save of user %d now syncs as %s (was %s.dmsync)", user + 1, fname, old);
 +    }
 +    return 1;
  }
- static int cloud_file_user(const char *title, int user, char *out, size_t n) { return cloud_path_user(getenv("DM_SAVE_SYNC"), title, user, out, n); }
+-static int cloud_file_user(const char *title, int user, char *out, size_t n) { return cloud_path_user(getenv("DM_SAVE_SYNC"), title, user, out, n); }
++static int cloud_file_user(const char *title, int user, char *out, size_t n) { return cloud_path_user(getenv("DM_SAVE_SYNC"), title, user, out, n, 0); }
  
+ // The platform's fetch, given at most `ms`: a download iCloud never finishes must not hold the game at its first save mount. One that comes too late is dropped.
+ // Each fetch writes a file of its own (part: <local>.<pid>-<n>.part), renamed to `local` only by the caller that still waits for it: a fetch that came too late
+@@ -1402,7 +1450,7 @@ int save_sync_report_user(const char *save, const char *title, const char *folde
+     snprintf(dd, sizeof dd, "%s", save); size_t L = strlen(dd); while (L > 1 && dd[L - 1] == '/') dd[--L] = 0;
+     if (ss_scan_n(dd, nfolders, &mine)) return -1;
+     read_base(dd, base);
+-    if ((on = cloud_path_user(folder ? folder : getenv("DM_SAVE_SYNC"), title, user, cloud, sizeof cloud))) {
++    if ((on = cloud_path_user(folder ? folder : getenv("DM_SAVE_SYNC"), title, user, cloud, sizeof cloud, 0))) {
+         snprintf(tmp, sizeof tmp, "%s.sync-tmp", dd);
+         snprintf(theirs, sizeof theirs, "%s/report-%d-%d.dmsync", tmp, (int)getpid(), atomic_fetch_add(&seq, 1));
+         if (!mkdirs(tmp)) {
+@@ -1575,6 +1623,35 @@ static int placeholder_path(const char *cloud, char *out, size_t n) {
+     return snprintf(out, n, ".%s.icloud", cloud) < (int)n;
+ }
+ 
++int save_sync_user_uid(const char *title, int user, uint64_t *uid) {
++    char path[PATH_MAX], text[35] = {0};
++    if (!title || !cloud_path_user(getenv("DM_SAVE_SYNC"), title, user, path, sizeof path, 1)) return 0;
++    struct stat st;
++    char placeholder[PATH_MAX], local[PATH_MAX];
++    FILE *file;
++    if (lstat(path, &st) && errno == ENOENT && placeholder_path(path, placeholder, sizeof placeholder) && !lstat(placeholder, &st)) {
++        const char *tmp = getenv("TMPDIR");
++        if (snprintf(local, sizeof local, "%s/uid.XXXXXX", tmp && *tmp ? tmp : "/tmp") >= (int)sizeof local) return 0;
++        int fd = mkstemp(local);
++        if (fd < 0) return 0;
++        close(fd);
++        file = fetch_timed(path, local, FETCH_MS, NULL) == 1 ? fopen(local, "r") : NULL;
++        unlink(local);
++    } else file = fopen(path, "r");
++    if (!file) return 0;
++    size_t n = fread(text, 1, sizeof text - 1, file);
++    fclose(file);
++    if ((n != 32 && !(n == 33 && text[32] == '\n')) || strspn(text, "0123456789abcdefABCDEF") != 32) return 0;
++    uint64_t lo = strtoull(text + 16, NULL, 16);
++    text[16] = 0;
++    uint64_t hi = strtoull(text, NULL, 16);
++    if (!hi || !lo) return 0;
++    uid[0] = lo;
++    uid[1] = hi;
++    return 1;
++}
++
++
+ int ss_fetch_copy(const char *cloud, const char *local, ss_cloud_id *id) {
+     if (id) memset(id, 0, sizeof *id);
+     int in = open(cloud, O_RDONLY);
 diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
 index 5ed3dd5..4d97229 100644
 --- a/dm/host/tests/Makefile
@@ -136,41 +188,53 @@ index 5ed3dd5..4d97229 100644
 +	$(CLANG) -O1 -Wall -Wno-unused-function -I.. -o $@ t_sync_users.c
 diff --git a/dm/host/tests/t_sync_users.c b/dm/host/tests/t_sync_users.c
 new file mode 100644
-index 0000000..5ddafc7
+index 0000000..bd926df
 --- /dev/null
 +++ b/dm/host/tests/t_sync_users.c
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,46 @@
 +// DM_SAVE_SYNC_USERS: which cloud file each user's save syncs with, named by the launcher after who the user is, not the slot.
 +#include "../save_sync.c"
 +#include <assert.h>
 +
 +static void path(int user, const char *expect) {
 +    char out[PATH_MAX] = "";
-+    int on = cloud_path_user("/tmp/cloud", "010047700d540000", user, out, sizeof out);
++    int on = cloud_path_user("cloud", "010047700d540000", user, out, sizeof out, 0);
 +    if (!expect) { assert(!on); return; }
 +    assert(on && !strcmp(out, expect));
 +}
 +
 +int main(void) {
++    char temp[] = "/tmp/t_sync_users.XXXXXX";
++    assert(mkdtemp(temp) && !chdir(temp));
 +    unsetenv("DM_SAVE_SYNC_USERS");
-+    path(0, "/tmp/cloud/010047700D540000/save.dmsync");
-+    path(1, "/tmp/cloud/010047700D540000/save_user2.dmsync");
++    path(0, "cloud/010047700D540000/save.dmsync");
++    path(1, "cloud/010047700D540000/save_user2.dmsync");
 +    setenv("DM_SAVE_SYNC_USERS", ",p_0123abcd,-", 1);
-+    path(0, "/tmp/cloud/010047700D540000/save.dmsync");
-+    path(1, "/tmp/cloud/010047700D540000/p_0123abcd.dmsync");
++    path(0, "cloud/010047700D540000/save.dmsync");
++    path(1, "cloud/010047700D540000/p_0123abcd.dmsync");
 +    path(2, NULL);
-+    path(3, "/tmp/cloud/010047700D540000/save_user4.dmsync");
++    path(3, "cloud/010047700D540000/save_user4.dmsync");
 +    setenv("DM_SAVE_SYNC_USERS", "../evil,toolong_toolong_toolong_toolong_toolong_toolong_x", 1);
-+    path(0, "/tmp/cloud/010047700D540000/save.dmsync");
-+    path(1, "/tmp/cloud/010047700D540000/save_user2.dmsync");
++    path(0, "cloud/010047700D540000/save.dmsync");
++    path(1, "cloud/010047700D540000/save_user2.dmsync");
 +    // A profile's file still under its old name is taken over once.
-+    mkdir("/tmp/cloud", 0755); mkdir("/tmp/cloud/010047700D540000", 0755);
-+    unlink("/tmp/cloud/010047700D540000/p_abc.dmsync");
-+    FILE *f = fopen("/tmp/cloud/010047700D540000/save.dmsync", "w"); assert(f); fputs("x", f); fclose(f);
++    mkdir("cloud", 0755); mkdir("cloud/010047700D540000", 0755);
++    unlink("cloud/010047700D540000/p_abc.dmsync");
++    FILE *f = fopen("cloud/010047700D540000/save.dmsync", "w"); assert(f); fputs("x", f); fclose(f);
 +    setenv("DM_SAVE_SYNC_USERS", "p_abc:save", 1);
-+    path(0, "/tmp/cloud/010047700D540000/p_abc.dmsync");
-+    assert(access("/tmp/cloud/010047700D540000/p_abc.dmsync", F_OK) == 0 && access("/tmp/cloud/010047700D540000/save.dmsync", F_OK) != 0);
-+    unlink("/tmp/cloud/010047700D540000/p_abc.dmsync");
++    path(0, "cloud/010047700D540000/p_abc.dmsync");
++    assert(access("cloud/010047700D540000/p_abc.dmsync", F_OK) == 0 && access("cloud/010047700D540000/save.dmsync", F_OK) != 0);
++    unlink("cloud/010047700D540000/p_abc.dmsync");
++    setenv("DM_SAVE_SYNC", "cloud", 1);
++    setenv("DM_SAVE_SYNC_USERS", "-,p_0123456789abcdef:save_user2", 1);
++    uint64_t uid[2];
++    const char *file = "cloud/010047700D540000/p_0123456789abcdef.uid";
++    f = fopen(file, "w"); assert(f); fputs("0123456789abcdef78626c0000000001\n", f); fclose(f);
++    assert(!save_sync_user_uid("010047700d540000", 0, uid));
++    assert(save_sync_user_uid("010047700d540000", 1, uid));
++    assert(uid[0] == UINT64_C(0x78626c0000000001) && uid[1] == UINT64_C(0x0123456789abcdef));
++    unlink(file);
++    assert(!save_sync_user_uid("010047700d540000", 1, uid));
 +    printf("sync users: ok\n");
 +    return 0;
 +}

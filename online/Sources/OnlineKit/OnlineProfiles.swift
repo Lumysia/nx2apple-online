@@ -283,12 +283,17 @@ public final class OnlineProfiles: ObservableObject {
         Task { await share(self) }
     }
 
+    func saveStem(_ id: String) -> String? {
+        guard isOnline(id), let person = profiles[id]?.person else { return nil }
+        return "p_" + VlanBridge.networkAccountID(person: person)
+    }
+
     public func saveSyncUsers(slots: [(id: String, slot: Int)]) -> String {
         var entries = Array(repeating: SaveSyncUsers.Entry.slotName, count: 8)
         for (id, slot) in slots where (1...8).contains(slot) {
             if !isOnline(id) { entries[slot - 1] = .off; continue }
-            guard let person = profiles[id]?.person else { continue }
-            entries[slot - 1] = .named("p_" + VlanBridge.networkAccountID(person: person), old: slot == 1 ? "save" : "save_user\(slot)")
+            guard let stem = saveStem(id) else { continue }
+            entries[slot - 1] = .named(stem, old: slot == 1 ? "save" : "save_user\(slot)")
         }
         return SaveSyncUsers.value(entries)
     }

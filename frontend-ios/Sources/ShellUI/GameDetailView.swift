@@ -1,3 +1,4 @@
+import OnlineKit
 import SwiftUI
 
 /// One game's settings: what it is and its state, then the setting groups, game data, cloud saves and the reset.
@@ -273,6 +274,11 @@ public struct GameDetailView: View {
                 }
             }
             .id("set.cloud")
+            if let folder = detail.cloudFolder {
+                SharedUserIDToggle(folder: folder, titleID: detail.id,
+                                   title: ShellStrings.text("Same user ID on every device"),
+                                   note: ShellStrings.text("If two of your devices join the same room, the game sees them as one player."))
+            }
             if let backup = detail.latestSaveBackup, !backup.isEmpty {
                 divider
                 GameSettingsGlassButton(title: ShellStrings.text("Restore backup…")) {

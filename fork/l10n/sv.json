@@ -1,4 +1,6 @@
 {
+  "ios.ui.online.sharedID": "Samma användar-ID på alla enheter",
+  "ios.ui.online.sharedIDNote": "Om två av dina enheter går med i samma rum ser spelet dem som en enda spelare.",
   "ios.ui.online.error.unreachable": "Andra spelare går inte att nå just nu. Kontrollera anslutningen.",
   "ios.ui.online.error.noRoom": "Inget rum med den här länken är öppet just nu. Be värden om en ny.",
   "ios.ui.online.rooms.title": "Spela tillsammans",

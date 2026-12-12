@@ -1,4 +1,6 @@
 {
+  "ios.ui.online.sharedID": "すべてのデバイスで同じユーザーIDを使う",
+  "ios.ui.online.sharedIDNote": "自分のデバイス2台で同じルームに入ると、ゲームでは同じプレイヤーとして扱われます。",
   "ios.ui.online.error.unreachable": "今はほかのプレイヤーにつながりません。接続を確認してください。",
   "ios.ui.online.error.noRoom": "このリンクのルームはいま開いていません。ホストに新しいリンクをもらってください。",
   "ios.ui.online.rooms.title": "いっしょに遊ぶ",

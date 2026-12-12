@@ -2385,6 +2385,8 @@
   "ios.ui.online.setup.removed": "Cet appareil a été retiré de ton joueur. Oublie-le ci-dessous pour recommencer.",
   "ios.ui.online.setup.retry": "Réessayer",
   "ios.ui.online.setup.title": "Ton joueur",
+  "ios.ui.online.sharedID": "Même identifiant sur tous les appareils",
+  "ios.ui.online.sharedIDNote": "Si deux de tes appareils rejoignent le même salon, le jeu les considère comme un seul joueur.",
   "ios.ui.online.sync.continue": "Continuer",
   "ios.ui.online.sync.count": "%@ messages sur %@",
   "ios.ui.online.sync.skip": "Continuer sans attendre",

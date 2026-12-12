@@ -536,7 +536,30 @@ def cloud_save_name_rules():
     desktop = 'frontend/Sources/NX2Apple/LiveConsoleDriver+Desktop.swift'
     shell = 'frontend-ios/Sources/ShellHost/CloudSaveSyncCheck.swift'
     model = 'frontend-ios/Sources/ShellHost/ShellHostModel.swift'
+    inputs = 'frontend-ios/Sources/ShellUI/ShellInputs.swift'
+    detail = 'frontend-ios/Sources/ShellUI/GameDetailView.swift'
     return [
+        r(card, '                        folderRow(setting)\n',
+          '                        folderRow(setting)\n'
+          '                        if let folder = setting.folder, SaveEngines.forApp(game.appPath, titleID: game.titleID) is DmSaveEngine {\n'
+          '                            CloudUserIDToggle(folder: URL(fileURLWithPath: folder), titleID: game.titleID,\n'
+          '                                              title: loc.t("ios.ui.online.sharedID"), note: loc.t("ios.ui.online.sharedIDNote"))\n'
+          '                                .padding(.horizontal, 18)\n'
+          '                        }\n'),
+        r(inputs, '    public var cloudSaves: String?\n', '    public var cloudSaves: String?\n    public var cloudFolder: URL?\n'),
+        r(inputs, 'cloudSaves: String? = nil, cloudNote:', 'cloudSaves: String? = nil, cloudFolder: URL? = nil, cloudNote:'),
+        r(inputs, '        self.cloudSaves = cloudSaves\n', '        self.cloudSaves = cloudSaves\n        self.cloudFolder = cloudFolder\n'),
+        r(model, '        var cloud: String?\n', '        var cloud: String?\n        var cloudFolder: URL?\n'),
+        r(model, 'case .own(let url): cloud = url.lastPathComponent', 'case .own(let url): cloudFolder = url; cloud = url.lastPathComponent'),
+        r(model, 'cloudSaves: cloud, cloudNote: cloudNote', 'cloudSaves: cloud, cloudFolder: cloudFolder, cloudNote: cloudNote'),
+        r(detail, 'import SwiftUI\n', 'import OnlineKit\nimport SwiftUI\n'),
+        r(detail, '            .id("set.cloud")\n',
+          '            .id("set.cloud")\n'
+          '            if let folder = detail.cloudFolder {\n'
+          '                SharedUserIDToggle(folder: folder, titleID: detail.id,\n'
+          '                                   title: ShellStrings.text("Same user ID on every device"),\n'
+          '                                   note: ShellStrings.text("If two of your devices join the same room, the game sees them as one player."))\n'
+          '            }\n'),
         r(sync, '    package static func saveFile(folder: String, titleID: String, slot: Int = 1) -> String {\n'
                 '        let id = titleID.uppercased()\n'
                 '        let name = AccountUsersRegistry.cloudArchiveName(slot: slot)\n'
@@ -686,8 +709,8 @@ def cloud_save_container_rules():
           '            if let url = CloudSaveFolder.shared.documents { return .standard(url) }\n'
           '            return .none\n'),
         r(model, '        case .shell(let url): cloud = hostText("\\(url.lastPathComponent) (from Settings)"); cloudFromShell = true\n',
-          '        case .shell(let url): cloud = hostText("\\(url.lastPathComponent) (from Settings)"); cloudFromShell = true\n'
-          '        case .standard: cloud = hostText("This app\'s folder in iCloud Drive")\n'),
+          '        case .shell(let url): cloudFolder = url; cloud = hostText("\\(url.lastPathComponent) (from Settings)"); cloudFromShell = true\n'
+          '        case .standard(let url): cloudFolder = url; cloud = hostText("This app\'s folder in iCloud Drive")\n'),
         r(model, '        case .own(let url), .shell(let url): cloud = url\n', '        case .own(let url), .shell(let url), .standard(let url): cloud = url\n'),
         r('frontend-ios/Sources/ShellHost/ShellHostModel+Saves.swift', '        case .own, .shell: return true\n', '        case .own, .shell, .standard: return true\n'),
         r(shell, '#   DM_ENTITLEMENTS      empty: no Increased Memory Limit request in the prepared project (default: requested, as build_ipa.sh does)\n',

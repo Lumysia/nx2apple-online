@@ -258,6 +258,7 @@ public struct GameDetail: Identifiable, Equatable, Sendable {
     public var dataSource: String
     public var dataNote: String
     public var cloudSaves: String?
+    public var cloudFolder: URL?
     public var cloudNote: String
     public var dlc: String
     public var hasModifiedSettings: Bool
@@ -277,7 +278,7 @@ public struct GameDetail: Identifiable, Equatable, Sendable {
     /// Optional localized summary of local save files and size (for example "3 files · 1.2 MB").
     public var localSaveSummary: String?
     public init(game: GameTile, sections: [SettingSection] = [], dataSource: String = "", dataNote: String = "",
-                cloudSaves: String? = nil, cloudNote: String = "", dlc: String = "", hasModifiedSettings: Bool = false,
+                cloudSaves: String? = nil, cloudFolder: URL? = nil, cloudNote: String = "", dlc: String = "", hasModifiedSettings: Bool = false,
                 dataFromShell: Bool = false, cloudFromShell: Bool = false, cloudCanUseShell: Bool = false,
                 latestSaveBackup: String? = nil, playSummary: String? = nil, cheatsSummary: GameCheatsSummary? = nil,
                 hasLocalSave: Bool = false, localSaveSummary: String? = nil) {
@@ -286,6 +287,7 @@ public struct GameDetail: Identifiable, Equatable, Sendable {
         self.dataSource = dataSource
         self.dataNote = dataNote
         self.cloudSaves = cloudSaves
+        self.cloudFolder = cloudFolder
         self.cloudNote = cloudNote
         self.dlc = dlc
         self.hasModifiedSettings = hasModifiedSettings

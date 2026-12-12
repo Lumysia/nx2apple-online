@@ -2385,6 +2385,8 @@
   "ios.ui.online.setup.removed": "이 기기는 플레이어에서 제거되었어요. 아래에서 이 기기의 정보를 지우면 처음부터 다시 시작할 수 있어요.",
   "ios.ui.online.setup.retry": "다시 시도",
   "ios.ui.online.setup.title": "내 플레이어",
+  "ios.ui.online.sharedID": "모든 기기에서 같은 사용자 ID 사용",
+  "ios.ui.online.sharedIDNote": "내 기기 두 대가 같은 방에 들어가면 게임에서 한 명의 플레이어로 인식합니다.",
   "ios.ui.online.sync.continue": "계속",
   "ios.ui.online.sync.count": "메시지 %@ / %@개",
   "ios.ui.online.sync.skip": "기다리지 않고 계속",
