@@ -62,11 +62,11 @@ public struct LibraryView: View {
     @State var inputSeen: Int
     @State var selectedID: String?
     @State var settingsOpen: Bool
-    @State var playPanel: GameTile?
     /// The settings pane has finished sliding in: its focus ring shows only then, not ahead of it where it will stop.
     @State var settingsArrived: Bool
     /// Counts the opening and closing of the settings pane, so a wait for one opening does not act on a later one.
     @State var settingsOpenings = 0
+    @State var playPanel: GameTile?
     @State var friendsOpen = false
     @State var profileOpen = false
     @State var onlineFocus = OnlineFocusScopes()
@@ -485,14 +485,14 @@ public struct LibraryView: View {
         let resetCoverAction: ((String) -> Void)? = actions.onResetCustomCover != nil ? { resetCustomCover($0) } : nil
         if layout.isCoverFlow {
             CoverFlowView(games: games, selected: selected, controllers: controllers.count, showsHints: !touchMode, obscured: menuPresented, screenInsets: insets,
-                          select: select, launch: { launch($0) }, openSettings: openSettings, openControllers: openControllers,
+                          select: select, primary: { launch($0) }, openSettings: openSettings, openControllers: openControllers,
                           openShellSettings: openShellSettings, openHomeScreen: homeScreenAction,
                           openCoverPicker: coverPickerAction, resetCover: resetCoverAction)
                 .equatable()
                 .transition(.opacity)
         } else {
             PortraitLibrary(games: games, selected: selected, wide: layout == .grid, size: size, topInset: insets.top, bottomInset: insets.bottom, obscured: menuPresented,
-                            controllers: controllers.count, select: select, launch: { launch($0) },
+                            controllers: controllers.count, select: select, primary: { launch($0) },
                             openSettings: openSettings, openControllers: openControllers, openShellSettings: openShellSettings,
                             openHomeScreen: homeScreenAction, openCoverPicker: coverPickerAction, resetCover: resetCoverAction,
                             position: $libraryPosition)

@@ -4,7 +4,7 @@ import SwiftUI
 /// Content-level actions: the parent decides whether this row is inline or in its bottom safe-area inset.
 struct GameLaunchActions: View {
     let game: GameTile
-    let launch: () -> Void
+    let primary: () -> Void
     var settings: (() -> Void)? = nil
     var focusPrefix = "lib."
     var expands = false
@@ -58,7 +58,7 @@ struct GameLaunchActions: View {
     private func buttons(in namespace: Namespace.ID) -> some View {
         let joining = game.state.isJoining
         return HStack(spacing: 12) {
-            Button(action: launch) {
+            Button(action: primary) {
                 Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
@@ -75,7 +75,7 @@ struct GameLaunchActions: View {
             .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
             .accessibilityLabel(OnlinePlayStart.title(game, p2p: p2p) + ", " + game.title)
             .accessibilityIdentifier("state.action")
-            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)
+            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)
             if let settings {
                 Button(action: settings) {
                     Label(ShellStrings.text("Game settings"), systemImage: "slider.horizontal.3")

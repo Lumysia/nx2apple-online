@@ -22,7 +22,7 @@ public struct GameStateView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            GameLaunchActions(game: game, launch: { GameLaunchActions.start(game, panel: $panel, direct: perform) }, focusPrefix: "set.")
+            GameLaunchActions(game: game, primary: { GameLaunchActions.start(game, panel: $panel, direct: perform) }, focusPrefix: "set.")
         }
         .playPanel($panel) { _ in perform() }
         .sheet(isPresented: $localHelp) {
