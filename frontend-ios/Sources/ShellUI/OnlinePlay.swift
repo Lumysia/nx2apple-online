@@ -88,3 +88,11 @@ enum OnlinePlayStart {
         return ShellStrings.text("In room · \(String(room.everyone.count))")
     }
 }
+
+extension View {
+    func playPanel(_ game: Binding<GameTile?>, start: @escaping (GameTile) -> Void) -> some View {
+        sheet(item: game) { game in
+            PlaySheet(titleID: game.id, name: game.title, version: game.version, play: { start(game) })
+        }
+    }
+}

@@ -4,7 +4,7 @@ import SwiftUI
 /// Content-level actions: the parent decides whether this row is inline or in its bottom safe-area inset.
 struct GameLaunchActions: View {
     let game: GameTile
-    let primary: () -> Void
+    let launch: () -> Void
     var settings: (() -> Void)? = nil
     var focusPrefix = "lib."
     var expands = false
@@ -42,7 +42,6 @@ struct GameLaunchActions: View {
             return EdgeInsets()
         } action: { divisionInsets = $0 }
     }
-    @State private var choosingRoom = false
     @ObservedObject private var p2p = P2PFriends.shared
 
     private var playsOnline: Bool { Self.playsOnline(game.state) }
@@ -52,8 +51,8 @@ struct GameLaunchActions: View {
         return false
     }
 
-    private func launch() {
-        if playsOnline { choosingRoom = true } else { primary() }
+    static func start(_ game: GameTile, panel: Binding<GameTile?>, direct: () -> Void) {
+        if playsOnline(game.state) { panel.wrappedValue = game } else { direct() }
     }
 
     private func buttons(in namespace: Namespace.ID) -> some View {
@@ -77,7 +76,6 @@ struct GameLaunchActions: View {
             .accessibilityLabel(OnlinePlayStart.title(game, p2p: p2p) + ", " + game.title)
             .accessibilityIdentifier("state.action")
             .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)
-            .sheet(isPresented: $choosingRoom) { PlaySheet(titleID: game.id, name: game.title, version: game.version, play: primary) }
             if let settings {
                 Button(action: settings) {
                     Label(ShellStrings.text("Game settings"), systemImage: "slider.horizontal.3")

@@ -94,7 +94,7 @@ import UIKit
                         selectedID = nextID
                         controller.rootView = makeView(id: nextID)
                     },
-                    primary: { _ in },
+                    launch: { _ in },
                     openSettings: {},
                     openControllers: {},
                     openShellSettings: {}
@@ -148,6 +148,26 @@ import UIKit
 
         XCTAssertFalse(stderrOutput.contains("AttributeGraph: cycle detected"),
                        "CoverFlowView triggered an AttributeGraph cycle:\n\(stderrOutput)")
+    }
+
+    func testActivatingTheCentreCardHandsTheGameToTheSharedLaunch() throws {
+        let games = (0..<3).map { GameDetail(game: GameTile(id: "g\($0)", title: "Game \($0)", state: .playable)) }
+        var launched: [String] = []
+        var reportedTargets: [FocusTarget] = []
+        let view = CoverFlowView(games: games, selected: games[0], controllers: 1, showsHints: false,
+                                 select: { _ in }, launch: { launched.append($0.id) },
+                                 openSettings: {}, openControllers: {}, openShellSettings: {})
+            .onPreferenceChange(FocusTargets.self) { reportedTargets = $0 }
+        let controller = UIHostingController(rootView: view)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1376, height: 1032))
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        pumpMainRunLoop(seconds: 0.35)
+        let target = try XCTUnwrap(reportedTargets.first { $0.id == "lib.tile.g0" })
+        target.activate()
+        XCTAssertEqual(launched, ["g0"], "a controller press on the cover goes where the Play button goes")
+        window.isHidden = true
+        window.rootViewController = nil
     }
 
     private func pumpMainRunLoop(seconds: TimeInterval) {

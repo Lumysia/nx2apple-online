@@ -14,7 +14,7 @@ struct CoverFlowView: View, Equatable {
     /// The screen's safe areas around this view, so the cards can sit in the middle of the whole screen.
     var screenInsets = EdgeInsets()
     let select: (String) -> Void
-    let primary: (GameDetail) -> Void
+    let launch: (GameDetail) -> Void
     let openSettings: () -> Void
     let openControllers: () -> Void
     let openShellSettings: () -> Void
@@ -339,7 +339,7 @@ struct CoverFlowView: View, Equatable {
             // The centred card acts like the game's primary action, once the carousel has settled. A side card only
             // comes to the middle and never starts anything.
             if chosen {
-                if settled { primary(detail) }
+                if settled { launch(detail) }
                 return
             }
             userScrolling = false
@@ -357,7 +357,7 @@ struct CoverFlowView: View, Equatable {
         .buttonStyle(.plain)
         .contextMenu {
             Group {
-                Button(ShellStrings.text("Play"), systemImage: "play.fill") { primary(detail) }
+                Button(ShellStrings.text("Play"), systemImage: "play.fill") { launch(detail) }
                     .disabled(detail.game.state != .playable)
                 Button(ShellStrings.text("Game settings"), systemImage: "slider.horizontal.3") {
                     select(detail.id); openSettings()
@@ -379,7 +379,7 @@ struct CoverFlowView: View, Equatable {
                 }
             }
         }
-        .shellTarget("lib.tile.\(detail.id)", radius: cover * 0.03) { primary(detail) }
+        .shellTarget("lib.tile.\(detail.id)", radius: cover * 0.03) { launch(detail) }
         .accessibilityLabel([detail.game.title, detail.game.state.title, detail.game.subtitle].filter { !$0.isEmpty }.joined(separator: ", "))
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityHint(chosen ? detail.game.state.actionTitle : ShellStrings.text("Double-tap to select"))
@@ -422,7 +422,7 @@ struct CoverFlowView: View, Equatable {
     private func launchActions(width: CGFloat) -> some View {
         let game = selected.game
         return ZStack(alignment: divided ? .leading : .center) {
-                let actions = GameLaunchActions(game: game, primary: { primary(selected) }, settings: openSettings,
+                let actions = GameLaunchActions(game: game, launch: { launch(selected) }, settings: openSettings,
                                                 alignment: divided ? .leading : .center, transitionDuration: 0.18)
                 if obscured { actions.hidden() } else { actions }
             }

@@ -35,7 +35,7 @@ struct PortraitLibrary: View, Equatable {
     var obscured = false
     let controllers: Int
     let select: (String) -> Void
-    let primary: (GameDetail) -> Void
+    let launch: (GameDetail) -> Void
     let openSettings: () -> Void
     let openControllers: () -> Void
     let openShellSettings: () -> Void
@@ -354,7 +354,7 @@ struct PortraitLibrary: View, Equatable {
                             .strokeBorder(ShellPalette.cream, lineWidth: 4)
                             .opacity(chosen || focused ? 1 : 0)
                     }
-                    .shellTarget("lib.tile.\(detail.id)", showsRing: false) { primary(detail) }
+                    .shellTarget("lib.tile.\(detail.id)", showsRing: false) { launch(detail) }
                 Text(detail.game.title).shellType(ShellType.cardTitle).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .foregroundStyle(.white.opacity(chosen ? 1 : 0.86))
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
@@ -366,7 +366,7 @@ struct PortraitLibrary: View, Equatable {
         .accessibilityIdentifier("tile.\(detail.id)")
         .contextMenu {
             Group {
-                Button(ShellStrings.text("Play"), systemImage: "play.fill") { primary(detail) }
+                Button(ShellStrings.text("Play"), systemImage: "play.fill") { launch(detail) }
                     .disabled(detail.game.state != .playable)
                 Button(ShellStrings.text("Game settings"), systemImage: "slider.horizontal.3") {
                     select(detail.id); openSettings()
@@ -419,7 +419,7 @@ struct PortraitLibrary: View, Equatable {
                         .shellTarget("lib.recent.\(detail.id)") { select(detail.id) }
                         // Keep this glass independent from the persistent primary action's morphing group.
                         GlassEffectContainer {
-                            Button { primary(detail) } label: {
+                            Button { launch(detail) } label: {
                                 Image(systemName: "play.fill").frame(minWidth: 24, minHeight: 24)
                             }
                             .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
@@ -427,7 +427,7 @@ struct PortraitLibrary: View, Equatable {
                             .disabled(detail.game.state != .playable)
                             .accessibilityLabel(ShellStrings.text("Play") + ", " + detail.game.title)
                             .accessibilityIdentifier("recent.play.\(detail.id)")
-                            .shellTarget("lib.recent.\(detail.id).play") { if detail.game.state == .playable { primary(detail) } }
+                            .shellTarget("lib.recent.\(detail.id).play") { if detail.game.state == .playable { launch(detail) } }
                         }
                     }
                     .id("lib.recent.\(detail.id)")
@@ -441,7 +441,7 @@ struct PortraitLibrary: View, Equatable {
     }
 
     private var bottomBar: some View {
-        let actions = GameLaunchActions(game: selected.game, primary: { primary(selected) }, settings: openSettings, expands: true, glassNamespace: actionGlassNamespace)
+        let actions = GameLaunchActions(game: selected.game, launch: { launch(selected) }, settings: openSettings, expands: true, glassNamespace: actionGlassNamespace)
 
         return ZStack {
             // Preserve the inset while the sheet owns interaction and accessibility.
