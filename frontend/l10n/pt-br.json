@@ -1587,6 +1587,7 @@
   "ios.host.cloudBackupLatest": "Backup local mais recente: %@",
   "ios.host.cloudBackupRestored": "O backup de salvamento de %@ foi restaurado. Seu salvamento anterior foi copiado antes.",
   "ios.host.cloudFolderUnreachable": "Não foi possível acessar a pasta de salvamentos na nuvem neste dispositivo.",
+  "ios.host.cloudFromApp": "Pasta deste app no iCloud Drive",
   "ios.host.cloudUnreadableFile": "O arquivo de salvamento no iCloud Drive está danificado ou incompleto.",
   "ios.host.cloudWrongTitle": "O arquivo de salvamento no iCloud Drive pertence a outro jogo.",
   "ios.host.codeMissing": "Falta o código do jogo",

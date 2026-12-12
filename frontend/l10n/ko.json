@@ -1587,6 +1587,7 @@
   "ios.host.cloudBackupLatest": "최근 로컬 백업: %@",
   "ios.host.cloudBackupRestored": "%@의 세이브 백업을 복원했습니다. 이전 세이브 데이터도 먼저 백업되었습니다.",
   "ios.host.cloudFolderUnreachable": "이 기기에서 클라우드 세이브 폴더에 접근할 수 없습니다.",
+  "ios.host.cloudFromApp": "iCloud Drive에 있는 이 앱의 폴더",
   "ios.host.cloudUnreadableFile": "iCloud Drive의 세이브 파일이 손상되었거나 불완전합니다.",
   "ios.host.cloudWrongTitle": "iCloud Drive의 세이브 파일이 다른 게임의 파일입니다.",
   "ios.host.codeMissing": "게임 코드 없음",

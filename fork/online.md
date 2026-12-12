@@ -52,6 +52,12 @@ What the online code (OnlineKit, the Mac's NXOnline, the iPhone shell's online s
 - **RoomChatPreview**: The room's newest line as one short preview: "Name: text".
 - **RoomChatButton**: The sheet's way into the room chat: newest line and unread count; opens the conversation on the Friends page.
 
+## `online/Sources/OnlineKit/CloudSaveContainer.swift`
+
+- **CloudSaveContainer**: The app's own iCloud container (`iCloud.io.github.lumysia.nx2apple-online`), where every game's cloud saves go until the player picks another folder. Upstream's cloud saves do the rest: `<container>/Documents/<TITLE ID>/<name>.dmsync`, Play waiting for the download, the conflict question and the backups. The Mac launcher reaches it as `~/Library/Mobile Documents/iCloud~io~github~lumysia~nx2apple-online/Documents`. It is SaveLocations' standard cloud folder (NXOnline `CloudSaveDefault`, set when the app starts), so the setup for every game, a game's own folder and a per-game override all still win, and turning cloud saves off for every game stays off. The iPhone app gets the container through its entitlement. `nx2a-install` builds the app with it when the signing profile carries one (`DM_ICLOUD_CONTAINER` for `build_shell.sh`), and the app asks iOS for its first container, so a build signed without one has no default.
+- **CloudSaveFolder**: The iPhone app's default folder, resolved off the main thread when the app starts and again when the iCloud account changes (`NSUbiquityIdentityDidChange`). The library refreshes when it changes. Without iCloud on the device it is nil and nothing syncs, as before. On the Mac the folder is nil while iCloud Drive is off there.
+- A device whose iCloud account is another person's syncs with that person's iCloud. The save names are already per player (`SaveSyncUsers`), so the account and the names agree.
+
 ## `online/Sources/OnlineKit/OnlineAvatar.swift`
 
 - **AvatarAnimals**: NX2Apple Online's look for BurrowModel (`look`): the backgrounds and rings, made-up names, and the notes under `nx2a.`. The animals, their emoji and the default animal and colour of a player who chose none are Burrow's own (`Look.defaultAnimals`, `Look.animal(forKey:)`, `Look.color(forKey:)`), so every Burrow app draws a player the same way. The animal and colour live in Burrow's shared profile fields; `nx2a.animal` and `nx2a.color` are where they were before, and each device moves its own player's values over when it opens.

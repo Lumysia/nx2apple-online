@@ -296,6 +296,7 @@
   "ios.ui.online.devices.removeAsk": "Rimuovere %@ dal tuo giocatore?",
   "ios.ui.online.rooms.needsPlayer": "Prima crea il tuo giocatore in Amici, poi apri una stanza qui.",
   "ios.host.gpuLost": "Il processore grafico ha smesso di rispondere. Riapri il gioco.",
+  "ios.host.cloudFromApp": "Cartella di questa app in iCloud Drive",
   "profiles.title": "Chi gioca?",
   "profiles.button": "Giochi come %@",
   "profiles.online": "Online",

@@ -85,6 +85,15 @@ package enum SaveLocations {
         return EffectiveSave(path: usual, source: .standard, volumeHoldsSaves: true)
     }
 
+    /// The cloud folder every game uses while nothing sets one (the fork's iCloud container, NXOnline CloudSaveDefault).
+    package static var standardCloudFolder: () -> String? = { nil }
+
+    /// The folder the setup for every game gives: its folder while on, the standard one while it was never set up, nil once turned off.
+    package static func globalCloudFolder(_ global: SaveGlobalSettings) -> String? {
+        if global.cloudOn, let folder = global.cloudFolder, !folder.isEmpty { return folder }
+        return global.cloudFolder == nil ? standardCloudFolder() : nil
+    }
+
     /// The cloud setting that counts: this game's override, else what the game already has (`own`, from CloudSaveSync.resolve), else the global setup.
     package static func effectiveCloud(global: SaveGlobalSettings, game: SaveGameOverride, own: CloudSaveSync.Setting) -> EffectiveCloud {
         switch game.cloud {
@@ -94,18 +103,18 @@ package enum SaveLocations {
         }
         if own.source != .none { return EffectiveCloud(folder: own.value.flatMap { CloudSaveSync.folder(for: $0) == nil ? nil : $0 }, source: .game) }
         if global.cloudOn, let folder = global.cloudFolder, !folder.isEmpty { return EffectiveCloud(folder: folder, source: .global) }
-        return EffectiveCloud(folder: nil, source: .standard)
+        return EffectiveCloud(folder: global.cloudFolder == nil ? standardCloudFolder() : nil, source: .standard)
     }
 
     /// The launch environment these settings add, under the engine's names. Nothing for a game with nothing set, so a usual start is unchanged.
-    /// The cloud folder (`DM_SAVE_SYNC`) is only written when the global setup, an override or the game's own setting decides.
+    /// The cloud folder (`DM_SAVE_SYNC`) is written when the global setup, an override or the game's own setting decides, or the standard folder is there.
     package static func environment(save: EffectiveSave, cloud: EffectiveCloud, engine: any SaveEngine = DmSaveEngine()) -> [String: String] {
         guard engine.managesSavesInLauncher else { return [:] }
         var env: [String: String] = [:]
         if engine.alwaysInjectsSavePath || [.game, .global, .libraryFolder, .fallback].contains(save.source) {
             env[engine.saveKey] = save.path.path
         }
-        if cloud.source == .global || cloud.source == .game { env[engine.syncKey] = cloud.folder ?? "0" }
+        if cloud.source == .global || cloud.source == .game || cloud.isOn { env[engine.syncKey] = cloud.folder ?? "0" }
         return env
     }
 }

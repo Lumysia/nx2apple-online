@@ -57,6 +57,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// True when the quit waits: console mode asks before a game paused in the background quits, and quits the launcher once it has (#952).
     @MainActor static var deferTermination: () -> Bool = { false }
 
+    override init() {
+        CloudSaveDefault.install()
+        super.init()
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated { Self.deferTermination() } ? .terminateCancel : .terminateNow
     }

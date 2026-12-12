@@ -1586,6 +1586,7 @@
   "ios.host.cloudBackupLatest": "Latest local backup: %@",
   "ios.host.cloudBackupRestored": "Restored the save backup from %@. Your previous save was backed up first.",
   "ios.host.cloudFolderUnreachable": "The cloud saves folder could not be reached on this device.",
+  "ios.host.cloudFromApp": "This app's folder in iCloud Drive",
   "ios.host.cloudUnreadableFile": "The save file in iCloud Drive is damaged or incomplete.",
   "ios.host.cloudWrongTitle": "The save file in iCloud Drive belongs to another game.",
   "ios.host.codeMissing": "Game code missing",

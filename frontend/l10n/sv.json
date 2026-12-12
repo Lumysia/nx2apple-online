@@ -1587,6 +1587,7 @@
   "ios.host.cloudBackupLatest": "Senaste lokala säkerhetskopia: %@",
   "ios.host.cloudBackupRestored": "Återställde säkerhetskopian från %@. Din tidigare sparfil säkerhetskopierades först.",
   "ios.host.cloudFolderUnreachable": "Mappen för molnsparfiler kunde inte nås på den här enheten.",
+  "ios.host.cloudFromApp": "Appens mapp i iCloud Drive",
   "ios.host.cloudUnreadableFile": "Sparfilen på iCloud Drive är skadad eller ofullständig.",
   "ios.host.cloudWrongTitle": "Sparfilen på iCloud Drive tillhör ett annat spel.",
   "ios.host.codeMissing": "Spelkod saknas",

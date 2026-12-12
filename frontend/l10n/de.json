@@ -1588,6 +1588,7 @@
   "ios.host.cloudBackupLatest": "Letztes lokales Backup: %@",
   "ios.host.cloudBackupRestored": "Das Speicherdaten-Backup vom %@ wurde wiederhergestellt. Dein vorheriger Spielstand wurde zuvor gesichert.",
   "ios.host.cloudFolderUnreachable": "Der Ordner für Cloud-Speicherdaten konnte auf diesem Gerät nicht erreicht werden.",
+  "ios.host.cloudFromApp": "Ordner dieser App in iCloud Drive",
   "ios.host.cloudUnreadableFile": "Die Speicherdatei in iCloud Drive ist beschädigt oder unvollständig.",
   "ios.host.cloudWrongTitle": "Die Speicherdatei in iCloud Drive gehört zu einem anderen Spiel.",
   "ios.host.codeMissing": "Spielcode fehlt",

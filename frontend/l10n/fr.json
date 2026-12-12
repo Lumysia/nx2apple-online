@@ -1587,6 +1587,7 @@
   "ios.host.cloudBackupLatest": "Dernière sauvegarde de secours locale : %@",
   "ios.host.cloudBackupRestored": "La sauvegarde de secours du %@ a été restaurée. Votre sauvegarde précédente a d’abord été mise de côté.",
   "ios.host.cloudFolderUnreachable": "Le dossier des sauvegardes cloud est inaccessible sur cet appareil.",
+  "ios.host.cloudFromApp": "Dossier de cette app dans iCloud Drive",
   "ios.host.cloudUnreadableFile": "Le fichier de sauvegarde dans iCloud Drive est endommagé ou incomplet.",
   "ios.host.cloudWrongTitle": "Le fichier de sauvegarde dans iCloud Drive appartient à un autre jeu.",
   "ios.host.codeMissing": "Code du jeu manquant",

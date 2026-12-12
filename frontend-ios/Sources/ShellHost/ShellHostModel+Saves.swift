@@ -227,7 +227,7 @@ extension ShellHostModel {
 
     private func hasCloudSavesEnabled(for id: String) -> Bool {
         switch cloudSaves(id) {
-        case .own, .shell: return true
+        case .own, .shell, .standard: return true
         case .off, .stale, .none: return false
         }
     }

@@ -75,5 +75,34 @@ class SystemData(unittest.TestCase):
         self.assertEqual(TOOL.system_parts(os.path.join(self.root, "missing")), [])
 
 
+class Signing(unittest.TestCase):
+    def test_the_container_comes_from_the_profile_not_a_wildcard(self):
+        container = "iCloud.io.github.lumysia.nx2apple-online"
+        self.assertEqual(TOOL.icloud_container({"Entitlements": {"com.apple.developer.ubiquity-container-identifiers": [container]}}), container)
+        self.assertEqual(TOOL.icloud_container({"Entitlements": {"com.apple.developer.ubiquity-container-identifiers": ["TEAM.*"]}}), "")
+        self.assertEqual(TOOL.icloud_container({"Entitlements": {}}), "", "a profile without iCloud builds the app without it")
+
+    def test_a_list_entitlement_is_allowed_when_the_profile_lists_every_value(self):
+        import plistlib
+        work = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, work)
+        gen = os.path.join(work, "Gen")
+        os.makedirs(gen)
+        container = "iCloud.io.github.lumysia.nx2apple-online"
+        with open(os.path.join(gen, "DmShell.entitlements"), "wb") as f:
+            plistlib.dump({"com.apple.developer.ubiquity-container-identifiers": [container],
+                           "com.apple.developer.icloud-services": ["CloudDocuments"]}, f)
+        self.addCleanup(setattr, TOOL, "PROJECT_DIR", TOOL.PROJECT_DIR)
+        TOOL.PROJECT_DIR = work
+        signer = TOOL.Signer.__new__(TOOL.Signer)
+        signer.profile = {"TeamIdentifier": ["TEAM"], "Entitlements": {
+            "application-identifier": "TEAM." + TOOL.BUNDLE, "com.apple.developer.team-identifier": "TEAM", "get-task-allow": True,
+            "com.apple.developer.ubiquity-container-identifiers": [container, "iCloud.other"], "com.apple.developer.icloud-services": "*"}}
+        self.assertIn("com.apple.developer.icloud-services", signer.entitlements())
+        signer.profile["Entitlements"]["com.apple.developer.ubiquity-container-identifiers"] = ["iCloud.other"]
+        with self.assertRaises(TOOL.Failed):
+            signer.entitlements()
+
+
 if __name__ == "__main__":
     unittest.main()

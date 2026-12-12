@@ -637,6 +637,77 @@ def amiibo_folder_rules():
     ]
 
 
+
+def cloud_save_container_rules():
+    """Cloud saves on by default: every game syncs through the app's own iCloud container until the player chooses another folder
+    (OnlineKit CloudSaveContainer, fork/online.md). The Mac launcher reaches it in iCloud Drive as the standard
+    folder of SaveLocations, the iPhone app through its entitlement, which build_shell.sh adds when the signing profile carries one."""
+    locations = 'frontend/Sources/NXCore/SaveLocation.swift'
+    card = 'frontend/Sources/NX2Apple/GlobalSavesCard.swift'
+    model = 'frontend-ios/Sources/ShellHost/ShellHostModel.swift'
+    shell = 'frontend-ios/Shell/build_shell.sh'
+    return [
+        r(locations, "    /// The cloud setting that counts: this game's override, else what the game already has (`own`, from CloudSaveSync.resolve), else the global setup.\n",
+          '    /// The cloud folder every game uses while nothing sets one (the fork\'s iCloud container, NXOnline CloudSaveDefault).\n'
+          '    package static var standardCloudFolder: () -> String? = { nil }\n\n'
+          '    /// The folder the setup for every game gives: its folder while on, the standard one while it was never set up, nil once turned off.\n'
+          '    package static func globalCloudFolder(_ global: SaveGlobalSettings) -> String? {\n'
+          '        if global.cloudOn, let folder = global.cloudFolder, !folder.isEmpty { return folder }\n'
+          '        return global.cloudFolder == nil ? standardCloudFolder() : nil\n'
+          '    }\n\n'
+          "    /// The cloud setting that counts: this game's override, else what the game already has (`own`, from CloudSaveSync.resolve), else the global setup.\n"),
+        r(locations, '        return EffectiveCloud(folder: nil, source: .standard)\n    }\n',
+          '        return EffectiveCloud(folder: global.cloudFolder == nil ? standardCloudFolder() : nil, source: .standard)\n    }\n'),
+        r(locations, "    /// The cloud folder (`DM_SAVE_SYNC`) is only written when the global setup, an override or the game's own setting decides.\n",
+          "    /// The cloud folder (`DM_SAVE_SYNC`) is written when the global setup, an override or the game's own setting decides, or the standard folder is there.\n"),
+        r(locations, '        if cloud.source == .global || cloud.source == .game { env[engine.syncKey] = cloud.folder ?? "0" }\n',
+          '        if cloud.source == .global || cloud.source == .game || cloud.isOn { env[engine.syncKey] = cloud.folder ?? "0" }\n'),
+        r(card, '    private var global: SaveGlobalSettings { settings.global }\n',
+          '    private var global: SaveGlobalSettings { settings.global }\n'
+          '    private var cloudOn: Bool { SaveLocations.globalCloudFolder(global) != nil }\n'),
+        r(card, 'dot: global.cloudOn ? LauncherPalette.ready : LauncherPalette.unbuilt) {', 'dot: cloudOn ? LauncherPalette.ready : LauncherPalette.unbuilt) {'),
+        r(card, 'Button(loc.t(global.cloudOn ? "cloud.turnOff" : "savesloc.useICloud")) { toggleCloud() }',
+          'Button(loc.t(cloudOn ? "cloud.turnOff" : "savesloc.useICloud")) { toggleCloud() }'),
+        r(card, '        guard global.cloudOn, let folder = global.cloudFolder else { return loc.t("cloud.off") }\n',
+          '        guard let folder = SaveLocations.globalCloudFolder(global) else { return loc.t("cloud.off") }\n'),
+        r(card, '        if value.cloudOn { value.cloudOn = false }\n',
+          '        if cloudOn { value.cloudFolder = SaveLocations.globalCloudFolder(value); value.cloudOn = false }\n'),
+        r('frontend/Sources/NX2Apple/NX2AppleApp.swift', '    @MainActor static var deferTermination: () -> Bool = { false }\n',
+          '    @MainActor static var deferTermination: () -> Bool = { false }\n\n'
+          '    override init() {\n'
+          '        CloudSaveDefault.install()\n'
+          '        super.init()\n'
+          '    }\n'),
+        r(model, '    enum CloudSaves { case off, own(URL), stale, shell(URL), none }\n',
+          '    enum CloudSaves { case off, own(URL), stale, shell(URL), standard(URL), none }\n'),
+        r(model, '            if case .url(let url) = shellCloud.resolve() { return .shell(url) }\n            return .none\n',
+          '            if case .url(let url) = shellCloud.resolve() { return .shell(url) }\n'
+          '            if let url = CloudSaveFolder.shared.documents { return .standard(url) }\n'
+          '            return .none\n'),
+        r(model, '        case .shell(let url): cloud = hostText("\\(url.lastPathComponent) (from Settings)"); cloudFromShell = true\n',
+          '        case .shell(let url): cloud = hostText("\\(url.lastPathComponent) (from Settings)"); cloudFromShell = true\n'
+          '        case .standard: cloud = hostText("This app\'s folder in iCloud Drive")\n'),
+        r(model, '        case .own(let url), .shell(let url): cloud = url\n', '        case .own(let url), .shell(let url), .standard(let url): cloud = url\n'),
+        r('frontend-ios/Sources/ShellHost/ShellHostModel+Saves.swift', '        case .own, .shell: return true\n', '        case .own, .shell, .standard: return true\n'),
+        r(shell, '#   DM_ENTITLEMENTS      empty: no Increased Memory Limit request in the prepared project (default: requested, as build_ipa.sh does)\n',
+          '#   DM_ENTITLEMENTS      empty: no Increased Memory Limit request in the prepared project (default: requested, as build_ipa.sh does)\n'
+          '#   DM_ICLOUD_CONTAINER  the app\'s own iCloud container, when the signing profile carries one: cloud saves default to it\n'),
+        r(shell, '/usr/libexec/PlistBuddy -c "Add :DMForkPatches string $DM_FORK_PATCHES" Gen/Info.plist > /dev/null || die "DMForkPatches"\n',
+          '/usr/libexec/PlistBuddy -c "Add :DMForkPatches string $DM_FORK_PATCHES" Gen/Info.plist > /dev/null || die "DMForkPatches"\n'
+          'if [ -n "${DM_ICLOUD_CONTAINER:-}" ]; then\n'
+          '  for key in icloud-container-identifiers ubiquity-container-identifiers; do\n'
+          '    /usr/libexec/PlistBuddy -c "Add :com.apple.developer.$key array" -c "Add :com.apple.developer.$key:0 string $DM_ICLOUD_CONTAINER" Gen/DmShell.entitlements > /dev/null || die "iCloud entitlements"\n'
+          '  done\n'
+          '  /usr/libexec/PlistBuddy -c "Add :com.apple.developer.icloud-services array" -c "Add :com.apple.developer.icloud-services:0 string CloudDocuments" Gen/DmShell.entitlements > /dev/null || die "iCloud entitlements"\n'
+          '  /usr/libexec/PlistBuddy -c "Add :NSUbiquitousContainers dict" -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER dict" \\\n'
+          '    -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER:NSUbiquitousContainerIsDocumentScopePublic bool true" \\\n'
+          '    -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER:NSUbiquitousContainerName string $DM_SHELL_NAME" \\\n'
+          '    -c "Add :NSUbiquitousContainers:$DM_ICLOUD_CONTAINER:NSUbiquitousContainerSupportedFolderLevels string Any" Gen/Info.plist > /dev/null || die "NSUbiquitousContainers"\n'
+          '  t "iCloud container: $DM_ICLOUD_CONTAINER (cloud saves default to it)"\n'
+          'fi\n'),
+    ]
+
+
 def load(root=ROOT):
     return json.loads((root / 'fork/fork.json').read_text(encoding='utf-8'))
 
@@ -1000,7 +1071,8 @@ def rules(fork):
           '            _ = self?.handleDeepLink(url)\n'
           '        }\n'
           '        RunningGames.titles = { [config] in config.activeRunningGameID().map { [$0] } ?? [] }\n'
-          '        RunningGames.quit = { [config] _ in config.requestStopRunningGame() }\n'),
+          '        RunningGames.quit = { [config] _ in config.requestStopRunningGame() }\n'
+          '        CloudSaveFolder.shared.start { [weak self] in self?.refreshAll() }\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', '                    heroPrimary(game)\n                    heroEngineMenu(game)\n',
           '                    heroPlay(game)\n                    heroEngineMenu(game)\n                    heroPlayTogether(game)\n'),
         r('frontend/Sources/NX2Apple/LauncherView+HeroAction.swift', 'HStack(spacing: 12) { heroPrimary(game); heroEngineMenu(game); heroManage(game) }',
@@ -1088,6 +1160,7 @@ def rules(fork):
         *profile_rules(),
         *cloud_save_name_rules(),
         *amiibo_folder_rules(),
+        *cloud_save_container_rules(),
         *ios_profile_rules(),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
           '            Button(action: primary) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
