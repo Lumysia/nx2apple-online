@@ -11,8 +11,9 @@ deactivate. StartDetection runs only from the initial or removed state.
 Mount and Restore need a found tag, not a mounted one, as in yuzu: a game
 that mounts again gets the wrong-state result instead of reading the amiibo
 again (Tears of the Kingdom looped Mount, GetTagInfo, GetModelInfo).
-Activate stayed signalled after the first amiibo otherwise, and Tears of the
-Kingdom read it again on every poll. Each nn::nfp call is logged with the
+The first successful Mount starts a half-second tap, following upstream
+1005f7ef. Games that keep detection open can then see removal and scan
+again. Pending writes defer removal. Each nn::nfp call is logged with the
 device state (the first six, then at powers of two).
 DM_AMIIBO_RANDOM_UID=1 (a launcher setting for games that import nn::nfp,
 settings.py condition nfp) gives each scan a random NXP UID, so a game that
@@ -26,13 +27,13 @@ Issue: none
  dm/games/settings.py             |   5 +-
  dm/games/settings.tsv            |   2 +
  dm/host/dm.h                     |   1 +
- dm/host/hle_sdk16.c              | 177 ++++++++++++++++++++-----------
+ dm/host/hle_sdk16.c              | 220 +++++++++++++++++++++----------
  dm/host/hle_thread.c             |  20 +++-
  dm/host/tests/t_language.c       |   1 +
- dm/host/tests/t_nfc.c            |  62 +++++++++--
+ dm/host/tests/t_nfc.c            |  89 ++++++++++++-
  dm/host/tests/t_shared_font.c    |   1 +
  dm/ios/Sources/LauncherRow.swift |   1 +
- 9 files changed, 194 insertions(+), 76 deletions(-)
+ 9 files changed, 257 insertions(+), 83 deletions(-)
 
 diff --git a/dm/games/settings.py b/dm/games/settings.py
 index c686bd28..a5c45013 100644
@@ -90,19 +91,45 @@ index 5ba4fdf4..73f5123a 100644
  typedef struct { const void *bytes; size_t size; } hle_readonly_shmem;
  uint32_t hle_new_readonly_shmem(const hle_readonly_shmem *memory);   // immutable, process-lifetime backing; each returned handle closes independently
 diff --git a/dm/host/hle_sdk16.c b/dm/host/hle_sdk16.c
-index 25a47238..8aa46281 100644
+index 25a47238..a0d8f821 100644
 --- a/dm/host/hle_sdk16.c
 +++ b/dm/host/hle_sdk16.c
-@@ -6,6 +6,7 @@
+@@ -4,8 +4,10 @@
+ #include <errno.h>
+ #include <fcntl.h>
  #include <pthread.h>
++#include <dispatch/dispatch.h>
  #include <pthread/qos.h>
  #include <stdatomic.h>
 +#include <stdlib.h>
  #include <sys/mman.h>
  #include <sys/stat.h>
  #include <time.h>
-@@ -318,6 +319,21 @@ static int nfp_area_save(void) {
-     g_tag.area_dirty = 0; return 0;
+@@ -270,6 +272,8 @@ static _Atomic int g_nfp_lib;   // the library state GetState answers: 0 uniniti
+ static struct {
+     int present; char name[128]; uint8_t dump[0x60];
+     int area_made, area_open, area_dirty; uint32_t area_id; uint8_t area[NFP_AREA_SIZE];
++    uintptr_t tap;
++    int lift_pending;
+ } g_tag;
+ static uint64_t g_nfp_ev_on, g_nfp_ev_off;
+ uint32_t hle_hid_connected_npad(void);
+@@ -304,6 +308,7 @@ static void nfp_area_load(void) {
+     if (fread(raw, 1, sizeof raw, f) == sizeof raw) { memcpy(&g_tag.area_id, raw, 4); memcpy(g_tag.area, raw + 4, NFP_AREA_SIZE); g_tag.area_made = 1; }
+     fclose(f);
+ }
++static void nfp_arm_lift(void);
+ static int nfp_area_save(void) {
+     char p[1100], tmp[1110]; uint8_t raw[4 + NFP_AREA_SIZE];
+     if (!nfp_area_path(p, sizeof p, 1) || snprintf(tmp, sizeof tmp, "%s.tmp", p) >= (int)sizeof tmp) {
+@@ -315,9 +320,50 @@ static int nfp_area_save(void) {
+     if (f && fclose(f)) ok = 0;
+     if (ok && rename(tmp, p)) ok = 0;
+     if (!ok) { unlink(tmp); LOG("[RED] nfp: cannot write %s: %s", p, strerror(errno)); return -1; }
+-    g_tag.area_dirty = 0; return 0;
++    g_tag.area_dirty = 0;
++    if (g_tag.lift_pending) nfp_arm_lift();
++    return 0;
  }
  
 +// The tag's two events as the NFC service keeps them (yuzu's and eden's NfcDevice::LoadNfcTag and CloseNfcTag): both are manual-clear, so a found tag clears
@@ -112,18 +139,42 @@ index 25a47238..8aa46281 100644
 +    g_nfp_state = NFP_STATE_FOUND; *on = g_nfp_ev_on; *off = g_nfp_ev_off;
 +    LOG("nfp: amiibo %s found by the game", g_tag.name);
 +}
-+static void nfp_close(uint64_t *on, uint64_t *off) {
-+    g_nfp_state = NFP_STATE_REMOVED; *on = g_nfp_ev_on; *off = g_nfp_ev_off;
++static void nfp_lift(uint64_t *on, uint64_t *off) {
++    if (!g_tag.present) return;
++    LOG("nfp: amiibo %s taken off the reader", g_tag.name);
++    memset(&g_tag, 0, sizeof g_tag);
++    if (g_nfp_state == NFP_STATE_FOUND || g_nfp_state == NFP_STATE_MOUNTED) {
++        g_nfp_state = NFP_STATE_REMOVED; *on = g_nfp_ev_on; *off = g_nfp_ev_off;
++    }
 +}
 +static void nfp_events(uint64_t clear, uint64_t signal) {
 +    if (clear) hle_clear_system_event_binding(clear);
 +    if (signal) hle_signal_system_event_binding(signal);
 +}
++// A scan waits for the first Mount, then behaves like a short tap even if the game only waits on DeactivateEvent.
++static void nfp_end_tap(void *tap) {
++    uint64_t on = 0, off = 0;
++    pthread_mutex_lock(&g_nfp_mu);
++    if (g_tag.tap == (uintptr_t)tap) {
++        if (g_tag.area_dirty) g_tag.lift_pending = 1;
++        else nfp_lift(&on, &off);
++    }
++    pthread_mutex_unlock(&g_nfp_mu);
++    nfp_events(on, off);
++}
++static void nfp_arm_lift(void) {
++    static uintptr_t serial;  // survives Finalize so an old callback cannot lift a later scan
++    g_tag.tap = ++serial;
++    g_tag.lift_pending = 0;
++    dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, 500 * NSEC_PER_MSEC), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0),
++                     (void *)g_tag.tap, nfp_end_tap);
++}
++
 +
  int dm_amiibo_scan(const char *path) {
      if (!path || !*path) return 0;
      uint8_t raw[0x60]; FILE *f = fopen(path, "rb");
-@@ -326,12 +342,20 @@ int dm_amiibo_scan(const char *path) {
+@@ -326,12 +372,20 @@ int dm_amiibo_scan(const char *path) {
      if (n != sizeof raw || size < 520 || size > 4096 || raw[0x0C] != 0xF1 || raw[0x0D] != 0x10 || raw[0x0E] != 0xFF || raw[0x0F] != 0xEE || raw[0x5B] != 0x02) {
          LOG("[RED] nfp: %s is not an amiibo dump (a raw NTAG215 image of 520 to 572 bytes)", path); return 0;
      }
@@ -145,7 +196,7 @@ index 25a47238..8aa46281 100644
      memcpy(g_tag.dump, raw, sizeof raw); g_tag.present = 1;
      const char *base = strrchr(path, '/'); snprintf(g_tag.name, sizeof g_tag.name, "%s", base ? base + 1 : path);
      char *dot = strrchr(g_tag.name, '.'); if (dot) *dot = 0;
-@@ -339,23 +363,22 @@ int dm_amiibo_scan(const char *path) {
+@@ -339,23 +393,18 @@ int dm_amiibo_scan(const char *path) {
      LOG("nfp: amiibo %s on the reader (model %02x%02x%02x%02x %02x%02x%02x%02x%s)", g_tag.name, raw[0x54], raw[0x55], raw[0x56], raw[0x57], raw[0x58], raw[0x59], raw[0x5A], raw[0x5B],
          g_tag.area_made ? ", with a saved application area" : "");
      if (g_nfp_state == NFP_STATE_SEARCH || g_nfp_state == NFP_STATE_REMOVED) {
@@ -162,20 +213,19 @@ index 25a47238..8aa46281 100644
 -    uint64_t ev = 0;
 +    uint64_t on = 0, off = 0;
      pthread_mutex_lock(&g_nfp_mu);
-     if (g_tag.present) {
+-    if (g_tag.present) {
 -        g_tag.present = 0; g_tag.area_open = 0; g_tag.area_dirty = 0;
-         LOG("nfp: amiibo %s taken off the reader", g_tag.name);
+-        LOG("nfp: amiibo %s taken off the reader", g_tag.name);
 -        if (g_nfp_state == NFP_STATE_FOUND || g_nfp_state == NFP_STATE_MOUNTED) { g_nfp_state = NFP_STATE_REMOVED; ev = g_nfp_ev_off; }
-+        if (g_nfp_state == NFP_STATE_FOUND || g_nfp_state == NFP_STATE_MOUNTED) nfp_close(&on, &off);
-+        g_tag.present = 0; g_tag.area_open = 0; g_tag.area_dirty = 0;
-     }
+-    }
++    nfp_lift(&on, &off);
      pthread_mutex_unlock(&g_nfp_mu);
 -    if (ev) hle_signal_system_event_binding(ev);
 +    nfp_events(on, off);
  }
  int dm_amiibo_name(char *out, size_t cap) {
      pthread_mutex_lock(&g_nfp_mu);
-@@ -375,6 +398,15 @@ static Result nfp_no_tag(const char *what) {
+@@ -375,6 +424,15 @@ static Result nfp_no_tag(const char *what) {
      return NFP_RES_TAG_NOT_FOUND;
  }
  
@@ -191,7 +241,7 @@ index 25a47238..8aa46281 100644
  static void nfp_teardown(void) {
      atomic_store(&g_nfc_state, 0);
      atomic_store(&g_nfp_lib, 0);
-@@ -386,11 +418,13 @@ static void nfp_teardown(void) {
+@@ -386,11 +444,13 @@ static void nfp_teardown(void) {
      g_nfp_ev_on = g_nfp_ev_off = 0;
      pthread_mutex_unlock(&g_nfp_mu);
  }
@@ -208,7 +258,7 @@ index 25a47238..8aa46281 100644
      pthread_mutex_unlock(&g_nfp_mu);
      return have ? NFP_RES_WRONG_STATE : nfp_no_tag(what);
  }
-@@ -399,41 +433,46 @@ static void nfp_today(uint8_t *out) {
+@@ -399,41 +459,46 @@ static void nfp_today(uint8_t *out) {
      uint16_t y = (uint16_t)(tm.tm_year + 1900); memcpy(out, &y, 2); out[2] = (uint8_t)(tm.tm_mon + 1); out[3] = (uint8_t)tm.tm_mday;
  }
  static void nfp_register_info(uint8_t *out) {
@@ -255,7 +305,7 @@ index 25a47238..8aa46281 100644
 +    uint64_t on = 0, off = 0;
      pthread_mutex_lock(&g_nfp_mu);
 -    if (g_nfp_state >= NFP_STATE_FOUND && g_tag.present) g_tag.present = 0;
-+    if (g_nfp_state == NFP_STATE_FOUND || g_nfp_state == NFP_STATE_MOUNTED) { nfp_close(&on, &off); g_tag.present = 0; }
++    if (g_nfp_state == NFP_STATE_FOUND || g_nfp_state == NFP_STATE_MOUNTED) nfp_lift(&on, &off);
      g_nfp_state = NFP_STATE_INIT; g_tag.area_open = 0; g_tag.area_dirty = 0;
 -    pthread_mutex_unlock(&g_nfp_mu); return RES_OK;
 +    pthread_mutex_unlock(&g_nfp_mu);
@@ -271,7 +321,7 @@ index 25a47238..8aa46281 100644
      Result r = nfp_need("GetTagInfo", 0); if (r) return r;
      memset(out, 0, 0x58); nfp_uid(out); out[0x0A] = 7; uint32_t protocol = 1, type = 2; memcpy(out + 0x20, &protocol, 4); memcpy(out + 0x24, &type, 4);
      pthread_mutex_unlock(&g_nfp_mu); return RES_OK;
-@@ -441,47 +480,57 @@ HLE_FORCE("_ZN2nn3nfp10GetTagInfoEPNS0_7TagInfoERKNS0_12DeviceHandleE", "tag inf
+@@ -441,77 +506,92 @@ HLE_FORCE("_ZN2nn3nfp10GetTagInfoEPNS0_7TagInfoERKNS0_12DeviceHandleE", "tag inf
  // ModelInfo from the tag's model block (character ID 2 bytes, variant, figure type, model number big-endian, series): +0 character ID as on the tag, +2 variant, +3 series,
  // +4 model number byte-swapped to the console's order, +6 figure type (libnx NfpModelInfo, Ryujinx; yuzu's ModelInfo has the two the other way round). The host had yuzu's order (issue #3538):
  // Mario Kart 8 Deluxe 4.0.1 reads +3 (main+0x48629c) and switches on the series values 4-19 (Splatoon, Animal Crossing, Zelda, Kirby, Pikmin, Metroid), which a figure type (0-3) never is
@@ -286,6 +336,7 @@ index 25a47238..8aa46281 100644
  static Result nfp_mount(void) {
 -    Result r = nfp_need("Mount", 0); if (r) return r;
 +    Result r = nfp_need("Mount", NFP_STATE_FOUND); if (r) return r;
++    if (!g_tag.tap) nfp_arm_lift();
      g_nfp_state = NFP_STATE_MOUNTED; g_tag.area_open = 0;
      pthread_mutex_unlock(&g_nfp_mu); return RES_OK;
  }
@@ -322,7 +373,12 @@ index 25a47238..8aa46281 100644
 +    Result r = nfp_need("Unmount", NFP_STATE_MOUNTED); if (r) return r;
      if (g_tag.area_dirty) nfp_area_load();
      g_nfp_state = NFP_STATE_FOUND; g_tag.area_open = 0;
-     pthread_mutex_unlock(&g_nfp_mu); return RES_OK;
+-    pthread_mutex_unlock(&g_nfp_mu); return RES_OK;
++    uint64_t on = 0, off = 0;
++    if (g_tag.lift_pending) nfp_lift(&on, &off);
++    pthread_mutex_unlock(&g_nfp_mu);
++    nfp_events(on, off);
++    return RES_OK;
  }
  // CommonInfo: last write date (encrypted on the tag: today), write counter (plain, big-endian at 0x11), version, application area size
 -HLE_FORCE("_ZN2nn3nfp13GetCommonInfoEPNS0_10CommonInfoERKNS0_12DeviceHandleE", "common info: the dump's write counter, today's date", Result, h_nfp_CommonInfo, uint8_t *out, const NfpDeviceHandle *h) { (void)h;
@@ -345,8 +401,9 @@ index 25a47238..8aa46281 100644
 +HLE_FORCE("_ZN2nn3nfp8FinalizeEv", "amiibo library finalize: resets device state and event bindings", void, h_nfp_Fini, void) { NFP_TRACE("Finalize");
      atomic_store(&g_nfp_lib, 0);
      pthread_mutex_lock(&g_nfp_mu);
-     if (g_nfp_state >= NFP_STATE_FOUND) g_tag.present = 0;
-@@ -489,29 +538,29 @@ HLE_FORCE("_ZN2nn3nfp8FinalizeEv", "amiibo library finalize: resets device state
+-    if (g_nfp_state >= NFP_STATE_FOUND) g_tag.present = 0;
++    if (g_nfp_state >= NFP_STATE_FOUND) memset(&g_tag, 0, sizeof g_tag);
+     g_nfp_state = NFP_STATE_INIT; g_tag.area_open = 0; g_tag.area_dirty = 0;
      g_nfp_ev_on = 0; g_nfp_ev_off = 0;
      pthread_mutex_unlock(&g_nfp_mu);
  }
@@ -384,7 +441,7 @@ index 25a47238..8aa46281 100644
      if (!g_tag.area_open) r = NFP_RES_AREA_NOT_CREATED;
      else if (sz > NFP_AREA_SIZE || (sz && !buf)) r = NFP_RES_WRONG_AREA_SIZE;
      else { memset(g_tag.area, 0, sizeof g_tag.area); if (sz) memcpy(g_tag.area, buf, (size_t)sz); g_tag.area_dirty = 1; }
-@@ -519,7 +568,7 @@ HLE_FORCE("_ZN2nn3nfp18SetApplicationAreaERKNS0_12DeviceHandleEPKvm", "write the
+@@ -519,7 +599,7 @@ HLE_FORCE("_ZN2nn3nfp18SetApplicationAreaERKNS0_12DeviceHandleEPKvm", "write the
  }
  // ApplicationAreaCreateInfo: access ID (+0), initial data pointer (+8), initial data size as size_t (+0x10)
  static Result nfp_create_area(const uint8_t *info, int again, const char *what) {
@@ -393,7 +450,7 @@ index 25a47238..8aa46281 100644
      if (!info) { pthread_mutex_unlock(&g_nfp_mu); return NFP_RES_WRONG_AREA_SIZE; }
      uint32_t id; const void *data; uint64_t size;
      memcpy(&id, info, 4); memcpy(&data, info + 8, 8); memcpy(&size, info + 0x10, 8);
-@@ -537,17 +586,17 @@ static Result nfp_create_area(const uint8_t *info, int again, const char *what)
+@@ -537,17 +617,17 @@ static Result nfp_create_area(const uint8_t *info, int again, const char *what)
      }
      pthread_mutex_unlock(&g_nfp_mu); return r;
  }
@@ -474,12 +531,15 @@ index aec45a44..e3658bb4 100644
  void dm_host_helper_qos(qos_class_t q) { (void)q; }
  
 diff --git a/dm/host/tests/t_nfc.c b/dm/host/tests/t_nfc.c
-index 7b67225b..2e815a7e 100644
+index 7b67225b..7b7c0f2c 100644
 --- a/dm/host/tests/t_nfc.c
 +++ b/dm/host/tests/t_nfc.c
-@@ -18,13 +18,17 @@ void hle_bind_system_event(void *ev, int autoclear) { (void)ev; (void)autoclear;
+@@ -17,13 +17,21 @@ void dm_backtrace(uint64_t fp) { (void)fp; }
+ void hle_bind_system_event(void *ev, int autoclear) { (void)ev; (void)autoclear; }
  void hle_signal_system_event(void *ev) { (void)ev; }
  // The included SDK source also registers vsync hooks; NFC must never enter them.
++static dispatch_semaphore_t lifted;
++static _Atomic uint64_t wait_binding;
  static uint64_t next_binding = 100;
 -static _Atomic uint64_t last_signalled;
 +static _Atomic uint64_t last_signalled, last_cleared;
@@ -487,16 +547,18 @@ index 7b67225b..2e815a7e 100644
  uint64_t hle_system_event_binding(void *ev) { (void)ev; return ++next_binding; }
  int hle_signal_system_event_binding(uint64_t binding) {
      if (pthread_mutex_trylock(&g_nfp_mu) == 0) pthread_mutex_unlock(&g_nfp_mu); else atomic_fetch_add(&signal_held_lock, 1);
-     atomic_store(&last_signalled, binding); atomic_fetch_add(&signal_count, 1); return 1;
- }
+-    atomic_store(&last_signalled, binding); atomic_fetch_add(&signal_count, 1); return 1;
++    atomic_store(&last_signalled, binding); atomic_fetch_add(&signal_count, 1);
++    if (binding == atomic_load(&wait_binding)) dispatch_semaphore_signal(lifted);
++    return 1;
++}
 +int hle_clear_system_event_binding(uint64_t binding) {
 +    if (pthread_mutex_trylock(&g_nfp_mu) == 0) pthread_mutex_unlock(&g_nfp_mu); else atomic_fetch_add(&signal_held_lock, 1);
 +    atomic_store(&last_cleared, binding); return 1;
-+}
+ }
  uint32_t hle_hid_connected_npad(void) { return 0; }
  void dm_host_helper_qos(qos_class_t q) { (void)q; }
- 
-@@ -144,10 +148,11 @@ int main(void) {
+@@ -144,10 +152,11 @@ int main(void) {
          CHECK(model_info(out, &h) == NFP_RES_WRONG_STATE, "model info needs a mounted tag");
          CHECK(tag_info(out, &h) == RES_OK && !memcmp(out, "\x04\x11\x22\x33\x44\x55\x66", 7) && out[0x0A] == 7 && out[0x20] == 1 && out[0x24] == 2, "tag info: the 7-byte UID without its check byte, NFC-A type 2");
          CHECK(mount(&h, 0, 3) == RES_OK && device_state(&h) == NFP_STATE_MOUNTED, "mount");
@@ -509,7 +571,7 @@ index 7b67225b..2e815a7e 100644
          CHECK(open_area(&h, 0x1019C800) == NFP_RES_AREA_NOT_CREATED, "a fresh amiibo has no application area");
          uint8_t info[0x48] = {0}, data[4] = {1, 2, 3, 4}; uint32_t id = 0x1019C800; uint64_t size = 4, huge = (1ull << 32) | 4ull; const void *dp = data;
          memcpy(info, &id, 4); memcpy(info + 8, &dp, 8); memcpy(info + 0x10, &huge, 8);
-@@ -176,22 +181,67 @@ int main(void) {
+@@ -176,22 +185,88 @@ int main(void) {
          CHECK(!dm_amiibo_name(name, sizeof name) && enabled() == 0, "the detection that found it ends the scan and turns NFC off again");
          start(&h);
          CHECK(device_state(&h) == NFP_STATE_SEARCH, "the next detection needs a new scan");
@@ -544,6 +606,27 @@ index 7b67225b..2e815a7e 100644
 +        CHECK(device_state(&h) == NFP_STATE_REMOVED && atomic_load(&signal_count) == 1 && atomic_load(&last_signalled) == b_off && atomic_load(&last_cleared) == b_on && tag_info(out, &h) == NFP_RES_TAG_NOT_FOUND,
 +              "taking the amiibo away clears activate, signals deactivate and moves to removed");
          CHECK(dm_amiibo_scan(path) == 1 && device_state(&h) == NFP_STATE_FOUND, "scanning again after removal during detection finds the new tag");
++        CHECK(mount(&h, 0, 3) == RES_OK && tag_info(out, &h) == RES_OK && model_info(out, &h) == RES_OK, "first use reads the mounted tag");
++        uintptr_t first_tap = g_tag.tap;
++        uint32_t pad;
++        CHECK(mount(&h, 0, 3) == NFP_RES_WRONG_STATE && list(&h, &count, 1) == RES_OK && h_nfp_NpadId(&pad, &h) == RES_OK &&
++              attach_act(ev_on, &h) == RES_OK && attach_deact(ev_off, &h) == RES_OK && device_state(&h) == NFP_STATE_MOUNTED && g_tag.tap == first_tap,
++              "rediscovering the mounted reader does not extend the tap");
++        atomic_store(&signal_count, 0);
++        lifted = dispatch_semaphore_create(0); atomic_store(&wait_binding, next_binding);
++        CHECK(dispatch_semaphore_wait(lifted, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC)) == 0, "tap ends without Unmount, StopDetection or polling");
++        atomic_store(&wait_binding, 0); dispatch_release(lifted);
++        CHECK(device_state(&h) == NFP_STATE_REMOVED && !dm_amiibo_name(name, sizeof name) && mount(&h, 0, 3) == NFP_RES_TAG_NOT_FOUND &&
++              atomic_load(&signal_count) == 1 && atomic_load(&last_signalled) == next_binding && atomic_load(&last_cleared) == next_binding - 1,
++              "lift clears the latest activate binding and signals deactivate once");
++        CHECK(dm_amiibo_scan(path) == 1 && mount(&h, 0, 3) == RES_OK, "a second scan mounts in the same detection session");
++        nfp_end_tap((void *)first_tap);
++        CHECK(device_state(&h) == NFP_STATE_MOUNTED, "an old callback cannot lift the next scan");
++        CHECK(open_area(&h, id2) == RES_OK, "open the saved area on the second tap");
++        CHECK(set_area(&h, &five, 1) == RES_OK, "update before the tap ends");
++        uintptr_t dirty_tap = g_tag.tap;
++        nfp_end_tap((void *)dirty_tap);
++        CHECK(device_state(&h) == NFP_STATE_MOUNTED && flush(&h) == RES_OK && g_tag.tap != dirty_tap, "the lift waits for Flush and leaves time to unmount");
          // Finalize resets device state, clears active tag and event bindings
          nfp_fini();
          CHECK(device_state(&h) == NFP_STATE_INIT && !dm_amiibo_name(name, sizeof name), "finalize clears device state and active tag");
