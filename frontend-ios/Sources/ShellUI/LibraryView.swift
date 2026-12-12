@@ -66,6 +66,7 @@ public struct LibraryView: View {
     @State var settingsArrived: Bool
     /// Counts the opening and closing of the settings pane, so a wait for one opening does not act on a later one.
     @State var settingsOpenings = 0
+    @State var playPanel: GameTile?
     @State var friendsOpen = false
     @State var profileOpen = false
     @State var onlineFocus = OnlineFocusScopes()
@@ -203,6 +204,7 @@ public struct LibraryView: View {
             }
             .toolbar { libraryToolbarItems }
             .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }
+            .playPanel(playPanelBinding(inMenu: false), start: startFromPlayPanel)
             .sheet(isPresented: $profileOpen, onDismiss: runPendingMenuAction) { profileSheet }
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }
         }
@@ -261,6 +263,7 @@ public struct LibraryView: View {
                         coverCropModal(session)
                     }
                     #endif
+                    .playPanel(playPanelBinding(inMenu: true), start: startFromPlayPanel)
                     .presentationSizing(LauncherMenuSizing(mapping: padMapping != nil || keyMapping != nil))
                     .presentationDetents(horizontalDivision ? [.medium, .large] : [.large])
                     .presentationCompactAdaptation(divisionAxis == nil ? .automatic : .sheet)
@@ -482,14 +485,14 @@ public struct LibraryView: View {
         let resetCoverAction: ((String) -> Void)? = actions.onResetCustomCover != nil ? { resetCustomCover($0) } : nil
         if layout.isCoverFlow {
             CoverFlowView(games: games, selected: selected, controllers: controllers.count, showsHints: !touchMode, obscured: menuPresented, screenInsets: insets,
-                          select: select, primary: { primary($0) }, openSettings: openSettings, openControllers: openControllers,
+                          select: select, primary: { launch($0) }, openSettings: openSettings, openControllers: openControllers,
                           openShellSettings: openShellSettings, openHomeScreen: homeScreenAction,
                           openCoverPicker: coverPickerAction, resetCover: resetCoverAction)
                 .equatable()
                 .transition(.opacity)
         } else {
             PortraitLibrary(games: games, selected: selected, wide: layout == .grid, size: size, topInset: insets.top, bottomInset: insets.bottom, obscured: menuPresented,
-                            controllers: controllers.count, select: select, primary: { primary($0) },
+                            controllers: controllers.count, select: select, primary: { launch($0) },
                             openSettings: openSettings, openControllers: openControllers, openShellSettings: openShellSettings,
                             openHomeScreen: homeScreenAction, openCoverPicker: coverPickerAction, resetCover: resetCoverAction,
                             position: $libraryPosition)
@@ -564,7 +567,7 @@ public struct LibraryView: View {
         }
         if settingsOpen, !controllersOpen, !shellSettingsOpen, !activityLogOpen, !playersOpen, let selected {
             ToolbarItem(placement: .primaryAction) {
-                toolbarButton(selected.game.state.actionTitle, selected.game.state.actionSymbol, "state.action", "set.play") { primary(selected, fromSettings: true) }
+                toolbarButton(selected.game.state.actionTitle, selected.game.state.actionSymbol, "state.action", "set.play") { launch(selected, fromSettings: true) }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderedProminent)
                     .tint(ShellPalette.cream)

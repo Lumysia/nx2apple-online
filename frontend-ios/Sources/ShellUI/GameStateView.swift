@@ -7,6 +7,7 @@ public struct GameStateView: View {
     public var showsExplanation: Bool
     @Environment(\.shellShowHelp) private var showHelp
     @State private var localHelp = false
+    @State private var panel: GameTile?
     public init(game: GameTile, actions: ShellActions = ShellActions(), showsExplanation: Bool = true) {
         self.game = game
         self.actions = actions
@@ -21,8 +22,9 @@ public struct GameStateView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            GameLaunchActions(game: game, primary: perform, focusPrefix: "set.")
+            GameLaunchActions(game: game, primary: { GameLaunchActions.start(game, panel: $panel, direct: perform) }, focusPrefix: "set.")
         }
+        .playPanel($panel) { _ in perform() }
         .sheet(isPresented: $localHelp) {
             StateHelpView(game: game, actions: actions) { localHelp = false }
                 .presentationDetents([.medium])

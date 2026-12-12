@@ -214,8 +214,20 @@ extension LibraryView {
     /// system's echo of a controller button, whatever the window says: a finger that came down elsewhere just before the
     /// echo (a tap in the settings pane right after A) ends the window, and Play behind the pane started the game.
     var libraryPressAllowed: Bool { FocusLayer.libraryTakesPress(fromShell: gate.handling, under: topLayer) }
+    func pressAllowed(fromSettings: Bool) -> Bool { (fromSettings && topLayer == .settings) || libraryPressAllowed }
+    func launch(_ detail: GameDetail, fromSettings: Bool = false) {
+        guard pressAllowed(fromSettings: fromSettings), noteTouch() else { return }
+        GameLaunchActions.start(detail.game, panel: $playPanel) { primary(detail, fromSettings: fromSettings) }
+    }
+    func playPanelBinding(inMenu: Bool) -> Binding<GameTile?> {
+        Binding(get: { menuPresented == inMenu ? playPanel : nil }, set: { playPanel = $0 })
+    }
+    func startFromPlayPanel(_ game: GameTile) {
+        guard let detail = games.first(where: { $0.id == game.id }) else { return }
+        primary(detail, fromSettings: settingsOpen)
+    }
     func primary(_ detail: GameDetail, fromSettings: Bool = false) {
-        guard (fromSettings && topLayer == .settings) || libraryPressAllowed, noteTouch() else { return }
+        guard pressAllowed(fromSettings: fromSettings), noteTouch() else { return }
         if detail.game.state.needsHelp { openHelp(detail.id); return }
         let targetActions = settingsOpen ? menuActions : actions
         switch detail.game.state {
@@ -713,7 +725,7 @@ extension LibraryView {
             if let target = activeTargets.first(where: { $0.id == focus.id }) {
                 target.activate()
             } else if topLayer == nil, let game = Self.fallbackActivatedGame(games: games, selected: selected, focusID: focus.id) {
-                primary(game)
+                launch(game)
             }
         case .back: back()
         case .settings: openSettings()

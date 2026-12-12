@@ -809,9 +809,10 @@ def rules(fork):
           '            } else {\n'),
         # the iPhone shell: Friends beside the profile button in the library's top bar, a sheet as Settings' Controllers is
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '    @State var settingsOpenings = 0\n',
-          '    @State var settingsOpenings = 0\n    @State var friendsOpen = false\n    @State var profileOpen = false\n    @State var onlineFocus = OnlineFocusScopes()\n'),
+          '    @State var settingsOpenings = 0\n    @State var playPanel: GameTile?\n    @State var friendsOpen = false\n    @State var profileOpen = false\n    @State var onlineFocus = OnlineFocusScopes()\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', '            .toolbar { libraryToolbarItems }\n',
           '            .toolbar { libraryToolbarItems }\n            .sheet(isPresented: $friendsOpen) { OnlineFriendsView() }\n'
+          '            .playPanel(playPanelBinding(inMenu: false), start: startFromPlayPanel)\n'
           '            .sheet(isPresented: $profileOpen, onDismiss: runPendingMenuAction) { profileSheet }\n'
           '            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("io.github.lumysia.nx2apple-online.openFriendsTab"))) { _ in friendsOpen = true }\n'),
         r('frontend-ios/Sources/ShellUI/LibraryView.swift', UPSTREAM_PLAYERS_MENU,
@@ -1088,26 +1089,55 @@ def rules(fork):
         *cloud_save_name_rules(),
         *amiibo_folder_rules(),
         *ios_profile_rules(),
-        r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)\n            if let settings {\n',
-          '            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)\n'
-          '            .sheet(isPresented: $choosingRoom) { PlaySheet(titleID: game.id, name: game.title, version: game.version, play: primary) }\n'
-          '            if let settings {\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            Button(action: primary) {\n                Label(game.state.actionTitle, systemImage: game.state.actionSymbol)\n',
-          '            Button(action: launch) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
+          '            Button(action: primary) {\n                Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '            .accessibilityLabel(game.state.actionTitle + ", " + game.title)\n',
           '            .accessibilityLabel(OnlinePlayStart.title(game, p2p: p2p) + ", " + game.title)\n'),
         r('frontend-ios/Sources/ShellUI/GameLaunchActions.swift', '    private func buttons(in namespace: Namespace.ID) -> some View {\n',
-          '    @State private var choosingRoom = false\n'
           '    @ObservedObject private var p2p = P2PFriends.shared\n\n'
           '    private var playsOnline: Bool { Self.playsOnline(game.state) }\n\n'
           '    static func playsOnline(_ state: GameState) -> Bool {\n'
           '        if case .playable = state { return true }\n'
           '        return false\n'
           '    }\n\n'
-          '    private func launch() {\n'
-          '        if playsOnline { choosingRoom = true } else { primary() }\n'
+          '    static func start(_ game: GameTile, panel: Binding<GameTile?>, direct: () -> Void) {\n'
+          '        if playsOnline(game.state) { panel.wrappedValue = game } else { direct() }\n'
           '    }\n\n'
           '    private func buttons(in namespace: Namespace.ID) -> some View {\n'),
+        r('frontend-ios/Sources/ShellUI/LibraryView.swift', 'select: select, primary: { primary($0) }, openSettings: openSettings, openControllers',
+          'select: select, primary: { launch($0) }, openSettings: openSettings, openControllers'),
+        r('frontend-ios/Sources/ShellUI/LibraryView.swift', 'controllers: controllers.count, select: select, primary: { primary($0) },',
+          'controllers: controllers.count, select: select, primary: { launch($0) },'),
+        r('frontend-ios/Sources/ShellUI/LibraryView.swift', '"set.play") { primary(selected, fromSettings: true) }',
+          '"set.play") { launch(selected, fromSettings: true) }'),
+        r('frontend-ios/Sources/ShellUI/LibraryView.swift', '                    .presentationSizing(LauncherMenuSizing(',
+          '                    .playPanel(playPanelBinding(inMenu: true), start: startFromPlayPanel)\n'
+          '                    .presentationSizing(LauncherMenuSizing('),
+        r('frontend-ios/Sources/ShellUI/LibraryView+Actions.swift',
+          '    func primary(_ detail: GameDetail, fromSettings: Bool = false) {\n'
+          '        guard (fromSettings && topLayer == .settings) || libraryPressAllowed, noteTouch() else { return }\n',
+          '    func pressAllowed(fromSettings: Bool) -> Bool { (fromSettings && topLayer == .settings) || libraryPressAllowed }\n'
+          '    func launch(_ detail: GameDetail, fromSettings: Bool = false) {\n'
+          '        guard pressAllowed(fromSettings: fromSettings), noteTouch() else { return }\n'
+          '        GameLaunchActions.start(detail.game, panel: $playPanel) { primary(detail, fromSettings: fromSettings) }\n'
+          '    }\n'
+          '    func playPanelBinding(inMenu: Bool) -> Binding<GameTile?> {\n'
+          '        Binding(get: { menuPresented == inMenu ? playPanel : nil }, set: { playPanel = $0 })\n'
+          '    }\n'
+          '    func startFromPlayPanel(_ game: GameTile) {\n'
+          '        guard let detail = games.first(where: { $0.id == game.id }) else { return }\n'
+          '        primary(detail, fromSettings: settingsOpen)\n'
+          '    }\n'
+          '    func primary(_ detail: GameDetail, fromSettings: Bool = false) {\n'
+          '        guard pressAllowed(fromSettings: fromSettings), noteTouch() else { return }\n'),
+        r('frontend-ios/Sources/ShellUI/LibraryView+Actions.swift', '                primary(game)\n            }\n        case .back',
+          '                launch(game)\n            }\n        case .back'),
+        r('frontend-ios/Sources/ShellUI/GameStateView.swift', '    @State private var localHelp = false\n',
+          '    @State private var localHelp = false\n    @State private var panel: GameTile?\n'),
+        r('frontend-ios/Sources/ShellUI/GameStateView.swift', '            GameLaunchActions(game: game, primary: perform, focusPrefix: "set.")\n        }\n',
+          '            GameLaunchActions(game: game, primary: { GameLaunchActions.start(game, panel: $panel, direct: perform) }, focusPrefix: "set.")\n'
+          '        }\n'
+          '        .playPanel($panel) { _ in perform() }\n'),
         r('frontend/Sources/NXCore/ShellExport.swift', '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n',
           '        ShellLocalPackages.link(project: proj, package: shellPackage(resources: resources, repo: repo, fm: fm), fm: fm)\n'
           '        for item in ["Sources", "tools"] {\n            let itemLink = proj + "/" + item\n'),

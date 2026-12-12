@@ -42,7 +42,6 @@ struct GameLaunchActions: View {
             return EdgeInsets()
         } action: { divisionInsets = $0 }
     }
-    @State private var choosingRoom = false
     @ObservedObject private var p2p = P2PFriends.shared
 
     private var playsOnline: Bool { Self.playsOnline(game.state) }
@@ -52,14 +51,14 @@ struct GameLaunchActions: View {
         return false
     }
 
-    private func launch() {
-        if playsOnline { choosingRoom = true } else { primary() }
+    static func start(_ game: GameTile, panel: Binding<GameTile?>, direct: () -> Void) {
+        if playsOnline(game.state) { panel.wrappedValue = game } else { direct() }
     }
 
     private func buttons(in namespace: Namespace.ID) -> some View {
         let joining = game.state.isJoining
         return HStack(spacing: 12) {
-            Button(action: launch) {
+            Button(action: primary) {
                 Label(OnlinePlayStart.title(game, p2p: p2p), systemImage: game.state.actionSymbol)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
@@ -76,8 +75,7 @@ struct GameLaunchActions: View {
             .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
             .accessibilityLabel(OnlinePlayStart.title(game, p2p: p2p) + ", " + game.title)
             .accessibilityIdentifier("state.action")
-            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: launch)
-            .sheet(isPresented: $choosingRoom) { PlaySheet(titleID: game.id, name: game.title, version: game.version, play: primary) }
+            .shellTarget(focusPrefix + "play", enabled: !joining, radius: ShellFocusTarget.capsule, action: primary)
             if let settings {
                 Button(action: settings) {
                     Label(ShellStrings.text("Game settings"), systemImage: "slider.horizontal.3")
