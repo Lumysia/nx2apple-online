@@ -293,13 +293,15 @@ extension LauncherView {
                 appPath: game.appPath,
                 saveSettings: stores.saveSettings,
                 proceed: {
-                    let environment = macEnvironment(game)   // the cloud check of an engine with its own report runs with it (CloudSaveGate)
+                    OnlineGameStart.start(game.titleID) { online in   // the whole start environment, the room and the players' cloud file names too, before the check reads it
+                    let environment = macEnvironment(game).merging(online) { $1 }   // the cloud check of an engine with its own report runs with it (CloudSaveGate)
                     cloudGate.begin(
                         game,
                         environment: environment,
-                        proceed: { choice in OnlineGameStart.start(game.titleID) { online in startMacGame(game, environment: environment.merging(online) { $1 }, cloudChoice: choice) } },
+                        proceed: { startMacGame(game, environment: environment, cloudChoice: $0) },
                         ended: { endGameLaunch() }
                     )
+                    }
                 },
                 cancelled: { endGameLaunch() }
             )

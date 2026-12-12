@@ -305,6 +305,9 @@ import NXModel
         beginAfterMngMigration(game: game, gameID: gameID, generation: generation) { [weak self] in
             guard let self, self.launchGeneration == generation, self.state.startingGameID == gameID else { return }
             self.cloudGameID = gameID
+            OnlineGameStart.start(game.titleID) { [weak self] online in   // the whole start environment, the room and the players' cloud file names too, before the check reads it
+            guard let self, self.state.startingGameID == gameID else { return }
+            let environment = environment.merging(online) { $1 }
             self.cloudGate.begin(game, environment: environment, proceed: { [weak self] choice in   // the cloud's save first (LiveConsoleDriver+CloudSave.swift, #957)
             guard let self, self.launchGeneration == generation, self.state.startingGameID == gameID else { return }
             self.state.starting = .preparing
@@ -318,10 +321,7 @@ import NXModel
                         guard self.launchGeneration == generation, self.state.startingGameID == gameID else { return }
                         if let error { self.clearLaunchOverrideAndFail(error.localizedDescription); return }
                         self.pendingLaunchUpstreamOverride = nil
-                        OnlineGameStart.start(latest.titleID) { [weak self] online in
-                            guard let self, self.launchGeneration == generation, self.state.startingGameID == gameID else { return }
-                            self.openGame(latest, environment: environment.merging(choice) { $1 }.merging(online) { $1 }, gameID: gameID, generation: generation)
-                        }
+                        self.openGame(latest, environment: environment.merging(choice) { $1 }, gameID: gameID, generation: generation)
                     }
                 }
             }
@@ -329,6 +329,7 @@ import NXModel
             guard let self, self.launchGeneration == generation else { return }
             self.pendingLaunchUpstreamOverride = nil; self.state.returnFromGame()
         })
+            }
         }
     }
 

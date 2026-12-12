@@ -2,7 +2,6 @@ import AppKit
 import Foundation
 import NXCore
 import NXLauncher
-import NXOnline
 
 /// What Play starts a Mac game with, in one place: the desktop launcher's Play button and the console mode both use it, so a
 /// game gets the same environment from either (the saved choices for an app that does not read them itself, the mods, the Controls
@@ -71,7 +70,6 @@ enum GameStart {
                 let saveEnv = SaveLocations.environment(save: save, cloud: cloud, engine: engine)
                 if let folder = saveEnv[engine.saveKey] { try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
                 environment.merge(saveEnv) { $1 }
-                environment.merge(CloudSaveFile.nextStartNames) { $1 }
                 base = save.path
             }
             // Native multi-user sync + legacy save migration for nxnative (`DM_USER` + `<DM_SAVE>.users`);
