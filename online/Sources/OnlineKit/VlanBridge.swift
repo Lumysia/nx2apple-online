@@ -65,12 +65,14 @@ enum VlanHeader {
 }
 
 enum VlanFrame {
+    static let headerSize = 2 * MemoryLayout<UInt16>.size
+
     static func make(toPort: UInt16, fromPort: UInt16) -> [UInt8] {
         withUnsafeBytes(of: toPort.bigEndian, Array.init) + withUnsafeBytes(of: fromPort.bigEndian, Array.init)
     }
 
     static func read(_ bytes: [UInt8]) -> (toPort: UInt16, fromPort: UInt16)? {
-        guard bytes.count >= 4 else { return nil }
+        guard bytes.count >= headerSize else { return nil }
         return (UInt16(bytes[0]) << 8 | UInt16(bytes[1]), UInt16(bytes[2]) << 8 | UInt16(bytes[3]))
     }
 }
@@ -96,6 +98,66 @@ final class VlanBridge: @unchecked Sendable {
     private var stopped = false
     private var isClosed: Bool { queue.sync { stopped } }
     private let relay: RoomRelay?
+    private var flows: [Peer: Flow] = [:]
+
+    private struct Peer: Hashable {
+        let address: UInt32
+        let port: UInt16
+    }
+
+    private struct Traffic {
+        var packets = 0
+        var bytes = 0
+        var first = 0
+
+        mutating func add(_ size: Int) {
+            if packets == 0 { first = size }
+            packets += 1
+            bytes += size
+        }
+
+        var summary: String { "\(packets)pkts/\(bytes)B first=\(first)B" }
+    }
+
+    private struct Flow {
+        var sent = Traffic()
+        var received = Traffic()
+        var failed = 0
+        var active = true
+    }
+
+    private enum Packet {
+        case sent(Int), received(Int), failed
+    }
+
+    private func count(_ peer: Peer, _ packet: Packet) {
+        queue.async {
+            guard !self.stopped else { return }
+            if self.flows.isEmpty { self.scheduleReport() }
+            var flow = self.flows[peer] ?? Flow()
+            switch packet {
+            case .sent(let size): flow.sent.add(size)
+            case .received(let size): flow.received.add(size)
+            case .failed: flow.failed += 1
+            }
+            flow.active = true
+            self.flows[peer] = flow
+        }
+    }
+
+    private func scheduleReport() {
+        queue.asyncAfter(deadline: .now() + 2) { [weak self] in self?.reportFlows() }
+    }
+
+    private func reportFlows() {
+        for (peer, flow) in flows {
+            let ended = stopped || !flow.active
+            say("UDP peer=\(VlanAddress.text(peer.address)):\(peer.port) sent=\(flow.sent.summary) received=\(flow.received.summary) failed=\(flow.failed)\(ended ? " ended" : "")")
+            if ended { flows.removeValue(forKey: peer) }
+            else { flows[peer]?.active = false }
+        }
+        if !flows.isEmpty { scheduleReport() }
+    }
 
     var environment: [String: String] {
         let files = LocalPlayTable.files(in: AppFolders.data())
@@ -171,7 +233,10 @@ final class VlanBridge: @unchecked Sendable {
     }
 
     func close() {
-        queue.sync { stopped = true }
+        queue.sync {
+            stopped = true
+            reportFlows()
+        }
         if serverPort != 0 { RoomServer.stop() }
         tasks.forEach { $0.cancel() }
         queue.async {
@@ -237,7 +302,7 @@ final class VlanBridge: @unchecked Sendable {
                     continue
                 }
                 let frame = VlanFrame.make(toPort: header.port, fromPort: fromPort) + buffer[VlanHeader.size..<size]
-                try? room.sendDatagram(to: target, data: Data(frame))
+                sendFrame(frame, to: target, port: header.port)
             case VlanHeader.connect:
                 let target = (to: header.address, port: header.port)
                 if let waiter = waiting.removeValue(forKey: header.localPort) {
@@ -296,19 +361,30 @@ final class VlanBridge: @unchecked Sendable {
             send(VlanHeader.make(VlanHeader.data, address: from, port: fromPort, localPort: 0) + bytes, to: port)
         case let .room(to, port, fromPort, bytes):
             guard to != address, let slot = VlanAddress.slot(of: to) else { return }
-            try? room.sendDatagram(to: slot, data: Data(VlanFrame.make(toPort: port, fromPort: fromPort) + bytes))
+            sendFrame(VlanFrame.make(toPort: port, fromPort: fromPort) + bytes, to: slot, port: port)
+        }
+    }
+
+    private func sendFrame(_ frame: [UInt8], to slot: UInt16, port: UInt16) {
+        let peer = Peer(address: slot == roomEveryone() ? VlanAddress.broadcast : VlanAddress.of(slot: slot), port: port)
+        do {
+            try room.sendDatagram(to: slot, data: Data(frame))
+            count(peer, .sent(frame.count - VlanFrame.headerSize))
+        } catch {
+            count(peer, .failed)
         }
     }
 
     private func deliver(_ datagram: BurrowDatagram) {
         let bytes = [UInt8](datagram.data)
         guard let frame = VlanFrame.read(bytes) else { return }
-        if let output = relay?.fromRoom(Array(bytes[4...]), from: VlanAddress.of(slot: datagram.from), fromPort: frame.fromPort, toPort: frame.toPort) {
+        count(Peer(address: VlanAddress.of(slot: datagram.from), port: frame.fromPort), .received(bytes.count - VlanFrame.headerSize))
+        if let output = relay?.fromRoom(Array(bytes[VlanFrame.headerSize...]), from: VlanAddress.of(slot: datagram.from), fromPort: frame.fromPort, toPort: frame.toPort) {
             route(output)
             return
         }
         let header = VlanHeader.make(VlanHeader.data, address: VlanAddress.of(slot: datagram.from), port: frame.fromPort, localPort: 0)
-        send(header + bytes[4...], to: frame.toPort)
+        send(header + bytes[VlanFrame.headerSize...], to: frame.toPort)
     }
 
     private func acceptEngine() {
@@ -415,14 +491,14 @@ final class VlanBridge: @unchecked Sendable {
 
     private func incoming(_ incoming: BurrowIncomingStream) async {
         var head = [UInt8]()
-        while head.count < 4 {
+        while head.count < VlanFrame.headerSize {
             guard let chunk = try? await incoming.stream.receive() else { return }
             head += chunk
         }
         guard let frame = VlanFrame.read(head) else { return }
         if let server = server(for: frame.toPort) {
             say("room server: a game from slot \(incoming.from) connects")
-            if head.count > 4, !server.write(Data(head[4...])) { server.close(); return }
+            if head.count > VlanFrame.headerSize, !server.write(Data(head[VlanFrame.headerSize...])) { server.close(); return }
             await Self.pump(server, incoming.stream)
             return
         }
@@ -444,7 +520,7 @@ final class VlanBridge: @unchecked Sendable {
             return
         }
         let socket = VlanSocket(fd: fd, queue: queue)
-        if head.count > 4, !socket.write(Data(head[4...])) {
+        if head.count > VlanFrame.headerSize, !socket.write(Data(head[VlanFrame.headerSize...])) {
             socket.close()
             return
         }
