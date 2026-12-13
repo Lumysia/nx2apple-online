@@ -1,0 +1,240 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lumysia <40706446+Lumysia@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 01:19:31 +0800
+Subject: [PATCH] Mac: recover Switch Pro sticks and motion from faulty system
+ input
+
+Some compatible controllers report only negative stick axes and invalid
+motion through GameController. Let players select both sticks from fresh,
+uniquely paired HID reports. Reject invalid motion before it can take
+priority over the raw sensor stream.
+
+Upstream-Status: pending
+Reason: A nonzero half-axis defeats automatic fallback and corrupt motion can turn the camera at rest.
+Issue: BTP-KP40D in Switch mode on macOS, tested with a USB receiver
+---
+ dm/games/settings.tsv                    |  1 +
+ dm/host/hle_hid.c                        | 13 +++++++-
+ dm/host/motion_pro_mac.h                 | 39 ++++++++++++++++--------
+ dm/host/tests/t_hid.c                    |  7 +++++
+ dm/host/tests/t_motion_pro_mac.m         | 18 +++++++++++
+ dm/ios/Sources/LauncherRow.swift         |  1 +
+ dm/tools/tests/test_launcher_settings.py |  3 +-
+ 7 files changed, 68 insertions(+), 14 deletions(-)
+
+diff --git a/dm/games/settings.tsv b/dm/games/settings.tsv
+index 2b28a7f..f8a4f19 100644
+--- a/dm/games/settings.tsv
++++ b/dm/games/settings.tsv
+@@ -51,6 +51,7 @@ DM_RUMBLE_MIN	range	0:0.9:0.05	0	always	Controls	Rumble cutoff
+ DM_PAD_PRESS_TO_JOIN	toggle	-	0	always	Controls	Press a button to join
+ DM_KBD_PLAYER	choice	default=Shared,separate=Separate,each=Per keyboard	default	platform:mac	Controls	Keyboard mode	Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).
+ DM_PAD_BACKGROUND	toggle	-	0	platform:mac	Controls	Controllers in the background	Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.
++DM_PRO_STICKS	choice	1=Automatic,2=Raw HID,0=System	1	platform:mac	Controls	Pro Controller sticks	For a Switch Pro-compatible controller, choose Raw HID if a stick only moves in one direction. Requires a single matching controller sending report 0x30.	level=basic
+ DM_STICK_DEADZONE_L	choice	default=Default,0=Off,5=5%,10=10%,15=15%,20=20%,25=25%,30=30%,40=40%,50=50%	default	always	Controls	Left stick dead zone
+ DM_STICK_DEADZONE_R	choice	default=Default,0=Off,5=5%,10=10%,15=15%,20=20%,25=25%,30=30%,40=40%,50=50%	default	always	Controls	Right stick dead zone
+ DM_SW2	toggle	-	0	always	Controls	Switch 2 controllers	Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.
+diff --git a/dm/host/hle_hid.c b/dm/host/hle_hid.c
+index f245fed..42eb706 100644
+--- a/dm/host/hle_hid.c
++++ b/dm/host/hle_hid.c
+@@ -1095,7 +1095,18 @@ static void motion_set_to(live_motion *m, int p, const float acc[3], const float
+     motion_store(m, t, now);
+     pthread_mutex_unlock(&m->mu);
+ }
+-void dm_motion_set(int p, const float acc[3], const float rot[3]) { motion_set(p, acc, rot, 0, 0); }
++void dm_motion_set(int p, const float acc[3], const float rot[3]) {
++    // Some GameController drivers send NaN or 32768 even at rest. Keep those samples out of fusion and source selection.
++    const float max_g = 100.f, max_rad_s = 100.f;
++    for (int i = 0; i < 3; i++) {
++        if (!isfinite(acc[i]) || !isfinite(rot[i]) || fabsf(acc[i]) > max_g || fabsf(rot[i]) > max_rad_s) {
++            static _Atomic int warned;
++            if (!atomic_exchange(&warned, 1)) LOG("[hid] Ignoring invalid GameController motion for player %d", p + 1);
++            return;
++        }
++    }
++    motion_set(p, acc, rot, 0, 0);
++}
+ void dm_motion_set_switch(int p, const float acc[3], const float rot[3]) { motion_set(p, acc, rot, 1, 0); }
+ void dm_motion_set_hid(int p, const float acc[3], const float rot[3], uint64_t t) { if (t) motion_set(p, acc, rot, 2, t); }
+ void dm_motion_set_joy(int p, int side, const float acc[3], const float rot[3], uint64_t t) {
+diff --git a/dm/host/motion_pro_mac.h b/dm/host/motion_pro_mac.h
+index f448cde..07ed879 100644
+--- a/dm/host/motion_pro_mac.h
++++ b/dm/host/motion_pro_mac.h
+@@ -52,14 +52,21 @@ typedef struct { pro_device *bound; int player, controllers, slot, seen_devices,
+ static IOHIDManagerRef g_pro_manager;
+ static pro_device *g_pro_devices;
+ static pro_pairing g_pro_pair[PRO_MODELS] = {[0 ... PRO_MODELS - 1] = {NULL, -1, 0, -1, -1, -1}};
+-static int g_pro_active = 1, g_pro_gyro = 1, g_pro_sticks = 1, g_pro_stick_timer;
++enum { PRO_STICK_SYSTEM, PRO_STICK_AUTO, PRO_STICK_HID };
++static int pro_stick_mode(const char *value) {
++    if (value && !strcmp(value, "0")) return PRO_STICK_SYSTEM;
++    if (value && !strcmp(value, "2")) return PRO_STICK_HID;
++    return PRO_STICK_AUTO;
++}
++static int g_pro_active = 1, g_pro_gyro = 1, g_pro_sticks = PRO_STICK_AUTO, g_pro_stick_timer;
+ static void (*g_pro_changed)(void);
+ static int (*g_pro_gc_sticks)(int player, int nonzero[2]);   // front_mac.m: 1 if a paired Pro GCController exists; nonzero[0/1]: left/right stick non-zero in unmappedInput or extendedGamepad
+ static void (*g_pro_stick_changed)(int player);              // front_mac.m: reread the paired Pro controller (called only when a latched stick's output changes or clears)
+ 
+ static int pro_sticks_fresh(const pro_device *d, uint64_t now) { return d && d->sticks.seen && now >= d->heard && now - d->heard < PRO_MOTION_STALE_NS; }
+ static void pro_stick_reset(pro_device *d) {
+-    memset(d->stick, 0, sizeof d->stick);
++    // The report that established the binding has already decoded both axes of each stick.
++    if (g_pro_sticks != PRO_STICK_HID) memset(d->stick, 0, sizeof d->stick);
+     memset(d->stick_live, 0, sizeof d->stick_live); memset(d->stick_hid, 0, sizeof d->stick_hid); memset(d->stick_since, 0, sizeof d->stick_since);
+     memset(d->stick_sent, 0, sizeof d->stick_sent); d->stick_sent_mask = 0;
+ }
+@@ -84,12 +91,15 @@ static void pro_stick_arm_expire(uint64_t delay_ns) {
+         pro_stick_expire();
+     });
+ }
+-// Called from front_mac.m's pad_read before publishing a Switch Pro Controller's state: any non-zero GC stick marks GC live (and returns a latched stick to GC),
+-// while any latched stick overrides GC's zero so button presses cannot wipe out a moving HID stick. Returns the substituted stick mask (bit 0 left, bit 1 right).
++static int pro_stick_mask(const pro_device *d) {
++    if (g_pro_sticks == PRO_STICK_HID) return 3;
++    return (d->stick_hid[0] ? 1 : 0) | (d->stick_hid[1] ? 2 : 0);
++}
++// In automatic mode a nonzero GameController stick releases its HID latch. Return the substituted mask (bit 0 left, bit 1 right).
+ static int dm_pro_sticks(int player, const int gc_nonzero[2], int32_t st[4]) {
+     pro_pairing *g = &g_pro_pair[PRO_MODEL_PRO]; pro_device *d = g->bound;
+     if (!g_pro_sticks || !g_pro_active || player != g->player || !d) return 0;
+-    if (gc_nonzero) for (int s = 0; s < 2; s++) if (gc_nonzero[s]) {
++    if (g_pro_sticks == PRO_STICK_AUTO && gc_nonzero) for (int s = 0; s < 2; s++) if (gc_nonzero[s]) {
+         d->stick_live[s] = 1; d->stick_since[s] = 0;
+         if (d->stick_hid[s]) {
+             d->stick_hid[s] = 0; d->stick_sent_mask &= ~(1 << s); d->stick_sent[2 * s] = d->stick_sent[2 * s + 1] = 0;
+@@ -97,16 +107,15 @@ static int dm_pro_sticks(int player, const int gc_nonzero[2], int32_t st[4]) {
+         }
+     }
+     if (!pro_sticks_fresh(d, now_ns())) return 0;
+-    int mask = (d->stick_hid[0] ? 1 : 0) | (d->stick_hid[1] ? 2 : 0);
++    int mask = pro_stick_mask(d);
+     if (!mask) return 0;
+     for (int a = 0; a < 4; a++) if (mask & (1 << (a / 2))) st[a] = d->stick[a];
+     return mask;
+ }
+ // Evaluate per-stick fallback on each Pro report 0x30: track raw deflection until a stick stays >= PRO_STICK_TRIG for PRO_STICK_HOLD_NS, and query GameController
+ // (including unmappedInput) only right before latching or while already latched—never on idle packets or once both sticks are known live (#2655, #3364).
+-// Notify front_mac.m only when a latched stick's value or mask changes.
+-static void pro_stick_update(pro_device *d, int player, uint64_t now) {
+-    if (!g_pro_gc_sticks) return;
++static int pro_stick_detect(pro_device *d, int player, uint64_t now) {
++    if (!g_pro_gc_sticks) return 0;
+     int check_gc = d->stick_hid[0] || d->stick_hid[1];
+     int ready[2] = {0, 0};
+     for (int s = 0; s < 2; s++) {
+@@ -118,7 +127,7 @@ static void pro_stick_update(pro_device *d, int player, uint64_t now) {
+     }
+     if (check_gc) {
+         int nz[2] = {0, 0};
+-        if (!g_pro_gc_sticks(player, nz)) return;
++        if (!g_pro_gc_sticks(player, nz)) return 0;
+         for (int s = 0; s < 2; s++) {
+             if (nz[s]) {
+                 d->stick_live[s] = 1; d->stick_since[s] = 0;
+@@ -132,7 +141,11 @@ static void pro_stick_update(pro_device *d, int player, uint64_t now) {
+             }
+         }
+     }
+-    int mask = (d->stick_hid[0] ? 1 : 0) | (d->stick_hid[1] ? 2 : 0);
++    return 1;
++}
++static void pro_stick_update(pro_device *d, int player, uint64_t now) {
++    if (g_pro_sticks == PRO_STICK_AUTO && !pro_stick_detect(d, player, now)) return;
++    int mask = pro_stick_mask(d);
+     int32_t cur[4] = {0};
+     for (int a = 0; a < 4; a++) if (mask & (1 << (a / 2))) cur[a] = d->stick[a];
+     if (mask == d->stick_sent_mask && !memcmp(cur, d->stick_sent, sizeof cur)) return;
+@@ -165,6 +178,8 @@ static void pro_route(void) {
+         if (d) {
+             d->motion = (pro_motion){0};
+             if (m == PRO_MODEL_PRO) pro_stick_reset(d);
++            if (m == PRO_MODEL_PRO && g_pro_sticks == PRO_STICK_HID)
++                LOG("[hid] Pro Controller sticks: player %d (forced HID 0x30)", p + 1);
+             if (g_pro_gyro) LOG("[hid] %s raw motion: player %d (passive HID 0x%02x)", g_pro_models[m].name, p + 1, g_pro_models[m].report);
+         }
+         if (notify && old_p >= 0 && g_pro_stick_changed) g_pro_stick_changed(old_p);
+@@ -252,7 +267,7 @@ static void pro_removed(void *ctx, IOReturn result, void *sender, IOHIDDeviceRef
+ static void dm_motion_pro_start(void (*changed)(void), int (*gc_sticks)(int, int[2]), void (*stick_changed)(int)) {
+     const char *e = getenv("DM_MOTION"), *h = getenv("DM_MOTION_HID"), *s = getenv("DM_PRO_STICKS");
+     g_pro_gyro = !(e && !atoi(e)) && !(h && !atoi(h));
+-    g_pro_sticks = !(s && !atoi(s));
++    g_pro_sticks = pro_stick_mode(s);
+     if (!g_pro_gyro && !g_pro_sticks) return;
+     g_pro_changed = changed; g_pro_gc_sticks = gc_sticks; g_pro_stick_changed = stick_changed;
+     g_pro_manager = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone); if (!g_pro_manager) return;
+diff --git a/dm/host/tests/t_hid.c b/dm/host/tests/t_hid.c
+index 3acdaab..3438959 100644
+--- a/dm/host/tests/t_hid.c
++++ b/dm/host/tests/t_hid.c
+@@ -900,6 +900,13 @@ static void t_motion_hid(void) {
+     dm_motion_set_hid(0, tilted, turn, motion_now - MOTION_STALE_NS - 1);
+     h_hid_SixStates(&st, 1, &h);
+     CHECK(st.acc[0] == 0 && st.gyro[2] > .99f && fabsf(st.angle[2] - .01f) < 1e-6f, "HID: reordered, future and stale samples cannot rewind or replace the orientation");
++    motion_now += 1000000;
++    dm_motion_set(0, (float[]){NAN, 32768, NAN}, (float[]){NAN, 32768, 32768});
++    dm_motion_set(0, tilted, (float[]){NAN, 0, 0});
++    dm_motion_set(0, (float[]){0, INFINITY, 0}, turn);
++    dm_motion_set(0, tilted, (float[]){0, 32768, 32768});
++    h_hid_SixStates(&st, 1, &h);
++    CHECK(st.acc[0] == 0 && st.gyro[2] > .99f, "HID: invalid GameController samples cannot take over");
+     motion_now += 1000000; dm_motion_set(0, tilted, turn);
+     h_hid_SixStates(&st, 1, &h);
+     CHECK(st.acc[0] == .5f && st.angle[2] == 0, "HID: usable GC motion takes over with its independent orientation");
+diff --git a/dm/host/tests/t_motion_pro_mac.m b/dm/host/tests/t_motion_pro_mac.m
+index 7e3d807..082de73 100644
+--- a/dm/host/tests/t_motion_pro_mac.m
++++ b/dm/host/tests/t_motion_pro_mac.m
+@@ -232,6 +232,24 @@ int main(void) { @autoreleasepool {
+     int polls_both_live = gc_stick_polls;
+     for (int i = 0; i < 15; i++) report_sticks(a, 4091, 4, 4, 4091);
+     assert(gc_stick_polls == polls_both_live);
++    assert(pro_stick_mode(NULL) == PRO_STICK_AUTO && pro_stick_mode("1") == PRO_STICK_AUTO);
++    assert(pro_stick_mode("0") == PRO_STICK_SYSTEM && pro_stick_mode("2") == PRO_STICK_HID);
++    removed(a);
++    g_pro_sticks = PRO_STICK_HID;
++    found(a);
++    report_sticks(a, 4091, 4, 4, 4091);
++    assert(dm_pro_sticks(2, mock_gc_nz, st) == 3);
++    assert(st[0] == DM_STICK_MAX && st[1] == -DM_STICK_MAX && st[2] == -DM_STICK_MAX && st[3] == DM_STICK_MAX);
++    report_sticks(a, 4, 4091, 4091, 4);
++    assert(dm_pro_sticks(2, mock_gc_nz, st) == 3 && st[0] == -DM_STICK_MAX && st[3] == -DM_STICK_MAX);
++    assert(gc_stick_polls == polls_both_live && dm_pro_sticks(0, mock_gc_nz, st) == 0);
++    tick += PRO_MOTION_STALE_NS;
++    assert(dm_pro_sticks(2, mock_gc_nz, st) == 0);
++    report_sticks(a, 2048, 2048, 2048, 2048);
++    assert(dm_pro_sticks(2, mock_gc_nz, st) == 3 && !st[0] && !st[1] && !st[2] && !st[3]);
++    found(b); report(b);
++    assert(dm_pro_sticks(2, mock_gc_nz, st) == 0);
++    removed(b);
+     // Opt-out (DM_PRO_STICKS=0): disables stick override while keeping motion independent
+     g_pro_sticks = 0; st[2] = 77;
+     assert(dm_pro_sticks(2, mock_gc_nz, st) == 0 && st[2] == 77);
+diff --git a/dm/ios/Sources/LauncherRow.swift b/dm/ios/Sources/LauncherRow.swift
+index 809bbb7..db636c1 100644
+--- a/dm/ios/Sources/LauncherRow.swift
++++ b/dm/ios/Sources/LauncherRow.swift
+@@ -173,6 +173,7 @@ enum Symbols {
+         "DM_PAD_PRESS_TO_JOIN": "person.badge.plus",
+         "DM_KBD_PLAYER": "keyboard",
+         "DM_PAD_BACKGROUND": "macwindow.on.rectangle",
++        "DM_PRO_STICKS": "gamecontroller",
+         "DM_STICK_DEADZONE_L": "l.joystick",
+         "DM_STICK_DEADZONE_R": "r.joystick",
+         "DM_SW2": "gamecontroller",
+diff --git a/dm/tools/tests/test_launcher_settings.py b/dm/tools/tests/test_launcher_settings.py
+index aec3616..6d65302 100644
+--- a/dm/tools/tests/test_launcher_settings.py
++++ b/dm/tools/tests/test_launcher_settings.py
+@@ -246,7 +246,8 @@ class LauncherSettingsTests(unittest.TestCase):
+         self.assertEqual((menu['section'], menu['kind'], menu['default']), ('Controls', 'choice', 'dim'))
+         self.assertEqual(menu['options'], [['dim', 'Dimmed'], ['fade', 'Auto-hide'], ['off', 'Off']])
+         self.assertIn('DM_RUMBLE', mac); self.assertIn('DM_METAL_HUD', mac)
+-        self.assertEqual(set(mac) - set(ios), {'DM_FULLSCREEN', 'DM_NVN_ANISO', 'DM_PAD_BACKGROUND', 'DM_KBD_PLAYER', 'DM_PAUSE_ON_FOCUS_LOSS'})   # Mac-only Display mode, NVN texture filtering, controllers in the background, keyboard mode and focus pause
++        self.assertEqual(set(mac) - set(ios), {'DM_FULLSCREEN', 'DM_NVN_ANISO', 'DM_PAD_BACKGROUND', 'DM_KBD_PLAYER', 'DM_PAUSE_ON_FOCUS_LOSS', 'DM_PRO_STICKS'})
++        self.assertEqual(mac['DM_PRO_STICKS']['default'], '1')
+         self.assertNotIn('DM_NVN_ANISO', build('0100535012974000', 'vulkan', 'mac'))
+         self.assertNotIn('DM_NVN_ANISO', build('010014E00DB56000', 'gl', 'mac'))
+         s = mac['DM_FULLSCREEN']

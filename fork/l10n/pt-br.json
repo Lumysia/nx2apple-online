@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Analógicos do controle Pro",
+  "launch.set.DM_PRO_STICKS.note": "Se um analógico só responder em uma direção, escolha HID direto. Conecte apenas um controle compatível com Switch Pro que envie o relatório 0x30.",
+  "launch.opt.DM_PRO_STICKS.0": "Sistema",
+  "launch.opt.DM_PRO_STICKS.1": "Automático",
+  "launch.opt.DM_PRO_STICKS.2": "HID direto",
   "ios.ui.online.sharedID": "Mesmo ID de usuário em todos os dispositivos",
   "ios.ui.online.sharedIDNote": "Se dois dos seus dispositivos entrarem na mesma sala, o jogo vai reconhecê-los como um único jogador.",
   "ios.ui.online.error.unreachable": "Não dá para alcançar outros jogadores agora. Verifique a conexão.",

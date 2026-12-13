@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Pro 컨트롤러 스틱 입력",
+  "launch.set.DM_PRO_STICKS.note": "스틱이 한 방향으로만 움직이면 원시 HID를 선택하세요. 0x30 보고서를 보내는 Switch Pro 호환 컨트롤러를 하나만 연결하세요.",
+  "launch.opt.DM_PRO_STICKS.0": "시스템",
+  "launch.opt.DM_PRO_STICKS.1": "자동",
+  "launch.opt.DM_PRO_STICKS.2": "원시 HID",
   "ios.ui.online.sharedID": "모든 기기에서 같은 사용자 ID 사용",
   "ios.ui.online.sharedIDNote": "내 기기 두 대가 같은 방에 들어가면 게임에서 한 명의 플레이어로 인식합니다.",
   "ios.ui.online.error.unreachable": "지금은 다른 플레이어와 연결할 수 없습니다. 연결을 확인하세요.",

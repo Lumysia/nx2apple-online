@@ -180,7 +180,8 @@ struct ConsoleQuestion: View {
 
     private var rumble: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ConsoleSectionHeading(title: t("console.gamePad.rumble"), compact: compact)
+            let rumbleOnly = game.controllerSettings.allSatisfy { $0.env.hasPrefix("DM_RUMBLE") }
+            ConsoleSectionHeading(title: rumbleOnly ? t("console.gamePad.rumble") : t("launch.section.Controls"), compact: compact)
             ForEach(game.controllerSettings) { setting in
                 consoleOptionRow(setting, game: game, driver: driver, lang: lang, compact: compact, scope: Self.scope, editing: $editing)
                     .id("console.option." + setting.env)

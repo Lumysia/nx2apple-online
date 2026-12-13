@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Palancas del mando Pro",
+  "launch.set.DM_PRO_STICKS.note": "Si una palanca solo responde en una dirección, elige HID directo. Conecta un solo mando compatible con Switch Pro que envíe el informe 0x30.",
+  "launch.opt.DM_PRO_STICKS.0": "Sistema",
+  "launch.opt.DM_PRO_STICKS.1": "Automático",
+  "launch.opt.DM_PRO_STICKS.2": "HID directo",
   "ios.ui.online.sharedID": "Mismo ID de usuario en todos los dispositivos",
   "ios.ui.online.sharedIDNote": "Si dos de tus dispositivos entran en la misma sala, el juego los reconoce como un solo jugador.",
   "ios.ui.online.error.unreachable": "Ahora mismo no se puede contactar con otros jugadores. Revisa la conexión.",

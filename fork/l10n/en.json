@@ -1,4 +1,9 @@
 {
+  "launch.set.DM_PRO_STICKS": "Pro Controller sticks",
+  "launch.set.DM_PRO_STICKS.note": "For a Switch Pro-compatible controller, choose Raw HID if a stick only moves in one direction. Requires a single matching controller sending report 0x30.",
+  "launch.opt.DM_PRO_STICKS.0": "System",
+  "launch.opt.DM_PRO_STICKS.1": "Automatic",
+  "launch.opt.DM_PRO_STICKS.2": "Raw HID",
   "ios.ui.online.sharedID": "Same user ID on every device",
   "ios.ui.online.sharedIDNote": "If two of your devices join the same room, the game sees them as one player.",
   "ios.ui.online.error.unreachable": "Other players cannot be reached right now. Check the connection.",

@@ -744,6 +744,9 @@ def rules(fork):
     return [
         Version(fork['revision']),
         QtVersion(fork['revision']),
+        r('frontend/Sources/NX2Apple/ConsolePages.swift', 'ConsoleSectionHeading(title: t("console.gamePad.rumble"), compact: compact)',
+          'let rumbleOnly = game.controllerSettings.allSatisfy { $0.env.hasPrefix("DM_RUMBLE") }\n'
+          '            ConsoleSectionHeading(title: rumbleOnly ? t("console.gamePad.rumble") : t("launch.section.Controls"), compact: compact)'),
         r('frontend/Sources/NXCore/ReleaseSource.swift', f'init(repository: String = "{upstream}")', f'init(repository: String = "{repo}")'),
         r('frontend/Sources/NXCore/ReleaseNotes.swift', f'static let repository = "{upstream}"', f'static let repository = "{repo}"'),
         r('frontend/Sources/NXCore/EngineUpdater.swift', f'"{github}/releases/download/"', f'"{ours}/releases/download/"'),
