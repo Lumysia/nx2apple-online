@@ -2,6 +2,7 @@ import Foundation
 import BurrowKit
 import RoomServerKit
 import Darwin
+import BurrowModel
 
 public enum VlanAddress {
     static let network: UInt32 = 0x0A0D_0000
