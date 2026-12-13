@@ -122,7 +122,7 @@ final class OnlineRoomTests: XCTestCase {
         XCTAssertLessThanOrEqual(huge.utf8.count, 32)
     }
 
-    func testTheNetworkAccountIsThePlayersOnEveryDevice() {
+    func testThePersonOnlyAccountIsStableOutsideTheRoom() {
         let one = VlanBridge.networkAccountID(person: "person-a")
         XCTAssertEqual(one, VlanBridge.networkAccountID(person: "person-a"))
         XCTAssertNotEqual(one, VlanBridge.networkAccountID(person: "person-b"))
@@ -131,17 +131,20 @@ final class OnlineRoomTests: XCTestCase {
     }
 
     func testEachDeviceOfOnePlayerHasItsOwnNetworkAccount() {
-        let laptop = OwnDevice(device: "device-a", label: "Laptop", added: 10, this: false, keeper: true)
-        let tablet = OwnDevice(device: "device-b", label: "Tablet", added: 20, this: false, keeper: false)
-        var onLaptop = [laptop, tablet]; onLaptop[0].this = true
-        var onTablet = [laptop, tablet]; onTablet[1].this = true
-        let first = VlanBridge.networkAccountID(person: "person-a", devices: onLaptop)
-        let second = VlanBridge.networkAccountID(person: "person-a", devices: onTablet)
-        XCTAssertEqual(first, VlanBridge.networkAccountID(person: "person-a"))
-        XCTAssertNotEqual(second, first)
-        XCTAssertEqual(second, VlanBridge.networkAccountID(person: "person-a", devices: Array(onTablet.reversed())))
-        XCTAssertNotEqual(second, VlanBridge.networkAccountID(person: "person-b", devices: onTablet))
-        XCTAssertEqual(VlanBridge.networkAccountID(person: "person-a", devices: []), first)
+        let friend = Person(id: "person-a", username: "Ari", name: "Ari", favorite: true)
+        let host = RoomMember(person: friend.id, name: "Ari", host: true, connected: true, device: "device-a")
+        let guest = RoomMember(person: friend.id, name: "Ari", host: false, connected: true, slot: 1, device: "device-b")
+        let outside = VlanBridge.networkAccountID(person: friend.id)
+        XCTAssertNotEqual(host.networkAccountID, outside)
+        XCTAssertNotEqual(guest.networkAccountID, outside)
+        XCTAssertNotEqual(host.networkAccountID, guest.networkAccountID)
+        XCTAssertEqual(host.networkAccountID, VlanBridge.networkAccountID(person: friend.id, device: "device-a"))
+        XCTAssertNotEqual(host.networkAccountID, VlanBridge.networkAccountID(person: "person-b", device: "device-a"))
+        let first = "\(host.networkAccountID)\t2\t1\tAri\n"
+        let second = "\(guest.networkAccountID)\t2\t1\tAri\n"
+        XCTAssertEqual(GameFriends.lines([friend], inRoom: [host, guest]), first + second)
+        XCTAssertEqual(GameFriends.lines([friend], inRoom: [guest]), second)
+        XCTAssertEqual(GameFriends.lines([friend], inRoom: []), "\(outside)\t0\t1\tAri\n")
     }
 
     func testTheLocalPlayTableIsValidAndWrittenOnce() throws {

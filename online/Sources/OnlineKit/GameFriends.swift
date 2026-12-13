@@ -4,15 +4,15 @@ import Foundation
 enum GameFriends {
     static let fileName = "game-friends.tsv"
 
-    static func lines(_ friends: [Person], inRoom: Set<String>) -> String {
-        friends.compactMap { friend -> String? in
-            let person = friend.id
-            let status = inRoom.contains(person) ? 2 : friend.status == .offline ? 0 : 1
-            return [VlanBridge.networkAccountID(person: person), String(status), friend.favorite ? "1" : "0", nickname(friend.displayName)]
-                .joined(separator: "\t")
-        }
-        .map { $0 + "\n" }
-        .joined()
+    static func lines(_ friends: [Person], inRoom: [RoomMember]) -> String {
+        let seats = Dictionary(grouping: inRoom, by: \.person)
+        return friends.map { friend in
+            let members = seats[friend.id]
+            let status = members != nil ? 2 : friend.status == .offline ? 0 : 1
+            let accounts = members?.map(\.networkAccountID) ?? [VlanBridge.networkAccountID(person: friend.id)]
+            let fields = [String(status), friend.favorite ? "1" : "0", nickname(friend.displayName)].joined(separator: "\t")
+            return accounts.map { "\($0)\t\(fields)\n" }.joined()
+        }.joined()
     }
 
     static func nickname(_ name: String) -> String {
@@ -25,7 +25,7 @@ enum GameFriends {
     }
 
     @discardableResult
-    static func write(_ friends: [Person], inRoom: Set<String>, in folder: URL) -> URL? {
+    static func write(_ friends: [Person], inRoom: [RoomMember], in folder: URL) -> URL? {
         let url = folder.appendingPathComponent(fileName)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
