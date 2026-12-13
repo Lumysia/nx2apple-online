@@ -128,6 +128,7 @@ public struct RoomLine: Equatable, Sendable, Identifiable {
 
 public struct RoomMember: Equatable, Sendable, Identifiable {
     public var id: UInt16 { slot }
+    var networkAccountID: String { VlanBridge.networkAccountID(person: person, device: device) }
     public var person: String
     public var name: String
     public var host: Bool
@@ -497,15 +498,15 @@ extension P2PFriends {
             OnlineLog.note("rooms", "a local-only player: the game gets no network service account and no friends")
             return [:]
         }
-        var environment = ["DM_NSA_ID": VlanBridge.networkAccountID(person: me.id, devices: devices)]
+        let account = room?.me?.networkAccountID ?? VlanBridge.networkAccountID(person: me.id, device: devices.first(where: \.this)?.device)
+        var environment = ["DM_NSA_ID": account]
         if let friends = writeGameFriends() { environment["DM_ONLINE_FRIENDS"] = friends.path }
         return environment
     }
 
     @discardableResult
     func writeGameFriends() -> URL? {
-        let inRoom = Set(room?.everyone.map(\.person) ?? [])
-        return GameFriends.write(list.friends, inRoom: inRoom, in: AppFolders.data())
+        GameFriends.write(list.friends, inRoom: room?.members ?? [], in: AppFolders.data())
     }
 
     private func withMembers(of opened: BurrowRoom) -> OnlineRoom? {

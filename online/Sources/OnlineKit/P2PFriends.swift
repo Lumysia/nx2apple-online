@@ -13,6 +13,7 @@ public final class P2PFriends: Friends {
 
     @Published public internal(set) var room: OnlineRoom? {
         didSet {
+            if room == nil, oldValue != nil, burrow != nil { writeGameFriends() }
             guard let room, room.link == oldValue?.link, room.everyone.filter(\.connected).count != oldValue?.everyone.filter(\.connected).count else { return }
             updateInvites(for: room)
         }

@@ -2,7 +2,6 @@ import Foundation
 import BurrowKit
 import RoomServerKit
 import Darwin
-import BurrowModel
 
 public enum VlanAddress {
     static let network: UInt32 = 0x0A0D_0000
@@ -110,12 +109,6 @@ final class VlanBridge: @unchecked Sendable {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
         return String(format: "%016llx", hash == 0 ? 1 : hash)
-    }
-
-    static func networkAccountID(person: String, devices: [OwnDevice]) -> String {
-        let first = devices.min { ($0.added, $0.device) < ($1.added, $1.device) }
-        guard let this = devices.first(where: \.this), this.device != first?.device else { return networkAccountID(person: person) }
-        return networkAccountID(person: person, device: this.device)
     }
 
     init(room: BurrowRoom, titleID: String, hosting: Bool) throws {
